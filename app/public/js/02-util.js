@@ -1,7 +1,7 @@
 // @ts-check
 /* =====================================================================
-   02-util.js — Utilidades generales (sin dependencias)
-   Todo vive en LP.util. Dinero SIEMPRE en centavos enteros.
+   02-util.js — General utilities (no dependencies)
+   Everything lives in LP.util. Money ALWAYS in whole cents.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -9,7 +9,7 @@ LP.util = (function () {
   "use strict";
 
   /**
-   * Identificador único corto (no se usa para tickets: esos son correlativos).
+   * Short unique identifier (not used for tickets: those are sequential).
    * @param {string|null} [prefix]
    * @returns {string}
    */
@@ -20,8 +20,8 @@ LP.util = (function () {
   }
 
   /**
-   * Escapa texto para meterlo en HTML. Úsalo SIEMPRE con datos del usuario.
-   * @param {unknown} v  Cualquier valor: null y undefined dan ""; lo demás se convierte con String().
+   * Escapes text to put it in HTML. ALWAYS use it with user data.
+   * @param {unknown} v  Any value: null and undefined give ""; anything else is converted with String().
    * @returns {string}
    */
   function esc(v) {
@@ -36,9 +36,9 @@ LP.util = (function () {
 
   /* ---------------- Dinero ---------------- */
 
-  /* Formateadores de Intl (uno por locale: es-US y en-US dan "$1,234.56" y "-$1.00"; si Intl no está, queda el armado a mano). */
+  /* Intl formatters (one per locale: es-US and en-US give "$1,234.56" and "-$1.00"; if Intl is missing, the hand-built one remains). */
   /**
-   * Caché por "tipo|locale"; null = Intl no pudo crear ese formateador.
+   * Cache by "type|locale"; null = Intl couldn't create that formatter.
    * @type {Record<string, Intl.NumberFormat|Intl.DateTimeFormat|null>}
    */
   var cacheIntl = {};
@@ -54,9 +54,9 @@ LP.util = (function () {
    * @returns {Intl.DateTimeFormat|null}
    */
   /**
-   * Formateador de Intl para el idioma actual; null si no hay Intl o no se pudo crear.
-   * @param {string} type  "dinero" da un NumberFormat en USD; cualquier otro, un DateTimeFormat con opc.
-   * @param {Intl.DateTimeFormatOptions} [opts]  Sólo cuentan las de la primera llamada por tipo e idioma: la caché no las distingue.
+   * Intl formatter for the current language; null if there's no Intl or it couldn't be created.
+   * @param {string} type  "dinero" gives a NumberFormat in USD; anything else, a DateTimeFormat with opts.
+   * @param {Intl.DateTimeFormatOptions} [opts]  Only those of the first call per type and language count: the cache doesn't tell them apart.
    * @returns {Intl.NumberFormat|Intl.DateTimeFormat|null}
    */
   function intl(type, opts) {
@@ -80,8 +80,8 @@ LP.util = (function () {
     return intl("dinero");
   }
   /**
-   * 123456 → "$1,234.56"; negativos "-$1.00".
-   * @param {number|string|null|undefined} cents  Un texto numérico se convierte; null, undefined o algo no numérico cuentan como 0.
+   * 123456 → "$1,234.56"; negatives "-$1.00".
+   * @param {number|string|null|undefined} cents  Numeric text is converted; null, undefined or anything non-numeric counts as 0.
    * @returns {string}
    */
   function money(cents) {
@@ -102,8 +102,8 @@ LP.util = (function () {
   }
 
   /**
-   * Centavos → "1234.56" (para poner en un campo de texto).
-   * @param {number|string|null|undefined} cents  Como en dinero(): lo que no sea numérico cuenta como 0.
+   * Cents → "1234.56" (to put in a text field).
+   * @param {number|string|null|undefined} cents  As in dinero(): anything non-numeric counts as 0.
    * @returns {string}
    */
   function centsToText(cents) {
@@ -116,9 +116,9 @@ LP.util = (function () {
   }
 
   /**
-   * Texto escrito por la persona → centavos enteros, sin pasar por coma flotante.
-   * Acepta "$1,234.5", "12", ".5", "-3.25". Devuelve null si no es un número.
-   * @param {string|number|null|undefined} text  Un número se toma como dólares: se multiplica por 100 y se redondea.
+   * Text typed by the person → whole cents, without going through floating point.
+   * Accepts "$1,234.5", "12", ".5", "-3.25". Returns null if it isn't a number.
+   * @param {string|number|null|undefined} text  A number is taken as dollars: multiplied by 100 and rounded.
    * @returns {number|null}
    */
   function toCents(text) {
@@ -130,13 +130,13 @@ LP.util = (function () {
     var integers = parseInt(m[2] || "0", 10);
     var dec = (m[3] || "") + "00";
     var cent = integers * 100 + parseInt(dec.slice(0, 2), 10);
-    // redondeo del tercer decimal (12.345 → 12.35)
+    // rounding of the third decimal (12.345 → 12.35)
     if (dec.length > 2 && parseInt(dec.charAt(2), 10) >= 5) cent += 1;
     return m[1] ? -cent : cent;
   }
 
   /**
-   * Entero ≥ 0 desde texto ("12" → 12). Devuelve null si no es entero.
+   * Integer ≥ 0 from text ("12" → 12). Returns null if it isn't an integer.
    * @param {string|number|null|undefined} text
    * @returns {number|null}
    */
@@ -146,10 +146,10 @@ LP.util = (function () {
     return parseInt(s, 10);
   }
 
-  /* ---------------- Texto / búsqueda ---------------- */
+  /* ---------------- Text / search ---------------- */
 
   /**
-   * Minúsculas y sin acentos, para buscar sin importar tildes ni mayúsculas.
+   * Lowercase and without accents, to search regardless of accents or capitals.
    * @param {string|null|undefined} s
    * @returns {string}
    */
@@ -162,9 +162,9 @@ LP.util = (function () {
   }
 
   /**
-   * ¿El texto contiene todas las palabras de la consulta?
+   * Does the text contain every word of the query?
    * @param {string|null|undefined} text
-   * @param {string|null|undefined} query  Vacía: coincide siempre.
+   * @param {string|null|undefined} query  Empty: always matches.
    * @returns {boolean}
    */
   function matches(text, query) {
@@ -177,7 +177,7 @@ LP.util = (function () {
   }
 
   /**
-   * "2155550142" / "+1 (215) 555-0142" → "215-555-0142". Si no son 10 dígitos lo deja igual.
+   * "2155550142" / "+1 (215) 555-0142" → "215-555-0142". If it isn't 10 digits it's left as is.
    * @param {string|null|undefined} s
    * @returns {string}
    */
@@ -188,7 +188,7 @@ LP.util = (function () {
     return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
   }
   /**
-   * Quita todo lo que no sea un dígito: "(215) 555-0142" → "2155550142".
+   * Removes everything that isn't a digit: "(215) 555-0142" → "2155550142".
    * @param {string|null|undefined} s
    * @returns {string}
    */
@@ -196,12 +196,12 @@ LP.util = (function () {
     return String(s || "").replace(/\D/g, "");
   }
 
-  /* ---------------- Fechas ----------------
-     Las ventas guardan la fecha en ISO (con hora). Las entregas guardan
-     "YYYY-MM-DD" en hora local (el día del reparto). */
+  /* ---------------- Dates ----------------
+     Sales store the date in ISO (with time). Deliveries store
+     "YYYY-MM-DD" in local time (the delivery day). */
 
   /**
-   * Dos dígitos: 5 → "05".
+   * Two digits: 5 → "05".
    * @param {number} n
    * @returns {string}
    */
@@ -210,21 +210,21 @@ LP.util = (function () {
   }
 
   /**
-   * Date → "YYYY-MM-DD" (hora local).
-   * @param {Date|string|number|null} [d]  Fecha, texto ISO o milisegundos; sin ella, hoy.
+   * Date → "YYYY-MM-DD" (local time).
+   * @param {Date|string|number|null} [d]  Date, ISO text or milliseconds; without it, today.
    * @returns {string}
    */
   function dateKey(d) {
     d = d ? new Date(d) : new Date();
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
-  /** @returns {string} Hoy como "YYYY-MM-DD" (hora local). */
+  /** @returns {string} Today as "YYYY-MM-DD" (local time). */
   function today() {
     return dateKey(new Date());
   }
 
   /**
-   * "YYYY-MM-DD" → Date a mediodía local (evita saltos por horario de verano).
+   * "YYYY-MM-DD" → Date at local noon (avoids daylight-saving jumps).
    * @param {string} key
    * @returns {Date}
    */
@@ -234,7 +234,7 @@ LP.util = (function () {
   }
 
   /**
-   * Suma n días (negativo: resta) a una fecha "YYYY-MM-DD".
+   * Adds n days (negative: subtracts) to a "YYYY-MM-DD" date.
    * @param {string} key
    * @param {number} n
    * @returns {string}
@@ -255,16 +255,16 @@ LP.util = (function () {
     return g === 0 ? 7 : g;
   }
 
-  /* Días de reparto/laborales de la empresa (1 = lunes … 7 = domingo). Los fija LP.datos desde config.diasReparto. */
+  /* The company's delivery/working days (1 = Monday … 7 = Sunday). Set by LP.datos from config.diasReparto. */
   var DEFAULT_DELIVERY_DAYS = [1, 2, 3, 4, 5, 6, 7]; // whole week by default (Nov 2026); each company turns off the days it does not deliver
   var currentDeliveryDays = DEFAULT_DELIVERY_DAYS.slice();
   /**
-   * Lista de días tal como llega de la configuración: cada día es un número o un texto numérico ("6"), quizá repetido o fuera de 1–7.
+   * List of days as it comes from the configuration: each day is a number or numeric text ("6"), maybe repeated or outside 1–7.
    * @typedef {Array<number|string>} ListaDias
    */
   /**
-   * Limpia una lista de días: enteros 1–7, sin repetir, ordenados. Lista vacía o inválida → lunes a domingo.
-   * @param {ListaDias|null|undefined} list  Lo que no sea un arreglo cuenta como lista vacía.
+   * Cleans a list of days: integers 1–7, no repeats, sorted. Empty or invalid list → Monday to Sunday.
+   * @param {ListaDias|null|undefined} list  Anything that isn't an array counts as an empty list.
    * @returns {number[]}
    */
   function normalizeDeliveryDays(list) {
@@ -280,7 +280,7 @@ LP.util = (function () {
     return r.length ? r : DEFAULT_DELIVERY_DAYS.slice();
   }
   /**
-   * Fija los días de reparto de la empresa (ya limpios) y devuelve una copia.
+   * Sets the company's delivery days (already cleaned) and returns a copy.
    * @param {ListaDias|null|undefined} list
    * @returns {number[]}
    */
@@ -288,12 +288,12 @@ LP.util = (function () {
     currentDeliveryDays = normalizeDeliveryDays(list);
     return currentDeliveryDays.slice();
   }
-  /** @returns {number[]} Copia de los días de reparto configurados. */
+  /** @returns {number[]} Copy of the configured delivery days. */
   function deliveryDays() {
     return currentDeliveryDays.slice();
   }
   /**
-   * ¿Es día de reparto de la empresa? (lista opcional; si no, la configurada)
+   * Is it one of the company's delivery days? (optional list; otherwise the configured one)
    * @param {string} key  "YYYY-MM-DD"
    * @param {ListaDias|null} [list]
    * @returns {boolean}
@@ -303,9 +303,9 @@ LP.util = (function () {
   }
 
   /**
-   * Próximo día hábil (según los días de reparto de la empresa; por defecto lunes a domingo) DESPUÉS de la fecha dada.
-   * @param {string|null} [key]  "YYYY-MM-DD"; sin ella, hoy.
-   * @param {ListaDias|null} [list]  Si se pasa, reemplaza a los días configurados.
+   * Next working day (by the company's delivery days; Monday to Sunday by default) AFTER the given date.
+   * @param {string|null} [key]  "YYYY-MM-DD"; without it, today.
+   * @param {ListaDias|null} [list]  If given, replaces the configured days.
    * @returns {string}
    */
   function nextBusinessDay(key, list) {
@@ -316,7 +316,7 @@ LP.util = (function () {
   }
 
   /**
-   * Nombres de los días por número (1 = lunes … 7 = domingo; el índice 0 queda vacío). Se rehacen solos al cambiar de idioma.
+   * Day names by number (1 = Monday … 7 = Sunday; index 0 stays empty). They rebuild themselves when the language changes.
    * @type {string[]}
    */
   var DAYS = LP.i18n.vivo(function () {
@@ -332,7 +332,7 @@ LP.util = (function () {
     ];
   });
   /**
-   * Como DIAS, con los nombres abreviados.
+   * Like DIAS, with abbreviated names.
    * @type {string[]}
    */
   var SHORT_DAYS = LP.i18n.vivo(function () {
@@ -348,16 +348,16 @@ LP.util = (function () {
     ];
   });
   /**
-   * Nombre del día en el idioma actual ("Lunes").
-   * @param {number} n  1 = lunes … 7 = domingo; con otro valor devuelve "".
+   * Day name in the current language ("Lunes").
+   * @param {number} n  1 = Monday … 7 = Sunday; any other value returns "".
    * @returns {string}
    */
   function dayName(n) {
     return DAYS[n] || "";
   }
   /**
-   * Nombre abreviado del día en el idioma actual ("Lun").
-   * @param {number} n  1 = lunes … 7 = domingo; con otro valor devuelve "".
+   * Abbreviated day name in the current language ("Lun").
+   * @param {number} n  1 = Monday … 7 = Sunday; any other value returns "".
    * @returns {string}
    */
   function shortDayName(n) {
@@ -366,7 +366,7 @@ LP.util = (function () {
 
   /**
    * "YYYY-MM-DD" → "11/12/2026"
-   * @param {string|null|undefined} keyOrIso  Clave "YYYY-MM-DD" o fecha ISO con hora; vacía o ilegible devuelve "". Una clave fuera de rango no se rechaza: "2026-13-45" da "02/14/2027".
+   * @param {string|null|undefined} keyOrIso  "YYYY-MM-DD" key or ISO date with time; empty or unreadable returns "". An out-of-range key isn't rejected: "2026-13-45" gives "02/14/2027".
    * @returns {string}
    */
   function shortDate(keyOrIso) {
@@ -377,8 +377,8 @@ LP.util = (function () {
   }
   /**
    * ISO → "5:35 p.m."
-   * @param {string|number|Date|undefined} iso  Lo que acepta new Date(); si no da una fecha válida (o falta) devuelve "".
-   *   null no: new Date(null) es 1970-01-01 y saldría la hora de esa fecha.
+   * @param {string|number|Date|undefined} iso  Whatever new Date() accepts; if it doesn't give a valid date (or is missing) returns "".
+   *   Not null: new Date(null) is 1970-01-01 and that date's time would come out.
    * @returns {string}
    */
   function time(iso) {
@@ -395,8 +395,8 @@ LP.util = (function () {
   }
   /**
    * ISO → "11/12/2026 5:35 p.m."
-   * @param {string|undefined} iso  Si falta o no es una fecha válida devuelve " " (las dos partes vacías).
-   *   null no: la fecha saldría vacía pero la hora sería la de 1970-01-01 (ver hora).
+   * @param {string|undefined} iso  If missing or not a valid date returns " " (both parts empty).
+   *   Not null: the date would come out empty but the time would be 1970-01-01's (see hora).
    * @returns {string}
    */
   function dateTime(iso) {
@@ -413,9 +413,9 @@ LP.util = (function () {
   }
 
   /**
-   * Días completos entre una fecha ISO y hoy.
-   * @param {string|number|Date} iso  Lo que acepta new Date().
-   * @returns {number}  Nunca negativo; NaN si la fecha no es válida.
+   * Whole days between an ISO date and today.
+   * @param {string|number|Date} iso  Whatever new Date() accepts.
+   * @returns {number}  Never negative; NaN if the date isn't valid.
    */
   function daysSince(iso) {
     var a = fromKey(dateKey(new Date(iso))),
@@ -428,18 +428,18 @@ LP.util = (function () {
 
   /** @typedef {","|";"|"\t"} SeparadorCSV */
   /**
-   * Comilla que se abre y nunca se cierra, con la línea física donde se abrió.
+   * A quote that opens and never closes, with the physical line where it opened.
    * @typedef {{ tipo: "comilla", linea: number }} ErrorCSV
    */
 
   /**
-   * Separador de un CSV: se decide SOLO con la línea de encabezado (la primera con contenido) y fuera de comillas. Coma por defecto.
+   * Separator of a CSV: decided ONLY by the header line (the first with content) and outside quotes. Comma by default.
    * @param {string} text
    * @returns {SeparadorCSV}
    */
   function csvSeparator(text) {
     /**
-     * Veces que aparece cada separador posible en el encabezado; se consulta con cualquier carácter del texto.
+     * Times each possible separator appears in the header; queried with any character of the text.
      * @type {Record<string, number>}
      */
     var accounts = { ",": 0, ";": 0, "\t": 0 },
@@ -452,7 +452,7 @@ LP.util = (function () {
         quotes = !quotes;
         seen = true;
         fieldStart = false;
-      } // una comilla solo abre comillas al INICIO del campo; en medio es texto
+      } // a quote only opens quoting at the START of the field; in the middle it's text
       else if (quotes) {
         seen = true;
       } else if (ch === "\n" || ch === "\r") {
@@ -474,11 +474,11 @@ LP.util = (function () {
     return sep;
   }
 
-  /** Convierte texto CSV a { filas, lineas, separador, error }.
-      filas[i] = celdas del registro i; lineas[i] = número de línea FÍSICA (desde 1, contando líneas en blanco y saltos dentro de comillas)
-      donde empieza ese registro. Los registros totalmente vacíos se omiten.
-      error = null o { tipo: "comilla", linea } cuando una comilla se abre y nunca se cierra (el registro NO se agrega: no se traga el resto del archivo en silencio).
-      @param {string|null|undefined} text  El BOM inicial, si lo trae, se descarta.
+  /** Converts CSV text to { filas, lineas, separador, error }.
+      filas[i] = cells of record i; lineas[i] = PHYSICAL line number (from 1, counting blank lines and line breaks inside quotes)
+      where that record starts. Completely empty records are skipped.
+      error = null or { tipo: "comilla", linea } when a quote opens and never closes (the record is NOT added: the rest of the file isn't silently swallowed).
+      @param {string|null|undefined} text  The leading BOM, if any, is dropped.
       @returns {{ filas: string[][], lineas: number[], separador: SeparadorCSV, error: ErrorCSV|null }} */
   function readCSVDetailed(text) {
     text = String(text || "").replace(/^\uFEFF/, "");
@@ -526,7 +526,7 @@ LP.util = (function () {
         quotes = true;
         used = true;
         openingQuote = line;
-      } // solo al INICIO del campo; en medio es una comilla literal (Plate 12")
+      } // only at the START of the field; in the middle it's a literal quote (Plate 12")
       else if (ch === sep) {
         row.push(field);
         field = "";
@@ -550,7 +550,7 @@ LP.util = (function () {
     return { filas: rows, lineas: lines, separador: sep, error: error };
   }
   /**
-   * Convierte texto CSV a filas (arreglos). Detecta separador , ; o tabulador. (Ver leerCSVDetallado para números de línea y errores.)
+   * Converts CSV text to rows (arrays). Detects , ; or tab separator. (See readCSVDetailed for line numbers and errors.)
    * @param {string|null|undefined} text
    * @returns {string[][]}
    */
@@ -564,7 +564,7 @@ LP.util = (function () {
   var MAX_BACKUP_JSON_BYTES = 15 * 1024 * 1024;
 
   /**
-   * Decodifica un fragmento de URL sin lanzar URIError si trae secuencias % truncadas o inválidas.
+   * Decodes a URL fragment without throwing URIError on truncated or invalid % sequences.
    * @param {unknown} s
    * @returns {string}
    */
@@ -579,7 +579,7 @@ LP.util = (function () {
   }
 
   /**
-   * Rechaza claves reservadas capaces de contaminar prototipos en objetos planos.
+   * Rejects reserved keys that can pollute prototypes in plain objects.
    * @param {unknown} k
    * @returns {boolean}
    */
@@ -588,7 +588,7 @@ LP.util = (function () {
   }
 
   /**
-   * Verifica que una ruta interna para hash (#/...) sea segura y no inyecte parámetros de autenticación.
+   * Checks that an internal hash route (#/...) is safe and doesn't inject authentication parameters.
    * @param {unknown} v
    * @returns {string}
    */
@@ -608,7 +608,7 @@ LP.util = (function () {
   }
 
   /**
-   * Comprueba que una URL externa sea HTTPS, sin credenciales embebidas y con host exacto permitido.
+   * Checks that an external URL is HTTPS, without embedded credentials and with an exact allowed host.
    * @param {unknown} url
    * @param {string[]} allowedHosts
    * @returns {boolean}
@@ -628,7 +628,7 @@ LP.util = (function () {
   }
 
   /**
-   * Parsea JSON rechazando objetos con claves reservadas (__proto__, constructor, prototype).
+   * Parses JSON rejecting objects with reserved keys (__proto__, constructor, prototype).
    * @param {string} text
    * @returns {unknown}
    */
@@ -639,9 +639,9 @@ LP.util = (function () {
     return JSON.parse(String(text || ""));
   }
 
-  /** Inyección de fórmulas (CSV injection): una celda que empieza con = + - @ | (o tabulador / retorno), incluso tras
-      espacios iniciales, se ejecuta como fórmula en Excel y Sheets.
-      Se antepone una comilla simple (OWASP). Números y teléfonos legítimos (p. ej. -12.50, +1 (215) 555-0142) quedan igual.
+  /** Formula injection (CSV injection): a cell that starts with = + - @ | (or tab / carriage return), even after
+      leading spaces, runs as a formula in Excel and Sheets.
+      A single quote is prepended (OWASP). Legitimate numbers and phones (e.g. -12.50, +1 (215) 555-0142) stay the same.
       @param {string} s
       @returns {string} */
   function safeCell(s) {
@@ -652,9 +652,9 @@ LP.util = (function () {
     return "'" + txt;
   }
   /**
-   * Filas (arreglos) → texto CSV con comillas donde haga falta.
-   * @param {Array<Array<unknown>>} rows  Celdas de cualquier tipo: null y undefined quedan vacías; lo demás se convierte con String().
-   * @returns {string}  Empieza con la marca BOM y separa las filas con CRLF.
+   * Rows (arrays) → CSV text with quotes where needed.
+   * @param {Array<Array<unknown>>} rows  Cells of any type: null and undefined stay empty; anything else is converted with String().
+   * @returns {string}  Starts with the BOM mark and separates rows with CRLF.
    */
   function writeCSV(rows) {
     return (
@@ -673,11 +673,11 @@ LP.util = (function () {
   }
 
   /**
-   * Descarga un archivo generado (funciona en Safari de iPad 13+).
-   * @param {string} name  Nombre con el que se guarda.
-   * @param {BlobPart} content  Casi siempre texto (CSV, JSON).
-   * @param {string} [type]  Tipo MIME; si falta, "text/plain;charset=utf-8".
-   * @returns {boolean}  false si el navegador no pudo iniciar la descarga.
+   * Downloads a generated file (works in Safari on iPad 13+).
+   * @param {string} name  Name it's saved with.
+   * @param {BlobPart} content  Almost always text (CSV, JSON).
+   * @param {string} [type]  MIME type; if missing, "text/plain;charset=utf-8".
+   * @returns {boolean}  false if the browser couldn't start the download.
    */
   function download(name, content, type) {
     try {
@@ -700,9 +700,9 @@ LP.util = (function () {
   }
 
   /**
-   * Lee un archivo elegido por la persona como texto (Promise).
-   * @param {Blob} file  El File de un <input type="file">.
-   * @returns {Promise<string>}  Se rechaza con el error del FileReader.
+   * Reads a file chosen by the person as text (Promise).
+   * @param {Blob} file  The File from an <input type="file">.
+   * @returns {Promise<string>}  Rejects with the FileReader's error.
    */
   function readFile(file) {
     return new Promise(function (ok, bad) {
@@ -718,9 +718,9 @@ LP.util = (function () {
   }
 
   /**
-   * Copia profunda pasando por JSON: sirve para datos (objetos, arreglos, textos, números), no para funciones ni fechas Date.
+   * Deep copy through JSON: works for data (objects, arrays, strings, numbers), not for functions or Date objects.
    * @template T
-   * @param {T} o  undefined se devuelve tal cual.
+   * @param {T} o  undefined is returned as is.
    * @returns {T}
    */
   function clone(o) {
@@ -728,7 +728,7 @@ LP.util = (function () {
   }
 
   /**
-   * Devuelve una función que espera ms milisegundos sin otra llamada antes de ejecutar fn, con los argumentos y el this de la última.
+   * Returns a function that waits ms milliseconds without another call before running fn, with the arguments and this of the last one.
    * @template {unknown[]} A
    * @param {(...args: A) => void} fn
    * @param {number} ms
@@ -748,7 +748,7 @@ LP.util = (function () {
   }
 
   /**
-   * "Coca-Cola" → "coca-cola" (para ids estables del catálogo)
+   * "Coca-Cola" → "coca-cola" (for stable catalog ids)
    * @param {string|null|undefined} s
    * @returns {string}
    */
@@ -771,9 +771,9 @@ LP.util = (function () {
   }
 
   /**
-   * Rellena con ceros: (1001, 5) → "01001"
+   * Pads with zeros: (1001, 5) → "01001"
    * @param {number|string} n
-   * @param {number} length  Largo mínimo del resultado.
+   * @param {number} length  Minimum length of the result.
    * @returns {string}
    */
   function zeros(n, length) {
@@ -782,33 +782,33 @@ LP.util = (function () {
     return s;
   }
 
-  /* ---------------- Sobrecarga del servidor: retroceso exponencial ---------------- */
+  /* ---------------- Server overload: exponential backoff ---------------- */
 
   /**
-   * Cabeceras de una respuesta: un objeto con get(nombre), como el Headers de fetch, o un diccionario simple nombre → valor (sin get).
+   * Headers of a response: an object with get(name), like fetch's Headers, or a plain name → value dictionary (without get).
    * @typedef {{ get(nombre: string): string|null } | (Record<string, string> & { get?: undefined })} Cabeceras
    */
   /**
-   * Lo que se atrapa cuando falla una llamada al servidor: un Error, o un objeto suelto, que puede traer estos campos (todos opcionales).
+   * What's caught when a server call fails: an Error, or a loose object, that may carry these fields (all optional).
    * @typedef {object} ErrorRemoto
-   * @property {number|string|null} [status]  Estado HTTP.
-   * @property {string|number|null} [code]  Código de PostgREST o SQLSTATE, como texto; un DOMException trae aquí un número.
+   * @property {number|string|null} [status]  HTTP status.
+   * @property {string|number|null} [code]  PostgREST code or SQLSTATE, as text; a DOMException carries a number here.
    * @property {string} [name]
    * @property {string} [message]
-   * @property {string|null} [retryAfter]  Valor de Retry-After: segundos o fecha HTTP.
+   * @property {string|null} [retryAfter]  Retry-After value: seconds or HTTP date.
    * @property {Cabeceras} [headers]
    * @property {{ headers?: Cabeceras }} [response]
    */
 
   /**
-   * Estados HTTP que significan sobrecarga (el 1 solo marca que el estado está en la tabla).
+   * HTTP statuses that mean overload (the 1 only marks that the status is in the table).
    * @type {Record<number, number>}
    */
   var HTTP_OVERLOAD = { 429: 1, 502: 1, 503: 1, 504: 1, 520: 1, 521: 1, 522: 1, 523: 1, 524: 1 };
   /**
-   * ¿El error es de sobrecarga o de tiempo agotado del servidor (algo TEMPORAL, nunca un rechazo de la operación)?
-   * HTTP 429/502/503/504/520-524, SQLSTATE 57014 (statement timeout), PGRST003 (sin conexión libre en el pool) y
-   * los tiempos agotados o abortados de fetch (TimeoutError / AbortError).
+   * Is the error a server overload or timeout (something TEMPORARY, never a rejection of the operation)?
+   * HTTP 429/502/503/504/520-524, SQLSTATE 57014 (statement timeout), PGRST003 (no free connection in the pool) and
+   * fetch timeouts or aborts (TimeoutError / AbortError).
    * @param {ErrorRemoto|null|undefined} e
    * @returns {boolean}
    */
@@ -820,7 +820,7 @@ LP.util = (function () {
     return /\b(TimeoutError|AbortError)\b|statement timeout|no pool connection/i.test(String(e.message || ""));
   }
   /**
-   * Retry-After del error en milisegundos (segundos o fecha HTTP), o 0 si no hay. supabase-js no expone las cabeceras: sólo si el error las trae.
+   * The error's Retry-After in milliseconds (seconds or HTTP date), or 0 if there is none. supabase-js doesn't expose headers: only if the error carries them.
    * @param {ErrorRemoto|null|undefined} e
    * @returns {number}
    */
@@ -837,15 +837,15 @@ LP.util = (function () {
     return isFinite(f) ? Math.max(0, f - Date.now()) : 0;
   }
   /**
-   * Controla cuándo puede volver a intentar un ciclo de sincronización. Tras un fallo de sobrecarga la espera es base·2^fallos
-   * (con base 20 s: 40 s, 80 s, 160 s, …) con tope de 5 min, ±20 % al azar; el primer éxito lo reinicia. Un Retry-After mayor manda.
-   * azar y ahora se pueden inyectar (pruebas).
+   * Controls when a sync cycle may try again. After an overload failure the wait is base·2^failures
+   * (with base 20 s: 40 s, 80 s, 160 s, …) capped at 5 min, ±20 % at random; the first success resets it. A larger Retry-After wins.
+   * azar and ahora can be injected (tests).
    * @param {object} [opts]
-   * @param {number} [opts.base]  Espera base en ms; 20 000 si falta o es 0.
-   * @param {number} [opts.tope]  Espera máxima en ms; 300 000 si falta o es 0.
-   * @param {number} [opts.jitter]  Variación al azar, como fracción; 0.2 si falta y 0 para quitarla.
-   * @param {() => number} [opts.azar]  En lugar de Math.random.
-   * @param {() => number} [opts.ahora]  En lugar de Date.now.
+   * @param {number} [opts.base]  Base wait in ms; 20 000 if missing or 0.
+   * @param {number} [opts.tope]  Maximum wait in ms; 300 000 if missing or 0.
+   * @param {number} [opts.jitter]  Random variation, as a fraction; 0.2 if missing and 0 to remove it.
+   * @param {() => number} [opts.azar]  Instead of Math.random.
+   * @param {() => number} [opts.ahora]  Instead of Date.now.
    */
   function createRetries(opts) {
     opts = opts || {};
@@ -862,7 +862,7 @@ LP.util = (function () {
       until = 0;
     return {
       /**
-       * Registra un fallo; si es de sobrecarga programa la espera y devuelve los ms, si no devuelve 0 y no cambia nada.
+       * Records a failure; if it's an overload it schedules the wait and returns the ms, otherwise returns 0 and changes nothing.
        * @param {ErrorRemoto|null|undefined} e
        * @returns {number}
        */
@@ -947,7 +947,7 @@ LP.util = (function () {
 })();
 
 /**
- * Atajo global para escapar (se usa muchísimo en las plantillas).
+ * Global shortcut for escaping (used a lot in the templates).
  * @type {(v: unknown) => string}
  */
 var esc = LP.util.esc;

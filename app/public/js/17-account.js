@@ -1,4 +1,4 @@
-/* Mi cuenta: disponible para cualquier perfil; el servidor autoriza cada eliminación. */
+/* My account: available to any profile; the server authorizes each deletion. */
 var LP = (window.LP = window.LP || {});
 LP.cuenta = (function () {
   "use strict";
@@ -26,13 +26,13 @@ LP.cuenta = (function () {
         try {
           message = (await r.error.context.json()).message || message;
         } catch (e) {
-          /* error sin cuerpo */
+          /* error without a body */
         }
       }
       throw new Error(message);
     }
     if (!r.data || !r.data.id || !Array.isArray(r.data.locales)) throw new Error(LP.t("cuenta.incomp"));
-    // La solicitud queda en el servidor; en este equipo no hay nada guardado que limpiar después.
+    // The request stays on the server; there's nothing stored on this computer to clean up afterwards.
     return { id: r.data.id, locales: r.data.locales, tipo: solicitud.tipo, usuario: actor };
   }
   function clear(t) {
@@ -128,8 +128,8 @@ LP.cuenta = (function () {
     if (!s) return;
     var actor = s.usuarioId,
       company = s.empresaId,
-      canon = type === "cuenta" ? "ELIMINAR MI CUENTA" : "ELIMINAR EMPRESA", // lo que valida el servidor: siempre esta frase en español
-      phrase = LP.t(type === "cuenta" ? "cuenta.fcuenta" : "cuenta.femp"); // lo que la persona escribe: en su idioma
+      canon = type === "cuenta" ? "ELIMINAR MI CUENTA" : "ELIMINAR EMPRESA", // what the server validates: always this phrase in Spanish
+      phrase = LP.t(type === "cuenta" ? "cuenta.fcuenta" : "cuenta.femp"); // what the person types: in their language
     var body = document.createDocumentFragment();
     var notice = document.createElement("p");
     notice.textContent = LP.t("cuenta.irrev");

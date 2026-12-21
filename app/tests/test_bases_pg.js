@@ -1,10 +1,10 @@
 /* =====================================================================
-   tests/test_bases_pg.js — Bases de la empresa contra PostgreSQL REAL (esquema consolidado; las bases vienen de la migración original 20261121000500_routero_bases)
-   Uso: PGURL=postgres://usuario:clave@localhost:5432 node tests/test_bases_pg.js
-   Sin PGURL se omite (run.js la salta). NUNCA apuntar PGURL a un Supabase real: crea y borra una base.
-   Los archivos reales js/01-store.js y js/04-entity-sync.js hablan con routero_base_guardar, routero_camion_guardar y
-   routero_cambios_desde de verdad (rol authenticated, usuario del dispositivo en request.jwt.claim.sub):
-   las bases y la asignación a los camiones llegan a un segundo dispositivo, al chofer (solo su camión) y NO a otra empresa.
+   tests/test_bases_pg.js — Company bases against REAL PostgreSQL (consolidated schema; bases come from the original migration 20261121000500_routero_bases)
+   Usage: PGURL=postgres://user:password@localhost:5432 node tests/test_bases_pg.js
+   Without PGURL it's skipped (run.js skips it). NEVER point PGURL at a real Supabase: it creates and drops a database.
+   The real files js/01-store.js and js/04-entity-sync.js talk to routero_base_guardar, routero_camion_guardar and
+   routero_cambios_desde for real (authenticated role, the device's user in request.jwt.claim.sub):
+   bases and their assignment to trucks reach a second device, the driver (only their truck) and NOT another company.
    ===================================================================== */
 "use strict";
 var PGURL = process.env.PGURL;
@@ -459,7 +459,7 @@ prueba("Otra empresa: ni ve las bases de A ni puede escribir en ella; sus propia
   assert.equal(await number("select count(*) from public.bases where empresa_id='" + EMPB + "'"), 1);
   await D1.S.sincronizar();
   assert.equal(D1.D.config().bases.length, 3, "A no recibe las de B");
-  // una base de A no se puede asignar a un camión de B
+  // a base of A can't be assigned to a truck of B
   r = await sb
     .rpc("routero_camion_guardar", {
       p_empresa: EMPB,

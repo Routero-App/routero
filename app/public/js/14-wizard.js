@@ -1,8 +1,8 @@
 /* =====================================================================
-   14-wizard.js — Asistente de primera vez (LP.asistente)
-   Solo aparece en una instalación nueva y vacía (ver sembrarNueva en
-   01-store.js). Cuatro pasos: tipo de negocio, marca, módulos y productos.
-   Se puede volver a abrir desde Configuración → Empresa y recibo.
+   14-wizard.js — First-time wizard (LP.asistente)
+   Only appears in a new, empty installation (see seedNew in
+   01-store.js). Four steps: business type, brand, modules and products.
+   Can be opened again from Settings → Company and receipt.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -20,7 +20,7 @@ LP.asistente = (function () {
     return D || (D = LP.datos);
   }
 
-  /** ¿Puede esta persona cargar el material de prueba? (sin sesión de Routero: sí; con sesión: permiso config:demo) */
+  /** Can this person load the sample material? (without a Routero session: yes; with a session: config:demo permission) */
   function canSample() {
     return !(LP.login && LP.login.activo) || LP.permisos.puede("config:demo");
   }
@@ -437,7 +437,7 @@ LP.asistente = (function () {
         button.disabled = true;
         try {
           if (state.catalogo === "csv") {
-            // Solo se habilita el módulo; el permiso real del perfil continúa siendo obligatorio.
+            // Only the module is enabled; the profile's real permission is still required.
             if (LP.login && LP.login.activo && !LP.permisos.perfil().permisos.includes("config:importar"))
               throw new Error(LP.t("asis.16"));
             state.modulos.importar = true;
@@ -474,15 +474,15 @@ LP.asistente = (function () {
           goToStep();
         };
       body.querySelector("#as-omitir").onclick = async function () {
-        // Omitir en una empresa todavía vacía: se llena con material de prueba ALEATORIO (negocios y precios inventados,
-        // marcado "Prueba", solo en este dispositivo) para poder recorrer la app. Se borra en Configuración → Material de prueba.
+        // Skip in a company that is still empty: it's filled with RANDOM sample material (invented businesses and prices,
+        // marked "Sample", only on this device) so the app can be explored. Deleted in Settings → Sample material.
         var b = body.querySelector("#as-omitir"),
           actor = LP.login && LP.login.activo && LP.login.sesion();
         if (b) b.disabled = true;
         var withSample = canSample() && !data().productos().length && !data().hayDemo();
         if (actor) {
-          // Nada queda en el dispositivo: para que el asistente no vuelva en la próxima apertura, el servidor debe saber que la
-          // empresa ya quedó configurada → se guarda la plantilla genérica con los módulos elegidos (lo mismo que "sin cambios").
+          // Nothing stays on the device: so the wizard doesn't come back on the next opening, the server must know the
+          // company is already set up → the generic template is saved with the chosen modules (the same as "no changes").
           try {
             await LP.plantillas.aplicar(state.tipo, state.modulos);
           } catch (e) {
@@ -508,11 +508,11 @@ LP.asistente = (function () {
     goToStep();
   }
 
-  /** Al arrancar: abre el asistente si la instalación es nueva y quedó pendiente. */
+  /** At startup: opens the wizard if the installation is new and it was left pending. */
   function start() {
     var s = LP.login && LP.login.activo && LP.login.sesion(),
       c = data().config();
-    // El espacio nuevo de Routero nace vacío sin el indicador del asistente local antiguo.
+    // A new Routero space starts empty without the old local wizard flag.
     if (
       !window.LP_SIN_ASISTENTE &&
       s &&

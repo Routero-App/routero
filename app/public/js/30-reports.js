@@ -1,25 +1,25 @@
 /* =====================================================================
-   30-reports.js — Reportes del dueño (LP.reportes y la pantalla #/reportes)
-   Se calculan EN ESTE DISPOSITIVO con los datos que la persona ya tiene (sincronizados o locales); no hay
-   consulta nueva al servidor. Una sola pasada por las ventas y otra por los cobros.
-   Vistas: ventas (por día, por vendedor, por producto y por cliente) · cartera por antigüedad (0–7, 8–30, 31–60, >60 días) ·
-   ventas bajo precio de lista · cobros por forma de pago. Cada tabla se exporta a CSV con LP.util.escribirCSV.
-   Permisos (js/06-permissions.js):
-     - entrar: "ver:reportes" = ver:ventas + módulo "reportes" encendido (Personalizar → Módulos).
-     - ventas: el alcance del perfil (propias_dia · propias · todas) con LP.permisos.veVenta, como el resto de la app.
-     - costos y márgenes: "costos:ver".
-     - cartera: "ver:pagos" (pantalla Pagos y Cobros, donde se ven los saldos) y módulo "cobros".
-     - cobros: "ver:pagos" o "cobro:registrar", y módulo "cobros"; con alcance restringido solo cuenta lo aplicado a ventas visibles.
-   El material de prueba (demo:true) entra mientras esté cargado: vive en las mismas colecciones y se borra con ellas.
-   Días: hora local del dispositivo (LP.util.fechaClave), igual que la lista de Ventas.
+   30-reports.js — Owner reports (LP.reportes and the #/reportes screen)
+   Computed ON THIS DEVICE with the data the person already has (synced or local); there's no
+   new query to the server. A single pass over the sales and another over the collections.
+   Views: sales (by day, by seller, by product and by customer) · receivables by age (0–7, 8–30, 31–60, >60 days) ·
+   sales below list price · collections by payment method. Each table exports to CSV with LP.util.escribirCSV.
+   Permissions (js/06-permissions.js):
+     - enter: "ver:reportes" = ver:ventas + "reportes" module on (Customize → Modules).
+     - sales: the profile's scope (propias_dia · propias · todas) with LP.permisos.veVenta, like the rest of the app.
+     - costs and margins: "costos:ver".
+     - receivables: "ver:pagos" (Payments and Collections screen, where balances are shown) and the "cobros" module.
+     - collections: "ver:pagos" or "cobro:registrar", and the "cobros" module; with a restricted scope only what's applied to visible sales counts.
+   Sample material (demo:true) is included while it's loaded: it lives in the same collections and is deleted with them.
+   Days: the device's local time (LP.util.dateKey), same as the Sales list.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
 LP.reportes = (function () {
   "use strict";
   var U = LP.util;
-  var TOP = 10; // productos que se muestran uno por uno; el resto va en una fila
-  var CHART_DAYS = 62; // con más días la gráfica y la tabla por día solo muestran los días con ventas
+  var TOP = 10; // products shown one by one; the rest go in one row
+  var CHART_DAYS = 62; // with more days the chart and the per-day table only show days with sales
 
   /* ------------------------------------------------------------------ Periodo */
   function firstOfMonth(key) {
@@ -28,7 +28,7 @@ LP.reportes = (function () {
   function validKey(c) {
     return /^\d{4}-\d{2}-\d{2}$/.test(c || "") && U.dateKey(U.fromKey(c)) === c;
   }
-  /** tipo: hoy | semana | mes | mesPasado | rango → { desde, hasta } ("YYYY-MM-DD", inclusive) o null si el rango no es válido. La semana empieza el lunes. */
+  /** tipo: hoy | semana | mes | mesPasado | rango → { desde, hasta } ("YYYY-MM-DD", inclusive) or null if the range isn't valid. The week starts on Monday. */
   function range(type, today, since, until) {
     today = today || U.hoy();
     if (type === "semana") return { desde: U.addDays(today, -(U.diaSemana(today) - 1)), hasta: today };
@@ -43,16 +43,16 @@ LP.reportes = (function () {
     }
     return { desde: today, hasta: today };
   }
-  /** Días entre dos claves "YYYY-MM-DD" (b - a), a mediodía local para no tropezar con el horario de verano. */
+  /** Days between two "YYYY-MM-DD" keys (b - a), at local noon so daylight saving doesn't trip it up. */
   function daysBetween(a, b) {
     return Math.round((U.fromKey(b) - U.fromKey(a)) / 86400000);
   }
-  /** Tramo de antigüedad: 0 = 0–7 días, 1 = 8–30, 2 = 31–60, 3 = más de 60. */
+  /** Age bracket: 0 = 0–7 days, 1 = 8–30, 2 = 31–60, 3 = more than 60. */
   function segment(days) {
     return days <= 7 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : 3;
   }
 
-  /* ------------------------------------------------------------------ Cálculo */
+  /* ------------------------------------------------------------------ Calculation */
   function add(map, key, name) {
     var x = map[key];
     if (!x) x = map[key] = { clave: key, nombre: name, total: 0, tickets: 0, cajas: 0 };
@@ -63,8 +63,8 @@ LP.reportes = (function () {
   }
 
   /**
-   * Calcula todas las vistas de una vez.
-   * o = { desde, hasta, hoy?, ahora?, ventas?, pagos?, verCostos?, verCartera?, verCobros? }  (lo que falte sale de LP.datos / LP.permisos)
+   * Computes every view at once.
+   * o = { desde, hasta, hoy?, ahora?, ventas?, pagos?, verCostos?, verCartera?, verCobros? }  (whatever is missing comes from LP.datos / LP.permisos)
    */
   function compute(o) {
     o = o || {};
@@ -220,7 +220,7 @@ LP.reportes = (function () {
       x.cajas += boxes;
     }
 
-    // Cobros por forma de pago (una pasada por los pagos)
+    // Collections by payment method (one pass over the payments)
     var collections = null;
     if (seeCollections) {
       var met = {};
@@ -254,7 +254,7 @@ LP.reportes = (function () {
         });
     }
 
-    // Días: con rangos cortos, también los días sin ventas (la gráfica se lee mejor)
+    // Days: with short ranges, the days without sales too (the chart reads better)
     var daysList;
     if (daysBetween(since, until) < CHART_DAYS) {
       daysList = [];
@@ -331,7 +331,7 @@ LP.reportes = (function () {
     };
   }
 
-  /** Lo que esta persona puede ver en los reportes. */
+  /** What this person can see in the reports. */
   function permissions() {
     var P = LP.permisos,
       collectionsOn = !LP.pers || LP.pers.modulo("cobros");
@@ -343,7 +343,7 @@ LP.reportes = (function () {
     };
   }
 
-  /* ------------------------------------------------------------------ Filas para CSV (y para las tablas) */
+  /* ------------------------------------------------------------------ Rows for CSV (and for the tables) */
   function boxesTitle() {
     return LP.voc("unidad", { plural: true, mayus: true });
   }
@@ -507,7 +507,7 @@ LP.reportes = (function () {
     esc = LP.util.esc;
   var emptyView = null; // empty-state card the current view asks for (set by the vista* builders, drawn by pintar)
   var state = { periodo: "hoy", desde: "", hasta: "", vista: "ventas" };
-  var last = null; // último cálculo (para exportar lo que se ve)
+  var last = null; // last calculation (to export what's shown)
 
   function money(c) {
     return esc(U.dinero(c));
@@ -594,7 +594,7 @@ LP.reportes = (function () {
     );
   }
 
-  /* Gráfica de barras propia (SVG, sin librerías): una barra por día. */
+  /* Our own bar chart (SVG, no libraries): one bar per day. */
   function chart(days) {
     if (days.length < 2) return "";
     var max = 0;
@@ -659,7 +659,7 @@ LP.reportes = (function () {
       emptyView = { icono: "grafica", titulo: LP.t("rep.sinDatos"), texto: LP.t("rep.sinDatosSub") };
       return h;
     }
-    // por día
+    // by day
     h += block(
       "dias",
       LP.t("rep.porDia"),
@@ -674,7 +674,7 @@ LP.reportes = (function () {
           totalsRow(LP.t("rep.total"), s)
         )
     );
-    // por vendedor
+    // by seller
     var tv = LP.t("rep.porX", { x: LP.voc("vendedor") });
     h += block(
       "vendedores",
@@ -693,7 +693,7 @@ LP.reportes = (function () {
         })
       )
     );
-    // por producto
+    // by product
     var headerP = [th(LP.t("rep.producto")), th(boxesT(), 1), th(LP.t("rep.importe"), 1)];
     if (r.verCostos) headerP.push(th(LP.t("rep.costo"), 1), th(LP.t("rep.margen"), 1), th(LP.t("rep.margenPct"), 1));
     function rowP(name, x) {
@@ -733,7 +733,7 @@ LP.reportes = (function () {
       (r.verCostos ? " " + esc(LP.t("rep.notaCosto")) : "") +
       "</p>";
     h += block("productos", LP.t("rep.porProd"), table("rep-c-prod", LP.t("rep.porProd"), headerP, rowsP), noteP);
-    // por cliente
+    // by customer
     var tc = LP.t("rep.porX", { x: LP.voc("cliente") });
     h += block(
       "clientes",

@@ -1,10 +1,10 @@
 /* =====================================================================
-   13-list.js — Lista plana de presentaciones (LP.lista)
-   Una presentación (variante) = un renglón: "Pepsi · 20 oz · Original".
-   La usan el Punto de Venta y el Catálogo. Incluye buscador tolerante a
-   acentos, orden, filtros, interruptor "Agrupar por producto" y páginas
-   (nunca más de 50 renglones en pantalla). Orden y filtros se recuerdan
-   de la persona (preferencia "listas" en LP.prefs: Supabase con sesión; la pestaña sin sesión).
+   13-list.js — Flat list of presentations (LP.lista)
+   One presentation (variant) = one row: "Pepsi · 20 oz · Original".
+   Used by the Point of Sale and the Catalog. Includes an accent-tolerant search,
+   sorting, filters, a "Group by product" switch and pages
+   (never more than 50 rows on screen). Sort and filters are remembered
+   for the person (the "listas" preference in LP.prefs: Supabase with a session; the tab without one).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -39,7 +39,7 @@ LP.lista = (function () {
   var sieves = {};
   var sieve = {
     compare: function (a, b) {
-      // ordena según el idioma actual
+      // sorts by the current language
       if (typeof Intl === "undefined" || !Intl.Collator) return a < b ? -1 : a > b ? 1 : 0;
       var loc = LP.i18n.locale();
       return (sieves[loc] || (sieves[loc] = new Intl.Collator(loc, { numeric: true, sensitivity: "base" }))).compare(
@@ -66,7 +66,7 @@ LP.lista = (function () {
     LP.datos.alCambiar(invalidate);
   }
 
-  /* ---------- preferencias de la persona ---------- */
+  /* ---------- the person's preferences ---------- */
   var BASE = { orden: "categoria", cat: "", tam: "", stock: false, agrupar: false, esp: "" };
   function allPrefs() {
     var v = LP.prefs ? LP.prefs.leer("listas") : null;
@@ -80,7 +80,7 @@ LP.lista = (function () {
       base = {};
       for (k in BASE) base[k] = BASE[k];
       base.orden = LP.pers.posView().orden;
-    } // orden por defecto de la empresa (Personalizar → Vistas)
+    } // the company's default sort (Customize → Views)
     var r = {};
     for (k in base) r[k] = p && p[k] !== undefined ? p[k] : base[k];
     if (
@@ -93,7 +93,7 @@ LP.lista = (function () {
       r.stock = false;
       if (r.orden === "existencias") r.orden = "categoria";
       if (r.esp === "bajo") r.esp = "";
-    } // módulo apagado: no se filtra por algo que no se ve
+    } // module off: don't filter by something that isn't shown
     if (LP.pers && !LP.pers.modulo("impuestos") && r.esp === "soda") r.esp = "";
     return r;
   }
@@ -103,7 +103,7 @@ LP.lista = (function () {
     if (LP.prefs) LP.prefs.guardar("listas", all).catch(function () {});
   }
 
-  /* ---------- filas planas (con caché) ---------- */
+  /* ---------- flat rows (cached) ---------- */
   function baseRows() {
     if (cache) return cache;
     var d = data(),
@@ -167,7 +167,7 @@ LP.lista = (function () {
     return true;
   }
 
-  /** Filas ya filtradas y ordenadas. pr = preferencias, q = texto buscado, op.verInactivos */
+  /** Rows already filtered and sorted. pr = preferences, q = search text, op.verInactivos */
   function filas(pr, q, op) {
     op = op || {};
     var qn = U.normalizar(q),
@@ -263,7 +263,7 @@ LP.lista = (function () {
   function lineName(p, v) {
     return [p.nombre, v.tamano, v.sabor].filter(Boolean).join(" · ");
   }
-  /** Miniatura de 48 px (foto de la presentación → del producto → marcador neutro). Ver js/07-photos.js */
+  /** 48 px thumbnail (presentation photo → product photo → neutral placeholder). See js/07-photos.js */
   function photoHtml(p, v, size) {
     return LP.fotos.miniaturaHtml(p, v, size || 48);
   }
@@ -272,7 +272,7 @@ LP.lista = (function () {
     return st === "apagado" || st === "sincargar" ? "" : LP.comun.stockText(v);
   }
 
-  /** Qué se muestra en cada renglón (Personalizar → Vistas): foto, existencias, precio y SKU. Sin op.mostrar, todo como siempre (SKU no). */
+  /** What's shown in each row (Customize → Views): photo, stock, price and SKU. Without op.mostrar, everything as always (no SKU). */
   function what(op) {
     var m = (op && op.mostrar) || {};
     return {
@@ -283,7 +283,7 @@ LP.lista = (function () {
     };
   }
 
-  /** Tarjeta de la vista "Cuadrícula con fotos": foto grande, nombre y precio. */
+  /** Card for the "Grid with photos" view: large photo, name and price. */
   function cardHtml(x, op) {
     var p = x.p,
       v = x.v,
@@ -345,7 +345,7 @@ LP.lista = (function () {
 
   /* ---------- componente ---------- */
   /**
-   * montar(el, op)  op = { ctx, clienteId, especiales, verInactivos, q, idQ, placeholder, ayudaVacio, vacioNuevo ({icono, titulo, texto, accion} for the first-use empty state),
+   * mount(el, op)  op = { ctx, clienteId, especiales, verInactivos, q, idQ, placeholder, ayudaVacio, vacioNuevo ({icono, titulo, texto, accion} for the first-use empty state),
    *   alElegir({producto, variante}), alElegirProducto(p), href(x),
    *   htmlProducto(p, vars), hrefProducto, mostrarSoda }
    * Devuelve { pintar, preferencias }.
@@ -434,7 +434,7 @@ LP.lista = (function () {
       '<div id="li-res"></div>';
     var res = el.querySelector("#li-res"),
       qEl = el.querySelector("#" + idQ);
-    LP.fotos.enlazar(el); // tocar una miniatura abre el visor sin tocar el renglón
+    LP.fotos.enlazar(el); // tapping a thumbnail opens the viewer without touching the row
 
     function paintCats() {
       var h =
@@ -547,7 +547,7 @@ LP.lista = (function () {
             .join("") +
           "</div>";
       } else if (op.vista === "categorias") {
-        // por categorías: un encabezado cada vez que cambia la categoría (el orden por categoría las junta; con otro orden se repiten)
+        // by category: a header every time the category changes (sorting by category groups them; with another sort they repeat)
         var cat = null,
           parts = [];
         chunk.forEach(function (x) {

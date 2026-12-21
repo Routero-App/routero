@@ -1,5 +1,5 @@
-/* Configuración de Capacitor. Todo lo que cambia entre apps (identificador y nombre) vive en identity.json.
-   Capacitor 8 acepta capacitor.config.js (CommonJS). Doc: https://capacitorjs.com/docs/config */
+/* Capacitor configuration. Everything that changes between apps (identifier and name) lives in identity.json.
+   Capacitor 8 accepts capacitor.config.js (CommonJS). Docs: https://capacitorjs.com/docs/config */
 "use strict";
 const identity = require("./identity.json");
 
@@ -7,10 +7,10 @@ const identity = require("./identity.json");
 module.exports = {
   appId: identity.appId,
   appName: identity.appName,
-  // www/ lo arma scripts/prepare-web.js a partir de dist/sitio (node build.js). No se edita a mano ni se sube al repositorio.
+  // www/ is built by scripts/prepare-web.js from dist/sitio (node build.js). Never edited by hand or committed.
   webDir: "www",
-  // Sin server.url (solo para desarrollo con recarga en vivo; no es para producción): la app lleva sus archivos dentro.
-  // Se dejan los esquemas por omisión: Android https://localhost, iOS capacitor://localhost.
+  // No server.url (only for development with live reload; not for production): the app carries its files inside.
+  // The default schemes stay: Android https://localhost, iOS capacitor://localhost.
   android: {
     allowMixedContent: false,
   },
@@ -20,7 +20,7 @@ module.exports = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 0, // la pantalla de arranque propia de la app (index.html) tapa la carga; esta se quita al instante
+      launchShowDuration: 0, // the app's own splash screen (index.html) covers the load; this one is removed at once
       launchAutoHide: true,
       backgroundColor: "#12263F",
     },

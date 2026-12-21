@@ -152,7 +152,7 @@ async function tabUntil(pg: Page, selector: string, max = 40): Promise<void> {
   );
 }
 
-/** Like tabHasta, but continues from the element that has the focus now. */
+/** Like tabUntil, but continues from the element that has the focus now. */
 async function tabNextUntil(pg: Page, selector: string, max = 40): Promise<void> {
   for (let _ = 0; _ < max; _++) {
     if (await pg.evaluate((s) => !!document.activeElement && document.activeElement.matches(s), selector)) {

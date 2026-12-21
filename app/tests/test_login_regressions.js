@@ -1,4 +1,4 @@
-/* Login real con DOM y Supabase simulados: ninguna conexión ni cuenta real. */
+/* Real login with simulated DOM and Supabase: no real connection or account. */
 "use strict";
 var assert = require("node:assert/strict"),
   fs = require("node:fs"),

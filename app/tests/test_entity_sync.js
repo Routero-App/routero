@@ -1,10 +1,10 @@
 /* =====================================================================
-   tests/test_entity_sync.js — Sincronización por entidad del modo Routero (Node puro)
-   Uso: node tests/test_entity_sync.js
-   Carga js/02-util.js, js/00-seed-data.js, js/01-store.js y js/04-entity-sync.js (los reales) en un
-   contexto aislado (solo memoria: nada se guarda en el dispositivo) con un servidor Supabase falso que imita las
-   RPC del esquema v2 (idempotencia por op_id, versiones, tickets por empresa, cambios_desde con revisiones).
-   La prueba contra PostgreSQL real está en tests/test_entity_sync_pg.js.
+   tests/test_entity_sync.js — Per-entity sync in Routero mode (pure Node)
+   Usage: node tests/test_entity_sync.js
+   Loads js/02-util.js, js/00-seed-data.js, js/01-store.js and js/04-entity-sync.js (the real ones) in an
+   isolated context (memory only: nothing is stored on the device) with a fake Supabase server that imitates the
+   v2 schema's RPCs (idempotency by op_id, versions, per-company tickets, cambios_desde with revisions).
+   The test against real PostgreSQL is in tests/test_entity_sync_pg.js.
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -37,7 +37,7 @@ function nuevoMundo(opts) {
   return A.nuevoMundo(opts);
 }
 
-/* ---------------- Servidor falso (misma semántica que el esquema v2) ---------------- */
+/* ---------------- Fake server (same semantics as the v2 schema) ---------------- */
 function crearServidor() {
   var s = {
     rev: 0,
@@ -212,7 +212,7 @@ function crearServidor() {
             estado: "vigente",
             creado_en: "2026-11-18T10:00:00Z",
           });
-        // la parada va dentro de la venta (como el servidor real): la ruta de ese camión y día, o una nueva, y la parada al final
+        // the stop goes inside the sale (like the real server): the route of that truck and day, or a new one, and the stop at the end
         var routeId = null,
           stopId = null;
         if (v.asignar) {
@@ -362,7 +362,7 @@ function crearServidor() {
           chofer_id: r.chofer_id,
           fecha: r.fecha,
         });
-        // la venta de una parada quitada deja de ser visible para ese chofer si ninguna otra parada suya la usa: lápidas solo para él
+        // a removed stop's sale stops being visible to that driver if no other stop of theirs uses it: tombstones only for them
         (s.quitadas || []).splice(0).forEach(function (vid) {
           var next = Object.keys(s.t.paradas).some(function (pid) {
             var p = s.t.paradas[pid],
@@ -545,8 +545,8 @@ function crearServidor() {
             all.push({ entidad: b.entidad, id: b.id, revision: b.revision, baja: true, fila: null });
         });
       } else {
-        // un chofer: sus rutas y paradas, y las ventas (líneas, cobros) y clientes de esas paradas; nada más. Revisión efectiva = la mayor
-        // entre la fila y la parada o ruta que la hizo visible (igual que cambios_desde de 20261118000200)
+        // a driver: their routes and stops, and the sales (lines, collections) and customers of those stops; nothing else. Effective revision = the highest
+        // between the row and the stop or route that made it visible (same as cambios_desde in 20261118000200)
         var me = q.usuarioId,
           T = s.t,
           ef = {};
@@ -599,7 +599,7 @@ function crearServidor() {
       all.sort(function (x, y) {
         return x.revision - y.revision;
       });
-      // la página nunca parte un mismo valor de revisión
+      // a page never splits the same revision value
       var cut = all.length > lim ? all[lim - 1].revision : null,
         page =
           cut === null
@@ -640,7 +640,7 @@ function crearServidor() {
               return {
                 error: { message: "Could not find the function public." + name, code: "PGRST202" },
                 status: 404,
-              }; // como PostgREST
+              }; // like PostgREST
             var r = H[name](JSON.parse(JSON.stringify(args)), who);
             if (s.perderRespuesta > 0 && name !== "routero_cambios_desde") {
               s.perderRespuesta--;
@@ -666,7 +666,7 @@ function crearServidor() {
       },
     };
   };
-  /** Catálogo y cliente que existen en el servidor (los crea el administrador). */
+  /** Catalog and customer that exist on the server (created by the administrator). */
   s.sembrar = function () {
     put("productos", P1, { version: 1, datos: { nombre: "Coca-Cola", activo: true } });
     put("variantes", V1, {
@@ -791,7 +791,7 @@ prueba(
     assert.equal(ops(m)[2].depende_de[0], ops(m)[1].op_id, "el abono espera a su venta");
     assert.match(m.S.texto(), /pendientes: 3/);
     var n = m.srv.llamadas.length;
-    await m.S.sincronizar(); // sigue sin red: no pasa nada, no se pierde nada
+    await m.S.sincronizar(); // still offline: nothing happens, nothing is lost
     assert.equal(ops(m).length, 3);
     assert.match(m.S.texto(), /Sin enviar/);
     m.srv.desconectado = false;
@@ -830,9 +830,9 @@ prueba("Reintento tras un tiempo agotado reutiliza el op_id y no duplica", async
   m.srv.perderRespuesta = 1;
   m.srv.llamadas.length = 0;
   var r = ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
-  await asentar(m); // el servidor aplicó, pero el cliente no vio la respuesta: se reintenta
+  await asentar(m); // the server applied it, but the client didn't see the answer: retried
   var now = Date.now,
-    advance = 0; // un tiempo agotado frena los ciclos (retroceso): se deja pasar la espera
+    advance = 0; // a timeout slows the cycles (backoff): the wait is let pass
   Date.now = function () {
     return now() + advance;
   };
@@ -868,7 +868,7 @@ prueba(
     var creditAmount = m.D.registrarPago({ clienteId: C1, monto: 300, metodo: "Efectivo" });
     var c = m.D.cliente(C1);
     c.telefono = "215-555-0999";
-    m.D.guardarCliente(c); // edición independiente
+    m.D.guardarCliente(c); // independent edit
     m.srv.desconectado = true;
     await asentar(m);
     m.srv.desconectado = false;
@@ -899,7 +899,7 @@ prueba(
     assert.equal(ops(m)[1].estado, "pendiente");
     assert.match(m.S.texto(), /1 rechazo por revisar/);
     assert.equal(m.D.venta(r.venta.id).ticketProvisional, true, "la venta local no se toca");
-    // descartar la venta descarta también su abono
+    // discarding the sale also discards its payment
     assert.equal(m.S.descartar(sale.op_id), 2);
     assert.equal(ops(m).length, 0);
     void creditAmount;
@@ -925,7 +925,7 @@ prueba("Conflicto: se conserva para conciliar, no pisa lo local y lo independien
   m.srv.poner("clientes", C1, {
     version: 4,
     datos: { nombre: "Tienda Uno", direccion: "Otra calle", telefono: "2155550100" },
-  }); // otra persona editó antes
+  }); // another person edited first
   m.srv.desconectado = false;
   await m.S.sincronizar();
   var op = ops(m).filter(function (o) {
@@ -943,7 +943,7 @@ prueba("Conflicto: se conserva para conciliar, no pisa lo local y lo independien
     "la edición independiente del producto sí se aplicó"
   );
   assert.equal(ops(m).length, 1);
-  // "enviar el mío otra vez": op_id nuevo sobre la versión vigente
+  // "send mine again": new op_id on top of the current version
   var old = op.op_id;
   await m.S.resolver(old, "mio");
   await reposo(m);
@@ -1006,7 +1006,7 @@ prueba("Lectura: paginación con cursor persistido, cambios de otros, lápidas y
     })[0].choferId,
     CHO
   );
-  // cambios de otro dispositivo: una venta con cobro de otra persona
+  // changes from another device: a sale with a collection by another person
   var other = "e1000000-0000-4000-8000-000000000009",
     line = "1a000000-0000-4000-8000-000000000009",
     page = "a2000000-0000-4000-8000-000000000009";
@@ -1046,7 +1046,7 @@ prueba("Lectura: paginación con cursor persistido, cambios de otros, lápidas y
   assert.equal(m.D.variante(V1).variante.existencias, 96, "leer de nuevo no la cuenta otra vez");
   assert.equal(m.D.ventas().length, 1);
   assert.equal(m.D.pagos().length, 1);
-  // lápidas: una ruta con parada que luego se quita
+  // tombstones: a route with a stop that's later removed
   var cola0 = m.D.cola();
   await srv
     .cliente()
@@ -1085,7 +1085,7 @@ prueba("Lectura: paginación con cursor persistido, cambios de otros, lápidas y
   await m.S.sincronizar();
   assert.ok(!m.D.venta(other).entrega.paradaId, "la baja de la parada se aplicó");
   assert.ok(!cola0.paradas["20000000-0000-4000-8000-000000000001"]);
-  // cursor por delante del servidor: se baja de nuevo conservando la cola
+  // cursor ahead of the server: downloaded again keeping the queue
   cola0.cursores[COMPANY + "|" + USR] = srv.rev + 50;
   var n = srv.llamadas.length;
   srv.desconectado = true;
@@ -1325,7 +1325,7 @@ prueba(
     assert.equal(vb.sabor, "Clásica");
     assert.equal(vb.version, 2);
     assert.equal(b.D.precioPara(C1, V1).precio, 1500, "el POS del otro dispositivo ya vende al precio nuevo");
-    // sin cambios no hay operación
+    // no changes, no operation
     a.D.guardarProducto(a.LP.util.clonar(a.D.producto(P1)));
     await asentar(a);
     assert.equal(
@@ -1334,7 +1334,7 @@ prueba(
       }).length,
       1
     );
-    // choque: b edita sin haber leído lo que a cambió después
+    // clash: b edits without having read what a changed afterwards
     var pa = a.LP.util.clonar(a.D.producto(P1));
     pa.variantes.filter(function (x) {
       return x.id === V1;
@@ -1358,7 +1358,7 @@ prueba(
     await b.S.sincronizar();
     assert.equal(ops(b).length, 0);
     assert.equal(srv.t.variantes[V1].precio_centavos, 1700);
-    // desactivar una presentación (activo=false) se propaga; quitarla del producto la borra en el servidor (y en el otro dispositivo)
+    // deactivating a presentation (activo=false) propagates; removing it from the product deletes it on the server (and on the other device)
     var pc = b.LP.util.clonar(b.D.producto(P1));
     pc.variantes = pc.variantes.filter(function (x) {
       return x.id !== V2;
@@ -1494,7 +1494,7 @@ prueba(
     await b.S.sincronizar();
     assert.equal(b.D.variante(V1).variante.existencias, 112);
     assert.equal(b.D.variante(V2).variante.existencias, 3);
-    // conteo físico: el conteo fija la existencia por diferencia
+    // physical count: the count sets the stock by difference
     a.D.ajustarExistencia(V1, 90, "Conteo de la tarde");
     await asentar(a);
     assert.equal(ops(a).length, 0);
@@ -1511,7 +1511,7 @@ prueba(
     assert.equal(a.D.variante(V1).variante.existencias, 90);
     await b.S.sincronizar();
     assert.equal(b.D.variante(V1).variante.existencias, 90, "el ajuste llegó al otro dispositivo");
-    // un conteo sin diferencia no manda nada
+    // a count with no difference sends nothing
     var n = srv.llamadas.filter(function (l) {
       return l.nombre === "routero_inventario_registrar";
     }).length;
@@ -1523,14 +1523,14 @@ prueba(
       }).length,
       n
     );
-    // devolución
+    // return
     a.D.devolucion(V1, 2, "Devolvieron 2");
     await asentar(a);
     await b.S.sincronizar();
     assert.equal(b.D.variante(V1).variante.existencias, 92);
-    // si el servidor lo rechaza queda a la vista en el panel (rechazada) y el dispositivo vuelve a lo del servidor (bug #31)
+    // if the server rejects it, it stays visible in the panel (rejected) and the device goes back to the server's version (bug #31)
     a.D.recibirMercancia([{ varianteId: V1, cajas: 4 }], "x");
-    delete srv.t.variantes[V1]; // la presentación desapareció del servidor
+    delete srv.t.variantes[V1]; // the presentation disappeared from the server
     await asentar(a);
     var rejected = ops(a).filter(function (o) {
       return o.accion === "inventario.registrar";
@@ -1618,14 +1618,14 @@ prueba(
       }),
       ["chofer@x.com", "chofer2@x.com"]
     );
-    srv.desconectado = false; // sin red: la última lista
-    // una ruta futura del camión con su chofer actual
+    srv.desconectado = false; // offline: the last list
+    // a future route of the truck with its current driver
     var date = a.LP.util.addDays(a.LP.util.hoy(), 3);
     var r = ventaDe(a, 1, { entrega: { fecha: date, camionId: CAM } });
     await asentar(a);
     var routeId = Object.keys(srv.t.rutas)[0];
     assert.equal(srv.t.rutas[routeId].chofer_id, CHO);
-    // asignar el otro chofer
+    // assign the other driver
     var cfg = a.D.config(),
       cam = cfg.camiones.filter(function (x) {
         return x.id === CAM;
@@ -1656,7 +1656,7 @@ prueba(
       })[0].choferId,
       "a0000000-0000-4000-8000-0000000000c6"
     );
-    // quitar el chofer
+    // remove the driver
     cam.choferId = "";
     a.D.guardarConfig(cfg);
     await asentar(a);
@@ -1668,11 +1668,11 @@ prueba(
       })[0].choferId,
       ""
     );
-    // camión nuevo (UUID) y camión de antes ("CAM-1"): este último se activa con un id nuevo y arrastra sus entregas
+    // new truck (UUID) and old truck ("CAM-1"): the latter is activated with a new id and carries its deliveries along
     var oldCfg = a.D.config();
     oldCfg.camiones.push({ id: "CAM-1", nombre: "Camión 1", capacidad: 450 });
     a.D.guardarConfig(oldCfg);
-    await asentar(a); // un camión de antes de Routero
+    await asentar(a); // a truck from before Routero
     var one = a.D.config().camiones.filter(function (x) {
       return x.id === "CAM-1";
     })[0];
@@ -1699,7 +1699,7 @@ prueba(
     await asentar(a);
     assert.equal(srv.t.camiones[nuevo9].datos.nombre, "Camión 9");
     assert.equal(srv.t.camiones[nuevo9].version, 1);
-    // baja: se desactiva en el servidor y el otro dispositivo lo quita de su lista
+    // removal: deactivated on the server and the other device removes it from its list
     cfg2.camiones = cfg2.camiones.filter(function (x) {
       return x.id !== nuevo9;
     });
@@ -1713,7 +1713,7 @@ prueba(
       }),
       "el camión dado de baja sale de la lista del otro dispositivo"
     );
-    // despacho puede asignar chofer; el vendedor no genera operaciones de camiones
+    // dispatch can assign a driver; the seller generates no truck operations
     var seller = await start(
       nuevoMundo({
         srv: srv,
@@ -1761,7 +1761,7 @@ prueba(
       entrega: { fecha: date, camionId: CAM },
     });
     var v2 = ventaDe(d, 1, { clienteId: C2, entrega: { fecha: date, camionId: CAM } });
-    var v3 = ventaDe(d, 1, { clienteId: C2, entrega: { fecha: date, camionId: "" } }); // sin ruta: el chofer no la ve
+    var v3 = ventaDe(d, 1, { clienteId: C2, entrega: { fecha: date, camionId: "" } }); // no route: the driver doesn't see it
     await asentar(d);
     await d.S.sincronizar();
     assert.equal(
@@ -1834,7 +1834,7 @@ prueba(
     assert.equal(c.D.venta(v1.venta.id).entrega.fecha, date);
     assert.equal(ops(c).length, queueBefore);
     delete c.LP.permisos;
-    // el chofer marca una entrega y cobra el saldo: viaja y vuelve sin duplicar
+    // the driver marks a delivery and collects the balance: it travels and comes back without duplicating
     var png =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==";
     assert.throws(function () {
@@ -1856,7 +1856,7 @@ prueba(
     assert.equal(c.D.venta(v1.venta.id).entrega.firma, png);
     assert.ok(!c.D.venta(v1.venta.id).firma, "la firma de venta no se sustituye");
     var opId = pendingDelivery.op_id;
-    await c.S.sincronizar(); // sigue sin red: la operación espera en memoria con el mismo op_id
+    await c.S.sincronizar(); // still offline: the operation waits in memory with the same op_id
     var waiting = c.D.venta(v1.venta.id).entrega;
     assert.equal(waiting.estado, "entregado");
     assert.equal(waiting.firma, png);
@@ -1895,7 +1895,7 @@ prueba(
     await asentar(c);
     await d.S.sincronizar();
     assert.equal(d.D.venta(v1.venta.id).entrega.firma, png, "confirmar sin firma nueva conserva la anterior");
-    // el despacho le quita la parada de la venta 2: el chofer recibe la lápida (venta, líneas y el cliente 2 que ya nadie de su ruta usa)
+    // dispatch removes sale 2's stop: the driver gets the tombstone (sale, lines and customer 2, whom nobody on their route uses any more)
     d.D.actualizarEntrega(v2.venta.id, { camionId: "" });
     await asentar(d);
     await d.S.sincronizar();
@@ -1905,7 +1905,7 @@ prueba(
     assert.ok(!c.D.cliente(C2), "su cliente también");
     assert.ok(c.D.cliente(C1), "el cliente que sigue en su ruta se queda");
     assert.equal(Object.keys(c.D.cola().paradas).length, 1);
-    // se la devuelven: vuelve completa aunque sus filas sean viejas
+    // it's given back: it comes back complete even though its rows are old
     d.D.actualizarEntrega(v2.venta.id, { camionId: CAM });
     await asentar(d);
     await d.S.sincronizar();
@@ -1925,9 +1925,9 @@ prueba("Un cobro repartido entre dos tickets genera un abono por ticket y recibo
   await m.S.sincronizar();
   await reposo(m);
   var a = ventaDe(m, 1),
-    b = ventaDe(m, 2); // 1000 y 2000
+    b = ventaDe(m, 2); // 1000 and 2000
   await m.S.sincronizar();
-  m.srv.desconectado = true; // para ver la cola antes de que salga
+  m.srv.desconectado = true; // to see the queue before it goes out
   var p = m.D.registrarPago({ clienteId: C1, monto: 2500, metodo: "Zelle" });
   await reposo(m);
   assert.equal(
@@ -2033,7 +2033,7 @@ prueba("Rutas: una ruta por camión y día, espera a las ventas y las ediciones 
       return o.accion === "venta.confirmar" && o.id === v.venta.id;
     })[0].op_id;
   };
-  // la parada viaja DENTRO de cada venta (asignar): no hay operación de ruta aparte, y el vendedor sin ruta:editar también asigna su camión
+  // the stop travels INSIDE each sale (assign): there's no separate route operation, and the seller without ruta:editar also assigns their truck
   assert.equal(
     ops(m).filter(function (o) {
       return o.accion === "ruta.guardar";
@@ -2106,7 +2106,7 @@ prueba("Rutas: una ruta por camión y día, espera a las ventas y las ediciones 
       [b.venta.id, 1],
     ].sort()
   );
-  // estado de la parada: entregada
+  // stop status: delivered
   m.srv.desconectado = true;
   m.D.actualizarEntrega(a.venta.id, { estado: "entregado", recibidoPor: "Luis" });
   await asentar(m);
@@ -2121,7 +2121,7 @@ prueba("Rutas: una ruta por camión y día, espera a las ventas y las ediciones 
   await m.S.sincronizar();
   assert.equal(ops(m).length, 0);
   assert.equal(m.srv.t.paradas[m.D.venta(a.venta.id).entrega.paradaId].estado, "entregada");
-  // conflicto de ruta: otra persona la cambió
+  // route conflict: another person changed it
   m.srv.poner("rutas", rid, { version: 5 });
   m.srv.desconectado = true;
   m.D.moverParada(a.venta.id, -1);
@@ -2145,7 +2145,7 @@ prueba("Modo local intacto: sin sesión de Routero no hay cola, ni UUID, ni llam
   m.srv.sembrar();
   var cli = m.D.guardarCliente({ nombre: "Local", direccion: "x", telefono: "", preciosEspeciales: {} });
   assert.match(cli.id, /^CL-\d+$/, "el modo local conserva sus identificadores");
-  // un producto local con variante (no hay catálogo de Routero)
+  // a local product with a variant (there's no Routero catalog)
   var p = m.D.guardarProducto({
     nombre: "Agua",
     categoria: "General",
@@ -2183,7 +2183,7 @@ prueba("Otra empresa o cuenta en el mismo dispositivo: no se mezclan ni se reenv
   await asentar(m);
   m.srv.desconectado = false;
   assert.equal(ops(m)[0].empresa_id, COMPANY);
-  // misma empresa, otra cuenta: la operación no sale con otra identidad
+  // same company, another account: the operation doesn't go out with another identity
   m.sesion = {
     rol: "vendedor",
     empresaId: COMPANY,
@@ -2200,7 +2200,7 @@ prueba("Otra empresa o cuenta en el mismo dispositivo: no se mezclan ni se reenv
     0
   );
   assert.match(m.S.texto(), /de otra cuenta/);
-  // otra empresa: el dispositivo ya pertenece a la primera
+  // another company: the device already belongs to the first one
   m.sesion = {
     rol: "dueno",
     empresaId: "e0000000-0000-4000-8000-000000000002",
@@ -2449,7 +2449,7 @@ function loginConPersonalizacion(m, defs, state, pending) {
     state.orden.push("personalizacion");
     defs.fnew1 = true;
     L.pendiente = false;
-    await m.S.definitionsChanged(); // lo que hace subirPersonalizacion al terminar bien
+    await m.S.definitionsChanged(); // what subirPersonalizacion does when it finishes well
     return true;
   };
 }
@@ -2686,13 +2686,13 @@ prueba(
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
-    // sin valores: ni el alta ni una edición mandan "campos" (la empresa que no los usa sincroniza lo de siempre)
+    // no values: neither the create nor an edit sends "campos" (a company that doesn't use them syncs the same as always)
     var c = m.D.cliente(C1);
     c.telefono = "215-555-0001";
     m.D.guardarCliente(c);
     await asentar(m);
     assert.ok(!("campos" in m.srv.t.clientes[C1].datos), "sin valores no hay clave campos");
-    // con valores: viajan completos y solo cuando cambian
+    // with values: they travel complete and only when they change
     c = m.D.cliente(C1);
     c.campos = { fabcd1: "May 3", fabcd2: 12.5, fabcd3: true };
     m.D.guardarCliente(c);
@@ -2712,7 +2712,7 @@ prueba(
     m.srv.desconectado = false;
     await m.S.sincronizar();
     await reposo(m);
-    // borrar todos los valores también se sincroniza ({} porque ya había)
+    // deleting every value is synced too ({} because there were some)
     c = m.D.cliente(C1);
     c.campos = {};
     m.D.guardarCliente(c);
@@ -2724,7 +2724,7 @@ prueba(
     m.D.guardarProducto(p);
     await asentar(m);
     eq(m.srv.t.productos[P1].datos.campos, { fprod1: 30 });
-    // lectura: otro dispositivo editó los valores del cliente y del producto
+    // read: another device edited the customer's and the product's values
     var v = m.srv.t.clientes[C1].version,
       vp = m.srv.t.productos[P1].version;
     m.srv.poner("clientes", C1, {
@@ -2743,10 +2743,10 @@ prueba(
   }
 );
 
-/* ---------------- Alerta de precio: presentación sin precio de lista y sin precio especial (20261126000200) ---------------- */
+/* ---------------- Price alert: presentation without a list price and without a special price (20261126000200) ---------------- */
 var V3 = "d0000000-0000-4000-8000-000000000003",
   DESP = "a0000000-0000-4000-8000-0000000000d2";
-/** Servidor con una presentación SIN precio de lista (V3) y un dispositivo de despacho (sin venta:cambiar_precio) con el POS real cargado. */
+/** Server with a presentation WITHOUT a list price (V3) and a dispatch device (without venta:cambiar_precio) with the real POS loaded. */
 async function mundoSinLista(opts) {
   opts = opts || {};
   var srv = crearServidor();
@@ -2793,7 +2793,7 @@ function lineaPos(m, vid, price, boxes) {
     manual: true,
   };
 }
-/** Lo que hace el POS al confirmar: sella el origen de las líneas que fija quien vende y registra la venta. */
+/** What the POS does on confirming: stamps the origin of the lines whose price the seller sets and records the sale. */
 function confirmarComoPos(m, lines, customerId) {
   var b = {
     clienteId: customerId || C1,
@@ -2832,7 +2832,7 @@ prueba(
     assert.equal(POS.ownPrice(C1, V3), false, "con precio especial de este cliente manda el especial");
     delete cl.preciosEspeciales[V3];
     m.D.guardarCliente(cl);
-    // revisión del borrador: precio vacío o 0 bloquea (faltan), la línea es de precio propio, el aviso la nombra
+    // draft review: an empty or 0 price blocks (faltan), the line is at the seller's own price, the notice names it
     var empty = lineaPos(m, V3, 0),
       con = lineaPos(m, V3, 777),
       list = lineaPos(m, V1, 1000);
@@ -2902,7 +2902,7 @@ prueba(
     assert.equal(vl.lineas[1].origenPrecio, "lista");
     assert.equal(vl.ticketProvisional, undefined);
     assert.equal(vl.ticket, 1);
-    // la petición nunca lleva el origen: lo decide el servidor
+    // the request never carries the origin: the server decides it
     var sent = m.srv.llamadas.filter(function (l) {
       return l.nombre === "routero_venta_confirmar";
     })[0].args.p_venta;
@@ -2921,7 +2921,7 @@ prueba(
     m.srv.desconectado = true;
     var v = confirmarComoPos(m, [lineaPos(m, V3, 777)]).venta;
     assert.equal(v.precioSinLista, true);
-    m.srv.poner("variantes", V3, { precio_centavos: 777 }); // el dueño le puso precio de lista (el mismo) mientras no había conexión
+    m.srv.poner("variantes", V3, { precio_centavos: 777 }); // the owner set a list price (the same one) while there was no connection
     m.srv.desconectado = false;
     await m.S.sincronizar();
     await reposo(m);
@@ -2942,7 +2942,7 @@ prueba(
     assert.equal(ops(m).length, 0);
     var d = await start(nuevoMundo({ srv: m.srv }));
     await d.S.sincronizar();
-    await reposo(d); // dueño
+    await reposo(d); // owner
     var vd = d.D.ventas().filter(function (x) {
       return x.tipo === "venta";
     })[0];
@@ -2964,7 +2964,7 @@ prueba(
       getSession: async function () {
         return { data: { session: { user: { id: DESP } } } };
       },
-    }; // sesión vigente: el 42501 es un rechazo real
+    }; // current session: the 42501 is a real rejection
     await asentar(m);
     await reposo(m);
     assert.equal(ops(m).length, 1, "la operación sigue en la cola");
@@ -3062,7 +3062,7 @@ prueba(
     srv.poner("variantes", V9, {
       version: 2,
       datos: { tamano: "20 oz", sabor: "Lima", unidades: 12, precio: 950, sku: "CC20" },
-    }); // editada DESPUÉS de sus movimientos
+    }); // edited AFTER its movements
     srv.poner("movimientos", "mx-a", {
       version: 1,
       datos: {},
@@ -3070,7 +3070,7 @@ prueba(
       unidades: 7,
       tipo: "entrada",
       creado_en: "2026-11-17T12:00:00Z",
-    }); // su presentación nunca llega
+    }); // its presentation never arrives
     for (var page of [1, 2, 100]) {
       var m = await start(nuevoMundo({ srv: srv, pagina: page, sinCompacto: true }));
       await reposo(m);
@@ -3096,7 +3096,7 @@ prueba(
         2
       );
     }
-    // la presentación llega más tarde: el movimiento retenido se aplica una sola vez
+    // the presentation arrives later: the held movement is applied only once
     srv.poner("variantes", VX, {
       version: 1,
       producto_id: P1,
@@ -3122,7 +3122,7 @@ prueba(
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
-    // sin red: la edición sigue aplicada y en cola (no se revierte nada)
+    // offline: the edit stays applied and queued (nothing is reverted)
     m.srv.desconectado = true;
     var p0 = m.LP.util.clonar(m.D.producto(P1));
     p0.nombre = "Solo local";
@@ -3138,7 +3138,7 @@ prueba(
     await reposo(m);
     assert.equal(ops(m)[0].estado, "rechazada");
     assert.equal(m.D.producto(P1).nombre, "Coca-Cola", "el producto vuelve al nombre del servidor");
-    // quitar un cliente
+    // remove a customer
     m.D.borrarCliente(C1);
     await asentar(m);
     var rejected = ops(m).filter(function (o) {
@@ -3154,7 +3154,7 @@ prueba(
       "el cliente sigue, como en el servidor: " + JSON.stringify(c)
     );
     assert.ok(!m.D.cola().releer || !m.D.cola().releer[COMPANY + "|" + USR], "la marca de relectura se consumió");
-    // lo del servidor ya manda: un cambio posterior de otro dispositivo llega sin quedar "aparte"
+    // the server's version already wins: a later change from another device arrives without being kept "aside"
     m.srv.rechazos.aplicar = null;
     m.srv.poner("productos", P1, { version: 2, datos: { nombre: "Coca-Cola Zero", activo: true } });
     await m.S.sincronizar();

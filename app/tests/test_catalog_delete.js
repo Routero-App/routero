@@ -1,9 +1,9 @@
 /* =====================================================================
-   tests/test_catalog_delete.js — Borrado definitivo de productos y presentaciones, y estado "en_camino" de la parada (Node puro)
-   Uso: node tests/test_catalog_delete.js
-   Carga los archivos reales js/01-store.js y js/04-entity-sync.js (ver helper_entity_sync.js) contra un servidor falso mínimo
-   con las RPC que usan estos casos: routero_producto_borrar, routero_variante_borrar, routero_variante_guardar, routero_aplicar,
-   routero_venta_confirmar, routero_inventario_registrar y routero_cambios_desde (con lápidas).
+   tests/test_catalog_delete.js — Permanent deletion of products and presentations, and the stop's "en_camino" status (pure Node)
+   Usage: node tests/test_catalog_delete.js
+   Loads the real files js/01-store.js and js/04-entity-sync.js (see helper_entity_sync.js) against a minimal fake server
+   with the RPCs these cases use: routero_producto_borrar, routero_variante_borrar, routero_variante_guardar, routero_aplicar,
+   routero_venta_confirmar, routero_inventario_registrar and routero_cambios_desde (with tombstones).
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -26,7 +26,7 @@ function prueba(name, fn) {
   queue.push([name, fn]);
 }
 
-/* ---------------- Servidor falso mínimo ---------------- */
+/* ---------------- Minimal fake server ---------------- */
 function crearServidor() {
   var s = { rev: 0, t: {}, bajas: [], ops: {}, ticket: 0, llamadas: [], rechazos: {} };
   [
@@ -53,7 +53,7 @@ function crearServidor() {
   function err(m, c) {
     return { error: { message: m, code: c || "" } };
   }
-  // idempotencia por op_id, como el servidor real
+  // idempotency by op_id, like the real server
   function idem(a, fn) {
     if (s.ops[a.p_op]) return { data: s.ops[a.p_op] };
     var r = fn();
@@ -307,7 +307,7 @@ function crearServidor() {
       channel: function () {
         var ch = {
           on: function (t, f, cb) {
-            s.alSenal = cb; // la función que registra el mundo para la señal de Realtime
+            s.alSenal = cb; // the function the world registers for the Realtime signal
             return ch;
           },
           subscribe: function () {
@@ -358,7 +358,7 @@ function crearServidor() {
 function nuevoMundo() {
   return A.nuevoMundo({ srv: crearServidor(), sinCompacto: true });
 }
-/** Mundo con el catálogo sembrado, ya sincronizado. */
+/** World with the seeded catalog, already synced. */
 async function mundoSembrado() {
   var m = await start(nuevoMundo());
   m.srv.sembrar();
@@ -366,7 +366,7 @@ async function mundoSembrado() {
   await reposo(m);
   return m;
 }
-/** Llamadas a una RPC desde la posición `desde` del registro del servidor (las que fallaron sin red también cuentan). */
+/** Calls to an RPC from position `desde` of the server's log (those that failed offline count too). */
 function calls(m, name, since) {
   return m.srv.llamadas.slice(since || 0).filter(function (l) {
     return l.nombre === name;
@@ -412,7 +412,7 @@ prueba(
     assert.ok(m.srv.llamadas.length > n);
     assert.equal(ops(m).length, 0, "la operación aplicada sale de la cola");
     assert.equal(m.srv.t.productos[P1], undefined, "el servidor lo borró");
-    // la lápida que vuelve del propio servidor no resucita nada
+    // the tombstone coming back from our own server doesn't resurrect anything
     await m.S.sincronizar();
     assert.ok(!m.D.producto(P1));
     assert.equal(movsDe(m, V1).length + movsDe(m, V2).length, 0);
@@ -470,7 +470,7 @@ prueba("Producto nunca enviado y sin nada en cola: borrarlo no encola nada", asy
     categoria: "General",
     variantes: [{ tamano: "1 L", precio: 800, existencias: 0 }],
   });
-  // la alta salió antes de que se apagara la red: aquí se simula con la cola vacía y sin versión
+  // the create went out before the network went down: simulated here with an empty queue and no version
   ops(m).length = 0;
   p = m.D.producto(p.id);
   delete p.version;
@@ -530,7 +530,7 @@ prueba(
     assert.ok(op, "la operación se conserva para revisarla");
     assert.equal(op.estado, "rechazada");
     assert.equal(op.releer, true);
-    // la misma sincronización ya hizo la relectura por id (la marca se consume al leer) y la fila volvió
+    // the same sync already did the re-read by id (the mark is consumed on reading) and the row came back
     assert.ok(!(m.D.cola().releer || {})[COMPANY + "|" + A.USR], "la marca de releer se consumió en la lectura");
     var rows = calls(m, "routero_filas", n);
     assert.equal(rows.length, 1, "una sola lectura dirigida");
@@ -621,7 +621,7 @@ prueba(
 
 prueba("Lápidas entrantes de variante y producto: se quitan con sus movimientos", async function () {
   var m = await mundoSembrado();
-  // otro dispositivo borra primero V2 y luego el producto entero
+  // another device deletes V2 first and then the whole product
   tumba(m.srv, "movimientos", "m-entrada-2");
   tumba(m.srv, "variantes", V2);
   await m.S.sincronizar();
@@ -637,8 +637,8 @@ prueba("Lápidas entrantes de variante y producto: se quitan con sus movimientos
   assert.equal(movsDe(m, V1).length, 0);
 });
 
-/** Cambios locales sin enviar (nombre del producto, precio de una presentación) mientras otro dispositivo borra el producto: al
-    volver la red las dos operaciones quedan en conflicto y las lápidas llegan con ellas pendientes. */
+/** Unsent local changes (product name, a presentation's price) while another device deletes the product: when the
+    network returns both operations end in conflict and the tombstones arrive with them pending. */
 async function escenarioConLapidas() {
   var m = await mundoSembrado();
   m.srv.desconectado = true;
@@ -679,7 +679,7 @@ prueba("Lápidas entrantes: no se quitan si hay una operación pendiente para es
   assert.ok(m.D.variante(V1), "la presentación con operación pendiente se conserva");
   assert.equal(m.D.variante(V1).variante.precio, 1111);
   assert.ok(movsDe(m, V1).length > 0, "y sus movimientos");
-  // V2 no tiene nada pendiente: su lápida sí se aplica
+  // V2 has nothing pending: its tombstone is applied
   assert.ok(!m.D.variante(V2), "la presentación sin operación se quitó");
   assert.equal(movsDe(m, V2).length, 0);
 });
@@ -690,7 +690,7 @@ prueba("Lápida anotada en la operación: 'usar lo de Routero' quita el producto
   assert.ok(!m.D.producto(P1), "el producto se fue");
   assert.equal(movsDe(m, V1).length, 0, "y sus movimientos");
   assert.ok(!m.D.variante(V1));
-  // la operación de la presentación quedó sin fila: resolverla tampoco deja nada
+  // the presentation's operation was left without a row: resolving it leaves nothing either
   var ov = opDe(m, "variantes", V1);
   if (ov) await m.S.resolver(ov.op_id, "servidor");
   await m.S.sincronizar();
@@ -881,7 +881,7 @@ prueba(
   }
 );
 
-/** Borrado hecho por otro dispositivo. Como en el servidor real, solo productos y presentaciones dejan lápida. */
+/** Deletion done by another device. As on the real server, only products and presentations leave a tombstone. */
 function tumba(srv, entity, id) {
   delete srv.t[entity][id];
   if (entity === "movimientos") return;

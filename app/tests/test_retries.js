@@ -1,8 +1,8 @@
 /* =====================================================================
-   tests/test_retries.js — Retroceso ante sobrecarga del servidor (Node puro)
-   Uso: node tests/test_retries.js
-   Cubre LP.util.esSobrecarga / esperaIndicada / crearReintentos (js/02-util.js) y que un 504, un 57014 o un 429 al enviar una
-   operación encolada la deja "pendiente" (nunca "rechazada") y frena los ciclos siguientes (js/04-entity-sync.js).
+   tests/test_retries.js — Backoff on server overload (pure Node)
+   Usage: node tests/test_retries.js
+   Covers LP.util.isOverload / indicatedWait / createRetries (js/02-util.js) and that a 504, a 57014 or a 429 when sending a
+   queued operation leaves it "pendiente" (never "rechazada") and slows the following cycles (js/04-entity-sync.js).
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -180,7 +180,7 @@ prueba("Retry-After: segundos, fecha HTTP y objeto Headers; manda si es mayor, c
   assert.equal(r.fallo({ status: 429, retryAfter: "99999" }), 600000, "tope de 10 min");
 });
 
-/* ---------------- Con la app real: servidor mínimo con fallos inyectables ---------------- */
+/* ---------------- With the real app: minimal server with injectable failures ---------------- */
 var P1 = A.P1,
   V1 = A.V1,
   C1 = A.C1,
@@ -254,7 +254,7 @@ function server() {
   return s;
 }
 function clock(m) {
-  // reloj falso dentro del contexto aislado (el helper lee Date.now() en cada consulta)
+  // fake clock inside the isolated context (the helper reads Date.now() on every query)
   var Real = m.ctx.Date,
     now = Date.now(),
     F = function () {
@@ -317,12 +317,12 @@ CASOS.forEach(function (c) {
         })
       );
       var n = m.srv.llamadas.length;
-      for (var i = 0; i < 5; i++) await m.S.sincronizar(); // ticks, señales en tiempo real y escrituras pasan por aquí
+      for (var i = 0; i < 5; i++) await m.S.sincronizar(); // ticks, realtime signals and writes go through here
       assert.equal(m.srv.llamadas.length, n, "en espera no se llama al servidor");
       m.eventos && m.eventos.online && m.eventos.online();
       await A.reposo(m);
       assert.equal(m.srv.llamadas.length, n, "tampoco con el evento online");
-      x.rel.avanzar(400000); // pasó el tope máximo con jitter
+      x.rel.avanzar(400000); // went past the maximum cap with jitter
       m.srv.falla = null;
       await m.S.sincronizar();
       await A.reposo(m);

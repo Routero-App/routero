@@ -1,9 +1,9 @@
 /* =====================================================================
-   16-profiles.js — Configuración → Equipo → Perfiles (LP.perfilesUI)
-   Lista de perfiles de la empresa, matriz de permisos agrupada, alcance de ventas, pantalla inicial,
-   duplicar, renombrar y eliminar (no si está en uso). Todo se guarda en el servidor (routero_perfil_*):
-   ahí se valida y de ahí llega a todos los dispositivos de la empresa.
-   Quien tiene equipo:gestionar pero no perfiles:editar solo ve la lista.
+   16-profiles.js — Settings → Team → Profiles (LP.profilesUI)
+   List of the company's profiles, grouped permission matrix, sales scope, start screen,
+   duplicate, rename and delete (not if in use). Everything is saved on the server (routero_perfil_*):
+   validated there and from there it reaches all the company's devices.
+   Whoever has equipo:gestionar but not perfiles:editar only sees the list.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -44,7 +44,7 @@ LP.profilesUI = (function () {
     return x ? x[1] : a;
   }
 
-  /** Pinta la lista en `el`. op.alCambiar() se llama después de guardar o eliminar. */
+  /** Paints the list in `el`. op.alCambiar() is called after saving or deleting. */
   function paint(el, op) {
     op = op || {};
     var edits = LP.permisos.puede("perfiles:editar");
@@ -133,7 +133,7 @@ LP.profilesUI = (function () {
           };
       var groups = [],
         byGroup = {};
-      // Los permisos de un módulo apagado (Configuración → Personalizar) no se ofrecen aquí, pero el perfil los conserva tal cual.
+      // Permissions of a module that's off (Settings → Customize) aren't offered here, but the profile keeps them as they are.
       var visible = LP.permisos.visibleCatalog(),
         visibleKeys = visible.map(function (c) {
           return c[0];
@@ -197,7 +197,7 @@ LP.profilesUI = (function () {
                     "> " +
                     esc(c[1]) +
                     "</label>" +
-                    // S-14: perfiles:editar no equivale a ser el dueño; el servidor solo deja dar permisos que quien edita ya tiene
+                    // S-14: perfiles:editar is not the same as being the owner; the server only allows granting permissions the editor already has
                     (c[0] === "perfiles:editar"
                       ? '<p class="sub" id="pf-nota-editar">' + esc(LP.t("perm.nota")) + "</p>"
                       : "")
@@ -292,7 +292,7 @@ LP.profilesUI = (function () {
     }
 
     el.onclick = function (ev) {
-      // se asigna (no se suma): pintar() puede volver a llamarse
+      // assigned (not added): pintar() may be called again
       var newOne = ev.target.closest ? ev.target.closest("#pf-nuevo") : null;
       if (newOne) {
         msg("");

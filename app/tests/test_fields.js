@@ -1,8 +1,8 @@
 /* =====================================================================
-   tests/test_fields.js — Campos personalizados de clientes y productos (Node puro)
-   LP.pers (normalizar/paraServidor de "campos"), LP.campos (lista, formulario con validación, detalle, CSV, importación, editor)
-   y los permisos. La sincronización está en test_entity_sync.js; el servidor, en supabase/tests/test_fields.sql.
-   Uso: node tests/test_fields.js
+   tests/test_fields.js — Custom fields for customers and products (pure Node)
+   LP.pers (normalize/paraServidor of "campos"), LP.campos (list, form with validation, detail, CSV, import, editor)
+   and the permissions. Sync is in test_entity_sync.js; the server, in supabase/tests/test_fields.sql.
+   Usage: node tests/test_fields.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -20,7 +20,7 @@ function igual(a, b, m) {
     throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 
-/** "Navegador" mínimo: LP.pers + LP.permisos + LP.campos reales, con la configuración y los registros en memoria. */
+/** Minimal "browser": the real LP.pers + LP.permisos + LP.campos, with the configuration and records in memory. */
 function load(fields, role, language) {
   var cfg = { personalizacion: fields ? { v: 1, campos: fields } : undefined };
   var ctx = {
@@ -94,7 +94,7 @@ var CLIENTES = [
   field("fabcd4", "Old code", "texto", { activo: false }),
 ];
 
-/** Un contenedor de formulario falso: los controles se buscan por id (#cpv-<entidad>-<id>) y guardan lo que "escribió" la persona. */
+/** A fake form container: controls are looked up by id (#cpv-<entity>-<id>) and keep what the person "typed". */
 function formulario(ctx, ent, values, disabled) {
   var inputs = {},
     cont = {
@@ -297,7 +297,7 @@ prueba(
       200,
       "el texto se recorta a 200"
     );
-    // sin permiso el formulario sale deshabilitado: se devuelven los valores de antes sin tocarlos
+    // without permission the form comes out disabled: the previous values are returned untouched
     r = K.leer(
       formulario(C, "clientes", { fabcd1: "hack", fabcd2: "9", fabcd3: "1" }, { fabcd1: 1, fabcd2: 1, fabcd3: 1 }),
       "clientes",
@@ -385,7 +385,7 @@ prueba(
       "columnas ausentes: sin valores y sin error; el obligatorio se informa en faltantes"
     );
     igual(K.fromText("productos", { "cp:fprod1": "30" }).valores, { fprod1: 30 });
-    // el importador usa estas funciones y deja el mapeo genérico intacto
+    // the importer uses these functions and leaves the generic mapping intact
     var imp = fs.readFileSync(path.join(ROOT, "public/js/29-import.js"), "utf8");
     igual(
       /importFields\("clientes"\)/.test(imp) &&
@@ -459,7 +459,7 @@ prueba(
 prueba(
   "Editor con despacho (config:empresa sin catalogo:editar): el grupo de productos es de solo lectura con su aviso; el de clientes se edita; guardar no toca la lista de productos guardada",
   function () {
-    var PROD = [field("fprod1", "Shelf life", "numero"), { id: "fprod2", etiqueta: "Legacy", tipo: "texto" }]; // el segundo, sin requerido/activo: se conserva TAL CUAL
+    var PROD = [field("fprod1", "Shelf life", "numero"), { id: "fprod2", etiqueta: "Legacy", tipo: "texto" }]; // the second one, without requerido/activo: kept AS IS
     function mount(role) {
       var C = load(
           { clientes: [field("fabcd1", "Birthday", "texto")], productos: JSON.parse(JSON.stringify(PROD)) },
@@ -509,7 +509,7 @@ prueba(
       true,
       "agregar deshabilitado"
     );
-    // el dueño: nada deshabilitado ni aviso
+    // the owner: nothing disabled and no notice
     var O = mount("dueno");
     igual(/data-solo-lectura|campos-guardar"[^>]*disabled/.test(O.el.innerHTML), false);
     igual(
@@ -518,7 +518,7 @@ prueba(
       ),
       true
     );
-    // el despacho agrega un campo de clientes y guarda: clientes cambia, productos queda exactamente como estaba
+    // dispatch adds a customer field and saves: customers change, products stay exactly as they were
     var li = {
         getAttribute: function () {
           return "fnuevo1";
@@ -576,7 +576,7 @@ prueba(
     igual(c.clientes.length, before + 1);
     igual(c.clientes[c.clientes.length - 1].etiqueta, "Nickname");
     igual(c.productos, PROD, "la lista de productos guardada no cambió (ni normalizada)");
-    // un intento de cambiar productos por el borrador tampoco prospera: lo guardado manda
+    // an attempt to change products through the draft doesn't get through either: what's saved wins
     var D2 = mount("despacho"),
       g2 = {
         getAttribute: function () {
@@ -608,7 +608,7 @@ prueba(
       },
     });
     igual(D2.cfg().personalizacion.campos.productos, PROD);
-    // sin campos de productos guardados, queda la lista vacía
+    // with no saved product fields, the list stays empty
     var D3 = load({ clientes: [field("fabcd1", "Birthday", "texto")] }, "despacho"),
       op3 = [],
       el3 = {

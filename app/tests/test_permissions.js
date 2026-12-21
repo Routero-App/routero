@@ -1,7 +1,7 @@
 /* =====================================================================
-   tests/test_permissions.js — Permisos por rol del cliente (Node puro)
-   Decisión: el despacho VENDE (POS) pero NO edita el catálogo (solo el dueño).
-   Uso: node tests/test_permissions.js
+   tests/test_permissions.js — Client per-role permissions (pure Node)
+   Decision: dispatch SELLS (POS) but does NOT edit the catalog (only the owner).
+   Usage: node tests/test_permissions.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -106,7 +106,7 @@ prueba(
       [false, false],
       "el vendedor no importa ni deshace"
     );
-    // las mismas reglas que usa LP.importar.puedeDeshacer (js/29-import.js)
+    // the same rules LP.importar.canUndo uses (js/29-import.js)
     function canUndo(P, entity) {
       return P.puede("config:importar") && P.puede(entity === "clientes" ? "clientes:editar" : "catalogo:editar");
     }

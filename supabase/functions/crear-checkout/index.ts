@@ -1,5 +1,5 @@
-// Crea la sesión de Stripe Checkout para la empresa de la persona (JWT). Lógica en ../_shared/stripe.mjs.
-// Secrets: STRIPE_SECRET_KEY (sk_test_… primero), ROUTERO_APP_URL (https://app.routerodispatch.com), opcional ROUTERO_TERMINOS (versión aceptada).
+// Creates the Stripe Checkout session for the person's company (JWT). Logic in ../_shared/stripe.mjs.
+// Secrets: STRIPE_SECRET_KEY (sk_test_… first), ROUTERO_APP_URL (https://app.routerodispatch.com), optional ROUTERO_TERMINOS (accepted version).
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { crearHandlerPersona } from "../_shared/stripe.mjs";
 const url = Deno.env.get("SUPABASE_URL")!;

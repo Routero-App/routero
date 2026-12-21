@@ -1,16 +1,16 @@
 "use strict";
-/* Content-Security-Policy y cabeceras (S-04) + lo que se publica (S-12). Fuente única: herramientas/headers.js, que el build de
-   Cloudflare Pages escribe en dist/sitio/_headers. Sin navegador: el recorrido real con las cabeceras puestas es tests/e2e_csp.mts.
-   Aquí: la política exigida, que _headers sea válido para Pages y salga de la fuente, que no quede un netlify.toml con otra copia
-   que se desincronice, que el código fuente no necesite 'unsafe-inline' para scripts y que el verificador de lo publicado detecte cada
-   tipo de problema (se prueba con sitios armados a propósito). */
+/* Content-Security-Policy and headers (S-04) + what gets published (S-12). Single source: herramientas/headers.js, which the
+   Cloudflare Pages build writes to dist/sitio/_headers. No browser: the real walkthrough with the headers set is tests/e2e_csp.mts.
+   Here: the required policy, that _headers is valid for Pages and comes from the source, that no netlify.toml with another copy
+   is left to drift, that the source code doesn't need 'unsafe-inline' for scripts and that the published-site verifier catches each
+   kind of problem (tested with sites built on purpose). */
 var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path"),
   cp = require("node:child_process");
 var ROOT = path.join(__dirname, "..");
-var PUB = path.join(ROOT, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
+var PUB = path.join(ROOT, "public"); // the served code (js/, css/, sw.js...) lives in app/public/
 var leerIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
 // The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment or app/.env). Without one, a fake project stands in.
 var E = require("../herramientas/env-config.js");
@@ -22,10 +22,10 @@ var KEY = E.leerEntorno().key;
 var V = require("../herramientas/verify-published-site.js");
 var C = require("../herramientas/headers.js");
 
-// 1) La política real cumple lo exigido
+// 1) The real policy meets the requirements
 assert.deepEqual(V.revisarCabeceras(C.CABECERAS), []);
 var d = V.directivas(C.CABECERAS["Content-Security-Policy"]);
-// S-18: connect-src e img-src nombran exactamente el host de ROUTERO_SUPABASE_URL (sin *.supabase.co); el repositorio no lleva URL ni clave
+// S-18: connect-src and img-src name exactly the ROUTERO_SUPABASE_URL host (no *.supabase.co); the repository carries no URL or key
 assert.equal(C.SUPABASE_HOST, E.hostSupabase());
 assert.equal(
   /supabase\.(co|in)|sb_publishable_/.test(fs.readFileSync(path.join(PUB, "js", "routero-config.js"), "utf8")),
@@ -44,7 +44,7 @@ assert.deepEqual(d["script-src"], ["'self'"]);
 assert.deepEqual(d["frame-ancestors"], ["'none'"]);
 assert.equal(C.CARPETA, "dist/sitio");
 
-// 1b) _headers: el texto generado es válido para Cloudflare Pages y al leerlo devuelve exactamente la fuente
+// 1b) _headers: the generated text is valid for Cloudflare Pages and reading it back returns exactly the source
 var read = C.leerHeaders(C.textoHeaders());
 assert.deepEqual(read.errores, []);
 assert.deepEqual(read.reglas, C.REGLAS);
@@ -67,7 +67,7 @@ assert(
   "más de 100 reglas"
 );
 
-// 1c) Netlify se quitó del repositorio (25 nov 2026): la única configuración de publicación es la de Cloudflare Pages (_headers)
+// 1c) Netlify was removed from the repository (Nov 25 2026): the only publishing configuration is Cloudflare Pages' (_headers)
 assert.equal(
   fs.existsSync(path.join(ROOT, "netlify.toml")),
   false,
@@ -85,7 +85,7 @@ assert.equal(
 );
 assert.equal(fs.readFileSync(path.join(ROOT, ".node-version"), "utf8").trim(), "22");
 var B = require("../herramientas/build-pages.js");
-// S-12: el build público (Cloudflare Pages y app nativa) corre con ROUTERO_PUBLICO=1 y build.js no copia datos-empresas/
+// S-12: the public build (Cloudflare Pages and native app) runs with ROUTERO_PUBLICO=1 and build.js doesn't copy datos-empresas/
 assert(
   /ROUTERO_PUBLICO/.test(fs.readFileSync(path.join(ROOT, "herramientas", "build-pages.js"), "utf8")),
   "build-pages.js app pone ROUTERO_PUBLICO=1"
@@ -174,7 +174,7 @@ assert(
   "el shim copia a las carpetas de salida antiguas"
 );
 
-// 1d) El _headers de la web de venta también es válido para Cloudflare Pages
+// 1d) The sales website's _headers is also valid for Cloudflare Pages
 (function () {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), "venta-"));
   try {
@@ -193,7 +193,7 @@ assert(
   }
 })();
 
-// 2) El verificador rechaza políticas flojas (cada cambio debe producir al menos un problema)
+// 2) The verifier rejects weak policies (each change must produce at least one problem)
 function con(change) {
   var h = JSON.parse(JSON.stringify(C.CABECERAS));
   change(h);
@@ -240,7 +240,7 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   function (h) {
     h["Permissions-Policy"] = "camera=*, microphone=*";
   },
-  // S-18: Supabase fijado al host exacto del proyecto configurado: ni comodín ni otro proyecto
+  // S-18: Supabase pinned to the exact host of the configured project: no wildcard and no other project
   function (h) {
     h["Content-Security-Policy"] = CSP.replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, "https://*.supabase.co");
   },
@@ -262,7 +262,7 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   function (h) {
     h["Content-Security-Policy"] = CSP.replace(" wss://" + C.SUPABASE_HOST, "");
   },
-  // CAPTCHA: solo el origen exacto de Turnstile, en script-src Y frame-src a la vez
+  // CAPTCHA: only Turnstile's exact origin, in script-src AND frame-src together
   function (h) {
     h["Content-Security-Policy"] = CSP.replace("script-src 'self'", "script-src 'self' " + C.TURNSTILE);
   },
@@ -285,8 +285,8 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   assert(con(c).length > 0, "la política floja #" + i + " debe rechazarse");
 });
 
-// 2b) Con ROUTERO_TURNSTILE_SITEKEY la política generada nombra Turnstile exactamente donde hace falta, y el verificador la acepta.
-// headers.js decide al cargarse: se evalúa en otro proceso con la variable puesta (clave de prueba de Cloudflare, siempre pasa).
+// 2b) With ROUTERO_TURNSTILE_SITEKEY the generated policy names Turnstile exactly where needed, and the verifier accepts it.
+// headers.js decides on load: it's evaluated in another process with the variable set (Cloudflare's test key, always passes).
 (function () {
   var env = Object.assign({}, process.env, { ROUTERO_TURNSTILE_SITEKEY: "1x00000000000000000000AA" });
   var r = JSON.parse(
@@ -307,7 +307,7 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   assert.deepEqual(r.d["script-src"], ["'self'", C.TURNSTILE]);
   assert.deepEqual(r.d["frame-src"], [C.TURNSTILE]);
   assert(/captchaSiteKey: "1x00000000000000000000AA"/.test(r.texto), "window.ROUTERO lleva la clave del sitio");
-  // la clave SECRETA del widget (mismo prefijo, ~35 caracteres; aquí la secreta de prueba de Cloudflare) o basura no entran en el build
+  // the widget's SECRET key (same prefix, ~35 characters; here Cloudflare's test secret) or garbage don't get into the build
   ["1x0000000000000000000000000000000AA", "0x4AAAAAAA:secreta", "secreto", "sk_live_123"].forEach(function (bad) {
     assert.throws(function () {
       cp.execFileSync(process.execPath, ["-e", 'require("./herramientas/env-config.js").configRoutero()'], {
@@ -321,7 +321,7 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   assert.equal(d["frame-src"], undefined, "sin CAPTCHA no hay frame-src (default-src 'self')");
 })();
 
-// 3) El código fuente no necesita scripts ni manejadores en línea
+// 3) The source code doesn't need inline scripts or handlers
 var index = leerIndex();
 assert.equal(
   /<script\b(?![^>]*\bsrc=)/i.test(index),
@@ -341,7 +341,7 @@ fs.readdirSync(path.join(PUB, "js"))
     var t = fs
       .readFileSync(path.join(PUB, "js", f), "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/(^|[^:"'\\])\/\/.*$/gm, "$1"); // sin comentarios
+      .replace(/(^|[^:"'\\])\/\/.*$/gm, "$1"); // without comments
     assert.equal(
       /<[a-z][^<>]*\son[a-z]+\s*=\s*["'\\]/i.test(t),
       false,
@@ -359,7 +359,7 @@ assert(
   "el service worker debe precargar js/00-splash.js"
 );
 
-// 4) El verificador de lo publicado detecta cada problema en sitios armados a propósito (sitio compilado: build.js)
+// 4) The published-site verifier catches each problem in sites built on purpose (compiled site: build.js)
 var APPJS = "js/app.0123456789.js",
   OTRO = "js/b.0123456789.js";
 function config(url, key) {

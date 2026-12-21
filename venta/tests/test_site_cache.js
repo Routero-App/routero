@@ -1,6 +1,6 @@
 "use strict";
-// Regresión: HTML nuevo debe pedir otra URL cuando cambian los estilos,
-// incluso si el navegador conserva la respuesta anterior durante una hora.
+// Regression: new HTML must ask for another URL when the styles change,
+// even if the browser keeps the previous response for an hour.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

@@ -70,7 +70,7 @@ export function validar(r: unknown, type: TipoColeccion): Registro {
     bilingue(leer(s, "title"), slug + ".step.title");
     bilingue(leer(s, "body"), slug + ".step.body");
   }
-  // No hay campos privados ni destinatarios de formularios en estas colecciones públicas.
+  // There are no private fields or form recipients in these public collections.
   const allowed = [
     "slug",
     "status",

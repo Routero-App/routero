@@ -1,6 +1,6 @@
 /* =====================================================================
-   tests/test_native.js — App nativa (Capacitor): configuración, puente LP.nativo y archivos copiados (Node puro, sin SDKs)
-   Uso: node tests/test_native.js
+   tests/test_native.js — Native app (Capacitor): configuration, the LP.nativo bridge and copied files (pure Node, no SDKs)
+   Usage: node tests/test_native.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -138,7 +138,7 @@ prueba(
     igual(n.LP.nativo.backUrl("imprimir"), "app.routero://imprimir");
     cierto(n.recargas[0] === "https://localhost/#access_token=a&type=recovery", "navegó a " + n.recargas[0]);
     var before = n.recargas.length;
-    n.listeners.appUrlOpen({ url: "app.routero://auth#access_token=a&type=recovery" }); // misma dirección otra vez
+    n.listeners.appUrlOpen({ url: "app.routero://auth#access_token=a&type=recovery" }); // same address again
     igual(n.recargas.length, before, "no repite la misma dirección");
     n.listeners.appUrlOpen({ url: "app.routero://imprimir?lp_doc=pago~P1&passprnt_code=0" });
     cierto(n.recargas.indexOf("https://localhost/?lp_doc=pago~P1&passprnt_code=0") >= 0, "regreso de impresión");

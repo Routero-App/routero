@@ -1,5 +1,5 @@
 /* =====================================================================
-   12-system-printing.js — System printing (LP.impresionSistema)
+   12-system-printing.js — System printing (LP.systemPrinting)
    Second print method next to Star PassPRNT:
    - Web / PWA: the receipt is injected into this page with a print stylesheet (js/receipt.js paginaSistema) and
      window.print() opens the browser / AirPrint / Android print dialog. No iframe, no inline <script>, no inline
@@ -106,7 +106,7 @@ LP.systemPrinting = (function () {
 
   /**
    * Prints receipt lines with the system print dialog.
-   * cfg = company config; papelSis = "58" | "80" | "carta" (default: this device's preference); op = { titulo }
+   * cfg = company config; sysPaper = "58" | "80" | "carta" (default: this device's preference); op = { titulo }
    * → Promise<{ ok, metodo:"sistema", via:"web"|"nativo", copias, papel, error }>
    */
   function print(lines, cfg, sysPaper, op) {

@@ -1,7 +1,7 @@
 /* =====================================================================
-   tests/test_guide.js — Getting started: which steps apply and which are done (LP.guia.pasos / resumen / mostrarTarjeta).
-   Carga el archivo REAL js/10-guide.js. Node puro, sin red.
-   Uso: node tests/test_guide.js
+   tests/test_guide.js — Getting started: which steps apply and which are done (LP.guia.pasos / resumen / showCard).
+   Loads the REAL file js/10-guide.js. Pure Node, offline.
+   Usage: node tests/test_guide.js
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict"),

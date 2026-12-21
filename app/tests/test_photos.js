@@ -1,9 +1,9 @@
 /* =====================================================================
-   tests/test_photos.js — Fotos de referencia de productos (Node puro)
-   · LP.fotos.validar: solo rutas del paquete de datos, referencias de Storage y data: de imagen pequeña (nunca https)
-   · foto efectiva: presentación → producto; archivo único sin rutas
-   · el paquete de fotos de la empresa es coherente (archivos, pesos, ids, origen del emparejamiento)
-   Uso: node tests/test_photos.js
+   tests/test_photos.js — Reference photos for products (pure Node)
+   · LP.fotos.validar: only data package paths, Storage references and small image data: (never https)
+   · effective photo: presentation → product; single file without paths
+   · the company's photo package is consistent (files, sizes, ids, origin of the matching)
+   Usage: node tests/test_photos.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -103,7 +103,7 @@ prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualqui
   });
   var large = "data:image/png;base64," + new Array(100000).join("A");
   igual(F.validar(large), "", "data: demasiado grande");
-  var almostLarge = "data:image/webp;base64," + new Array(85000).join("A"); // ~63 KB decodificados: pasa el tope de 60 KB
+  var almostLarge = "data:image/webp;base64," + new Array(85000).join("A"); // ~63 KB decoded: goes over the 60 KB cap
   igual(F.validar(almostLarge), "", "data: sobre el tope de 60 KB");
 });
 prueba("fuente(): presentación → producto; un enlace viejo (fotoUrl) no cuenta; sin foto = vacío", function () {
@@ -138,8 +138,8 @@ prueba("miniaturaHtml(): lazy, async, tamaño fijo y escapa el nombre", function
   cierto(/class="foto-mini sin-foto"/.test(F.miniaturaHtml({ nombre: "B" }, {}, 48)), "marcador sin foto");
 });
 
-/* ---------- fusión de la semilla ---------- */
-/* ---------- paquete de fotos de la empresa ---------- */
+/* ---------- seed merging ---------- */
+/* ---------- the company's photo package ---------- */
 // The test fixture's photo package: tests/test-data/datos-empresas/ (the app paths datos-empresas/la-popular/… that the
 // seed and the manifest use map onto that folder).
 var FIXTURE = path.join(ROOT, "tests", "test-data");

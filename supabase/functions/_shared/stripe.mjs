@@ -1,7 +1,7 @@
-/* Cobro con Stripe Checkout (alojado por Stripe): lógica de las Edge Functions crear-checkout, portal-facturacion y
-   stripe-webhook. Sin SDK: la API de Stripe por fetch (formulario) y la firma del webhook con WebCrypto.
-   Todo se inyecta (clientes de Supabase, fetch, reloj) para probarlo en Node: tests/test_stripe.js.
-   Los precios y el permiso los decide el servidor (routero_checkout_datos / routero_portal_datos); aquí no se elige nada. */
+/* Billing with Stripe Checkout (hosted by Stripe): logic of the crear-checkout, portal-facturacion and
+   stripe-webhook Edge Functions. No SDK: the Stripe API through fetch (form) and the webhook signature with WebCrypto.
+   Everything is injected (Supabase clients, fetch, clock) to test it in Node: tests/test_stripe.js.
+   Prices and permission are decided by the server (routero_checkout_datos / routero_portal_datos); nothing is chosen here. */
 
 const API = "https://api.stripe.com/v1/";
 /** API version pinned on every call, so a change of the account's default version can't change payloads.
@@ -38,7 +38,7 @@ function normalizarErrorFetch(e) {
   return e;
 }
 
-/** Lee el cuerpo HTTP imponiendo un límite duro de bytes antes de parsear JSON o verificar HMAC. */
+/** Reads the HTTP body enforcing a hard byte limit before parsing JSON or verifying the HMAC. */
 export async function leerCuerpoAcotado(req, maxBytes) {
   const cl = req.headers.get("content-length");
   if (cl !== null && /^\d+$/.test(cl.trim()) && Number(cl.trim()) > maxBytes) {
@@ -95,7 +95,7 @@ function parseJsonSeguro(text) {
   return obj;
 }
 
-/** {a:{b:[{c:1}]}} -> "a[b][0][c]=1" (formato de formulario de la API de Stripe). Omite null/undefined. */
+/** {a:{b:[{c:1}]}} -> "a[b][0][c]=1" (the Stripe API's form format). Skips null/undefined. */
 export function formulario(obj) {
   const parts = [];
   (function put(prefix, v) {
@@ -115,7 +115,7 @@ function igualesTiempoConstante(a, b) {
   return d === 0;
 }
 
-/** Verifica la cabecera Stripe-Signature (t=...,v1=...) sobre el cuerpo SIN modificar. Devuelve true/false. */
+/** Verifies the Stripe-Signature header (t=...,v1=...) over the UNMODIFIED body. Returns true/false. */
 export async function verificarFirma(body, header, secret, nowSec, tolerance = TOLERANCIA_S) {
   if (typeof body !== "string" || typeof header !== "string" || typeof secret !== "string" || !secret) return false;
   let t = null; const signatures = [];
@@ -131,7 +131,7 @@ export async function verificarFirma(body, header, secret, nowSec, tolerance = T
   return signatures.some(f => igualesTiempoConstante(f, expected));
 }
 
-/** Firma un cuerpo como lo haría Stripe (solo para pruebas). */
+/** Signs a body the way Stripe would (tests only). */
 export async function firmar(body, secret, t) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return "t=" + t + ",v1=" + hex(await crypto.subtle.sign("HMAC", key, enc.encode(t + "." + body)));
@@ -153,8 +153,8 @@ function finProgramado(o) {
   return o.cancel_at_period_end === true ? finPeriodo(o) : null;
 }
 
-/** Evento de Stripe -> resumen para routero_stripe_evento (o null si no interesa). Forma de la API fijada en STRIPE_VERSION
-    (invoice.parent.subscription_details, current_period_end en los items); el webhook en Stripe usa la misma versión. */
+/** Stripe event -> summary for routero_stripe_evento (or null if it doesn't matter). API shape pinned in STRIPE_VERSION
+    (invoice.parent.subscription_details, current_period_end in the items); the webhook in Stripe uses the same version. */
 export function resumirEvento(ev) {
   if (!ev || typeof ev !== "object" || typeof ev.id !== "string" || typeof ev.type !== "string" || !ev.data || !ev.data.object) return null;
   const o = ev.data.object, base = { id: ev.id, tipo: ev.type };
@@ -169,7 +169,7 @@ export function resumirEvento(ev) {
     const det = (o.parent && o.parent.subscription_details) || {};
     const m = meta(det);
     const lines = o.lines && Array.isArray(o.lines.data) ? o.lines.data : [];
-    // El periodo pagado: la línea de la suscripción (no la de la puesta en marcha, que es de pago único).
+    // The paid period: the subscription's line (not the setup one, which is a one-time payment).
     const ln = lines.filter(l => l && l.period && Number.isSafeInteger(l.period.end) && l.period.end > (l.period.start || 0));
     const end = ln.length ? Math.max.apply(null, ln.map(l => l.period.end)) : null;
     return Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"),
@@ -196,10 +196,10 @@ export function resumirEvento(ev) {
   return null;
 }
 
-/** Parámetros de la Checkout Session a partir de lo que devolvió routero_checkout_datos.
-    Con oferta de cliente nuevo (d.oferta_id): además del precio mensual normal va una línea de pago único (el precio de la oferta)
-    y, si hay personas adicionales, otra línea de pago único con sus primeros meses; subscription_data.trial_end (calculado en el servidor)
-    hace que Stripe cobre esas líneas ahora y empiece el cobro mensual al terminar. Con descuento/oferta no se admiten códigos promocionales. */
+/** Checkout Session parameters from what routero_checkout_datos returned.
+    With a new-customer offer (d.oferta_id): besides the normal monthly price there's a one-time line (the offer's price)
+    and, if there are additional people, another one-time line with their first months; subscription_data.trial_end (computed on the server)
+    makes Stripe charge those lines now and start the monthly billing when it ends. With a discount/offer, promotion codes aren't allowed. */
 export function sesionCheckout(d, appUrl, terms) {
   const items = [{ price: d.precio, quantity: 1 }];
   if (d.extras > 0 && d.precio_extra) items.push({ price: d.precio_extra, quantity: d.extras });
@@ -247,7 +247,7 @@ export async function llamarStripe(fetcher, key, route, params, idem) {
   return j;
 }
 
-/** GET en la API de Stripe (parámetros en la URL, mismo formato de formulario). */
+/** GET on the Stripe API (parameters in the URL, same form format). */
 export async function consultarStripe(fetcher, key, route, params) {
   const q = params ? "?" + formulario(params) : "";
   let r;
@@ -261,9 +261,9 @@ export async function consultarStripe(fetcher, key, route, params) {
   return j;
 }
 
-/** Lo que el evento no trae y el servidor necesita, pedido a Stripe con la clave restringida:
-    - disputa / alerta de fraude sin cliente: el cliente del pago (payment_intents, lectura);
-    - reembolso total: la factura que pagó ese cargo (invoice_payments, lectura), para saber si era el periodo actual. */
+/** What the event doesn't carry and the server needs, asked from Stripe with the restricted key:
+    - dispute / fraud warning without a customer: the payment's customer (payment_intents, read);
+    - full refund: the invoice that paid that charge (invoice_payments, read), to know whether it was the current period. */
 export async function completarResumen(r, fetcher, key) {
   if ((r.tipo === "charge.dispute.created" || r.tipo === "radar.early_fraud_warning.created") && !r.cliente && r.pago) {
     const pi = await consultarStripe(fetcher, key, "payment_intents/" + r.pago);
@@ -278,8 +278,8 @@ export async function completarResumen(r, fetcher, key) {
   return r;
 }
 
-/** DELETE en la API de Stripe (cancelar suscripción, borrar cliente); lo usa el worker de borrado de cuentas.
-    Si Stripe ya no lo tiene (404 resource_missing) se da por hecho, para que el worker pueda reintentar sin fallar. */
+/** DELETE on the Stripe API (cancel subscription, delete customer); used by the account deletion worker.
+    If Stripe no longer has it (404 resource_missing) it counts as done, so the worker can retry without failing. */
 export async function borrarEnStripe(fetcher, key, route) {
   let r;
   try {
@@ -316,7 +316,7 @@ const CLAVES_PORTAL = new Set(["empresa_id"]);
 const CLAVES_CHECKOUT = new Set(["empresa_id", "plan_id", "ciclo", "asistencia", "consentimiento", "oferta"]);
 const CLAVES_CONSENTIMIENTO = new Set(["terminos", "privacidad", "recurrente"]);
 
-/** Edge Functions con JWT de la persona: crear-checkout ("checkout") y portal-facturacion ("portal"). */
+/** Edge Functions with the person's JWT: crear-checkout ("checkout") and portal-facturacion ("portal"). */
 export function crearHandlerPersona(op) {
   const { tipo: type, usuario: user, stripeClave: stripeKey, fetcher, appUrl, origenes: origins, terminos: terms, log } = op;
   const list = origins && origins.length ? origins : [appUrl];
@@ -354,7 +354,7 @@ export function crearHandlerPersona(op) {
       if (offer) args.p_oferta = offer;
       const r = await sb.rpc("routero_checkout_datos", args);
       if (r.error) { const e = errorRpc(r.error); if (e) return respond({ error: e.error }, e.status); throw r.error; }
-      // Misma petición (empresa, plan, ciclo, personas, oferta, minuto) = misma sesión: un doble clic no crea dos.
+      // Same request (company, plan, cycle, people, offer, minute) = same session: a double click doesn't create two.
       const idem = ["routero", r.data.empresa_id, r.data.plan_id, r.data.ciclo, r.data.extras, !!r.data.asistencia, r.data.oferta_id || "", Math.floor(Date.now() / 60000)].join(":");
       const s = await llamarStripe(fetcher, stripeKey, "checkout/sessions", sesionCheckout(r.data, appUrl, terms), idem);
       return respond({ url: s.url });
@@ -366,8 +366,8 @@ export function crearHandlerPersona(op) {
   };
 }
 
-/** Edge Function stripe-webhook: sin JWT; la autenticación es la firma de Stripe. Usa la clave restringida para completar
-    el resumen (completarResumen) y para cancelar la suscripción cuando el servidor lo pide (reembolso total del periodo actual). */
+/** stripe-webhook Edge Function: no JWT; the authentication is Stripe's signature. Uses the restricted key to complete
+    the summary (completarResumen) and to cancel the subscription when the server asks for it (full refund of the current period). */
 export function crearHandlerWebhook(op) {
   const { admin, secreto: secret, stripeClave: stripeKey, fetcher, ahora: now, log } = op;
   const baseHeader = { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" };
@@ -391,7 +391,7 @@ export function crearHandlerWebhook(op) {
     const r = await admin.rpc("routero_stripe_evento", { p: summary });
     if (r.error) {
       if (log) log("stripe event " + summary.id + " failed: " + r.error.message);
-      // 22023 = evento con datos inválidos: reintentar no lo arregla. Lo demás: 500 y Stripe reintenta.
+      // 22023 = event with invalid data: retrying doesn't fix it. Anything else: 500 and Stripe retries.
       return r.error.code === "22023" ? respond({ recibido: true, accion: "invalido" }) : respond({ error: "Retry later" }, 500);
     }
     const cancel = r.data && id(r.data.cancelar, "sub_");

@@ -1,29 +1,29 @@
 /* =====================================================================
-   tests/groups.js — El mapa de las pruebas: qué hay, cómo se corre cada una y en qué grupo va.
-   Lo lee run.js (--grupo, --lista) y lo explica docs/TESTING.md. Lo que no esté aquí no corre en CI.
+   tests/groups.js — The map of the tests: what there is, how each one runs and which group it belongs to.
+   Read by run.js (--grupo, --lista) and explained in docs/TESTING.md. Whatever isn't here doesn't run in CI.
 
-   Grupos
-     humo      lo que corre en cada pull request: todas las pruebas de Node y los recorridos marcados con `humo`
-     completo  lo que bloquea el paso de test a prod: todas las pruebas de Node y TODOS los recorridos de navegador
-     visual    revisiones visuales; informativas, no bloquean
-     sql       pruebas SQL en un PostgreSQL desechable (necesita PGURL)
+   Groups
+     humo      what runs on every pull request: every Node test and the walkthroughs marked `humo`
+     completo  what blocks going from test to prod: every Node test and ALL browser walkthroughs
+     visual    visual reviews; informational, they don't block
+     sql       SQL tests on a disposable PostgreSQL (needs PGURL)
 
-   Cada entrada
-     nombre    identificador corto: sale en la lista y es el nombre de su registro
-     tipo      "node" (solo Node) · "navegador" (Node + Playwright + Chrome; TypeScript .mts) · "visual" · "sql"
-     cmd       el comando, desde la raíz del repositorio
-     humo      true = también va en el grupo humo. `cmdHumo` es el comando reducido para ese grupo (un solo modo) cuando existe
-     arma      true = la prueba vuelve a armar out/ o dist/: corre siempre sola, nunca a la vez que otra
-     cubre     qué protege, en una línea
+   Each entry
+     nombre    short identifier: shown in the list and it's the name of its log
+     tipo      "node" (Node only) · "navegador" (Node + Playwright + Chrome; TypeScript .mts) · "visual" · "sql"
+     cmd       the command, from the repository root
+     humo      true = also goes in the humo group. `cmdHumo` is the reduced command for that group (a single mode) when it exists
+     arma      true = the test rebuilds out/ or dist/: always runs alone, never at the same time as another
+     cubre     what it protects, in one line
 
-   Las pruebas de Node de la app (tests/test_*.js y test_*.test.mjs) no se listan una por una: run.js las descubre, como siempre.
+   The app's Node tests (tests/test_*.js and test_*.test.mjs) aren't listed one by one: run.js discovers them, as always.
    ===================================================================== */
 "use strict";
 
 var P = "node app/tests/";
 
 module.exports = [
-  /* ---- Node, fuera de app/tests ---- */
+  /* ---- Node, outside app/tests ---- */
   {
     nombre: "venta-node",
     tipo: "node",
@@ -32,7 +32,7 @@ module.exports = [
     cubre: "Pruebas de Node de la web de venta (contenido y caché del sitio)",
   },
 
-  /* ---- Navegador: humo (cada PR) ---- */
+  /* ---- Browser: humo (every PR) ---- */
   {
     nombre: "armado",
     tipo: "navegador",
@@ -155,7 +155,7 @@ module.exports = [
     cubre: "Sitio publicado servido con sus cabeceras: 0 violaciones de CSP",
   },
 
-  /* ---- Navegador: solo en el grupo completo ---- */
+  /* ---- Browser: only in the completo group ---- */
   {
     nombre: "recorrido-dist",
     tipo: "navegador",

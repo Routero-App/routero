@@ -1,13 +1,13 @@
 /* =====================================================================
-   01-store.js — Capa de datos (LP.datos)
+   01-store.js — Data layer (LP.datos)
 
-   - Solo memoria. Nada se guarda en el dispositivo (ni IndexedDB ni localStorage): la verdad está en Supabase.
-   - Al elegir empresa el almacén nace vacío y js/04-entity-sync.js lo llena desde el servidor; cada escritura
-     se envía al servidor en el momento. Las lecturas son síncronas sobre la copia en memoria.
-   - Sin inicio de sesión de Routero (pruebas y desarrollo local, sin configuración de Supabase) se carga la
-     semilla neutra en memoria.
-   - Todo el dinero en CENTAVOS enteros.
-   - Colecciones: config, clientes, productos, ventas, pagos, movimientos, meta.
+   - Memory only. Nothing is stored on the device (no IndexedDB, no localStorage): the truth is in Supabase.
+   - When a company is chosen the store starts empty and js/04-entity-sync.js fills it from the server; every write
+     is sent to the server right away. Reads are synchronous over the in-memory copy.
+   - Without Routero sign-in (tests and local development, without Supabase configuration) the
+     neutral seed is loaded into memory.
+   - All money in whole CENTS.
+   - Collections: config, clientes, productos, ventas, pagos, movimientos, meta.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -16,8 +16,8 @@ LP.datos = (function () {
   var U = LP.util;
   var SCHEMA = 1;
   var COLLECTIONS = ["config", "clientes", "productos", "ventas", "pagos", "movimientos", "meta"];
-  // Espacio en memoria. Sin empresa (modo local) es "lapopular". Con inicio de sesión de Routero cada empresa tiene el suyo
-  // y nunca se mezclan: al cambiar de empresa se vuelve a empezar de cero.
+  // In-memory space. Without a company (local mode) it's "lapopular". With Routero sign-in each company has its own
+  // and they never mix: when the company changes everything starts from zero.
   var space = { empresaId: null, nombre: "" };
   function setSpace(companyId, name) {
     var id = companyId ? String(companyId).replace(/[^A-Za-z0-9_-]/g, "") : "";
@@ -34,7 +34,7 @@ LP.datos = (function () {
     db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {}, cola: null };
   }
 
-  /** Inicia el almacén en memoria: vacío para una empresa de Routero (el servidor lo llena), con semilla en modo local. */
+  /** Starts the in-memory store: empty for a Routero company (the server fills it), with the seed in local mode. */
   function start(opts) {
     opts = opts || {};
     setSpace(opts.empresaId, opts.nombre);
@@ -48,7 +48,7 @@ LP.datos = (function () {
     return Promise.resolve();
   }
 
-  /** Antes de elegir empresa (modo Routero): nada de nadie. Configuración neutra solo en memoria. */
+  /** Before a company is chosen (Routero mode): nothing from anyone. Neutral configuration, in memory only. */
   function startWithoutCompany() {
     setSpace(null);
     clear();
@@ -60,7 +60,7 @@ LP.datos = (function () {
     return Promise.resolve();
   }
 
-  /** Configuración neutra de una empresa de Routero: nada de La Popular (camiones, zonas, pedido mínimo, impuestos, avisos). */
+  /** Neutral configuration of a Routero company: nothing from La Popular (trucks, zones, minimum order, taxes, notices). */
   function neutralConfig(name) {
     var imp = ((LP.semilla || {}).config || {}).impresion;
     var n = String(name || "");
@@ -114,7 +114,7 @@ LP.datos = (function () {
       categorias: ["General"],
     };
   }
-  /** Empresa nueva de Routero: nombre propio, sin productos, sin clientes (solo el "Público en general" que usa el punto de venta), sin ventas. */
+  /** New Routero company: its own name, no products, no customers (only the "General public" used by the point of sale), no sales. */
   function seedCompany(name) {
     db.config = neutralConfig(name);
     db.clientes = [
@@ -155,7 +155,7 @@ LP.datos = (function () {
     db.meta = { esquema: SCHEMA, creado: new Date().toISOString(), empresaId: space.empresaId, nueva: true };
   }
 
-  /** Datos de fábrica (primera vez). */
+  /** Factory data (first time). */
   function seed() {
     var s = LP.semilla || {};
     db.config = U.clonar(s.config || {});
@@ -167,7 +167,7 @@ LP.datos = (function () {
     db.meta = { esquema: SCHEMA, creado: new Date().toISOString() };
   }
 
-  /** Rellena campos de configuración que falten (por versiones viejas). */
+  /** Fills in missing configuration fields (from old versions). */
   function completeConfig() {
     var neutral = !!space.empresaId || !!space.sinEmpresa;
     var def = neutral ? neutralConfig("") : (LP.semilla && LP.semilla.config) || {};
@@ -185,7 +185,7 @@ LP.datos = (function () {
     if (!c.numeracion.proximoTicket) c.numeracion.proximoTicket = 1001;
     if (!c.numeracion.proximoRecibo) c.numeracion.proximoRecibo = 1001;
     if (!c.numeracion.proximoCliente) c.numeracion.proximoCliente = 1000;
-    // margen: la semilla lo guarda en centavos (189). Si viniera en dólares (1.89) se convierte.
+    // margin: the seed stores it in cents (189). If it came in dollars (1.89) it's converted.
     if (
       typeof c.margenPorCaja === "number" &&
       c.margenPorCaja > 0 &&
@@ -195,13 +195,13 @@ LP.datos = (function () {
       c.margenPorCaja = Math.round(c.margenPorCaja * 100);
     }
     if (!c.camiones) c.camiones = [];
-    if (!Array.isArray(c.bases)) c.bases = []; // bases de salida y estacionamiento (js/27-bases.js)
+    if (!Array.isArray(c.bases)) c.bases = []; // departure and parking bases (js/27-bases.js)
     if (!c.diasPorZona) c.diasPorZona = {};
-    c.diasReparto = U.setDeliveryDays(c.diasReparto); // días de reparto de la empresa (por defecto lunes a domingo)
+    c.diasReparto = U.setDeliveryDays(c.diasReparto); // the company's delivery days (Monday to Sunday by default)
     completeBrand(c, neutral);
   }
 
-  /** "Mi Empresa Distribuidora" → "Mi Empresa" (nombre corto para la barra). */
+  /** "Mi Empresa Distribuidora" → "Mi Empresa" (short name for the bar). */
   function shortNameOf(name) {
     var n = String(name || "")
       .replace(/\s+(distribuidora|distribuidor|distribuciones|distributors?|inc\.?|llc|corp\.?)\s*$/i, "")
@@ -211,9 +211,9 @@ LP.datos = (function () {
   var LOGO_REF =
     /^storage:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/logo\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpeg|png)$/;
   /**
-   * config.marca = { nombre, nombreCorto, eslogan, logo ("storage:<ruta>" o ""), colorPrincipal, colorAcento, telefono, email, sitioWeb, ciudad, estado, logoEnRecibo }
-   * Lo que falte se toma de config.empresa y, si la hay, de la marca del paquete de datos de la empresa (semilla),
-   * para que las instalaciones que ya existen se vean exactamente igual.
+   * config.marca = { nombre, nombreCorto, eslogan, logo ("storage:<path>" or ""), colorPrincipal, colorAcento, telefono, email, sitioWeb, ciudad, estado, logoEnRecibo }
+   * Whatever is missing is taken from config.empresa and, if there is one, from the brand of the company's data package (seed),
+   * so that existing installations look exactly the same.
    */
   function completeBrand(c, neutral) {
     var e = c.empresa || {},
@@ -225,7 +225,7 @@ LP.datos = (function () {
     d("nombreCorto", shortNameOf(m.nombre));
     d("eslogan", "");
     d("logo", "");
-    // El logo solo puede ser una referencia de Storage de esta forma (08-photo-storage.js); cualquier otra cosa (bytes, enlace) se descarta.
+    // The logo can only be a Storage reference of this form (08-photo-storage.js); anything else (bytes, link) is dropped.
     if (typeof m.logo !== "string" || !LOGO_REF.test(m.logo)) m.logo = "";
     d("colorPrincipal", "#12263F");
     d("colorAcento", "#F0761E");
@@ -238,7 +238,7 @@ LP.datos = (function () {
     if (!m.logo) m.logoEnRecibo = false;
   }
 
-  /** Instalación nueva y vacía (la de una empresa que aún no ha elegido nada): se llena con el asistente. */
+  /** New, empty installation (that of a company that hasn't chosen anything yet): filled by the wizard. */
   function seedNew() {
     var s = LP.semilla || {};
     seed();
@@ -287,11 +287,11 @@ LP.datos = (function () {
     });
     db.meta.asistentePendiente = true;
     db.meta.asistentePaso = 1;
-    // Lo de la semilla (el catálogo del paquete de datos de la empresa) se considera "ya visto": no se vuelve a agregar solo.
+    // What comes from the seed (the catalog of the company's data package) counts as "already seen": it isn't added again on its own.
   }
-  /** Agrega los productos de ejemplo (la semilla) a un catálogo vacío. */
+  /** Adds the sample products (the seed) to an empty catalog. */
   function loadSampleCatalog() {
-    if (space.empresaId) return 0; // el catálogo de La Popular no se ofrece a otras empresas: use "Cargar material de prueba"
+    if (space.empresaId) return 0; // La Popular's catalog isn't offered to other companies: use "Load sample material"
     var s = LP.semilla || {},
       n = 0;
     (s.productos || []).forEach(function (sp) {
@@ -318,7 +318,7 @@ LP.datos = (function () {
     change(["productos", "config"]);
     return n;
   }
-  /** ¿Falta terminar el asistente de primera vez? */
+  /** Is the first-time wizard still unfinished? */
   function pendingWizard() {
     return !!db.meta.asistentePendiente;
   }
@@ -328,7 +328,7 @@ LP.datos = (function () {
     change(["meta"]);
   }
 
-  /** Un cambio en memoria: se avisa a la pantalla y, en modo Routero, la cola se envía al servidor ya. Devuelve la promesa del envío. */
+  /** A change in memory: the screen is notified and, in Routero mode, the queue is sent to the server right away. Returns the send's promise. */
   function change(collections) {
     invalidate();
     var p = Promise.resolve();
@@ -344,8 +344,8 @@ LP.datos = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Modo Routero (sincronización por entidad, js/04-entity-sync.js)
-     Solo cuando hay inicio de sesión de Routero y empresa elegida.
+     Routero mode (per-entity sync, js/04-entity-sync.js)
+     Only when there is a Routero sign-in and a chosen company.
      ------------------------------------------------------------------ */
   function routeroMode() {
     return !!(LP.syncEntidad && LP.syncEntidad.activo());
@@ -364,16 +364,16 @@ LP.datos = (function () {
     );
     return c;
   }
-  /** Id de un registro nuevo: UUID en modo Routero (el servidor exige UUID); sin sesión, el de siempre. */
+  /** Id of a new record: UUID in Routero mode (the server requires UUIDs); without a session, the usual one. */
   function newId(prefix) {
     return routeroMode() && window.crypto && crypto.randomUUID ? crypto.randomUUID() : U.id(prefix);
   }
-  /** Agrega una operación a la cola en memoria (se envía en el siguiente ciclo de sincronización). */
+  /** Adds an operation to the in-memory queue (sent in the next sync cycle). */
   function enqueueOp(op) {
     db.cola.ops.push(op);
     return op;
   }
-  /** Cambios que vienen del servidor ya aplicados en memoria: se refrescan las cachés y la pantalla, sin encolar nada. */
+  /** Changes coming from the server, already applied in memory: caches and screen are refreshed, nothing is queued. */
   function remoteApplied() {
     invalidate();
     notify();
@@ -396,7 +396,7 @@ LP.datos = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Configuración
+     Configuration
      ------------------------------------------------------------------ */
   function config() {
     return db.config;
@@ -407,7 +407,7 @@ LP.datos = (function () {
     db.config = c;
     change(["config"]);
   }
-  /** Pasa un camión de antes ("CAM-1") a un id nuevo (UUID de Routero) y cambia también las entregas que lo usan. */
+  /** Moves an old truck ("CAM-1") to a new id (Routero UUID) and also changes the deliveries that use it. */
   function renameTruck(old, newOne) {
     var list = db.config.camiones || [],
       cam = list.filter(function (x) {
@@ -439,15 +439,15 @@ LP.datos = (function () {
     for (var i = 0; i < db.clientes.length; i++) if (db.clientes[i].id === id) return db.clientes[i];
     return null;
   }
-  /** Aplica el guardado de un cliente (registro local + operación de sincronización) SIN marcar cambios: devuelve las colecciones tocadas.
-      guardarCliente lo usa con un solo registro; guardarClientes (importación) con un lote y un único cambiar. */
+  /** Applies a customer save (local record + sync operation) WITHOUT marking changes: returns the collections touched.
+      guardarCliente uses it with a single record; saveCustomers (import) with a batch and a single cambiar. */
   function applyCustomer(c) {
     var now = new Date().toISOString();
     c.actualizado = now;
-    var send = routeroMode() && !c.demo; // el material de prueba es solo de este dispositivo: nunca se encola
+    var send = routeroMode() && !c.demo; // sample material belongs to this device only: it's never queued
     if (!c.id) {
       if (routeroMode()) {
-        c.id = newId("CL-"); // Routero: UUID, sin contador local
+        c.id = newId("CL-"); // Routero: UUID, no local counter
         c.creado = now;
         if (!c.preciosEspeciales) c.preciosEspeciales = {};
         LP.syncEntidad.customerOp(c, true);
@@ -475,8 +475,8 @@ LP.datos = (function () {
     change(applyCustomer(c));
     return c;
   }
-  /** Guarda varios clientes (importación por lotes): una sola llamada a cambiar → UN guardado y UN envío al servidor por lote, no uno por fila.
-      Devuelve una promesa que se cumple cuando el lote quedó escrito en el dispositivo. */
+  /** Saves several customers (batch import): a single call to cambiar → ONE save and ONE send to the server per batch, not one per row.
+      Returns a promise that resolves when the batch has been written on the device. */
   function saveCustomers(list, opts) {
     var cols = {};
     opts = opts || {};
@@ -485,14 +485,14 @@ LP.datos = (function () {
         cols[k] = true;
       });
     });
-    if (opts.antes) opts.antes(); // con los ids ya asignados y antes de escribir: lo que se anote en meta viaja en la MISMA escritura
+    if (opts.antes) opts.antes(); // with the ids already assigned and before writing: whatever is noted in meta travels in the SAME write
     (opts.extra || []).forEach(function (k) {
       cols[k] = true;
     });
     return Object.keys(cols).length ? change(Object.keys(cols)) : Promise.resolve();
   }
-  /** Quita varios clientes de una vez (deshacer una importación). Un cliente con ventas o cobros no se borra: se deja Inactivo.
-      En Routero la baja viaja por la cola (opClienteBaja). Devuelve { borrados, desactivados }. */
+  /** Removes several customers at once (undo an import). A customer with sales or collections isn't deleted: it's left Inactive.
+      In Routero the removal travels through the queue (customerDeactivateOp). Returns { borrados, desactivados }. */
   function withdrawCustomers(ids) {
     var res = { borrados: 0, desactivados: 0 },
       remove = {},
@@ -523,7 +523,7 @@ LP.datos = (function () {
     if (res.borrados || res.desactivados) change(["clientes"]);
     return res;
   }
-  /** Posibles duplicados por nombre+dirección o por teléfono. */
+  /** Possible duplicates by name+address or by phone. */
   function possibleDuplicates(c) {
     var n = U.normalizar(c.nombre),
       d = U.normalizar(c.direccion),
@@ -557,7 +557,7 @@ LP.datos = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Productos y variantes
+     Products and variants
      ------------------------------------------------------------------ */
   function products() {
     return db.productos;
@@ -566,7 +566,7 @@ LP.datos = (function () {
     for (var i = 0; i < db.productos.length; i++) if (db.productos[i].id === id) return db.productos[i];
     return null;
   }
-  /** varianteId → { producto, variante } (con índice en caché). */
+  /** varianteId → { producto, variante } (with a cached index). */
   function variant(vid) {
     if (!variantCache) {
       variantCache = {};
@@ -578,7 +578,7 @@ LP.datos = (function () {
     }
     return variantCache[vid] || null;
   }
-  /** Aplica el guardado de un producto SIN marcar cambios; devuelve true si trajo una categoría nueva (hay que guardar también config). */
+  /** Applies a product save WITHOUT marking changes; returns true if it brought a new category (config must be saved too). */
   function applyProduct(p) {
     if (!p.id) p.id = newId("P-");
     p.editado = new Date().toISOString();
@@ -608,10 +608,10 @@ LP.datos = (function () {
   }
   function saveProduct(p) {
     var newCategory = applyProduct(p);
-    change((newCategory ? ["config"] : []).concat(["productos", "movimientos"])); // una sola escritura: producto, categoría y operación juntos
+    change((newCategory ? ["config"] : []).concat(["productos", "movimientos"])); // a single write: product, category and operation together
     return p;
   }
-  /** Guarda varios productos (importación por lotes) con UN cambiar. Devuelve una promesa (ver guardarClientes). */
+  /** Saves several products (batch import) with ONE cambiar. Returns a promise (see saveCustomers). */
   function saveProducts(list, opts) {
     var cols = { productos: true };
     opts = opts || {};
@@ -624,8 +624,8 @@ LP.datos = (function () {
     });
     return change(Object.keys(cols));
   }
-  /** Quita productos creados por error (deshacer una importación): los que no tienen ventas se borran (también en Routero); los que ya
-      se vendieron se desactivan (producto y presentaciones). Devuelve { borrados, desactivados }. */
+  /** Removes products created by mistake (undo an import): those without sales are deleted (in Routero too); those already
+      sold are deactivated (product and presentations). Returns { borrados, desactivados }. */
   function withdrawProducts(ids) {
     var res = { borrados: 0, desactivados: 0 },
       cols = {};
@@ -648,8 +648,8 @@ LP.datos = (function () {
     if (res.borrados || res.desactivados) change(["productos"].concat(Object.keys(cols)));
     return res;
   }
-  /** ¿Alguna venta (viva o anulada) tiene esta presentación? Entonces no se puede borrar: su historial se conserva. Un saldo de
-      apertura (historial anterior al corte que este dispositivo no tiene) cuenta como historial: el servidor decide con todo. */
+  /** Does any sale (live or voided) have this presentation? Then it can't be deleted: its history is kept. An opening
+      balance (history before the cutoff that this device doesn't have) counts as history: the server decides with everything. */
   function variantWithSales(vid) {
     return (
       db.ventas.some(function (x) {
@@ -667,7 +667,7 @@ LP.datos = (function () {
       return variantWithSales(v.id);
     });
   }
-  /** Los movimientos de inventario de presentaciones borradas se van con ellas (no hay nada a qué sumarlos). */
+  /** Inventory movements of deleted presentations go with them (there's nothing to add them to). */
   function removeMovementsOf(variants) {
     var ids = {};
     variants.forEach(function (v) {
@@ -685,7 +685,7 @@ LP.datos = (function () {
     )
       delete db.meta.borradorPOS;
   }
-  /** Saca un producto de este dispositivo y encola su borrado en Routero (sin cambiar()). false si tiene ventas. */
+  /** Takes a product off this device and queues its deletion in Routero (without cambiar()). false if it has sales. */
   function removeProduct(p) {
     if (productWithSales(p)) return false;
     if (routeroMode() && !p.demo) LP.syncEntidad.productDeleteOp(p);
@@ -695,15 +695,15 @@ LP.datos = (function () {
     });
     return true;
   }
-  /** Borra un producto para siempre: sus presentaciones y sus movimientos de inventario, aquí y en Routero. false si tiene ventas
-      (el historial de ventas lo necesita: se desactiva en su lugar). */
+  /** Deletes a product for good: its presentations and inventory movements, here and in Routero. false if it has sales
+      (the sales history needs it: it's deactivated instead). */
   function deleteProduct(id) {
     var p = product(id);
     if (!p || !removeProduct(p)) return false;
     change(["productos", "movimientos"]);
     return true;
   }
-  /** "Coca-Cola Latas 12 oz Cherry 24 ct" — descripción completa de una variante. */
+  /** "Coca-Cola Latas 12 oz Cherry 24 ct" — full description of a variant. */
   function description(p, v) {
     var parts = [p.nombre];
     if (v.tamano) parts.push(v.tamano);
@@ -711,22 +711,22 @@ LP.datos = (function () {
     if (v.unidades && !/\bct\b/.test(v.tamano + " " + p.nombre)) parts.push(v.unidades + " ct");
     return parts.join(" ");
   }
-  /** Precio sugerido = costo + margen por caja. */
+  /** Suggested price = cost + margin per case. */
   function suggestedPrice(cost) {
     if (cost === null || cost === undefined || cost === "") return null;
     return cost + (db.config.margenPorCaja || 0);
   }
-  /** Precio para un cliente: el especial si lo tiene, si no el de lista. */
+  /** Price for a customer: the special one if it has one, otherwise the list price. */
   function priceFor(customerId, vid) {
     var c = customer(customerId),
       x = variant(vid);
     if (!x) return { precio: 0, especial: false };
-    // Precio acordado por la empresa: se aplica aunque no se permita editar el precio manualmente.
+    // Price agreed by the company: applied even when editing the price by hand isn't allowed.
     var special = c && c.preciosEspeciales && c.preciosEspeciales[vid];
     if (Number.isInteger(special) && special > 0 && special <= 10000000000) return { precio: special, especial: true };
     return { precio: x.variante.precio, especial: false };
   }
-  /** Ni precio de lista ni precio especial de este cliente: quien no puede cambiar precios escribe el precio y el servidor lo marca "sin_lista". */
+  /** Neither a list price nor a special price for this customer: someone who can't change prices types the price and the server marks it "sin_lista". */
   function withoutListPrice(customerId, vid) {
     var x = variant(vid);
     return !!x && !!x.variante.sinPrecio && !priceFor(customerId, vid).especial;
@@ -738,7 +738,7 @@ LP.datos = (function () {
   function movements() {
     return db.movimientos;
   }
-  /** Registra un movimiento y actualiza la existencia. cajas: + entra, − sale. */
+  /** Records a movement and updates the stock. cajas: + in, − out. */
   function moveInventory(vid, type, boxes, note, ref, extra) {
     var x = variant(vid);
     if (!x) return null;
@@ -756,12 +756,12 @@ LP.datos = (function () {
       Object.keys(extra).forEach(function (k) {
         m[k] = extra[k];
       });
-    if (x.producto.demo && !m.demo) m.demo = true; // inventario de un producto de prueba: también es de prueba
+    if (x.producto.demo && !m.demo) m.demo = true; // inventory of a sample product: it's sample too
     x.variante.existencias = (x.variante.existencias || 0) + boxes;
     db.movimientos.push(m);
     return m;
   }
-  /** Entrada de mercancía: lineas = [{varianteId, cajas, costo?}] */
+  /** Goods received: lineas = [{varianteId, cajas, costo?}] */
   function receiveGoods(lines, note) {
     var moves = [],
       productsWithCost = [];
@@ -776,14 +776,14 @@ LP.datos = (function () {
       }
     });
     if (routeroMode()) {
-      if (moves.length) LP.syncEntidad.inventoryOp("entrada", moves, note); // el costo nuevo de una presentación sale como cambio de variante
+      if (moves.length) LP.syncEntidad.inventoryOp("entrada", moves, note); // a presentation's new cost goes out as a variant change
       productsWithCost.forEach(function (p) {
         LP.syncEntidad.productOp(p);
       });
     }
     change(["productos", "movimientos"]);
   }
-  /** Conteo físico: fija la existencia y guarda la diferencia. */
+  /** Physical count: sets the stock and stores the difference. */
   function adjustStock(vid, count, note) {
     var x = variant(vid);
     if (!x) return null;
@@ -803,14 +803,14 @@ LP.datos = (function () {
     change(["productos", "movimientos"]);
     return m;
   }
-  /** ¿Se controla el inventario? (Configuración › Inventario; encendido por defecto) */
+  /** Is inventory tracked? (Settings › Inventory; on by default) */
   function inventoryControl() {
     return db.config.controlarInventario !== false;
   }
 
   /**
-   * ¿Ya se cargó inventario de esta variante? (al menos una entrada, ajuste o
-   * devolución). Mientras no, no se muestra "Agotado": se muestra neutro.
+   * Has inventory been loaded for this variant yet? (at least one receipt, adjustment or
+   * return). Until then, "Out of stock" isn't shown: it shows as neutral.
    */
   var loadedCache = null;
   function inventoryLoaded(vid) {
@@ -825,8 +825,8 @@ LP.datos = (function () {
     return !!loadedCache[vid];
   }
   /**
-   * Estado de existencias de una variante:
-   * "apagado" (no se controla) · "sincargar" (nunca se cargó) · "negativo" · "agotado" · "bajo" · "ok"
+   * Stock status of a variant:
+   * "apagado" (not tracked) · "sincargar" (never loaded) · "negativo" · "agotado" · "bajo" · "ok"
    */
   function stockState(v) {
     if (!inventoryControl()) return "apagado";
@@ -837,7 +837,7 @@ LP.datos = (function () {
     if (v.minimo > 0 && e < v.minimo) return "bajo";
     return "ok";
   }
-  /** Variantes activas (con inventario cargado) bajo el mínimo, agotadas o negativas: lista de faltantes. */
+  /** Active variants (with inventory loaded) below the minimum, out of stock or negative: shortage list. */
   function missingOnes() {
     var r = [];
     if (!inventoryControl()) return r;
@@ -859,15 +859,15 @@ LP.datos = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Cálculo de venta (función pura: también la usan las pruebas)
+     Sale calculation (pure function: the tests use it too)
      ------------------------------------------------------------------ */
   /**
-   * Calcula los totales en centavos. No modifica la venta.
+   * Computes the totals in cents. Doesn't modify the sale.
    * venta: { lineas:[{cajas, precio, oz, unidades, aplicaSodaTax}], otrosCargos, descuento | (descuentoModo "%", descuentoValor) }
    */
   function computeSale(venta, cfg) {
     cfg = cfg || db.config;
-    var imp = LP.pers && !LP.pers.modulo("impuestos") ? {} : cfg.impuestos || {}; // módulo Impuestos apagado (Personalizar): no se cobra ni IVA ni impuesto a bebidas
+    var imp = LP.pers && !LP.pers.modulo("impuestos") ? {} : cfg.impuestos || {}; // Taxes module off (Customize): neither sales tax nor beverage tax is charged
     var subtotal = 0,
       soda = 0,
       boxes = 0;
@@ -914,7 +914,7 @@ LP.datos = (function () {
     for (var i = 0; i < db.ventas.length; i++) if (db.ventas[i].ticket === t) return db.ventas[i];
     return null;
   }
-  /** Mayor número de ticket usado (sin contar DEMO). */
+  /** Highest ticket number used (not counting DEMO). */
   function lastTicket() {
     var m = 0;
     db.ventas.forEach(function (v) {
@@ -932,7 +932,7 @@ LP.datos = (function () {
     });
     return m;
   }
-  /** Siguiente ticket: nunca se repite aunque alguien haya bajado el número en Configuración. */
+  /** Next ticket: never repeats even if someone lowered the number in Settings. */
   function takeTicket() {
     var n = Math.max(db.config.numeracion.proximoTicket, lastTicket() + 1);
     db.config.numeracion.proximoTicket = n + 1;
@@ -944,7 +944,7 @@ LP.datos = (function () {
     return "REC-" + U.zeros(n, 5);
   }
 
-  /** Copia del cliente que queda guardada en la venta (por si luego cambia). */
+  /** Copy of the customer stored in the sale (in case it changes later). */
   function customerCopy(c) {
     c = c || {};
     return {
@@ -957,14 +957,14 @@ LP.datos = (function () {
     };
   }
 
-  /** ¿La zona sale a reparto ese día? (true si no hay zona) */
+  /** Does the zone go out for delivery that day? (true if there's no zone) */
   function zoneLeavesThatDay(zone, date) {
     if (!zone) return true;
     var days = (db.config.diasPorZona || {})[zone];
     if (!days) return true;
     return days.indexOf(U.diaSemana(date)) >= 0;
   }
-  /** Siguiente fecha (desde mañana) en que sale la zona. */
+  /** Next date (from tomorrow) on which the zone goes out. */
   function nextZoneDelivery(zone, since) {
     var f = U.proximoDiaHabil(since || U.hoy());
     for (var i = 0; i < 14; i++) {
@@ -973,7 +973,7 @@ LP.datos = (function () {
     }
     return U.proximoDiaHabil(since || U.hoy());
   }
-  /** Cajas asignadas a un camión en una fecha. */
+  /** Cases assigned to a truck on a date. */
   function truckBoxes(truckId, date, excludeSaleId) {
     var s = 0;
     db.ventas.forEach(function (v) {
@@ -983,13 +983,13 @@ LP.datos = (function () {
     return s;
   }
   /**
-   * Camión sugerido: el que ya lleva clientes de la misma zona ese día;
-   * si ninguno, el que tenga más espacio libre.
+   * Suggested truck: the one already carrying customers from the same zone that day;
+   * if none, the one with the most free space.
    */
   function suggestTruck(date, zone, customerId) {
     var cams = db.config.camiones || [];
     if (!cams.length) return "";
-    // "chofer fijo por cliente": si el cliente tiene chofer preferido, va en el camión de ese chofer (si lo tiene)
+    // "fixed driver per customer": if the customer has a preferred driver, it goes in that driver's truck (if they have one)
     if (db.config.asignacionChofer === "fijo_por_cliente" && customerId) {
       var cl = customer(customerId),
         fixed =
@@ -1039,8 +1039,8 @@ LP.datos = (function () {
     }, 0);
   }
 
-  /** Arma la venta (sin guardar) a partir del borrador del Punto de Venta. */
-  /** Id de la persona con sesión (la que crea la venta; el alcance de ventas se decide por ella, nunca por el nombre). */
+  /** Builds the sale (without saving) from the Point of Sale draft. */
+  /** Id of the signed-in person (the one creating the sale; the sales scope is decided by them, never by the name). */
   function currentUser() {
     var s = LP.permisos && LP.permisos.actual ? LP.permisos.actual() : null;
     return s ? s.usuarioId || "" : "";
@@ -1049,8 +1049,8 @@ LP.datos = (function () {
     return !LP.permisos || !LP.permisos.puede || LP.permisos.puede(p);
   }
   /**
-   * ¿Esta venta es de prueba? Sí si el cliente es de prueba o si lleva algún producto de prueba. Una venta de prueba nunca sale del
-   * dispositivo (sin operaciones, sin número del servidor). Los productos de prueba solo se venden al "Público en general" o a clientes de prueba.
+   * Is this a sample sale? Yes if the customer is sample or it carries any sample product. A sample sale never leaves the
+   * device (no operations, no server number). Sample products are only sold to the "General public" or to sample customers.
    */
   function saleIsDemo(b) {
     var c = customer(b.clienteId),
@@ -1078,7 +1078,7 @@ LP.datos = (function () {
     });
     return "REC-DEMO" + (m + 1);
   }
-  /** Líneas de una venta que mueven inventario: en una venta de prueba, solo las de productos de prueba (el inventario real no se toca). */
+  /** Lines of a sale that move inventory: in a sample sale, only those of sample products (real inventory isn't touched). */
   function inventoryLines(v) {
     if (!v.demo) return v.lineas;
     return v.lineas.filter(function (l) {
@@ -1111,8 +1111,8 @@ LP.datos = (function () {
           especial: !!l.especial,
           sku: l.sku || "",
         };
-        if (routeroMode()) line.id = newId("L-"); // el servidor identifica cada línea por UUID
-        if (l.origenPrecio === "sin_lista") line.origenPrecio = "sin_lista"; // alerta de precio: ya se ve antes de que el servidor responda
+        if (routeroMode()) line.id = newId("L-"); // the server identifies each line by UUID
+        if (l.origenPrecio === "sin_lista") line.origenPrecio = "sin_lista"; // price alert: visible before the server answers
         return line;
       }),
       otrosCargos: b.otrosCargos || 0,
@@ -1162,9 +1162,9 @@ LP.datos = (function () {
   }
 
   /**
-   * Guarda la venta del Punto de Venta.
-   * pagoInfo = { metodo, recibido (centavos), referencia }  (metodo "Crédito" o recibido 0 → sin pago)
-   * Devuelve { venta, pago, avisos:[texto] }.
+   * Saves the Point of Sale sale.
+   * paymentInfo = { metodo, recibido (cents), referencia }  (metodo "Crédito" or recibido 0 → no payment)
+   * Returns { venta, pago, avisos:[text] }.
    */
   function recordSale(b, paymentInfo) {
     var notices = [];
@@ -1189,11 +1189,11 @@ LP.datos = (function () {
     }
     if (v.demo) {
       v.ticket = nextDemoTicket();
-      v.invoice = "INV-DEMO-" + v.ticket; // numeración propia: no consume la real ni la del servidor
+      v.invoice = "INV-DEMO-" + v.ticket; // its own numbering: doesn't use up the real one or the server's
     } else {
       v.ticket = takeTicket();
       v.invoice = "INV-" + new Date(v.fecha).getFullYear() + "-" + v.ticket;
-      if (routeroMode()) v.ticketProvisional = true; // el número definitivo lo asigna el servidor
+      if (routeroMode()) v.ticketProvisional = true; // the final number is assigned by the server
     }
     if (b.deCotizacionId) {
       v.deCotizacion = b.deCotizacionId;
@@ -1213,7 +1213,7 @@ LP.datos = (function () {
     if (!inventoryControl()) {
       v.inventarioDescontado = false;
       return notices;
-    } // inventario apagado: solo se factura
+    } // inventory off: only invoiced
     v.inventarioDescontado = true;
     loadedCache = null;
     inventoryLines(v).forEach(function (l) {
@@ -1232,7 +1232,7 @@ LP.datos = (function () {
     return notices;
   }
 
-  /** Crea el pago que viene con la venta (si lo hay). */
+  /** Creates the payment that comes with the sale (if any). */
   function salePayment(v, info) {
     if (!info || info.metodo === "Crédito" || !info.recibido || info.recibido <= 0) return null;
     var amount = Math.min(info.recibido, v.total);
@@ -1261,7 +1261,7 @@ LP.datos = (function () {
     return p;
   }
 
-  /** Edita una venta sin pagos ni entrega: devuelve el inventario viejo y descuenta el nuevo. Mantiene el número. */
+  /** Edits a sale without payments or delivery: returns the old inventory and deducts the new one. Keeps the number. */
   function editSale(id, b, paymentInfo) {
     var old = sale(id);
     if (!old || !canBeEdited(old)) throw new Error(LP.t("alm.q"));
@@ -1308,12 +1308,12 @@ LP.datos = (function () {
     );
   }
 
-  /** Anula: devuelve inventario, quita los pagos aplicados de la cuenta (quedan a favor del cliente). El número no se reutiliza. */
+  /** Voids: returns inventory, removes the applied payments from the account (they stay as customer credit). The number isn't reused. */
   function voidSale(id, reason) {
     var v = sale(id);
     if (!v || v.estado === "anulada") return null;
     if (!permission("venta:anular")) throw new Error(LP.t("alm.u"));
-    // lo que había antes: si Routero rechaza la anulación (sin permiso, o fuera de su alcance) se devuelve tal cual
+    // what was there before: if Routero rejects the void (no permission, or outside their scope) it's restored as is
     v.previaAnulacion = { estado: v.estado, anuladaEn: v.anuladaEn || null, motivoAnulacion: v.motivoAnulacion || "" };
     if (routeroMode() && v.enRoutero) {
       LP.syncEntidad.voidOp(v, reason);
@@ -1339,8 +1339,8 @@ LP.datos = (function () {
   }
 
   /**
-   * Routero rechazó la anulación de esta venta: se deshace lo que se hizo aquí (estado, motivo e inventario devuelto).
-   * Devuelve true si había algo que deshacer.
+   * Routero rejected voiding this sale: what was done here is undone (status, reason and returned inventory).
+   * Returns true if there was something to undo.
    */
   function revertVoid(id) {
     var v = sale(id);
@@ -1370,7 +1370,7 @@ LP.datos = (function () {
     change(["ventas"]);
   }
 
-  /** Cambios de entrega: { fecha, camionId, orden, estado, recibidoPor, nota } */
+  /** Delivery changes: { fecha, camionId, orden, estado, recibidoPor, nota } */
   function updateDelivery(saleId, changes) {
     var v = sale(saleId);
     if (!v) return null;
@@ -1437,7 +1437,7 @@ LP.datos = (function () {
     change(["ventas"]);
     return v;
   }
-  /** Sube (-1) o baja (+1) una parada dentro de su camión/día. */
+  /** Moves a stop up (-1) or down (+1) within its truck/day. */
   function moveStop(saleId, dir) {
     var v = sale(saleId);
     if (!v || !v.entrega) return;
@@ -1455,7 +1455,7 @@ LP.datos = (function () {
     if (routeroMode()) LP.syncEntidad.routeOp(v.entrega.fecha, v.entrega.camionId);
     change(["ventas"]);
   }
-  /** Ventas a repartir un día en un camión ("" = sin asignar), ordenadas. */
+  /** Sales to deliver on a day in a truck ("" = unassigned), in order. */
   function stops(date, truckId) {
     return db.ventas
       .filter(function (v) {
@@ -1473,7 +1473,7 @@ LP.datos = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Pagos y saldos
+     Payments and balances
      ------------------------------------------------------------------ */
   function payments() {
     return db.pagos;
@@ -1494,7 +1494,7 @@ LP.datos = (function () {
     }
     return paidCache[saleId] || 0;
   }
-  /** Saldo de una venta (0 si es cotización o anulada). */
+  /** Balance of a sale (0 if it's a quote or voided). */
   function saleBalance(v) {
     if (!v || v.tipo !== "venta" || v.estado === "anulada") return 0;
     return v.total - salePaid(v.id);
@@ -1516,7 +1516,7 @@ LP.datos = (function () {
     if (s <= 0) return "Pagado";
     return salePaid(v.id) > 0 ? "Parcial" : "Pendiente";
   }
-  /** Ventas con saldo de un cliente, la más vieja primero. */
+  /** A customer's sales with a balance, oldest first. */
   function salesWithBalance(customerId) {
     return db.ventas
       .filter(function (v) {
@@ -1527,8 +1527,8 @@ LP.datos = (function () {
       });
   }
   /**
-   * Ventas con saldo de un cliente que ESTA persona puede cobrar: las de su alcance de ventas (o, si es chofer, las de sus rutas).
-   * El servidor rechaza el cobro de cualquier otra, así que un pago desde la ficha del cliente solo se reparte entre estas.
+   * A customer's sales with a balance that THIS person can collect: those in their sales scope (or, for a driver, those on their routes).
+   * The server rejects collecting any other, so a payment from the customer record is only split among these.
    */
   function collectibleSales(customerId) {
     var l = salesWithBalance(customerId);
@@ -1558,12 +1558,12 @@ LP.datos = (function () {
       }, 0) - customerCredit(customerId)
     );
   }
-  /** Días desde la venta con saldo más vieja (0 si no debe). */
+  /** Days since the oldest sale with a balance (0 if nothing is owed). */
   function customerAge(customerId) {
     var l = salesWithBalance(customerId);
     return l.length ? U.daysSince(l[0].fecha) : 0;
   }
-  /** Reparte un monto entre los tickets más viejos primero. */
+  /** Splits an amount over the oldest tickets first. */
   function distributePayment(customerId, amount) {
     var rest = amount,
       apps = [];
@@ -1576,8 +1576,8 @@ LP.datos = (function () {
     return { aplicaciones: apps, sobrante: rest };
   }
   /**
-   * Registra un pago. datos = { clienteId, monto, metodo, referencia, nota, aplicaciones? , aFavor:bool }
-   * Si el monto excede el saldo y no se confirmó aFavor, lanza error.
+   * Records a payment. datos = { clienteId, monto, metodo, referencia, nota, aplicaciones? , aFavor:bool }
+   * If the amount exceeds the balance and aFavor wasn't confirmed, throws an error.
    */
   function recordPayment(d) {
     var c = customer(d.clienteId);
@@ -1634,13 +1634,13 @@ LP.datos = (function () {
     return p;
   }
   /**
-   * Aplica el dinero a favor del cliente (pagos que quedaron sin ticket o cuyo
-   * ticket se anuló) a sus tickets abiertos, del más viejo al más nuevo.
-   * Devuelve el total aplicado en centavos.
+   * Applies the customer's credit (payments left without a ticket or whose
+   * ticket was voided) to their open tickets, oldest to newest.
+   * Returns the total applied in cents.
    */
   function applyCredit(customerId) {
     var total = 0;
-    if (routeroMode()) return 0; // el servidor no reasigna cobros: en Routero un cobro solo se corrige anulando la venta
+    if (routeroMode()) return 0; // the server doesn't reassign collections: in Routero a collection is only corrected by voiding the sale
     var list = db.pagos
       .filter(function (p) {
         return !p.anulado && p.clienteId === customerId;
@@ -1702,7 +1702,7 @@ LP.datos = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Meta (borrador del POS, último respaldo, etc.)
+     Meta (POS draft, last backup, etc.)
      ------------------------------------------------------------------ */
   function meta(key) {
     return db.meta[key];
@@ -1741,7 +1741,7 @@ LP.datos = (function () {
     });
   }
 
-  /** Revisa que un objeto sea un respaldo válido. Devuelve texto de error o "". */
+  /** Checks that an object is a valid backup. Returns error text or "". */
   function validateBackup(o) {
     if (!o || typeof o !== "object" || !o.datos) return LP.t("alm.18");
     var d = o.datos;
@@ -1749,7 +1749,7 @@ LP.datos = (function () {
       return LP.t("alm.19");
     return "";
   }
-  /** modo "reemplazar": todo como en el archivo. "combinar": agrega lo que no existe (por id). */
+  /** "reemplazar" mode: everything as in the file. "combinar": adds what doesn't exist (by id). */
   function importAll(o, mode) {
     if (routeroMode()) throw new Error(LP.t("alm.1a"));
     var err = validateBackup(o);
@@ -1780,7 +1780,7 @@ LP.datos = (function () {
           }
         });
       });
-      // numeración: se queda con el mayor para no repetir
+      // numbering: keeps the highest so nothing repeats
       var n = db.config.numeracion,
         m = d.config.numeracion || {};
       ["proximoTicket", "proximoRecibo", "proximoCliente", "proximaCotizacion"].forEach(function (k) {
@@ -1799,7 +1799,7 @@ LP.datos = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Datos de demostración (marcados demo:true; se pueden borrar)
+     Demo data (marked demo:true; can be deleted)
      ------------------------------------------------------------------ */
   function hasDemo() {
     return (
@@ -1819,11 +1819,11 @@ LP.datos = (function () {
   }
 
   /**
-   * Material de prueba genérico y aleatorio (LP.ejemplo, js/00-sample-data.js): productos y clientes inventados, todos con demo:true.
-   * Es solo de este dispositivo: no se encola nada para el servidor. Devuelve { surtido, clientes } o null.
+   * Generic, random sample material (LP.ejemplo, js/00-sample-data.js): invented products and customers, all with demo:true.
+   * It belongs to this device only: nothing is queued for the server. Returns { surtido, clientes } or null.
    */
   function seedSample() {
-    // Cada carga sale distinta (negocios, productos y precios inventados al azar) y se inclina al tipo de negocio elegido.
+    // Every load comes out different (businesses, products and prices invented at random) and leans toward the chosen business type.
     var ej =
       LP.ejemplo && LP.ejemplo.generar
         ? LP.ejemplo.generar({
@@ -1899,7 +1899,7 @@ LP.datos = (function () {
     if (hasDemo()) return false;
     var generic = !!space.empresaId,
       sample = null;
-    // variantes reales con precio (se buscan por nombre para no depender de ids)
+    // real variants with a price (looked up by name so as not to depend on ids)
     function search(name, size, flavor) {
       var p = db.productos.find(function (x) {
         return x.nombre === name;
@@ -1928,13 +1928,13 @@ LP.datos = (function () {
       search("Red Bull", "8 oz"),
       search("Fanta", "Latas 12 oz"),
     ].filter(Boolean);
-    if (!generic && assortment.length < 4) generic = true; // sin el catálogo de La Popular: material genérico
+    if (!generic && assortment.length < 4) generic = true; // without La Popular's catalog: generic material
     if (generic) {
       sample = seedSample();
       if (!sample) return false;
       assortment = sample.surtido;
     }
-    // existencias de ejemplo
+    // sample stock
     assortment.forEach(function (x) {
       moveInventory(x.v.id, "entrada", 80, generic ? LP.t("alm.1q") : LP.t("alm.1r"), "", { demo: true });
       if (!x.v.minimo) {
@@ -2071,7 +2071,7 @@ LP.datos = (function () {
         });
       }
     });
-    // tercer pago demo: abono parcial a la venta más vieja
+    // third demo payment: partial payment on the oldest sale
     var old = db.ventas.find(function (v) {
       return v.demo && v.ticket === 90001;
     });
@@ -2097,7 +2097,7 @@ LP.datos = (function () {
   }
 
   function deleteDemo() {
-    // revertir existencias de los movimientos DEMO
+    // revert stock from the DEMO movements
     db.movimientos.forEach(function (m) {
       if (!m.demo) return;
       var x = variant(m.varianteId);
@@ -2128,7 +2128,7 @@ LP.datos = (function () {
     });
     invalidate();
     (db.meta.demoCategorias || []).forEach(function (cat) {
-      // categorías que trajo el material de prueba (si nadie más las usa)
+      // categories brought by the sample material (if nobody else uses them)
       if (
         !db.productos.some(function (p) {
           return p.categoria === cat;
@@ -2140,7 +2140,7 @@ LP.datos = (function () {
     });
     if (db.config.categorias.length === 0) db.config.categorias = ["General"];
     delete db.meta.demoCategorias;
-    var del = db.meta.borradorPOS; // un borrador del punto de venta con cosas de prueba ya no tiene a qué apuntar
+    var del = db.meta.borradorPOS; // a point-of-sale draft with sample items no longer has anything to point to
     if (
       del &&
       ((del.lineas || []).some(function (l) {

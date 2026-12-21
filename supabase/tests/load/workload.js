@@ -11,7 +11,7 @@ const j = (o) => q(JSON.stringify(o)) + "::jsonb";
 const CADENCE = {
   pollSeconds: 20,             // 04-entity-sync.js:30 INTERVALO = 20000 + :1527 setInterval(sincronizar, INTERVALO)
   pageSize: 200,               // 04-entity-sync.js:30 PAGINA = 200 (routero_cambios_desde p_limite)
-  compactPage: 1000,           // 04-entity-sync.js:34 PAGINA_COMPACTA = 1000
+  compactPage: 1000,           // 04-entity-sync.js:34 COMPACT_PAGE = 1000
   realtimeDelayMs: 250,        // Realtime delivery delay after a commit (assumed); every commit that bumps routero_senal wakes every device
 };
 // Per role: mean seconds between actions (exponential), REAL time. Defaults are the product's working hypothesis, see README.md.
@@ -53,7 +53,7 @@ const RPC = {
     `${q(p.empresa)}, ${q(op)}, ${q(entity)}, ${q(id)}, ${version}, ${j(changes)}`); },
 };
 
-/** A sale as app/public/js/04-entity-sync.js opVenta() builds it (3-8 lines at list price, optional payment and delivery). */
+/** A sale as app/public/js/04-entity-sync.js saleOp() builds it (3-8 lines at list price, optional payment and delivery). */
 function buildSale(p, co, rnd, opts) {
   const n = 3 + Math.floor(rnd() * 6), lines = [], used = new Set();
   let subtotal = 0;

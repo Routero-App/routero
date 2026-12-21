@@ -1,6 +1,6 @@
-/* Pruebas del módulo js/receipt.js (Node puro, sin instalar nada).
-   Uso:  node tests/test_receipt.js
-   Imprime ✓ / ✗ por prueba y sale con código ≠ 0 si algo falla. */
+/* Tests for the js/receipt.js module (pure Node, nothing to install).
+   Usage:  node tests/test_receipt.js
+   Prints ✓ / ✗ per test and exits with code ≠ 0 if anything fails. */
 "use strict";
 var path = require("path");
 var R = require(path.join(__dirname, "..", "public", "js", "receipt.js"));
@@ -36,7 +36,7 @@ function verificarAncho(lines, cols, name) {
     if (length(r) > cols)
       throw new Error(name + " renglón " + i + " mide " + length(r) + " > " + cols + ": «" + r + "»");
   });
-  // doble ancho: cada letra ocupa 2 columnas
+  // double width: each letter takes 2 columns
   R._interno.renglones(lines, cols).forEach(function (x) {
     if (x.tipo === "texto" && x.dobleAncho && length(x.texto) * 2 > cols)
       throw new Error(name + " doble ancho excede: «" + x.texto + "»");
@@ -44,7 +44,7 @@ function verificarAncho(lines, cols, name) {
   return t;
 }
 
-/* ---------------- Datos de prueba ---------------- */
+/* ---------------- Test data ---------------- */
 var CONFIG = {
   empresa: {
     nombre: "Ejemplo Distribuidora",
@@ -118,7 +118,7 @@ function sale(extra) {
     });
   return v;
 }
-// Venta "difícil": 40 líneas con nombres de 80 caracteres, montos grandes, descuentos, pagos múltiples, cambio
+// "Hard" sale: 40 lines with 80-character names, large amounts, discounts, multiple payments, change
 var NOMBRE80 = "Producto Extraordinariamente Largo Con Nombre Que No Cabe En Ningun Papel Termico";
 var PALABRA_LARGA = "Supercalifragilisticoespialidosoextremadamentelarguisimoyquenocabeenningunlado";
 function ventaDificil() {
@@ -165,7 +165,7 @@ var PAGOS_DIFICILES = [
 
 var ANCHOS = [32, 42, 48, 60, 69];
 
-/* ---------------- Utilidades básicas ---------------- */
+/* ---------------- Basic utilities ---------------- */
 prueba("columnas(): 3″ = 42, 4″ = 60, configurable", function () {
   igual(R.columnas(conf()), 42);
   igual(R.columnas(conf({ papel: "4" })), 60);
@@ -191,7 +191,7 @@ prueba("partir(): palabras largas se parten por letras, nada se pierde", functio
   igual(p.join("").replace(/ /g, ""), "hola" + PALABRA_LARGA + "fin");
 });
 
-/* ---------------- Ancho de todos los documentos ---------------- */
+/* ---------------- Width of every document ---------------- */
 ANCHOS.forEach(function (cols) {
   prueba(
     "venta difícil (40 líneas, nombres de 80, $123,456.78, pagos, cambio) cabe en " + cols + " columnas",
@@ -209,7 +209,7 @@ ANCHOS.forEach(function (cols) {
         "venta"
       );
       var all = t.join("\n");
-      // nada truncado: la descripción completa aparece (uniendo renglones)
+      // nothing truncated: the full description appears (joining rows)
       var together = t.join(" ").replace(/\s+/g, " ");
       cierto(together.indexOf(NOMBRE80 + " #1 24 ct") >= 0, "descripción de 80 truncada");
       cierto(
@@ -257,7 +257,7 @@ ANCHOS.forEach(function (cols) {
     withAmount.forEach(function (r) {
       igual(length(r), cols, "renglón con monto «" + r + "»");
     });
-    // columna del precio unitario: todos terminan en la misma posición
+    // unit price column: they all end at the same position
     var rows = t.filter(function (r) {
       return /^\s*(SKU-\d+)?\s+[\d,]+\s+\$[\d,]+\.\d\d\s+\$[\d,]+\.\d\d$/.test(r);
     });
@@ -295,7 +295,7 @@ prueba("tabla 42 y 60: renglón 1 = cant/precio/total en columnas, renglón 2 = 
       return /^SKU/.test(r);
     })[0];
     cierto(enc.indexOf("Precio Unit.") > 0 && enc.indexOf("Cant.") > 0, "encabezado completo en " + cols);
-    // el monto de cada producto queda bajo "Total"
+    // each product's amount sits under "Total"
     igual(t[i - 1].length, enc.length);
   });
 });
@@ -441,7 +441,7 @@ prueba("firma: imagen + raya + nombre; sin firma deja espacio; mostrarFirma=fals
   var c = conf({ mostrarFirma: false });
   cierto(textoDe(R.lineasVenta(sale(), { config: c, pagos: [] }), 42).indexOf("Firma del cliente") < 0);
   cierto(textoDe(R.lineasVenta(sale(), { config: CONFIG, pagos: [] }), 42).indexOf("Firma del cliente") >= 0);
-  // una firma que no es imagen no se cuela al HTML
+  // a signature that isn't an image doesn't sneak into the HTML
   var h = R.html([{ tipo: "imagen", src: "javascript:alert(1)", altoPx: 50 }], { puntos: 576, cols: 42 });
   cierto(h.indexOf("javascript:") < 0, "src peligroso en HTML");
 });
@@ -565,7 +565,7 @@ prueba("lineasCarga: items con cajas a la derecha, total y capacidad", function 
   cierto(/^\[ \] Producto Extraordinariamente.*\s1,234$/m.test(s), "item largo con cajas en el primer renglón");
   cierto(/Total de cajas:\s+1,277$/m.test(s), "total");
   cierto(s.indexOf("EXCEDE POR 827 CAJAS") >= 0, "exceso");
-  // camion también puede venir como texto
+  // camion can also come as text
   cierto(
     textoDe(R.lineasCarga({ fecha: "2026-11-13", camion: "Camión 2", items: [] }, { config: CONFIG }), 42).indexOf(
       "Camión 2"
@@ -598,9 +598,9 @@ prueba("lineasPrueba: regla de columnas exacta y estilos", function () {
   });
 });
 
-/* ---------------- Franja de los documentos de prueba ---------------- */
-// La franja de una venta o un pago de prueba ("*** PRUEBA - SIN VALOR ***") y el título de la página de prueba de la impresora
-// ("PAGINA DE PRUEBA") son dos textos distintos. Compartían la clave TEXTOS.prueba y la franja mostraba el título.
+/* ---------------- Banner on test documents ---------------- */
+// The banner of a sample sale or payment ("*** PRUEBA - SIN VALOR ***") and the title of the printer test page
+// ("PAGINA DE PRUEBA") are two different texts. They shared the TEXTOS.prueba key and the banner showed the title.
 function lineaCon(L, text) {
   return L.filter(function (l) {
     return l.tipo === "texto" && l.texto === text;
@@ -632,7 +632,7 @@ function comprobarFranja(M, strip, title) {
     );
     cierto(!lineaCon(Lt, strip), "la página de prueba no lleva la franja");
   });
-  // una venta y un pago normales no llevan ninguno de los dos
+  // a normal sale and payment carry neither of the two
   var Ln = M.lineasVenta(sale(), { config: CONFIG, pagos: [], pagado: 0, saldo: 14132 });
   cierto(!lineaCon(Ln, strip) && !lineaCon(Ln, title), "una venta normal no lleva franja");
   var Lq = M.lineasPago(pagoEjemplo(), { config: CONFIG, saldoAnterior: 12345678, saldoActual: 0 });
@@ -645,7 +645,7 @@ prueba(
   }
 );
 prueba("en inglés: franja «*** TEST - NO VALUE ***» y página «TEST PAGE»", function () {
-  // el mismo módulo, cargado otra vez en un contexto aparte con el idioma en inglés
+  // the same module, loaded again in a separate context with the language in English
   var fs = require("fs"),
     vm = require("vm");
   var ctx = { console: console };
@@ -657,7 +657,7 @@ prueba("en inglés: franja «*** TEST - NO VALUE ***» y página «TEST PAGE»",
   comprobarFranja(ctx.LP.recibo, "*** TEST - NO VALUE ***", "TEST PAGE");
 });
 
-/* ---------------- aTexto: doble ancho / alineación ---------------- */
+/* ---------------- aTexto: double width / alignment ---------------- */
 prueba("aTexto: doble ancho usa la mitad de columnas y centra en esa mitad", function () {
   var t = R.aTexto([{ tipo: "texto", texto: "PAGADO", alin: "cen", dobleAncho: true, inverso: true }], 42);
   igual(t[0], "       PAGADO        ", "21 columnas lógicas");
@@ -800,7 +800,7 @@ prueba("imprimir() passprnt: navega a la URL, N copias en un solo HTML, aviso > 
     cierto(visited && visited.indexOf("starpassprnt://") === 0, "no navegó");
     var html = decodeURIComponent(/html=([^&]*)/.exec(visited)[1]);
     igual(html.split("Firma del cliente").length - 1, 2, "dos copias en el mismo HTML");
-    // recibo larguísimo → aviso
+    // very long receipt → warning
     var lengthL = R.lineasVenta(ventaDificil(), { config: CONFIG, pagos: PAGOS_DIFICILES });
     var many = [];
     for (var i = 0; i < 4; i++) many = many.concat(lengthL);
@@ -808,7 +808,7 @@ prueba("imprimir() passprnt: navega a la URL, N copias en un solo HTML, aviso > 
     cierto(r2.aviso && /8000/.test(r2.aviso), "falta aviso de alto: " + r2.altoPx);
     var r3 = R.imprimir(lengthL, conf({ copias: 3 }), { back: "https://lapopular.app/" });
     cierto(r3.copias < 3 && /copias/.test(r3.aviso || ""), "copias que no caben");
-    // si la navegación falla, sugiere el navegador
+    // if navigation fails, it suggests the browser
     Object.defineProperty(global.window.location, "href", {
       set: function () {
         throw new Error("bloqueado");

@@ -1,29 +1,29 @@
 /* =====================================================================
-   04-entity-sync.js — Sincronización por entidad del modo Routero (LP.syncEntidad)
+   04-entity-sync.js — Per-entity sync in Routero mode (LP.syncEntidad)
 
-   Solo funciona con inicio de sesión de Routero (js/15-login.js) y una empresa elegida.
+   Only works with Routero sign-in (js/15-login.js) and a chosen company.
 
-   Diseño (protocolo "Routero — Protocolo de sincronización por entidad"), SOLO EN LÍNEA: nada se guarda en el
-   dispositivo. La copia en memoria (js/01-store.js) se llena desde el servidor en cada apertura y cada escritura
-   sale al servidor en el momento.
-   - COLA EN MEMORIA: cada escritura local crea una operación { op_id, empresa_id, usuario_id, accion, entidad, id,
-     version_base, cambios, depende_de[], estado } en LP.datos.cola().ops y dispara el envío de inmediato.
-   - ENVÍO: en orden de creación. Una operación con antecedente espera a que este se aplique; las independientes
-     siguen aunque otra quede en conflicto. Un reintento reutiliza el mismo op_id (el servidor es idempotente).
-     El resultado (ticket, recibo, versión) se aplica al registro en memoria. Un conflicto o rechazo NO se
-     sobrescribe: queda en la cola, con indicador, para conciliar a mano. Si no hay red, la operación queda
-     pendiente en memoria hasta que vuelva la conexión; cerrar la pestaña con pendientes se avisa (beforeunload).
-   - LECTURA: routero_cambios_desde con cursor en memoria y paginado (hay_mas). Si hay una operación pendiente
-     sobre la misma entidad, la fila del servidor se guarda aparte (op.servidor) y no pisa la edición local.
-     Cada lectura trae también el estado del plan ("plan": LP.suscripciones.recibir) y la versión de la personalización
-     (empresa.personalizacion_version: LP.login.personalizacionLeida), así que ningún ciclo pide esas dos cosas aparte.
-     Lo que el servidor rechazó se vuelve a leer solo por id (routero_filas, cola().releer), sin releer la empresa.
+   Design (protocol "Routero — Per-entity sync protocol"), ONLINE ONLY: nothing is stored on the
+   device. The in-memory copy (js/01-store.js) is filled from the server on every opening and every write
+   goes out to the server right away.
+   - IN-MEMORY QUEUE: every local write creates an operation { op_id, empresa_id, usuario_id, accion, entidad, id,
+     version_base, cambios, depende_de[], estado } in LP.datos.cola().ops and triggers sending at once.
+   - SENDING: in creation order. An operation with a predecessor waits for it to be applied; independent ones
+     go on even if another is left in conflict. A retry reuses the same op_id (the server is idempotent).
+     The result (ticket, receipt, version) is applied to the in-memory record. A conflict or rejection is NOT
+     overwritten: it stays in the queue, with an indicator, to be reconciled by hand. Without network, the operation stays
+     pending in memory until the connection returns; closing the tab with pending ones shows a warning (beforeunload).
+   - READING: routero_cambios_desde with an in-memory cursor and paging (hay_mas). If there's a pending operation
+     on the same entity, the server row is kept aside (op.servidor) and doesn't overwrite the local edit.
+     Each read also brings the plan status ("plan": LP.suscripciones.recibir) and the customization version
+     (empresa.personalizacion_version: LP.login.personalizacionLeida), so no cycle asks for those two things separately.
+     What the server rejected is re-read only by id (routero_filas, cola().releer), without re-reading the company.
    - FIRST SYNC (compact, see COMPACT_SYNC.md): every opening starts from nothing, so it asks routero_sync_compacto for the
      current state (recent sales, every open balance, one stock aggregate per variant) and then continues with
-     routero_cambios_desde from the snapshot revision. Older history loads on demand (cargarHistorial).
-   - Disparadores (solo eventos, sin sondeo): al abrir, con cada escritura, al volver la conexión, al volver a ser visible
-     la pestaña, con la señal de Realtime (routero_senal) y al pulsar el indicador.
-     La suscripción Realtime es UNA: otras pantallas (el panel) se enganchan con alSenal(fn).
+     routero_cambios_desde from the snapshot revision. Older history loads on demand (loadHistory).
+   - Triggers (events only, no polling): on opening, with every write, when the connection returns, when the tab becomes
+     visible again, with the Realtime signal (routero_senal) and when the indicator is tapped.
+     There is ONE Realtime subscription: other screens (the dashboard) hook in with alSenal(fn).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -41,10 +41,10 @@ LP.syncEntidad = (function () {
     channel = null,
     lastError = "",
     cycleError = null,
-    read = {}, // empresa|usuario → true cuando la primera lectura del servidor terminó en esta pestaña
+    read = {}, // company|user → true when the first server read finished in this tab
     companyChannel = "",
     offline = false;
-  // Compact first sync (COMPACT_SYNC.md). DIAS_RECIENTES is the product choice of what "recent" means: every report preset
+  // Compact first sync (COMPACT_SYNC.md). RECENT_DAYS is the product choice of what "recent" means: every report preset
   // (today, this week, this month, last month: at most 62 days back) stays complete; older periods show a notice and a button.
   var RECENT_DAYS = 90,
     COMPACT_PAGE = 1000;
@@ -74,14 +74,14 @@ LP.syncEntidad = (function () {
     return Math.round(Number(n) || 0);
   }
 
-  /** ¿Se usa la cola por entidad? Solo con sesión Routero, IndexedDB, una sola ventana y la empresa de este dispositivo. */
+  /** Is the per-entity queue in use? Only with a Routero session, IndexedDB, a single window and this device's company. */
   function active() {
     var s = session();
     if (!s || blocked || !D()) return false;
     var c = queue();
     return !!c && !(c.empresaId && c.empresaId !== s.empresaId);
   }
-  /** Sesión + cliente listos para hablar con el servidor, o null. */
+  /** Session + client ready to talk to the server, or null. */
   function ctx() {
     var s = session(),
       sb = supabaseClient();
@@ -131,7 +131,7 @@ LP.syncEntidad = (function () {
     if (c.rechazadas) parts.push(LP.t.plural("sy.rech", c.rechazadas) + " " + LP.t("sy.3"));
     if (c.pendientes) parts.push(LP.t("sy.pend", { n: c.pendientes }));
     if (c.ajenas) parts.push(c.ajenas + " " + LP.t("sy.4"));
-    if (c.soloLocal) parts.push(LP.t("sy.5") + " " + c.soloLocal); // cambios que Routero aún no guarda: no se dice "Sincronizado"
+    if (c.soloLocal) parts.push(LP.t("sy.5") + " " + c.soloLocal); // changes Routero doesn't save yet: "Synced" isn't shown
     if (LP.legal && LP.legal.cuentas) {
       var le = LP.legal.cuentas();
       if (le.pendientes) parts.push(LP.t("sy.6") + " " + le.pendientes);
@@ -152,7 +152,7 @@ LP.syncEntidad = (function () {
     if (output) output.textContent = text + (lastError ? " · " + lastError : "");
   }
 
-  /** Cambios que Routero todavía no puede guardar en el servidor (queda solo en este dispositivo). */
+  /** Changes Routero can't save on the server yet (they stay only on this device). */
   function localOnly(type, notice) {
     var c = queue();
     if (!c) return;
@@ -240,7 +240,7 @@ LP.syncEntidad = (function () {
     });
     return r;
   }
-  /** Valores de los campos personalizados (js/28-fields.js): solo viajan cuando hay alguno o ya había (así un registro sin ellos no genera cambios). */
+  /** Custom field values (js/28-fields.js): they only travel when there is one or there already was one (so a record without them generates no changes). */
   function customFields(reg, remote) {
     var v = reg.campos && typeof reg.campos === "object" ? reg.campos : {};
     return Object.keys(v).length || (remote && remote.campos !== undefined) ? JSON.parse(JSON.stringify(v)) : undefined;
@@ -297,7 +297,7 @@ LP.syncEntidad = (function () {
       hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20)
     );
   }
-  /** Id del cliente en Routero. Un cliente de antes (CL-1008…) recibe su UUID y una operación de alta. */
+  /** The customer's id in Routero. An old customer (CL-1008…) gets its UUID and a create operation. */
   function remoteCustomer(c) {
     if (!c) return null;
     if (UUID.test(c.id)) return { id: c.id, dep: idOp(lastOp("clientes", c.id)) };
@@ -328,7 +328,7 @@ LP.syncEntidad = (function () {
         c.remoto = fields;
         return;
       }
-      remoteCustomer(c); // cliente de antes que nunca se subió: se sube completo
+      remoteCustomer(c); // old customer that was never uploaded: uploaded in full
       return;
     }
     var rid = UUID.test(c.id) ? c.id : customerMap()[c.id];
@@ -341,7 +341,7 @@ LP.syncEntidad = (function () {
   function customerDeactivateOp(c) {
     if (!c) return;
     var rid = UUID.test(c.id) ? c.id : customerMap()[c.id];
-    if (!rid || !(c.version || lastOp("clientes", rid))) return; // nunca llegó al servidor: nada que dar de baja
+    if (!rid || !(c.version || lastOp("clientes", rid))) return; // never reached the server: nothing to remove
     var prev = lastOp("clientes", rid);
     createOp("aplicar", "clientes", rid, prev ? null : c.version, { activo: false }, [idOp(prev)]);
   }
@@ -384,9 +384,9 @@ LP.syncEntidad = (function () {
     }
     variantsOp(p);
   }
-  /** Borrado definitivo de un producto (routero_producto_borrar): sus presentaciones y movimientos se van con él. Depende de todo lo
-      pendiente del producto y de sus presentaciones, así una alta aún no enviada llega antes que su borrado. Si nunca llegó al
-      servidor y nada está en cola, no hay nada que borrar allá. */
+  /** Permanent deletion of a product (routero_producto_borrar): its presentations and movements go with it. Depends on everything
+      pending for the product and its presentations, so a create not yet sent arrives before its deletion. If it never reached the
+      server and nothing is queued, there's nothing to delete there. */
   function productDeleteOp(p) {
     if (!UUID.test(p.id)) return;
     var deps = [idOp(lastOp("productos", p.id))];
@@ -398,7 +398,7 @@ LP.syncEntidad = (function () {
     createOp("producto.borrar", "productos", p.id, 1, {}, pendingOnes);
   }
 
-  /* ---- variantes: alta/edición de presentaciones, precio por caja y costo (solo dueño; routero_variante_guardar) ---- */
+  /* ---- variants: create/edit presentations, price per case and cost (owner only; routero_variante_guardar) ---- */
   var VARIANT_FIELDS = [
     "activo",
     "precio_centavos",
@@ -414,7 +414,7 @@ LP.syncEntidad = (function () {
   function numberOrNull(n) {
     return n === null || n === undefined || n === "" || isNaN(Number(n)) ? null : Number(n);
   }
-  /** La variante local como campos planos comparables. El costo solo lo conoce (y lo manda) el dueño. */
+  /** The local variant as comparable flat fields. Only the owner knows (and sends) the cost. */
   function flatVariant(v, withCost) {
     var pl = {
       activo: v.activo !== false,
@@ -430,7 +430,7 @@ LP.syncEntidad = (function () {
     if (withCost && numberOrNull(v.costo) !== null) pl.costo_centavos = integer(v.costo);
     return pl;
   }
-  /** Campos planos → forma de la RPC: activo, precio y costo van sueltos; el resto, dentro de datos. */
+  /** Flat fields → the RPC's shape: activo, precio and costo go loose; the rest, inside datos. */
   function variantChanges(flat, id, productId) {
     var c = { id: id },
       data = {},
@@ -454,8 +454,8 @@ LP.syncEntidad = (function () {
       ids[v.id] = true;
       return true;
     });
-    // presentaciones que ya existían en Routero y ya no están: se borran (routero_variante_borrar, con sus movimientos); una que ya
-    // tiene ventas se desactiva, porque el historial la sigue referenciando
+    // presentations that already existed in Routero and are gone: deleted (routero_variante_borrar, with their movements); one that already
+    // has sales is deactivated, because the history still references it
     // (a pack created here whose creation is still queued counts too: its delete waits for the creation and follows it)
     var removed =
       before && before !== p
@@ -488,7 +488,7 @@ LP.syncEntidad = (function () {
       var flat = flatVariant(v, true),
         prev = lastOp("variantes", v.id);
       if (!v.remota && !prev) {
-        // alta: depende de que exista el producto
+        // create: depends on the product existing
         createOp("variante.guardar", "variantes", v.id, 0, variantChanges(flat, v.id, p.id), [productDep]);
         v.remoto = flat;
         return;
@@ -598,11 +598,11 @@ LP.syncEntidad = (function () {
       createOp("aplicar", "config", co, prev ? null : v.config === undefined ? null : v.config, diff, [idOp(prev)]);
       v.configRemoto = Object.assign({}, v.configRemoto || {}, diff);
     }
-    opBases(c); // primero las bases: un camión que las elige depende de su alta
+    opBases(c); // bases first: a truck that picks them depends on their creation
     trucksOp(c);
   }
 
-  /* ---- bases de la empresa: salida y estacionamiento (routero_base_guardar; config:empresa o camiones:editar). Sin borrado: se desactivan ---- */
+  /* ---- company bases: departure and parking (routero_base_guardar; config:empresa or camiones:editar). No deletion: they're deactivated ---- */
   function baseFields(b) {
     return {
       nombre: String(b.nombre || ""),
@@ -631,7 +631,7 @@ LP.syncEntidad = (function () {
     if (!list.length && !Object.keys(known).length) return;
     if (!canBases()) return;
     list.forEach(function (b) {
-      // base de antes del inicio de sesión (id local): recibe su UUID y los camiones que la usan la siguen
+      // base from before sign-in (local id): gets its UUID and the trucks that use it follow it
       if (UUID.test(b.id)) return;
       var newOne = uuid();
       (c.camiones || []).forEach(function (cam) {
@@ -647,7 +647,7 @@ LP.syncEntidad = (function () {
       var diff = newOne ? fields : fieldsDiff(fields, b.remoto, Object.keys(fields));
       if (diff) changes.push({ b: b, campos: fields, dif: diff, nueva: newOne });
     });
-    // las que sueltan una predeterminada van primero: el servidor la quita sola a la anterior cuando otra la toma
+    // those releasing a default go first: the server removes it from the previous one by itself when another takes it
     var loose = function (x) {
       return x.dif.defecto_salida === false || x.dif.defecto_estacionamiento === false ? 0 : 1;
     };
@@ -670,7 +670,7 @@ LP.syncEntidad = (function () {
     });
   }
 
-  /* ---- camiones: nombre, capacidad, chofer asignado y baja (routero_camion_guardar; dueño y despacho) ---- */
+  /* ---- trucks: name, capacity, assigned driver and removal (routero_camion_guardar; owner and dispatch) ---- */
   function truckFields(cam) {
     var r = {
       nombre: String(cam.nombre || ""),
@@ -678,7 +678,7 @@ LP.syncEntidad = (function () {
       chofer_id: UUID.test(cam.choferId || "") ? cam.choferId : null,
       activo: true,
     };
-    // bases de salida y estacionamiento (null = la predeterminada de la empresa). Solo viajan si hay una elegida o si había una y se quitó
+    // departure and parking bases (null = the company's default). They only travel if one is chosen or one was there and was removed
     [
       ["base_salida_id", "baseSalidaId"],
       ["base_estacionamiento_id", "baseEstacionamientoId"],
@@ -688,7 +688,7 @@ LP.syncEntidad = (function () {
     });
     return r;
   }
-  /** Versiones de camiones conocidas por el servidor (para dar de baja uno que ya no está en la lista local). */
+  /** Truck versions known by the server (to remove one that's no longer in the local list). */
   function knownTrucks() {
     var m = (queue().mapa[session().empresaId] = queue().mapa[session().empresaId] || {});
     return (m.camiones = m.camiones || {});
@@ -701,7 +701,7 @@ LP.syncEntidad = (function () {
     if (s.rol !== "dueno" && s.rol !== "despacho") return;
     var driverChanges = {};
     list.forEach(function (cam) {
-      if (!UUID.test(cam.id)) return; // camión de antes: se activa desde Configuración → Camiones
+      if (!UUID.test(cam.id)) return; // old truck: activated from Settings → Trucks
       var fields = truckFields(cam),
         prev = lastOp("camiones", cam.id);
       var fromBases = [fields.base_salida_id, fields.base_estacionamiento_id].map(function (b) {
@@ -727,7 +727,7 @@ LP.syncEntidad = (function () {
       cam.remoto = Object.assign({}, cam.remoto || {}, diff);
     });
     Object.keys(known).forEach(function (id) {
-      // quitados de la lista: se desactivan en Routero
+      // removed from the list: deactivated in Routero
       if (
         list.some(function (x) {
           return x.id === id;
@@ -738,7 +738,7 @@ LP.syncEntidad = (function () {
       createOp("camion.guardar", "camiones", id, prev ? null : known[id] || 0, { id: id, activo: false }, [idOp(prev)]);
       delete known[id];
     });
-    // las rutas de hoy en adelante de un camión cuyo chofer cambió pasan al chofer nuevo (el servidor reasigna ruta por ruta)
+    // routes from today on of a truck whose driver changed go to the new driver (the server reassigns route by route)
     var today = LP.util && LP.util.hoy ? LP.util.hoy() : now().slice(0, 10),
       ids = companyRoutes();
     Object.keys(ids).forEach(function (key) {
@@ -748,7 +748,7 @@ LP.syncEntidad = (function () {
     });
   }
 
-  /** Choferes activos de la empresa para elegir el del camión. Sin conexión: la última lista conocida. */
+  /** The company's active drivers to pick the truck's one. Offline: the last known list. */
   async function drivers() {
     var c = ctx(),
       m = queue() && session() ? (queue().mapa[session().empresaId] = queue().mapa[session().empresaId] || {}) : null;
@@ -760,13 +760,13 @@ LP.syncEntidad = (function () {
         await D().guardarAhora();
       }
     } catch (e) {
-      /* sin conexión: queda la última lista */
+      /* offline: the last list remains */
     }
     return m.choferes || [];
   }
 
-  /* ---- inventario: entradas, ajustes y devoluciones (routero_inventario_registrar; dueño y despacho) ---- */
-  /** movs = movimientos locales ya creados (con UUID). Todo o nada: si alguna presentación no existe en Routero queda solo local. */
+  /* ---- inventory: receipts, adjustments and returns (routero_inventario_registrar; owner and dispatch) ---- */
+  /** movs = local movements already created (with UUID). All or nothing: if any presentation doesn't exist in Routero it stays local only. */
   function inventoryOp(type, moves, note, counts) {
     var s = session(),
       lines = [],
@@ -776,7 +776,7 @@ LP.syncEntidad = (function () {
       var m = moves[i],
         u = integer(m.cajas);
       if (!UUID.test(m.id) || !remoteVariant(m.varianteId)) return localOnly("inventario");
-      if (!u) continue; // un ajuste sin diferencia no mueve nada
+      if (!u) continue; // an adjustment with no difference moves nothing
       var l = { id: m.id, variante_id: m.varianteId, unidades: u };
       if (counts && counts[m.id] !== undefined) l.conteo = integer(counts[m.id]);
       lines.push(l);
@@ -788,8 +788,8 @@ LP.syncEntidad = (function () {
     createOp("inventario.registrar", "movimientos", lines[0].id, 0, changes, dep);
   }
 
-  /* ---- ventas, cobros y anulaciones ---- */
-  /** ¿La variante existe en Routero o su alta va en la cola (la venta o el inventario esperan a esa alta)? */
+  /* ---- sales, collections and voids ---- */
+  /** Does the variant exist in Routero or is its create in the queue (the sale or the inventory wait for that create)? */
   function remoteVariant(id) {
     var x = D().variante(id);
     return !!(x && UUID.test(id) && (x.variante.remota || lastOp("variantes", id)));
@@ -799,7 +799,7 @@ LP.syncEntidad = (function () {
     return t.length > n ? t.slice(0, n) : t;
   }
 
-  /** Venta confirmada en el POS → routero_venta_confirmar (cabecera + líneas + inventario + cobro inicial). */
+  /** Sale confirmed at the POS → routero_venta_confirmar (header + lines + inventory + initial collection). */
   function saleOp(v, payment) {
     var NOTICE = LP.t("sy.a");
     if (v.tipo !== "venta") return localOnly("cotizacion");
@@ -815,7 +815,7 @@ LP.syncEntidad = (function () {
         price = integer(l.precio);
       if (!UUID.test(l.id || "") || !remoteVariant(l.varianteId) || qty < 1 || price < 0)
         return localOnly("venta", NOTICE);
-      depVar.push(idOp(lastOp("variantes", l.varianteId))); // una presentación nueva espera a que exista en Routero
+      depVar.push(idOp(lastOp("variantes", l.varianteId))); // a new presentation waits until it exists in Routero
       lines.push({
         id: l.id,
         variante_id: l.varianteId,
@@ -865,8 +865,8 @@ LP.syncEntidad = (function () {
       };
       payment.enRoutero = true;
     }
-    // La parada va DENTRO de la venta (no hace falta ruta:editar: el vendedor también asigna su camión): el servidor busca la ruta
-    // de ese camión y día (o la crea) y agrega la parada al final. Sin camión o chofer de Routero, la entrega queda local.
+    // The stop goes INSIDE the sale (ruta:editar isn't needed: the seller also assigns their truck): the server looks up the route
+    // of that truck and day (or creates it) and adds the stop at the end. Without a Routero truck or driver, the delivery stays local.
     var cam = v.entrega && v.entrega.camionId ? truck(v.entrega.camionId) : null;
     if (cam && UUID.test(cam.id) && UUID.test(cam.choferId || "")) {
       var ids = companyRoutes(),
@@ -885,7 +885,7 @@ LP.syncEntidad = (function () {
     v.enRoutero = true;
   }
 
-  /** Cobro de saldo → una operación routero_abono_registrar por cada ticket al que se aplica. */
+  /** Balance collection → one routero_abono_registrar operation per ticket it's applied to. */
   function creditsOp(p) {
     var used = 0;
     p.aplicaciones.forEach(function (a, i) {
@@ -922,7 +922,7 @@ LP.syncEntidad = (function () {
   function voidOp(v, reason) {
     var m = String(reason || "").trim();
     if (m.length < 5) throw new Error(LP.t("sy.b"));
-    // la anulación espera a la venta y a sus cobros que todavía no se hayan enviado
+    // the void waits for the sale and for its collections not yet sent
     var dep = [idOp(lastOp("ventas", v.id, "venta.confirmar"))];
     queue().ops.forEach(function (o) {
       if (o.accion === "abono.registrar" && o.cambios.venta_id === v.id) dep.push(o.op_id);
@@ -930,7 +930,7 @@ LP.syncEntidad = (function () {
     createOp("venta.anular", "ventas", v.id, 0, { motivo: trim(m, 500) }, dep);
   }
 
-  /* ---- rutas y paradas ---- */
+  /* ---- routes and stops ---- */
   var STOP_STATE = {
     pendiente: "pendiente",
     en_camino: "en_camino",
@@ -950,11 +950,11 @@ LP.syncEntidad = (function () {
     return null;
   }
 
-  /** La lista ordenada de paradas de (fecha, camión) → routero_ruta_guardar. Sin camión/chofer de Routero queda local. */
+  /** The ordered list of stops of (date, truck) → routero_ruta_guardar. Without a Routero truck/driver it stays local. */
   function routeOp(date, truckId, camObj, afterOf) {
-    if (LP.permisos && LP.permisos.puede && !LP.permisos.puede("ruta:editar")) return; // armar rutas es de quien tiene ruta:editar; el servidor lo rechazaría
+    if (LP.permisos && LP.permisos.puede && !LP.permisos.puede("ruta:editar")) return; // building routes belongs to whoever has ruta:editar; the server would reject it
     var cam = truckId ? camObj || truck(truckId) : null;
-    if (!cam || !UUID.test(cam.id) || !UUID.test(cam.choferId || "")) return; // sin camión o chofer de Routero: la ruta queda local
+    if (!cam || !UUID.test(cam.id) || !UUID.test(cam.choferId || "")) return; // without a Routero truck or driver: the route stays local
     var ids = companyRoutes(),
       key = routeKey(date, truckId),
       known = !!ids[key];
@@ -967,7 +967,7 @@ LP.syncEntidad = (function () {
         if (!v.enRoutero || !v.entrega) return;
         var pid = v.entrega.paradaId,
           reg = pid && queue().paradas[pid];
-        if (!pid || (reg && reg.rutaId !== routeId)) pid = v.entrega.paradaId = uuid(); // una parada pertenece a una sola ruta
+        if (!pid || (reg && reg.rutaId !== routeId)) pid = v.entrega.paradaId = uuid(); // a stop belongs to a single route
         stops.push({ id: pid, venta_id: v.id });
         dep.push(idOp(lastOp("ventas", v.id, "venta.confirmar")));
       });
@@ -975,7 +975,7 @@ LP.syncEntidad = (function () {
     var changes = { id: routeId, camion_id: cam.id, chofer_id: cam.choferId, fecha: date, paradas: stops };
     var prev = lastOp("rutas", routeId);
     if (prev && prev.estado === "pendiente" && !prev.intentos) {
-      // aún no salió del dispositivo: se junta con la anterior
+      // hasn't left the device yet: merged with the previous one
       prev.cambios = changes;
       dep.concat(prev.depende_de).forEach(function (d) {
         if (d && prev.depende_de.indexOf(d) < 0) prev.depende_de.push(d);
@@ -983,15 +983,15 @@ LP.syncEntidad = (function () {
       return;
     }
     dep.push(idOp(prev));
-    // una ruta que ya se conocía pero cuya versión aún no llegó (la creó una venta con asignación) espera la lectura
+    // a route already known but whose version hasn't arrived yet (created by a sale with an assignment) waits for the read
     createOp("ruta.guardar", "rutas", routeId, prev ? null : reg0 ? reg0.version : known ? null : 0, changes, dep);
   }
-  /** Cambio de una entrega: la ruta (si cambió de día/camión/orden) y el estado de la parada. */
+  /** Change to a delivery: the route (if the day/truck/order changed) and the stop's status. */
   function deliveryOp(v, before, changes) {
     if (!v.enRoutero || !v.entrega) return;
     var e = v.entrega;
     if (e.fecha !== before.fecha || e.camionId !== before.camionId || changes.orden !== undefined) {
-      // primero se SACA de la ruta vieja y después se mete en la nueva (una venta está en una sola parada pendiente)
+      // first it's TAKEN OUT of the old route and then put in the new one (a sale is in a single pending stop)
       var exited = null;
       if (before.camionId && (e.fecha !== before.fecha || e.camionId !== before.camionId)) {
         routeOp(before.fecha, before.camionId);
@@ -1028,7 +1028,7 @@ LP.syncEntidad = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Envío
+     Sending
      ------------------------------------------------------------------ */
   var ACTIONS = {
     aplicar: function (op) {
@@ -1101,7 +1101,7 @@ LP.syncEntidad = (function () {
     }
     return r ? r.data : null;
   }
-  /** Rechazo definitivo del servidor (regla de negocio, permisos, forma): no se reintenta. */
+  /** Final rejection by the server (business rule, permissions, shape): not retried. */
   function isRejection(e) {
     return /^(22|23)\d{3}$/.test(e.code) || e.code === "42501" || e.code === "P0001";
   }
@@ -1115,7 +1115,7 @@ LP.syncEntidad = (function () {
     return e;
   }
   async function verifySession(c) {
-    // Clientes simulados antiguos no tienen Auth; el cliente de producción siempre lo incluye.
+    // Old simulated clients have no Auth; the production client always includes it.
     if (!c.sb.auth || !c.sb.auth.getSession) return;
     var r = await c.sb.auth.getSession(),
       s = r.data && r.data.session;
@@ -1136,7 +1136,7 @@ LP.syncEntidad = (function () {
       });
     });
   }
-  /** Versión vigente de la entidad (para operaciones que dependían de otra anterior). undefined si aún no se conoce. */
+  /** Current version of the entity (for operations that depended on an earlier one). undefined if not known yet. */
   function currentVersion(op) {
     var c = queue(),
       co = op.empresa_id;
@@ -1172,7 +1172,7 @@ LP.syncEntidad = (function () {
     return undefined;
   }
 
-  /** Operaciones de cliente/producto que llevan valores de campos personalizados: el servidor las valida contra las definiciones de la empresa. */
+  /** Customer/product operations carrying custom field values: the server validates them against the company's definitions. */
   function hasFields(op) {
     return (
       op.accion === "aplicar" &&
@@ -1182,7 +1182,7 @@ LP.syncEntidad = (function () {
     );
   }
   var MAX_FIELD_RETRIES = 3;
-  /** Rechazada por la validación de campos personalizados (migración 000700: 22023 "custom-field"), con reintentos disponibles. */
+  /** Rejected by custom field validation (migration 000700: 22023 "custom-field"), with retries available. */
   function fieldsRejection(op) {
     return (
       op.estado === "rechazada" &&
@@ -1192,8 +1192,8 @@ LP.syncEntidad = (function () {
     );
   }
   /**
-   * Las definiciones de la empresa cambiaron (se subió la personalización de este dispositivo o llegó la de otro): las operaciones
-   * rechazadas por campos personalizados se reintentan, con un op_id nuevo y hasta MAX_REINTENTOS_CAMPOS veces cada una.
+   * The company's definitions changed (this device's customization was uploaded or another's arrived): operations
+   * rejected for custom fields are retried, with a new op_id and up to MAX_FIELD_RETRIES times each.
    */
   async function definitionsChanged() {
     var s = session(),
@@ -1241,7 +1241,7 @@ LP.syncEntidad = (function () {
       if (!op) break;
       views[op.op_id] = true;
       if (hasFields(op) && LP.login && LP.login.personalizacionLista) {
-        // los valores van después de las definiciones: si este dispositivo tiene una personalización sin subir, primero se sube; si falla, se espera
+        // values go after definitions: if this device has a customization not yet uploaded, it's uploaded first; if that fails, it waits
         if (customReady === null) customReady = !!(await LP.login.personalizacionLista());
         if (!customReady) continue;
       }
@@ -1250,7 +1250,7 @@ LP.syncEntidad = (function () {
         if (vb === undefined || vb === null) {
           expect++;
           continue;
-        } // el servidor aún no devolvió esa fila: se reintenta tras leer
+        } // the server hasn't returned that row yet: retried after reading
         op.version_base = vb;
       }
       var pet, r;
@@ -1286,7 +1286,7 @@ LP.syncEntidad = (function () {
         if (isNetwork(e)) {
           offline = true;
           throw e;
-        } // sin conexión: se corta y se reintenta con el mismo op_id
+        } // offline: stops and retries with the same op_id
         lastError = e.message;
         if (newError && LP.ui) LP.ui.avisoServidor(e);
         continue;
@@ -1340,8 +1340,8 @@ LP.syncEntidad = (function () {
   }
 
   /**
-   * Lo que el servidor NO aceptó se deshace en este dispositivo: así nunca queda una venta "anulada" aquí y viva en Routero
-   * (con el inventario devuelto de más).
+   * What the server did NOT accept is undone on this device: that way a sale is never left "voided" here and live in Routero
+   * (with too much inventory returned).
    */
   var REVERT = {
     "venta.anular": function (op) {
@@ -1360,7 +1360,7 @@ LP.syncEntidad = (function () {
    *  - inventario.registrar: its movements only exist here, so they are taken out and the stock they moved is given back.
    *  - the rest (aplicar: customers, products, settings, stops; variante/base/camion/ruta.guardar): the affected rows (entity + id of the
    *    operation) are queued in cola().releer and read again with routero_filas at the start of the next read (only those rows, the
-   *    queue is kept) and the rejected operation stops holding them back (pendientesDe), so the server's row replaces the local change.
+   *    queue is kept) and the rejected operation stops holding them back (pendingOf), so the server's row replaces the local change.
    *    A product brings its variants and a route its stops (the server returns the children of the root). Creations (version 0) have no
    *    server row to come back.
    * Sales keep their own paths (venta.anular above; a refused sale or payment is reviewed in the panel).
@@ -1409,7 +1409,7 @@ LP.syncEntidad = (function () {
   function receiptText(r) {
     return r && r.recibo_texto ? r.recibo_texto : null;
   }
-  /** El servidor renumeró el ticket: se corrige en la venta, sus cobros y la factura. */
+  /** The server renumbered the ticket: corrected in the sale, its collections and the invoice. */
   function putTicket(v, ticket, T) {
     var old = v.ticket;
     v.ticket = ticket;
@@ -1462,7 +1462,7 @@ LP.syncEntidad = (function () {
         v.bajoLista = !!r.bajo_lista;
         v.precioEspecialAplicado = !!r.precio_especial_aplicado;
         v.cambioManualPrecio = !!r.cambio_manual_precio;
-        v.precioSinLista = !!r.precio_sin_lista; // lo que registró el servidor manda sobre la alerta local
+        v.precioSinLista = !!r.precio_sin_lista; // what the server recorded wins over the local alert
         (r.precios_lineas || []).forEach(function (a) {
           var l = v.lineas.find(function (x) {
             return x.id === a.id;
@@ -1475,7 +1475,7 @@ LP.syncEntidad = (function () {
         });
       }
       if (r.ruta_id && op.cambios.asignar) {
-        // la parada ya existe en Routero (la ruta puede ser otra de la que se pidió: la de ese camión y día)
+        // the stop already exists in Routero (the route may be different from the one asked for: the one of that truck and day)
         var a = op.cambios.asignar,
           c = queue();
         companyRoutes()[routeKey(a.fecha, a.camion_id)] = r.ruta_id;
@@ -1564,7 +1564,7 @@ LP.syncEntidad = (function () {
       }
     },
     "inventario.registrar": function () {
-      /* los movimientos locales ya tienen el UUID del servidor: la lectura no los cuenta dos veces */
+      /* local movements already have the server's UUID: the read doesn't count them twice */
     },
     aplicar: function (op, r, T) {
       var c = queue(),
@@ -1605,7 +1605,7 @@ LP.syncEntidad = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Lectura: routero_cambios_desde con cursor
+     Reading: routero_cambios_desde with a cursor
      ------------------------------------------------------------------ */
   function pendingOf(entity, id) {
     return opsOf(entity, id).filter(function (o) {
@@ -1749,7 +1749,7 @@ LP.syncEntidad = (function () {
         p = { id: f.id, nombre: "", categoria: "General", variantes: [] };
         D().productos().push(p);
       }
-      if (typeof d.categoria === "string" && d.categoria) p.categoria = d.categoria; // filas anteriores a la categoría: queda la local
+      if (typeof d.categoria === "string" && d.categoria) p.categoria = d.categoria; // rows from before the category: the local one remains
       var cats = (D().config().categorias = D().config().categorias || []);
       if (cats.indexOf(p.categoria) < 0) {
         cats.push(p.categoria);
@@ -1795,7 +1795,7 @@ LP.syncEntidad = (function () {
       Object.keys(d).forEach(function (k) {
         if (k !== "existencias" && k !== "id") v[k] = d[k];
       });
-      // precio y activo son columnas desde 20261118000200; las filas anteriores traían el precio dentro de datos
+      // precio and activo are columns since 20261118000200; earlier rows carried the price inside datos
       if (row.precio_centavos !== undefined && row.precio_centavos !== null) {
         v.precio = row.precio_centavos;
         v.sinPrecio = false;
@@ -1822,7 +1822,7 @@ LP.syncEntidad = (function () {
       })[0];
       var known = knownTrucks();
       if (d.activo === false) {
-        // desactivado en Routero: sale de la lista local
+        // deactivated in Routero: leaves the local list
         if (cam) {
           list.splice(list.indexOf(cam), 1);
           T.config = true;
@@ -1837,8 +1837,8 @@ LP.syncEntidad = (function () {
       }
       cam.nombre = d.nombre || cam.nombre || LP.t("sy.o");
       cam.capacidad = d.capacidad || cam.capacidad || 450;
-      if ("chofer_id" in d || "choferId" in d) cam.choferId = d.chofer_id || d.choferId || ""; // null = sin chofer
-      cam.baseSalidaId = UUID.test(d.base_salida_id || "") ? d.base_salida_id : ""; // "" = la predeterminada de la empresa
+      if ("chofer_id" in d || "choferId" in d) cam.choferId = d.chofer_id || d.choferId || ""; // null = no driver
+      cam.baseSalidaId = UUID.test(d.base_salida_id || "") ? d.base_salida_id : ""; // "" = the company's default
       cam.baseEstacionamientoId = UUID.test(d.base_estacionamiento_id || "") ? d.base_estacionamiento_id : "";
       cam.version = f.fila.version;
       cam.remoto = truckFields(cam);
@@ -2033,7 +2033,7 @@ LP.syncEntidad = (function () {
           p.anulado = true;
           p.anuladoEn = row.anulado_en;
         } else {
-          // cobro repartido en varios tickets: solo se anula la parte de este ticket
+          // collection split over several tickets: only this ticket's part is voided
           var part = p.aplicaciones.filter(function (a) {
             return a.pagoId === f.id;
           })[0];
@@ -2050,12 +2050,12 @@ LP.syncEntidad = (function () {
       var row = f.fila;
       if (ix.movimientos[f.id]) return;
       var v = row.venta_id ? D().venta(row.venta_id) : null;
-      // lo que este dispositivo ya descontó/devolvió al vender o anular no se cuenta dos veces
+      // what this device already deducted/returned when selling or voiding isn't counted twice
       if (row.tipo === "venta" && v && v.origen !== "servidor") return;
       if (row.tipo === "anulacion" && v && v.anuladaAqui) return;
       var x = D().variante(row.variante_id);
       // the row of its presentation can have a newer revision than the movement (a price edit), so it arrives later: the
-      // units wait for it instead of being dropped (applied once the presentation exists, see soltarMovimientos)
+      // units wait for it instead of being dropped (applied once the presentation exists, see releaseMovements)
       if (!x) return retain("movimientos", row, row.variante_id);
       // an older movement already counted in the opening balance of the compact first sync only joins the list
       var inBalance = !!ix.movimientos["saldo-" + row.variante_id] && coveredByBalance(row);
@@ -2108,7 +2108,7 @@ LP.syncEntidad = (function () {
       var c = queue(),
         row = f.fila;
       var pending = pendingOf("rutas", f.id);
-      // lo local pendiente no se pisa. Si todo lo pendiente solo esperaba esta versión (la ruta la creó una venta con asignación), esta fila la define.
+      // pending local work isn't overwritten. If everything pending was only waiting for this version (the route was created by a sale with an assignment), this row defines it.
       var fixed = pending.filter(function (o) {
         return o.version_base !== null;
       });
@@ -2125,7 +2125,7 @@ LP.syncEntidad = (function () {
         row = f.fila;
       var pending = pendingOf("paradas", f.id).concat(pendingOf("rutas", row.ruta_id));
       if (pending.length) {
-        // lo local pendiente no se pisa. Si todo lo pendiente esperaba su versión (dependía de otra operación nuestra), esta fila la define.
+        // pending local work isn't overwritten. If everything pending was waiting for its version (it depended on another operation of ours), this row defines it.
         var fixed = pending.filter(function (o) {
           return o.version_base !== null;
         });
@@ -2151,8 +2151,8 @@ LP.syncEntidad = (function () {
       applyStop(f.id, T);
     },
   };
-  /* La fila de una venta lleva la revisión de su ÚLTIMO cambio (un cobro o una anulación la actualizan), así que sus
-     líneas y cobros pueden llegar antes que ella. Se guardan hasta que llegue la venta. */
+  /* A sale's row carries the revision of its LAST change (a collection or a void updates it), so its
+     lines and collections can arrive before it. They're kept until the sale arrives. */
   function retain(type, row, key) {
     var h = queue().huerfanas,
       l = (h[type] = h[type] || {}),
@@ -2284,8 +2284,8 @@ LP.syncEntidad = (function () {
       T.productos = true;
       T.movimientos = true;
     },
-    // Lápidas que recibe un chofer cuando la parada que hacía visible una venta se quita o la ruta pasa a otro chofer.
-    // Solo se borra lo que vino del servidor y no tiene nada pendiente en la cola: lo hecho en este dispositivo no se pierde.
+    // Tombstones a driver receives when the stop that made a sale visible is removed or the route goes to another driver.
+    // Only what came from the server and has nothing pending in the queue is deleted: what was done on this device is not lost.
     ventas: function (f, T) {
       var l = D().ventas(),
         i = l.findIndex(function (v) {
@@ -2337,8 +2337,8 @@ LP.syncEntidad = (function () {
       .forEach(function (m) {
         ix.movimientos[m.id] = true;
       });
-    // filas con la misma revisión llegan ordenadas por nombre de entidad: los movimientos van al final para que la
-    // presentación (y su venta) ya exista cuando se suman a la existencia
+    // rows with the same revision arrive sorted by entity name: movements go last so that the
+    // presentation (and its sale) already exists when they're added to the stock
     var atEnd = function (f) {
       return !f.baja && (f.entidad === "movimientos" || f.entidad === "existencias");
     };
@@ -2350,7 +2350,7 @@ LP.syncEntidad = (function () {
     sorted.forEach(function (f) {
       var h = f.baja ? DEACTIVATED[f.entidad] : ROWS[f.entidad];
       if (h) h(f, T, ix);
-      if (f.entidad === "productos" || f.entidad === "variantes") D().invalidate(); // el índice de presentaciones se rehace con la nueva
+      if (f.entidad === "productos" || f.entidad === "variantes") D().invalidate(); // the presentation index is rebuilt with the new one
     });
   }
 
@@ -2419,7 +2419,7 @@ LP.syncEntidad = (function () {
       });
       if (!r || typeof r !== "object") throw new Error(LP.t("sy.q"));
       if (r.estado === "cursor_invalido") {
-        // el cursor quedó por delante del servidor: se baja otra vista completa conservando la cola
+        // the cursor got ahead of the server: another full view is downloaded keeping the queue
         if (restart || cursor === 0) throw new Error(LP.t("sy.r"));
         restart = true;
         fromScratch = true;
@@ -2435,8 +2435,8 @@ LP.syncEntidad = (function () {
           /* the next read announces it again */
         });
       }
-      // el perfil de esta persona viaja con cada lectura: un cambio de permisos o de alcance llega a todos sus equipos. Si cambió lo que
-      // puede ver, se vuelve a leer desde el principio (conservando la cola) para que el dispositivo quede con lo que su perfil permite.
+      // this person's profile travels with every read: a change of permissions or scope reaches all their devices. If what they
+      // can see changed, it's read again from the start (keeping the queue) so the device ends up with what their profile allows.
       if (
         LP.permisos &&
         LP.permisos.actualizar &&
@@ -2462,10 +2462,10 @@ LP.syncEntidad = (function () {
       if (newOne >= cursor) cl.cursores[key] = newOne;
       // a full read from revision 0 brings every older row too: whatever the compact first sync left out is now on the device
       if (fromScratch && !r.hay_mas) fullHistory(key, T);
-      // filas y cursor en una sola transacción: el cursor solo avanza si lo recibido ya quedó aplicado
+      // rows and cursor in a single transaction: the cursor only advances if what was received has been applied
       D().remotoAplicado(Object.keys(T));
       if (!r.hay_mas) break;
-      if (newOne <= cursor) break; // sin avance: evita un ciclo infinito
+      if (newOne <= cursor) break; // no progress: avoids an infinite loop
     }
     read[key] = true;
     return appliedOnes;
@@ -2525,7 +2525,7 @@ LP.syncEntidad = (function () {
   /**
    * What the person may see changed half-way through the compact first sync: the snapshot is dropped and the caller reads the whole
    * company from revision 0 (rows are idempotent; an opening balance already applied keeps older movements out of the stock
-   * through cubiertoPorSaldo).
+   * through coveredByBalance).
    */
   function abandon(key) {
     var st = compactState(key);
@@ -2753,7 +2753,7 @@ LP.syncEntidad = (function () {
     }
   }
   /**
-   * Loads the older history this device left out at the first sync, page by page (resumes where it stopped). alAvanzar(n) gets
+   * Loads the older history this device left out at the first sync, page by page (resumes where it stopped). onAdvance(n) gets
    * the rows received so far. Resolves true when everything is on the device.
    */
   function loadHistory(onAdvance) {
@@ -2888,7 +2888,7 @@ LP.syncEntidad = (function () {
     }
   }
 
-  /** Un ciclo: enviar la cola y leer los cambios. Si algo esperaba una versión que la lectura trajo, se repite una vez. */
+  /** One cycle: send the queue and read the changes. If something was waiting for a version the read brought, it repeats once. */
   async function cycle() {
     var c = ctx();
     if (!c) return;
@@ -2915,7 +2915,7 @@ LP.syncEntidad = (function () {
       show();
     }
   }
-  /** Sincroniza ya. Si ya hay un ciclo en marcha, pide otro al terminar y devuelve la misma promesa. */
+  /** Syncs now. If a cycle is already running, asks for another when it finishes and returns the same promise. */
   function sync() {
     if (!open || !ctx()) return Promise.resolve();
     if (running) {
@@ -2944,10 +2944,10 @@ LP.syncEntidad = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Conciliación manual
+     Manual reconciliation
      ------------------------------------------------------------------ */
-  /** Quita una operación y todo lo que dependía de ella. Devuelve cuántas se quitaron. */
-  /** Acciones que se pueden reenviar con la versión vigente y un op_id nuevo (el servidor responde "conflicto" con la fila). */
+  /** Removes an operation and everything that depended on it. Returns how many were removed. */
+  /** Actions that can be resent with the current version and a new op_id (the server answers "conflicto" with the row). */
   var RESENDABLE = {
     aplicar: true,
     "ruta.guardar": true,
@@ -2984,8 +2984,8 @@ LP.syncEntidad = (function () {
     return n;
   }
   /**
-   * "servidor": se descarta el cambio local y se usa la fila vigente del servidor.
-   * "mio": se vuelve a enviar el mismo cambio sobre la versión vigente, con un op_id nuevo.
+   * "servidor": the local change is discarded and the server's current row is used.
+   * "mio": the same change is sent again on top of the current version, with a new op_id.
    */
   async function resolve(opId, asText) {
     var c = queue(),
@@ -3026,13 +3026,13 @@ LP.syncEntidad = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Arranque: eventos y Realtime
+     Startup: events and Realtime
      ------------------------------------------------------------------ */
   async function start() {
     if (!LP.login || !LP.login.activo) return;
     if (!window.crypto || !window.crypto.randomUUID) blocked = LP.t("sy.t");
   }
-  /** Cerrar la pestaña con operaciones sin enviar las perdería: el navegador pide confirmación. */
+  /** Closing the tab with unsent operations would lose them: the browser asks for confirmation. */
   function beforeClose(ev) {
     if (!accounts().pendientes) return;
     ev.preventDefault();
@@ -3072,7 +3072,7 @@ LP.syncEntidad = (function () {
   }
   function listen(c) {
     if (channel && companyChannel !== c.empresaId) {
-      channel.unsubscribe(); // otra empresa en la misma pestaña: la señal es por empresa
+      channel.unsubscribe(); // another company in the same tab: the signal is per company
       channel = null;
     }
     if (channel || !c.sb.channel) return;
@@ -3097,8 +3097,8 @@ LP.syncEntidad = (function () {
   }
 
   /**
-   * Al elegir empresa: deja los disparadores puestos y hace la PRIMERA lectura completa. Falla si esa lectura no llegó a leer
-   * el servidor (sin red, sesión vencida…): sin servidor no se entra. Se puede volver a llamar al cambiar de empresa.
+   * When a company is chosen: sets up the triggers and does the FIRST full read. Fails if that read didn't get to read
+   * the server (no network, expired session…): without a server there's no entering. Can be called again when the company changes.
    */
   async function abrir() {
     var c = ctx();
@@ -3126,7 +3126,7 @@ LP.syncEntidad = (function () {
   }
 
   /* ------------------------------------------------------------------
-     Panel (conflictos y pendientes)
+     Panel (conflicts and pending items)
      ------------------------------------------------------------------ */
   var ACTION_NAME = LP.i18n.vivo(function () {
     return {

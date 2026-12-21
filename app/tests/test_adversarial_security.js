@@ -1,7 +1,7 @@
-/* tests/test_adversarial_security.js — Suite de pruebas adversarias (Zero-Trust), sin red:
-   URLs, hashes, redirecciones, codificación malformada, contaminación de prototipo, CSV/DDE,
-   límites de bytes, CORS estricto, verbos HTTP, allowlists de claves, UUIDs y timeouts en Edge Functions.
-   Uso: node tests/test_adversarial_security.js */
+/* tests/test_adversarial_security.js — Adversarial test suite (Zero-Trust), offline:
+   URLs, hashes, redirects, malformed encoding, prototype pollution, CSV/DDE,
+   byte limits, strict CORS, HTTP verbs, key allowlists, UUIDs and timeouts in Edge Functions.
+   Usage: node tests/test_adversarial_security.js */
 "use strict";
 var assert = require("assert"),
   fs = require("fs"),
@@ -144,7 +144,7 @@ function cargarUtil() {
     assert.strictEqual(U.celdaSegura("|cmd"), "'|cmd");
     assert.strictEqual(U.celdaSegura("\t=1+1"), "'\t=1+1");
     assert.strictEqual(U.celdaSegura("\r=1+1"), "'\r=1+1");
-    // Números negativos y teléfonos legítimos se conservan intactos
+    // Negative numbers and legitimate phones are kept intact
     assert.strictEqual(U.celdaSegura("-12.50"), "-12.50");
     assert.strictEqual(U.celdaSegura("+1 (215) 555-0142"), "+1 (215) 555-0142");
   });

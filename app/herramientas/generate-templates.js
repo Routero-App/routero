@@ -1,4 +1,4 @@
-/* Los JSON son la fuente de datos; este archivo permite usarlos también en file:// y sin conexión. */
+/* The JSON files are the data source; this file lets them be used on file:// and offline too. */
 "use strict";
 var fs = require("fs"),
   path = require("path"),

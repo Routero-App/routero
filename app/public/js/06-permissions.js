@@ -1,19 +1,19 @@
 /* =====================================================================
-   06-permissions.js — Perfiles y permisos (LP.permisos)
-   Cada persona tiene un PERFIL de su empresa (editable en Configuración → Equipo → Perfiles):
-   una lista de permisos del catálogo de abajo + el alcance de ventas (propias_dia · propias · todas)
-   + la pantalla inicial. El catálogo es el MISMO que usa el servidor
-   (supabase/migrations/20261125000500_routero_esquema.sql; tests/test_profiles.js verifica que no se desalineen).
-   El perfil se descarga del servidor al entrar y se renueva con cada sincronización; aquí solo
-   ordena lo que cada persona ve y toca. La seguridad real está en el servidor (RLS y funciones).
-   Sin inicio de sesión (modo de siempre) se puede todo.
+   06-permissions.js — Profiles and permissions (LP.permisos)
+   Each person has a PROFILE in their company (editable in Settings → Team → Profiles):
+   a list of permissions from the catalog below + the sales scope (propias_dia · propias · todas)
+   + the start screen. The catalog is the SAME one the server uses
+   (supabase/migrations/20261125000500_routero_esquema.sql; tests/test_profiles.js checks they don't drift apart).
+   The profile is downloaded from the server on entering and renewed with every sync; here it only
+   arranges what each person sees and touches. The real security is on the server (RLS and functions).
+   Without sign-in (the usual mode) everything is allowed.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
 LP.permisos = (function () {
   "use strict";
 
-  /** [clave, etiqueta, grupo]. "ver:<pantalla>" = entrar a la pantalla; "config:<sección>" = sección de Configuración. */
+  /** [key, label, group]. "ver:<screen>" = enter the screen; "config:<section>" = Settings section. */
   var CATALOG = LP.i18n.vivo(function () {
     return [
       ["ver:inicio", LP.t("perm.1"), LP.t("perm.2")],
@@ -65,7 +65,7 @@ LP.permisos = (function () {
     ];
   });
 
-  /** Perfiles de ejemplo (los mismos que crea el servidor para cada empresa). Sirven de respaldo si el servidor aún no mandó el perfil. */
+  /** Sample profiles (the same the server creates for each company). They serve as backup if the server hasn't sent the profile yet. */
   var TEMPLATES = LP.i18n.vivo(function () {
     return {
       dueno: {
@@ -138,9 +138,9 @@ LP.permisos = (function () {
   });
 
   /**
-   * Módulos que la empresa puede apagar (LP.pers.modulo, Configuración → Personalizar → Módulos).
-   * Apagar un módulo OCULTA sus permisos (puede() da false, el menú y la matriz de perfiles no los ofrecen): nunca borra datos
-   * ni perfiles guardados en el servidor, y nunca concede un permiso que el perfil no tenga.
+   * Modules the company can turn off (LP.pers.modulo, Settings → Customize → Modules).
+   * Turning a module off HIDES its permissions (puede() gives false, the menu and the profile matrix don't offer them): it never deletes data
+   * or profiles saved on the server, and never grants a permission the profile doesn't have.
    */
   var MODULE_OF = {
     "ver:inventario": "inventario",
@@ -163,7 +163,7 @@ LP.permisos = (function () {
     var m = MODULE_OF[action];
     return !m || !LP.pers || LP.pers.modulo(m);
   }
-  /** Permisos del catálogo que la empresa tiene a la vista (los de módulos apagados no se ofrecen). */
+  /** Catalog permissions the company has in view (those of modules turned off aren't offered). */
   function visibleCatalog() {
     return CATALOG.filter(function (c) {
       return moduleActive(c[0]);
@@ -186,7 +186,7 @@ LP.permisos = (function () {
   }
 
   function put(s) {
-    session = s || null; // el perfil viene del servidor con la membresía; sin él, la plantilla del rol
+    session = s || null; // the profile comes from the server with the membership; without it, the role's template
     refreshClass();
   }
   function refreshClass() {
@@ -201,8 +201,8 @@ LP.permisos = (function () {
   }
 
   /**
-   * Un perfil o configuración nueva llegó del servidor (cambios_desde). Devuelve true si cambió algo
-   * que obliga a volver a pedir datos (permisos o alcance), para que el cursor de sincronización se reinicie.
+   * A new profile or configuration arrived from the server (cambios_desde). Returns true if something changed
+   * that requires asking for data again (permissions or scope), so the sync cursor restarts.
    */
   function update(newProfile, companyCfg) {
     if (!session) return false;
@@ -234,12 +234,12 @@ LP.permisos = (function () {
       )
     )
       return false;
-    if (action === "config:accesibilidad") return true; // la accesibilidad es de cada persona: nunca depende del perfil
+    if (action === "config:accesibilidad") return true; // accessibility belongs to each person: it never depends on the profile
     if (action === "ver:cuenta" || action === "config:cuenta") return !!session;
-    if (action === "config:personalizar" || action === "config:campos") action = "config:empresa"; // Personalizar y los campos personalizados los edita quien configura la empresa
+    if (action === "config:personalizar" || action === "config:campos") action = "config:empresa"; // Customize and custom fields are edited by whoever configures the company
     if (!moduleActive(action)) return false;
-    if (action === "config:bases") return can("config:empresa") || can("camiones:editar"); // las bases las edita quien configura la empresa o edita camiones
-    if (action === "ver:reportes") return can("ver:ventas") && (!LP.pers || LP.pers.modulo("reportes")); // reportes locales (js/30-reports.js): cada vista aplica alcance, costos y saldos
+    if (action === "config:bases") return can("config:empresa") || can("camiones:editar"); // bases are edited by whoever configures the company or edits trucks
+    if (action === "ver:reportes") return can("ver:ventas") && (!LP.pers || LP.pers.modulo("reportes")); // local reports (js/30-reports.js): each view applies scope, costs and balances
     if (!session) return true;
     var p = profileOf(session);
     if (action === "ventas:todas") return scope() === "todas";
@@ -247,19 +247,19 @@ LP.permisos = (function () {
       return p.permisos.indexOf("equipo:gestionar") >= 0 || p.permisos.indexOf("perfiles:editar") >= 0;
     return p.permisos.indexOf(action) >= 0;
   }
-  /** r = { nombre, args } de la ruta */
+  /** r = { nombre, args } of the route */
   function canRoute(r) {
     if (r.nombre === "plan" || r.nombre === "operador") return can("ver:" + r.nombre);
     if (r.nombre === "config" && r.args && r.args[0] === "cuenta") return !!session;
     if (!session) {
-      // sin inicio de sesión se puede todo, salvo lo que la empresa apagó
+      // without sign-in everything is allowed, except what the company turned off
       if (!can("ver:" + r.nombre)) return false;
       return (
         !(r.nombre === "config" && r.args && r.args[0]) ||
         can("config:" + (/^importar-/.test(r.args[0]) ? "importar" : r.args[0]))
       );
     }
-    if (r.nombre === "config" && r.args && r.args[0] === "importar-productos" && !can("catalogo:editar")) return false; // importar productos es editar el catálogo
+    if (r.nombre === "config" && r.args && r.args[0] === "importar-productos" && !can("catalogo:editar")) return false; // importing products is editing the catalog
     if (r.nombre === "config" && r.args && r.args[0] === "importar-clientes" && !can("clientes:editar")) return false;
     if (r.nombre === "config" && r.args && r.args[0]) {
       var a = /^importar-/.test(r.args[0]) ? "importar" : r.args[0];
@@ -276,7 +276,7 @@ LP.permisos = (function () {
       return false;
     return can("ver:" + r.nombre);
   }
-  /** Primera pantalla del perfil (si no puede entrar a ella, la primera a la que sí puede). */
+  /** The profile's first screen (if they can't enter it, the first one they can). */
   function home() {
     if (!session) return "inicio";
     var p = profileOf(session),
@@ -306,8 +306,8 @@ LP.permisos = (function () {
     return (session && session.empresaCfg && session.empresaCfg.zona_horaria) || "America/New_York";
   }
   /**
-   * ¿Esta persona puede ver esta venta según el alcance de su perfil? Siempre por la PERSONA que la creó
-   * (creadaPor = usuario), nunca por el nombre del vendedor ni por el dispositivo. "Hoy" es el día de la empresa.
+   * Can this person see this sale according to their profile's scope? Always by the PERSON who created it
+   * (creadaPor = user), never by the seller's name or by the device. "Today" is the company's day.
    */
   function seesSale(v, now) {
     if (!session || scope() === "todas") return true;
@@ -316,7 +316,7 @@ LP.permisos = (function () {
     var zone = companyZone();
     return dayIn(v.fecha, zone) === dayIn(now || new Date().toISOString(), zone);
   }
-  /** Ventas que esta persona puede ver. */
+  /** Sales this person can see. */
   function sales() {
     var all = LP.datos.ventas();
     if (!session || scope() === "todas") return all;
@@ -326,8 +326,8 @@ LP.permisos = (function () {
     });
   }
   /**
-   * ¿Puede registrar un cobro a esta venta? Necesita cobro:registrar y que la venta sea de su alcance
-   * (o, siendo chofer, que esté en una de sus rutas: ruta:ver_propias y la venta viene del servidor con entrega).
+   * Can they record a collection on this sale? Needs cobro:registrar and the sale being in their scope
+   * (or, as a driver, being on one of their routes: ruta:ver_propias and the sale comes from the server with a delivery).
    */
   function canCollect(v) {
     if (!session) return true;

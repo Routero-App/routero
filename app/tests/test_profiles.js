@@ -1,11 +1,11 @@
 /* =====================================================================
-   tests/test_profiles.js — Perfiles y permisos del cliente (Node puro)
-   - los permisos salen del PERFIL de la sesión (no del rol) y sin sesión se puede todo
-   - el catálogo y los perfiles de ejemplo coinciden con la migración (una sola fuente de verdad)
-   - alcance de ventas por PERSONA (creadaPor) y por el día de la empresa, nunca por nombre (hallazgo 3)
-   - un pago desde la ficha del cliente solo se reparte entre los tickets que esa persona puede cobrar (hallazgo 4)
-   - una anulación que Routero rechaza se revierte en el dispositivo (hallazgo 5)
-   Uso: node tests/test_profiles.js
+   tests/test_profiles.js — Client profiles and permissions (pure Node)
+   - permissions come from the session's PROFILE (not the role) and without a session everything is allowed
+   - the catalog and the sample profiles match the migration (a single source of truth)
+   - sales scope by PERSON (creadaPor) and by the company's day, never by name (finding 3)
+   - a payment from the customer record is only split among the tickets that person can collect (finding 4)
+   - a void Routero rejects is reverted on the device (finding 5)
+   Usage: node tests/test_profiles.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -87,7 +87,7 @@ prueba(
   async function () {
     var LP = await mundo(),
       P = LP.permisos;
-    session(LP, profile(["ver:pos", "ver:ventas", "venta:crear", "venta:anular"], "propias"), { rol: "chofer" }); // rol de adorno: manda el perfil
+    session(LP, profile(["ver:pos", "ver:ventas", "venta:crear", "venta:anular"], "propias"), { rol: "chofer" }); // decorative role: the profile wins
     igual(
       [
         P.puede("ver:pos"),
@@ -233,7 +233,7 @@ prueba("El catálogo y los perfiles de ejemplo son los mismos que en la migraci�
   cierto(owner.indexOf("ruta:ver_propias") < 0);
 });
 
-/** Una venta mínima ya guardada (sin pasar por el POS): lo que importa es creadaPor, fecha y saldo. */
+/** A minimal sale already saved (without going through the POS): what matters is creadaPor, date and balance. */
 function sale(LP, customer, createdBy, date, total, sellerName) {
   var v = LP.datos.armarVenta({ clienteId: customer, lineas: [] });
   v.creadaPor = createdBy;
@@ -255,8 +255,8 @@ prueba(
     var yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
     var mine = sale(LP, "CL-0000", YO, now, 1000, "Ana"),
       myYesterday = sale(LP, "CL-0000", YO, yesterday, 1000, "Ana");
-    var foreign = sale(LP, "CL-0000", OTRO, now, 1000, "Ana"); // MISMO nombre de vendedor, otra persona
-    var withoutOwner = sale(LP, "CL-0000", "", now, 1000, "Ana"); // sin creador conocido: nadie con alcance limitado la ve
+    var foreign = sale(LP, "CL-0000", OTRO, now, 1000, "Ana"); // SAME seller name, another person
+    var withoutOwner = sale(LP, "CL-0000", "", now, 1000, "Ana"); // no known creator: nobody with a limited scope sees it
     var ids = function () {
       return P.ventas()
         .map(function (v) {
@@ -270,7 +270,7 @@ prueba(
     igual(ids(), [mine.id, myYesterday.id].sort(), "propias: las mías de cualquier día");
     session(LP, profile(["ver:ventas"], "todas"));
     igual(ids(), [mine.id, myYesterday.id, foreign.id, withoutOwner.id].sort(), "todas");
-    // el "hoy" es el de la zona horaria de la empresa: una venta de hace 1 minuto es de hoy en cualquier zona razonable
+    // "today" is the company's time zone's: a sale from 1 minute ago is today in any reasonable zone
     session(LP, profile(["ver:ventas"], "propias_dia"), { empresaCfg: { zona_horaria: "Pacific/Auckland" } });
     var todayAuck = P.dayIn(now, "Pacific/Auckland"),
       todayNY = P.dayIn(now, "America/New_York");
@@ -319,12 +319,12 @@ prueba(
       }),
       [mine.id]
     );
-    // sin cobro:registrar no se cobra nada
+    // without cobro:registrar nothing is collected
     session(LP, profile(["ver:ventas", "ver:clientes"], "todas"));
     lanza(function () {
       D.registrarPago({ clienteId: "CL-0000", monto: 100 });
     }, "no puede recibir cobros");
-    // con alcance todas se cobra lo más viejo primero, como siempre
+    // with scope todas the oldest is collected first, as always
     session(LP, profile(["ver:ventas", "cobro:registrar"], "todas"));
     igual(
       D.distributePayment("CL-0000", 2000).aplicaciones.map(function (a) {
@@ -352,7 +352,7 @@ prueba("Un chofer cobra los tickets de SUS rutas aunque no los haya creado (ruta
   igual(D.ventasCobrables("CL-0000").length, 0, "sin ruta:ver_propias no");
 });
 
-/** Modo Routero falso: anular encola una operación y el dispositivo la desharía si el servidor la rechaza. */
+/** Fake Routero mode: voiding queues an operation and the device would undo it if the server rejects it. */
 async function mundoRoutero() {
   var LP = await mundo(),
     sent = [];

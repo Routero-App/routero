@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 "use strict";
-/* Escribe <carpeta>/_headers (por omisión dist/sitio/_headers) con las cabeceras de herramientas/headers.js.
-   Cloudflare Pages lo lee de la carpeta publicada. Va DESPUÉS de node build.js, que borra y rearma dist/sitio.
-   Uso: node herramientas/write-headers.js [carpeta] */
+/* Writes <folder>/_headers (dist/sitio/_headers by default) with the headers from herramientas/headers.js.
+   Cloudflare Pages reads it from the published folder. Runs AFTER node build.js, which deletes and rebuilds dist/sitio.
+   Usage: node herramientas/write-headers.js [folder] */
 const fs = require("node:fs"),
   path = require("node:path");
 const C = require("./headers.js");

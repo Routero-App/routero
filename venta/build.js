@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 "use strict";
-/* Arma la web de venta de Routero: HTML/CSS estático, SIN JavaScript en el navegador. Generado con Next.js (output: "export").
-   Uso: node build.js [--salida carpeta]      (por defecto: dist)        node build.js --dev   (vista previa con `next dev`)
-   1. `next build` (src/pages/ + src/site/: componentes React escritos en TypeScript, sin HTML en cadenas) escribe out/.
-   2. Este script convierte out/ en la carpeta publicada: reconstruye cada página (sin nada de Next) y comprueba que sea idéntica a la que escribe react-dom/server,
-      minifica HTML y CSS (minify.js: solo espacios y comentarios), escribe el CSS con hash, sitemap, robots, _headers y copia public/ (fuentes, imágenes).
-   Lee de ../app los documentos legales (legal/) y los iconos compartidos con la web app (public/iconos/).
-   Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a config.json). Lo de Next (_next/, etc.) NO se publica. */
+/* Builds Routero's sales website: static HTML/CSS, NO JavaScript in the browser. Generated with Next.js (output: "export").
+   Usage: node build.js [--salida folder]      (default: dist)        node build.js --dev   (preview with `next dev`)
+   1. `next build` (src/pages/ + src/site/: React components written in TypeScript, no HTML in strings) writes out/.
+   2. This script turns out/ into the published folder: rebuilds each page (with nothing from Next) and checks it's identical to what react-dom/server writes,
+      minifies HTML and CSS (minify.js: only whitespace and comments), writes the hashed CSS, sitemap, robots, _headers and copies public/ (fonts, images).
+   Reads the legal documents (legal/) and the icons shared with the web app (public/iconos/) from ../app.
+   Optional environment variables: APP_URL, SITE_URL, BUY_URL (override config.json). Next's own files (_next/, etc.) are NOT published. */
 const fs = require("node:fs");
 const path = require("node:path");
 const cp = require("node:child_process");
@@ -46,7 +46,7 @@ const copy = (de, a) => {
   fs.copyFileSync(de, a);
 };
 
-/* ---- vista previa: iconos compartidos (ignorados por git) + next dev ---- */
+/* ---- preview: shared icons (ignored by git) + next dev ---- */
 if (process.argv.includes("--dev")) {
   copy(path.join(root, "public", "iconos", "routero.svg"), path.join(here, "public", "img", "routero.svg"));
   copy(path.join(root, "public", "iconos", "icono-180.png"), path.join(here, "public", "img", "apple-touch-icon.png"));
@@ -109,7 +109,7 @@ function publish(page, target) {
 for (const page of g.paginas) publish(page, page.url.slice(1) + "index.html");
 publish(g.noEncontrada, "404.html");
 
-/* sitemap con alternativas de idioma, robots y cabeceras */
+/* sitemap with language alternates, robots and headers */
 const base = g.config.SITE_URL.replace(/\/$/, "");
 const keys = [...new Set(g.urls.map((u) => u[0]))];
 write(
@@ -149,7 +149,7 @@ write(
 );
 
 /* recursos */
-// Mantener la ruta anterior para páginas abiertas antes de esta publicación.
+// Keep the previous path for pages opened before this release.
 write("css/sitio.css", cssMin);
 write(g.cssArchivo, cssMin);
 for (const folder of ["fonts", "img"])

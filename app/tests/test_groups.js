@@ -1,12 +1,12 @@
 /* =====================================================================
-   tests/test_groups.js — El mapa de las pruebas está completo (Node puro)
-   tests/groups.js dice qué corre en cada grupo y CI corre los grupos, así que un recorrido que no esté en el mapa no corre
-   nunca. Esta prueba falla si:
-     - un comando del mapa nombra un archivo que no existe;
-     - hay un recorrido de navegador (tests/e2e_*.mts, tests/test_*.mts, tests/visual/*.mts) que ninguna entrada corre;
-     - dos entradas se llaman igual, o falta el grupo de humo, o una prueba que vuelve a armar no está marcada con `arma`;
-     - el flujo de CI deja de correr los grupos con el corredor.
-   Uso: node tests/test_groups.js
+   tests/test_groups.js — The test map is complete (pure Node)
+   tests/groups.js says what runs in each group and CI runs the groups, so a walkthrough that isn't in the map never
+   runs. This test fails if:
+     - a command in the map names a file that doesn't exist;
+     - there's a browser walkthrough (tests/e2e_*.mts, tests/test_*.mts, tests/visual/*.mts) that no entry runs;
+     - two entries have the same name, or the humo group is missing, or a test that rebuilds isn't marked `arma`;
+     - the CI workflow stops running the groups with the runner.
+   Usage: node tests/test_groups.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),

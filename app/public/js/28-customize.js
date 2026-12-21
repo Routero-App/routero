@@ -1,10 +1,10 @@
 /* =====================================================================
-   28-customize.js — Configuración → Personalizar (LP.personalizarUI)
-   Editor de config.personalizacion (ver js/05-customization.js) con cinco apartados:
-   Vocabulario · Módulos · Vistas · Recibo · Aspecto. Solo lo abre quien tiene el permiso config:empresa.
-   Se edita un borrador; "Guardar" lo escribe en la configuración, lo vuelve a leer (LP.pers.refrescar) y, con
-   inicio de sesión de Routero, lo sube a la empresa para que lo vean todos sus dispositivos (LP.login.subirPersonalizacion).
-   El tema y la tipografía se ven al instante como vista previa; si sale sin guardar, vuelve lo guardado.
+   28-customize.js — Settings → Customize (LP.personalizarUI)
+   Editor for config.personalizacion (see js/05-customization.js) with five sections:
+   Vocabulary · Modules · Views · Receipt · Look. Only someone with the config:empresa permission opens it.
+   A draft is edited; "Save" writes it into the configuration, reads it again (LP.pers.refrescar) and, with
+   Routero sign-in, uploads it to the company so all its devices see it (LP.login.subirPersonalizacion).
+   Theme and typography show at once as a preview; leaving without saving brings back what's saved.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -59,7 +59,7 @@ LP.personalizarUI = (function () {
       .join("");
   }
 
-  /** Pinta el editor en `el` (la tarjeta #sec-personalizar de Configuración). */
+  /** Paints the editor in `el` (the Settings card #sec-personalizar). */
   function paint(el) {
     D = LP.datos;
     var cfg = D.config();
@@ -76,12 +76,12 @@ LP.personalizarUI = (function () {
       b = P.normalizar(cfg.personalizacion),
       m = cfg.marca || {};
     if (!(cfg.personalizacion && cfg.personalizacion.vistas && cfg.personalizacion.vistas.ruta))
-      b.vistas.ruta = P.routeView(); // la de antes (config.vistas.ruta) se ve y se conserva al guardar
+      b.vistas.ruta = P.routeView(); // the old one (config.vistas.ruta) is shown and kept on save
     var tapMode = P.modoToque(); // POS: what tapping a product does ("nuevo" | "tradicional"); lives in config.modoToquePos
     var receiptLogo = !!m.logoEnRecibo,
       hasLogo = !!(LP.fotosStorage && LP.fotosStorage.isLogoReference(m.logo)),
       section = "vocabulario";
-    // inicio: lista completa en orden (las ocultas al final, en su orden de fábrica) + cuáles se ven
+    // home: full list in order (hidden ones last, in their factory order) + which ones are shown
     var visible = b.vistas.inicio.slice(),
       allCards = visible.concat(
         P.CARDS.map(function (t) {
@@ -281,7 +281,7 @@ LP.personalizarUI = (function () {
       );
     }
     function routeHtml() {
-      if (!b.modulos.entregas) return ""; // sin el módulo Entregas no hay vista del chofer
+      if (!b.modulos.entregas) return ""; // without the Deliveries module there's no driver view
       var r = b.vistas.ruta;
       return (
         '<h4 class="mt">' +
@@ -486,7 +486,7 @@ LP.personalizarUI = (function () {
           if (oldPlural && e.s) {
             e.p = P.pluralize(e.s);
             el.querySelector("#pz-voc-" + k + "-p").value = e.p;
-          } // el plural sigue al singular mientras no se haya escrito a mano
+          } // the plural follows the singular as long as it wasn't typed by hand
           if (e.s) {
             var gp = P.normalizar({
               vocabulario: (function () {
@@ -540,7 +540,7 @@ LP.personalizarUI = (function () {
     function onGo() {
       window.removeEventListener("hashchange", onGo);
       LP.pers.lookPreview(null);
-    } // sin guardar: vuelve lo guardado
+    } // not saved: what's saved comes back
     window.addEventListener("hashchange", onGo);
 
     el.querySelector("#pz-fabrica").onclick = function () {
@@ -550,7 +550,7 @@ LP.personalizarUI = (function () {
           var savedFields = b.campos;
           b = P.defecto();
           b.campos = savedFields;
-          tapMode = "nuevo"; // volver a lo de fábrica no borra los campos personalizados (tienen su propia sección)
+          tapMode = "nuevo"; // going back to factory settings doesn't delete custom fields (they have their own section)
           visible = b.vistas.inicio.slice();
           allCards = visible.slice();
           receiptLogo = !!m.logoEnRecibo;

@@ -1,17 +1,17 @@
 /* =====================================================================
-   29-import.js — Importar clientes y productos desde CSV
-   Pasos: 1) elegir archivo (o bajar la plantilla)  2) mapear columnas (se adivinan solas) y elegir qué hacer con los duplicados
-          3) vista previa con errores por fila  4) importar por lotes, con progreso y cancelar  5) deshacer la última importación
+   29-import.js — Import customers and products from CSV
+   Steps: 1) pick a file (or download the template)  2) map columns (guessed automatically) and choose what to do with duplicates
+          3) preview with errors per row  4) import in batches, with progress and cancel  5) undo the last import
 
-   Núcleo (sin pantalla, probado en tests/test_import.js): LP.importar.ejecutar(def, entrada, aplicar, ctl)
-     - Las filas se procesan en lotes de TAM_LOTE (500) cediendo el control con setTimeout entre lotes (como js/29-traer-piloto.js).
-     - Los índices de duplicados (Map) se arman UNA vez por corrida; no se recorre la colección por fila.
-     - aplicar = false: solo clasifica (vista previa). aplicar = true: además escribe, un lote = UN guardado y UN envío (D.guardarClientes /
-       D.guardarProductos llaman a cambiar una sola vez por lote).
-     - Cada fila lleva su número de línea FÍSICA del archivo (U.leerCSVDetallado) y, si falla, el motivo.
-   Deshacer: cada lote anota en db.meta.importacion los ids creados y los valores anteriores de lo actualizado, en la MISMA escritura que
-   el lote. Solo existe la última importación. LP.importar.deshacer() la revierte (borra o desactiva lo creado por la cola normal de
-   sincronización y restaura lo actualizado, salvo lo que se editó después).
+   Core (no screen, tested in tests/test_import.js): LP.importar.ejecutar(def, entrada, aplicar, ctl)
+     - Rows are processed in batches of BATCH_SIZE (500), yielding control with setTimeout between batches (like js/29-traer-piloto.js).
+     - The duplicate indexes (Map) are built ONCE per run; the collection isn't scanned per row.
+     - aplicar = false: only classifies (preview). aplicar = true: also writes, one batch = ONE save and ONE send (D.saveCustomers /
+       D.saveProducts call cambiar only once per batch).
+     - Each row carries its PHYSICAL line number in the file (U.readCSVDetailed) and, if it fails, the reason.
+   Undo: each batch notes in db.meta.importacion the ids created and the previous values of what was updated, in the SAME write as
+   the batch. Only the last import exists. LP.importar.deshacer() reverts it (deletes or deactivates what was created through the normal
+   sync queue and restores what was updated, except what was edited afterwards).
    ===================================================================== */
 (function () {
   "use strict";
@@ -20,7 +20,7 @@
     D = LP.datos,
     IC = LP.ui.IC;
   var BATCH_SIZE = 500;
-  var active = false; // hay una importación o un deshacer en curso
+  var active = false; // an import or an undo is in progress
 
   function pause() {
     return new Promise(function (ok) {
@@ -32,9 +32,9 @@
   }
 
   /* ------------------------------------------------------------------
-     Núcleo
+     Core
      ------------------------------------------------------------------ */
-  /** Una fila: arma el objeto, lo valida, lo clasifica (nuevo / actualizar / omitir / error) y, si aplicar, lo escribe en el lote. */
+  /** One row: builds the object, validates it, classifies it (new / update / skip / error) and, if aplicar, writes it into the batch. */
   function processRow(def, cx, cells, n) {
     var o = Object.create(null),
       map = cx.entrada.mapa;
@@ -53,7 +53,7 @@
     r.dup = cl.dup || "";
     r.destino = cl.destino || "";
     if (r.accion === "nuevo" && r.faltantes && r.faltantes.length) {
-      // campos personalizados obligatorios: solo pesan al CREAR
+      // required custom fields: they only matter when CREATING
       r.accion = "error";
       r.error = LP.t("campos.err.req", { x: r.faltantes.join(", ") });
       return r;
@@ -66,9 +66,9 @@
   }
 
   /**
-   * Corre el pipeline por lotes. entrada = { filas, lineas, mapa, modo }  (modo: "omitir" | "actualizar").
-   * ctl = { alProgreso(hecho, total), cancelar() → true para parar antes del siguiente lote }.
-   * Devuelve { filas: [resultado por fila], cuenta: {nuevo, actualizar, omitir, error}, cancelada, snap }.
+   * Runs the pipeline in batches. entrada = { filas, lineas, mapa, modo }  (modo: "omitir" | "actualizar").
+   * ctl = { alProgreso(done, total), cancelar() → true to stop before the next batch }.
+   * Returns { filas: [result per row], cuenta: {nuevo, actualizar, omitir, error}, cancelada, snap }.
    */
   async function run(def, entry, apply, ctl) {
     ctl = ctl || {};
@@ -116,7 +116,7 @@
         await def.guardarLote(cx.lote, cx.snap, cx);
       }
       if (ctl.alProgreso) ctl.alProgreso(end, rows.length);
-      if (end < rows.length) await pause(); // cede el control: la pantalla sigue respondiendo
+      if (end < rows.length) await pause(); // yields control: the screen stays responsive
     }
     if (apply) {
       cx.snap.parcial = canceled;
@@ -131,7 +131,7 @@
     return Promise.resolve();
   }
 
-  /** Columna (índice) de cada campo de def por el texto del encabezado o sus alias; -1 si no hay. */
+  /** Column (index) of each field of def by the header text or its aliases; -1 if there is none. */
   function mapColumns(def, header) {
     var map = Object.create(null);
     def.campos.forEach(function (c) {
@@ -146,7 +146,7 @@
     return map;
   }
 
-  /* ---------------- Plantilla y archivo de errores ---------------- */
+  /* ---------------- Template and error file ---------------- */
   function csvTemplate(def) {
     return U.escribirCSV([
       def.campos.map(function (c) {
@@ -178,7 +178,7 @@
     var P = LP.permisos;
     return !P || (P.puede("config:importar") && P.puede(entity === "clientes" ? "clientes:editar" : "catalogo:editar"));
   }
-  /** Revierte la última importación. Devuelve { borrados, desactivados, restaurados, omitidos } o rechaza con un texto. */
+  /** Reverts the last import. Returns { borrados, desactivados, restaurados, omitidos } or rejects with a text. */
   async function undo() {
     var snap = last();
     if (!snap) throw new Error(LP.t("imx.nada"));
@@ -210,7 +210,7 @@
       if (c.actualizado !== e.despues) {
         res.omitidos++;
         return;
-      } // se editó después de importar: no se pisa
+      } // edited after importing: not overwritten
       restore(c, e);
       list.push(c);
       res.restaurados++;
@@ -242,7 +242,7 @@
       res.restaurados++;
     });
     snap.variantesNuevas.forEach(function (x) {
-      // una presentación nueva de un producto que ya existía: se desactiva
+      // a new presentation of a product that already existed: deactivated
       var p = D.producto(x.p),
         v =
           p &&
@@ -263,7 +263,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Pantalla genérica de importación.
+     Generic import screen.
      def = { entidad, titulo, sub, campos:[{k, t, alias:[...], oblig}], volver, ayuda, nombreArchivo,
              preparar(filaObj, op) → {obj, resumen, error, dado, faltantes},
              crearIndice(op), clasificar(r, ind, op) → {accion, dup, destino, claves}, nuevoLote(), aplicarFila(r, cl, cx), guardarLote(lote, snap, cx) }
@@ -306,7 +306,7 @@
       U.descargar("routero-template-" + def.entidad + ".csv", csvTemplate(def), "text/csv;charset=utf-8");
     };
 
-    /* ---- última importación (deshacer) ---- */
+    /* ---- last import (undo) ---- */
     function paintLast() {
       var s = last(),
         z = $("#im-ultima");
@@ -342,7 +342,7 @@
             var rc = $("#im-resultado");
             if (rc && rc.parentNode) rc.parentNode.innerHTML = "";
             paintLast();
-          } // la tarjeta de resultado de esa importación ya no es cierta: se quita
+          } // that import's result card is no longer true: removed
           if (ui.refrescar) ui.refrescar();
         },
         function (e) {
@@ -509,7 +509,7 @@
       if (n) n.textContent = LP.t("fx.nDe", { n: h, total: t });
     }
 
-    /* ---- vista previa (clasifica por lotes; si cambia el mapeo a media corrida, la anterior se descarta) ---- */
+    /* ---- preview (classifies in batches; if the mapping changes mid-run, the previous one is discarded) ---- */
     function paintView() {
       var missingOnes = def.campos.filter(function (c) {
         return c.oblig && !(map[c.k] >= 0);
@@ -661,7 +661,7 @@
         LP.t("imx.res", { n: r.cuenta.nuevo, u: r.cuenta.actualizar, d: r.cuenta.omitir, e: r.cuenta.error });
       var hasChanges = r.cuenta.nuevo + r.cuenta.actualizar > 0;
       if (!r.cancelada && !r.cuenta.error && live()) {
-        // todo bien: vuelve a la lista con el aviso (y Deshacer)
+        // all good: back to the list with the notice (and Undo)
         ui.toast(text, {
           ms: 10000,
           deshacer: hasChanges
@@ -711,7 +711,7 @@
   }
 
   /* ---------------- Clientes ---------------- */
-  // un valor de datos en español ("Semanal") se reconoce escrito en cualquier idioma (val.<valor> en cada diccionario)
+  // a data value in Spanish ("Semanal") is recognized written in any language (val.<value> in each dictionary)
   function valueMatches(value, text, exact) {
     var q = U.normalizar(text);
     return [value].concat(LP.i18n.variantes("val." + U.slug(value).replace(/-/g, "_"))).some(function (x) {
@@ -771,7 +771,7 @@
         { k: "contacto", t: LP.t("cli.e"), alias: ["Persona de contacto"] },
         { k: "email", t: LP.t("login.s"), alias: ["Email"] },
         { k: "notas", t: LP.t("pos.u") },
-      ].concat(LP.campos.importFields("clientes")), // campos personalizados: se mapean por el encabezado (su etiqueta)
+      ].concat(LP.campos.importFields("clientes")), // custom fields: mapped by header (their label)
       preparar: function (o) {
         if (!o.nombre) return { error: LP.t("imr.p"), resumen: o.direccion };
         var c = LP.clientesUI.clienteVacio(),
@@ -840,7 +840,7 @@
           resumen: c.nombre + " · " + [c.direccion, c.zona, c.telefono].filter(Boolean).join(" · "),
         };
       },
-      /* Índice de duplicados: UN Map por corrida (nombre|dirección normalizados → cliente existente). */
+      /* Duplicate index: ONE Map per run (normalized name|address → existing customer). */
       crearIndice: function () {
         var m = new Map();
         D.clientes().forEach(function (x) {
@@ -925,7 +925,7 @@
         { k: "precio", t: LP.t("ven.9"), alias: ["Precio por caja"] },
         { k: "sku", t: "SKU", alias: ["Código", "Codigo", "Code"] },
         { k: "notas", t: LP.t("pos.u") },
-      ].concat(LP.campos.importFields("productos")), // campos personalizados: se mapean por el encabezado (su etiqueta)
+      ].concat(LP.campos.importFields("productos")), // custom fields: mapped by header (their label)
       preparar: function (o, op) {
         if (!o.producto) return { error: LP.t("imr.z"), resumen: o.categoria };
         if (!o.categoria) return { error: LP.t("lista.s"), resumen: o.producto };
@@ -966,7 +966,7 @@
             .join(" · "),
         };
       },
-      /* Índices UNA vez por corrida: sku → {p, v}; producto (categoría|nombre) → p; variante (producto|tamaño|sabor) → {p, v}. */
+      /* Indexes ONCE per run: sku → {p, v}; product (category|name) → p; variant (product|size|flavor) → {p, v}. */
       crearIndice: function () {
         var bySku = new Map(),
           byProd = new Map(),
@@ -988,7 +988,7 @@
           pk = productKey(x.producto, x.categoria),
           vk = variantKey(pk, x.tamano, x.sabor),
           sku = U.normalizar(x.sku);
-        var hit = (sku && ind.porSku.get(sku)) || ind.porVar.get(vk) || null; // primero el sku (si la columna existe y la fila lo trae), si no producto + tamaño + sabor
+        var hit = (sku && ind.porSku.get(sku)) || ind.porVar.get(vk) || null; // the sku first (if the column exists and the row has it), otherwise product + size + flavor
         if (hit && op.modo !== "actualizar") return { accion: "omitir", dup: LP.t("imr.11") };
         var keys = [vk];
         if (sku) keys.push("sku:" + sku);
@@ -1014,7 +1014,7 @@
         var pk = productKey(x.producto, x.categoria),
           vk = variantKey(pk, x.tamano, x.sabor),
           hasFields = Object.keys(x.campos || {}).length > 0;
-        /* Anota (una vez por registro) los valores anteriores de lo que se va a tocar, para Deshacer. Lo creado en esta corrida no se anota: se borra completo. */
+        /* Notes (once per record) the previous values of what's about to be touched, for Undo. What's created in this run isn't noted: it's deleted entirely. */
         function entry(p) {
           if (ind.creados.has(p)) return null;
           var e = ind.snapProd.get(p.id);

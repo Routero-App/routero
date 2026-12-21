@@ -1,27 +1,27 @@
 #!/usr/bin/env node
 "use strict";
-/* Revisa lo que se PUBLICA (dist/sitio armado con node herramientas/build-pages.js app, el comando de Cloudflare Pages) y sus cabeceras
-   (S-04 y S-12 de la auditoría del 23 nov 2026). Falla (código 1) si:
-     - las cabeceras de herramientas/headers.js (la única fuente) no cumplen lo exigido (ver revisarCabeceras);
-     - falta dist/sitio/_headers, no es válido para Cloudflare Pages o no coincide EXACTAMENTE con herramientas/headers.js;
-     - dist/sitio lleva archivos fuera de la lista permitida (audit/, routero-v1/, supabase/, tests/, herramientas/, .md, .sql,
-       .py, .env, source maps…) o cualquier ruta de datos-empresas/ o con "la-popular" (datos de empresas reales: no se publican);
-     - algún texto lleva la ruta de las fotos de una empresa, "Distribuidora La Popular" o clientes de La Popular (S-12);
-     - index.html/páginas llevan <script> o manejadores (onclick=…) en línea, o scripts externos;
-     - aparece cualquier clave o URL que no sea la publicable de Routero (la del piloto, service_role, sb_secret_, JWT, llaves
-       privadas, tokens de Google/GitHub…), o aparece LP_SUPABASE (la sincronización del piloto ya no existe);
+/* Checks what gets PUBLISHED (dist/sitio built with node herramientas/build-pages.js app, the Cloudflare Pages command) and its headers
+   (S-04 and S-12 of the Nov 23 2026 audit). It fails (exit code 1) if:
+     - the headers of herramientas/headers.js (the only source) do not meet the requirements (see revisarCabeceras);
+     - dist/sitio/_headers is missing, is not valid for Cloudflare Pages or does not match herramientas/headers.js EXACTLY;
+     - dist/sitio holds files outside the allowed list (audit/, routero-v1/, supabase/, tests/, herramientas/, .md, .sql,
+       .py, .env, source maps…) or any path under datos-empresas/ or with "la-popular" (real companies' data: never published);
+     - any text carries the path of a company's photos, "Distribuidora La Popular" or La Popular's customers (S-12);
+     - index.html/pages carry inline <script> or handlers (onclick=…), or external scripts;
+     - any key or URL other than Routero's publishable one shows up (the pilot's, service_role, sb_secret_, JWT, private
+       keys, Google/GitHub tokens…), or LP_SUPABASE shows up (the pilot's sync no longer exists);
      - (compiled build) js/ or css/ hold anything but the hashed compiled files, a configuration/startup source file is published on
        its own, the client configuration is not inside the compiled bundle with exactly one publishable key and the configured host,
        a customer record other than the generic one appears, or hashed files and index.html/sw.js lack their cache rules.
-   Uso: node herramientas/verify-published-site.js [carpeta=dist/sitio]   (corre en app/)
-   Como módulo: { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio, SECRETOS } (SECRETOS también lo usa
-   verify-no-secrets.js sobre todo el repositorio). */
+   Usage: node herramientas/verify-published-site.js [folder=dist/sitio]   (runs in app/)
+   As a module: { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio, SECRETOS } (SECRETOS is also used by
+   verify-no-secrets.js over the whole repository). */
 const fs = require("node:fs"),
   path = require("node:path");
 const C = require("./headers.js");
 const ROOT = path.join(__dirname, "..");
 
-/* <carpeta>/_headers tal como lo servirá Cloudflare Pages: { existe, texto, reglas, errores, cabeceras (las de "/*") }. */
+/* <folder>/_headers as Cloudflare Pages will serve it: { existe, texto, reglas, errores, cabeceras (those of "/*") }. */
 function leerCabecerasPublicadas(folder) {
   const f = path.join(folder || path.join(ROOT, C.CARPETA), "_headers");
   if (!fs.existsSync(f)) return { existe: false, texto: "", reglas: {}, errores: [], cabeceras: {} };
@@ -43,8 +43,8 @@ function directivas(csp) {
   return d;
 }
 
-/* h = { cabecera: valor } (la regla "/*"); host = host de Supabase que debe fijar la CSP (por omisión el de ROUTERO_SUPABASE_URL).
-   Devuelve la lista de problemas (vacía = bien). */
+/* h = { header: value } (the "/*" rule); host = Supabase host the CSP must pin (by default the one in ROUTERO_SUPABASE_URL).
+   Returns the list of problems (empty = fine). */
 function revisarCabeceras(h, host) {
   const bad = [],
     d = directivas(h["Content-Security-Policy"]);
@@ -52,7 +52,7 @@ function revisarCabeceras(h, host) {
   const has = (dir, v) => (d[dir] || []).includes(v);
   const exact = (dir, expected) => JSON.stringify(d[dir]) === JSON.stringify(expected);
   if (!exact("default-src", ["'self'"])) bad.push("default-src debe ser 'self'");
-  // Con CAPTCHA (ROUTERO_TURNSTILE_SITEKEY) se admite UN origen más, exacto, en script-src y frame-src: el de Cloudflare Turnstile
+  // With CAPTCHA (ROUTERO_TURNSTILE_SITEKEY) ONE more exact origin is allowed in script-src and frame-src: Cloudflare Turnstile's
   const captcha = d["frame-src"] !== undefined || (d["script-src"] || []).includes(C.TURNSTILE);
   if (!exact("script-src", captcha ? ["'self'", C.TURNSTILE] : ["'self'"]))
     bad.push(
@@ -75,7 +75,7 @@ function revisarCabeceras(h, host) {
     )
   )
     bad.push("comodines o esquemas completos (*, https:, http:) y data: fuera de img-src no están permitidos");
-  // S-18: Supabase fijado al host EXACTO del proyecto configurado (ROUTERO_SUPABASE_URL); ni comodín *.supabase.co ni otro proyecto
+  // S-18: Supabase pinned to the EXACT host of the configured project (ROUTERO_SUPABASE_URL); neither a *.supabase.co wildcard nor another project
   host = host || C.SUPABASE_HOST;
   if (!host)
     return bad.concat("no hay proyecto de Supabase configurado (ROUTERO_SUPABASE_URL): la CSP no puede fijar su host");
@@ -109,7 +109,7 @@ function revisarCabeceras(h, host) {
   return bad;
 }
 
-// _headers y _redirects: archivos de configuración de Cloudflare Pages (no se sirven como páginas)
+// _headers and _redirects: Cloudflare Pages configuration files (not served as pages)
 const CAP = [
   "css",
   "fonts",
@@ -133,8 +133,8 @@ const EXT_OK = {
   js: /\.(js|txt)$/,
   legal: /\.html$/,
 };
-// Identificadores de La Popular (datos confidenciales del dueño): ni su carpeta ni su razón social ni sus clientes de ejemplo. Los comentarios de
-// código que mencionan "La Popular" o el prefijo técnico "lapopular:" del almacén local no son datos y no se buscan.
+// La Popular identifiers (the owner's confidential data): not its folder, its legal name or its sample customers. Code comments
+// that mention "La Popular" or the technical prefix "lapopular:" of the local store are not data and are not searched.
 const REAL_COMPANY =
   /datos-empresas\/la-popular|Distribuidora La Popular|La Popular Distribuidora|thepopulardistributor|phillybevtax|Pizzaria (?:Rising Sun|Olney)|Rising Sun Pizzeria|Pizzeria Olney/i;
 const SECRETS = [
@@ -178,7 +178,7 @@ function revisarSitio(folder) {
   const files = walk(folder, "", []).map((f) => f.replace(/^\//, ""));
   files.forEach((f) => {
     const top = f.split("/")[0];
-    // S-12: los datos de empresas reales (La Popular y cualquier otra carpeta de datos-empresas/) son confidenciales y no se publican
+    // S-12: real companies' data (La Popular and any other folder under datos-empresas/) is confidential and is not published
     if (/(^|\/)datos-empresas(\/|$)|la-popular/i.test(f))
       bad.push(
         "datos de una empresa real en lo publicado (datos-empresas/ no se publica; las fotos de referencia de las pruebas viven en tests/test-data/): " +
@@ -211,7 +211,7 @@ function revisarSitio(folder) {
   const appJS = (/<script\b[^>]*\bsrc\s*=\s*"(js\/app\.[0-9a-f]{10}\.js)"/.exec(index) || [])[1];
   if (!appJS) bad.push("index.html no carga el archivo compilado js/app.<hash>.js");
   else if (!files.includes(appJS)) bad.push("falta " + appJS + " (lo pide index.html)");
-  // Configuración del cliente: dentro de los archivos compilados, con UNA sola clave publicable y la URL del Supabase configurado
+  // Client configuration: inside the compiled files, with ONE publishable key only and the URL of the configured Supabase
   const texts = {};
   files.forEach((f) => {
     if (/\.(js|css|html|webmanifest|txt|json)$/.test(f)) texts[f] = fs.readFileSync(path.join(folder, f), "utf8");
@@ -239,14 +239,14 @@ function revisarSitio(folder) {
   const hostPub = hosts.size === 1 ? [...hosts][0] : null;
   if (carriers.length && !hostPub && hosts.size === 0)
     bad.push("la configuración publicada debe llevar la URL https://<proyecto>.supabase.co");
-  // Las cabeceras que de verdad servirá Cloudflare Pages: _headers válido, idéntico a la fuente y que cumple la política
+  // The headers Cloudflare Pages will really serve: a valid _headers, identical to the source and meeting the policy
   const pub = leerCabecerasPublicadas(folder);
   if (!pub.existe) bad.push("falta _headers (corra node herramientas/write-headers.js)");
   else {
     pub.errores.forEach((e) => bad.push("_headers: " + e));
     if (pub.texto !== C.textoHeaders())
       bad.push("_headers no coincide con herramientas/headers.js (vuelva a correr node herramientas/write-headers.js)");
-    // La CSP fija el host exacto de Supabase y ese host es el de la configuración que viaja en este mismo sitio (S-18)
+    // The CSP pins the exact Supabase host and that host is the one in the configuration shipped in this same site (S-18)
     if (hostPub && hostPub !== C.SUPABASE_HOST)
       bad.push(
         "la configuración publicada apunta a " +
@@ -255,7 +255,7 @@ function revisarSitio(folder) {
           C.SUPABASE_HOST
       );
     revisarCabeceras(pub.cabeceras, hostPub || C.SUPABASE_HOST).forEach((e) => bad.push("_headers: " + e));
-    // Caché larga solo para nombres con hash; index.html y sw.js siempre se revalidan
+    // Long cache only for hashed names; index.html and sw.js are always revalidated
     Object.entries(pub.reglas).forEach(([route, h]) => {
       if (!h["Cache-Control"]) return;
       if (
@@ -270,13 +270,13 @@ function revisarSitio(folder) {
         bad.push("_headers: " + r + " debe revalidarse siempre (Cache-Control: no-cache)");
     });
   }
-  // La sincronización del piloto (LP_SUPABASE) ya no existe: no debe aparecer en nada de lo publicado
+  // The pilot's sync (LP_SUPABASE) no longer exists: it must not appear anywhere in what is published
   Object.keys(texts)
     .filter((f) => /\.js$/.test(f))
     .forEach((f) => {
       if (/LP_SUPABASE/.test(texts[f])) bad.push(f + ": LP_SUPABASE (la sincronización del piloto ya no existe)");
     });
-  // Texto: secretos, URLs de Supabase, source maps, scripts y manejadores en línea, datos del piloto
+  // Text: secrets, Supabase URLs, source maps, inline scripts and handlers, pilot data
   Object.keys(texts).forEach((f) => {
     const t = texts[f];
     SECRETS.forEach(([re, what]) => {

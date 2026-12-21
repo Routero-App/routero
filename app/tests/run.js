@@ -1,21 +1,21 @@
-/* Corre las pruebas y resume.
+/* Runs the tests and summarizes.
 
-   Uso (desde cualquier carpeta):
-     node tests/run.js                     las pruebas de Node de la app (tests/test_*.js y tests/test_*.test.mjs, estas de node:test): lo de siempre
-     node tests/run.js --grupo humo        lo que corre en cada pull request: Node + los recorridos de navegador de humo
-     node tests/run.js --grupo completo    lo que bloquea el paso de test a prod: Node + todos los recorridos de navegador
-     node tests/run.js --grupo visual      revisiones visuales (informativas)
-     node tests/run.js --grupo sql         pruebas SQL en un PostgreSQL desechable (necesita PGURL)
+   Usage (from any folder):
+     node tests/run.js                     the app's Node tests (tests/test_*.js and tests/test_*.test.mjs, the latter node:test): as always
+     node tests/run.js --grupo humo        what runs on every pull request: Node + the humo browser walkthroughs
+     node tests/run.js --grupo completo    what blocks going from test to prod: Node + every browser walkthrough
+     node tests/run.js --grupo visual      visual reviews (informational)
+     node tests/run.js --grupo sql         SQL tests on a disposable PostgreSQL (needs PGURL)
 
-   Opciones (con --grupo):
-     --lista              muestra qué correría, en orden, y no corre nada
-     --solo node|navegador   solo esa parte del grupo (CI corre cada una en su job)
-     --trabajadores N     recorridos de navegador a la vez (por omisión 1). Los que vuelven a armar out/ o dist/ corren siempre solos
-     --artefactos DIR     dónde dejar el registro de cada prueba (por omisión, una carpeta temporal fuera del repositorio)
-     --sin-armar          no correr `node build.js` antes de los recorridos de navegador (ya está armado)
+   Options (with --grupo):
+     --lista              shows what would run, in order, and runs nothing
+     --solo node|navegador   only that part of the group (CI runs each one in its own job)
+     --trabajadores N     browser walkthroughs at once (1 by default). Those that rebuild out/ or dist/ always run alone
+     --artefactos DIR     where to leave each test's log (by default, a temporary folder outside the repository)
+     --sin-armar          don't run `node build.js` before the browser walkthroughs (already built)
 
-   Qué hay en cada grupo: tests/groups.js. Los recorridos de navegador son TypeScript (.mts) que Node corre directamente, con
-   Playwright (npm ci en app/ y venta/) y Google Chrome. */
+   What's in each group: tests/groups.js. The browser walkthroughs are TypeScript (.mts) that Node runs directly, with
+   Playwright (npm ci in app/ and venta/) and Google Chrome. */
 "use strict";
 var fs = require("fs"),
   os = require("os"),
@@ -24,7 +24,7 @@ var fs = require("fs"),
 
 var REPO = path.join(__dirname, "..", "..");
 var GROUPS = ["humo", "completo", "visual", "sql"];
-/* Qué archivos de tests/ son pruebas de Node de la app: test_*.js y test_*.test.mjs (node:test). Un solo patrón, para correr y para listar. */
+/* Which files in tests/ are the app's Node tests: test_*.js and test_*.test.mjs (node:test). A single pattern, for running and for listing. */
 var PATRON_NODE = /^test_.*(\.test\.mjs|\.js)$/;
 function archivosNode() {
   return fs
@@ -35,7 +35,7 @@ function archivosNode() {
     .sort();
 }
 
-/* ---------------- Pruebas de Node de la app: como siempre ---------------- */
+/* ---------------- The app's Node tests: as always ---------------- */
 function correrNode() {
   var files = archivosNode();
   var failures = 0;
@@ -53,7 +53,7 @@ function correrNode() {
         })
         .pop() || "";
     if (/\.test\.mjs$/.test(f)) {
-      /* node:test, sin terminal, imprime TAP: "# pass N" y "# fail N" */
+      /* node:test, without a terminal, prints TAP: "# pass N" and "# fail N" */
       var tap = function (key) {
         var m = output.match(new RegExp("^# " + key + " (\\d+)$", "m"));
         return m ? parseInt(m[1], 10) : 0;
@@ -108,7 +108,7 @@ function leerArgumentos(argv) {
   return op;
 }
 
-/* Las entradas de tests/groups.js que tocan a un grupo, con el comando que les corresponde en él. */
+/* The entries of tests/groups.js that belong to a group, with the command that fits them there. */
 function entradasDe(group, only) {
   var map = require("./groups.js");
   return map
@@ -126,7 +126,7 @@ function seconds(ms) {
   return (ms / 1000).toFixed(1) + " s";
 }
 
-/* Corre un comando con la raíz del repositorio como carpeta, guarda su salida en `registro` y resuelve { estado, ms, salida }. */
+/* Runs a command with the repository root as its folder, saves its output in `registro` and resolves { estado, ms, salida }. */
 function correrComando(cmd, record) {
   return new Promise(function (resolve) {
     var t0 = Date.now(),
@@ -146,8 +146,8 @@ function correrComando(cmd, record) {
   });
 }
 
-/* Corre las entradas con `trabajadores` a la vez, en el orden del mapa. Una entrada con `arma` espera a que no quede ninguna
-   corriendo y corre sola: vuelve a armar out/ o dist/, que las demás están leyendo. */
+/* Runs the entries with `trabajadores` at once, in the map's order. An entry with `arma` waits until none is left
+   running and runs alone: it rebuilds out/ or dist/, which the others are reading. */
 function correrEntradas(entries, workers, folder) {
   var results = [],
     queue = entries.slice(),

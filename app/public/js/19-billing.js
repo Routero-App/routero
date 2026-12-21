@@ -391,7 +391,7 @@ LP.billingUI = (function () {
         pay(a);
       };
   }
-  /** Pide la URL a una Edge Function; devuelve la URL solo si es de Stripe (si no, lanza el error del servidor). */
+  /** Asks an Edge Function for the URL; returns the URL only if it's Stripe's (otherwise throws the server's error). */
   async function urlStripe(fn, body, prefix, next) {
     var sb = LP.login.cliente();
     var ses = await sb.auth.getSession(),
@@ -414,13 +414,13 @@ LP.billingUI = (function () {
           msg = j && typeof j.error === "string" ? j.error.slice(0, 200) : null;
         }
       } catch (e2) {
-        /* sin cuerpo */
+        /* no body */
       }
       throw new Error(msg || t("payError"));
     }
     return url;
   }
-  /** Navega a Stripe solo si la pantalla sigue siendo la misma; los errores van a errEl. */
+  /** Navigates to Stripe only if the screen is still the same; errors go to errEl. */
   async function goToStripe(fn, body, prefix, next, errEl) {
     try {
       var url = await urlStripe(fn, body, prefix, next);
@@ -445,7 +445,7 @@ LP.billingUI = (function () {
       a.el.querySelector("#fact-err")
     );
   }
-  /** Portal de facturación de Stripe desde otra pantalla (My plan). */
+  /** Stripe billing portal from another screen (My plan). */
   function openPortal(company, next, errEl) {
     return goToStripe("portal-facturacion", { empresa_id: company }, "https://billing.stripe.com/", next, errEl);
   }

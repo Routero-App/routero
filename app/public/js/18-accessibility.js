@@ -1,26 +1,26 @@
 /* =====================================================================
-   18-accessibility.js — Accesibilidad por USUARIO / DISPOSITIVO (LP.a11y)
-   (La apariencia por EMPRESA —tema claro/oscuro y tipografía— vive en js/05-customization.js; esto es distinto:
-   cada persona lo ajusta en su dispositivo y no se sube a ninguna parte.)
+   18-accessibility.js — Accessibility per USER (LP.a11y)
+   (The per-COMPANY look —light/dark theme and typography— lives in js/05-customization.js; this is different:
+   each person sets it for themselves and it never applies to the rest of the company.)
 
-   Ajustes { v:1, texto:100|115|130|150, contraste, movimiento, toques, negrita, espaciado, fuente, estados }:
-   - con sesión: preferencia "a11y" de la persona en Supabase (js/02-preferences.js), la sigue a cualquier dispositivo;
-   - en la pantalla de inicio de sesión: sessionStorage de esta pestaña (LP.prefs.sesion(null), clave "a11y").
-   Se aplican como atributos data-a11y-* en <html>; los estilos están en css/accessibility.css.
-   Este archivo se carga en el <head> (antes de pintar) para que no haya parpadeo en la pantalla de login.
+   Settings { v:1, texto:100|115|130|150, contraste, movimiento, toques, negrita, espaciado, fuente, estados }:
+   - with a session: the person's "a11y" preference in Supabase (js/02-preferences.js), it follows them to any device;
+   - on the sign-in screen: this tab's sessionStorage (LP.prefs.sesion(null), key "a11y").
+   Applied as data-a11y-* attributes on <html>; the styles are in css/accessibility.css.
+   This file is loaded in the <head> (before painting) so the login screen doesn't flicker.
 
-   Quién es el usuario: LP.prefs.cargar llama LP.a11y.cambiarUsuario(usuarioId, ajustesDelServidor) al elegir empresa y
-   LP.prefs.descargar llama LP.a11y.cambiarUsuario(null) al cerrar sesión. Una cuenta que aún no tiene ajustes guardados
-   parte de los de la pantalla de login (quien los necesitó para entrar no los pierde al entrar) y los guarda como suyos.
+   Who the user is: LP.prefs.cargar calls LP.a11y.changeUser(usuarioId, settingsFromServer) when a company is chosen and
+   LP.prefs.descargar calls LP.a11y.changeUser(null) on sign-out. An account with no saved settings yet
+   starts from the login screen's (someone who needed them to get in doesn't lose them on entering) and saves them as its own.
 
-   Además arregla lo básico para todos: enlace "saltar al contenido", foco dentro de los diálogos
-   (inert en lo de atrás, Tab que no se escapa, devolver el foco al cerrar), regiones aria-live,
-   foco al título al cambiar de pantalla, niveles de encabezado coherentes y el atributo lang.
+   It also fixes the basics for everyone: a "skip to content" link, focus inside dialogs
+   (inert on what's behind, Tab that doesn't escape, focus returned on close), aria-live regions,
+   focus on the title when the screen changes, consistent heading levels and the lang attribute.
 
-   --- Para quien integre el idioma (LP.t / LP.i18n) ---
-   Los textos están en js/i18n/en.js y es.js con claves "a11y.*"; t(clave) es LP.t(clave).
-   Para mantener <html lang> al día: LP.a11y.sincronizarIdioma() (se llama al arrancar) o
-   document.dispatchEvent(new Event("lp:idioma")) cuando cambie el idioma.
+   --- For whoever integrates the language (LP.t / LP.i18n) ---
+   The texts are in js/i18n/en.js and es.js with "a11y.*" keys; t(key) is LP.t(key).
+   To keep <html lang> up to date: LP.a11y.syncLanguage() (called at startup) or
+   document.dispatchEvent(new Event("lp:idioma")) when the language changes.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -34,9 +34,9 @@ LP.a11y = (function () {
   /* ---------------- Usuario actual ---------------- */
   var userId = null;
 
-  /* ---------------- Textos (inglés primero; español como opción) ---------------- */
-  /* Los textos están en js/i18n/en.js y es.js (claves "a11y.*"). LP.i18n.agregar("a11y", { en: {…}, es: {…} }) sigue sirviendo para módulos nuevos. */
-  /** Texto en el idioma actual: LP.t si ya conoce la clave, si no el diccionario de aquí (inglés por defecto). */
+  /* ---------------- Texts (English first; Spanish as an option) ---------------- */
+  /* The texts are in js/i18n/en.js and es.js ("a11y.*" keys). LP.i18n.agregar("a11y", { en: {…}, es: {…} }) still works for new modules. */
+  /** Text in the current language: LP.t if it already knows the key, otherwise the dictionary here (English by default). */
   function t(k) {
     return LP.t(k);
   }
@@ -49,7 +49,7 @@ LP.a11y = (function () {
     });
     return d;
   }
-  /** Lo guardado (parcial, viejo o dañado) → objeto completo y válido. */
+  /** What's saved (partial, old or damaged) → complete, valid object. */
   function normalize(raw) {
     var d = factory();
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return d;
@@ -59,22 +59,22 @@ LP.a11y = (function () {
     });
     return d;
   }
-  /** Lee los ajustes de la pantalla de login (sessionStorage de esta pestaña). Con sesión, los ajustes llegan por cambiarUsuario. */
+  /** Reads the login screen's settings (this tab's sessionStorage). With a session, the settings arrive through changeUser. */
   function read() {
     if (userId) return give();
     var raw = LP.prefs ? LP.prefs.sesion(null).leer(KEY) : undefined;
     return normalize(raw);
   }
-  /** Guarda los ajustes: con sesión en Supabase (preferencia de la persona); sin sesión en esta pestaña. */
+  /** Saves the settings: with a session in Supabase (the person's preference); without a session in this tab. */
   function save(a) {
     var n = normalize(a);
     if (!LP.prefs) return n;
     if (userId)
-      LP.prefs.guardar(KEY, n).catch(function () {}); // el aviso lo da LP.prefs; se aplica igual
+      LP.prefs.guardar(KEY, n).catch(function () {}); // LP.prefs gives the notice; it's applied anyway
     else LP.prefs.sesion(null).guardar(KEY, n);
     return n;
   }
-  /** Pone (o quita) los atributos data-a11y-* en <html>. `raiz` solo se cambia en pruebas. */
+  /** Sets (or removes) the data-a11y-* attributes on <html>. `raiz` is only changed in tests. */
   function apply(a, root) {
     root = root || (hasDoc ? document.documentElement : null);
     if (!root) return;
@@ -90,13 +90,13 @@ LP.a11y = (function () {
   }
 
   var current = read();
-  apply(current); // antes del primer pintado (este script va en el <head>)
+  apply(current); // before the first paint (this script goes in the <head>)
 
   var listeners = [];
   function give() {
     return normalize(current);
   }
-  /** Cambia uno o varios ajustes: { texto: 130, contraste: true }. Guarda, aplica y avisa a los oyentes. */
+  /** Changes one or more settings: { texto: 130, contraste: true }. Saves, applies and notifies the listeners. */
   function put(changes) {
     var n = give();
     Object.keys(changes || {}).forEach(function (k) {
@@ -108,7 +108,7 @@ LP.a11y = (function () {
       try {
         f(give());
       } catch (e) {
-        /* un oyente roto no frena a los demás */
+        /* a broken listener doesn't stop the others */
       }
     });
     return give();
@@ -120,19 +120,19 @@ LP.a11y = (function () {
     listeners.push(f);
   }
 
-  /** Llamar al iniciar sesión (con el id del usuario) y al cerrar sesión (con null).
-      Carga y aplica los ajustes de esa cuenta en este dispositivo. Si la cuenta aún no tiene ajustes aquí,
-      parte de los de la pantalla de login y los guarda como suyos. */
-  /** Con sesión: id y los ajustes guardados en el servidor (undefined si la cuenta no tiene ninguno). Sin sesión: null. */
+  /** Call on sign-in (with the user's id) and on sign-out (with null).
+      Loads and applies that account's settings on this device. If the account has no settings here yet,
+      it starts from the login screen's and saves them as its own. */
+  /** With a session: id and the settings saved on the server (undefined if the account has none). Without a session: null. */
   function changeUser(id, saved) {
     id = id === null || id === undefined || id === "" ? null : String(id);
     if (id === userId) return give();
-    var fromLogin = userId ? null : give(); // ajustes en pantalla mientras no había nadie con sesión
+    var fromLogin = userId ? null : give(); // settings on screen while nobody was signed in
     userId = id;
     if (!id) current = read();
     else if (saved && typeof saved === "object") current = normalize(saved);
     else if (fromLogin && JSON.stringify(fromLogin) !== JSON.stringify(factory()))
-      current = save(fromLogin); // los necesitó para entrar
+      current = save(fromLogin); // they needed them to get in
     else current = factory();
     apply(current);
     listeners.slice().forEach(function (f) {
@@ -147,7 +147,7 @@ LP.a11y = (function () {
   function currentUser() {
     return userId;
   }
-  /** Borra del dispositivo los ajustes de una cuenta (al eliminar la cuenta). */
+  /** Deletes an account's settings from the device (when the account is deleted). */
 
   function deviceWantsReducedMotion() {
     try {
@@ -156,11 +156,11 @@ LP.a11y = (function () {
       return false;
     }
   }
-  /** ¿Hay que evitar animaciones? Sí si la persona lo pidió aquí o su dispositivo lo pide. */
+  /** Should animations be avoided? Yes if the person asked for it here or their device asks for it. */
   function reducedMotion() {
     return !!current.movimiento || deviceWantsReducedMotion();
   }
-  /** Los avisos flotantes duran el doble cuando hay alguna ayuda encendida (más tiempo para leerlos). */
+  /** Floating notices last twice as long when any aid is on (more time to read them). */
   function noticeTime(ms) {
     var a = current;
     return a.texto > 100 ||
@@ -171,7 +171,7 @@ LP.a11y = (function () {
       : ms;
   }
 
-  /* ---------------- Lo que sigue necesita la página ---------------- */
+  /* ---------------- What follows needs the page ---------------- */
   var counter = 0;
   function esc(v) {
     return LP.util && LP.util.esc
@@ -191,7 +191,7 @@ LP.a11y = (function () {
     '<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
     '<circle cx="12" cy="4.5" r="1.8"/><path d="M4.5 8.5l7.5 1.2 7.5-1.2M12 9.7V15M12 15l-3 5.5M12 15l3 5.5"/></svg>';
 
-  /* ---------- Panel de ajustes (en Configuración y en una ventana) ---------- */
+  /* ---------- Settings panel (in Settings and in a window) ---------- */
   var ROWS = [
     ["contraste", "a11y.contrast", "a11y.contrast.help"],
     ["movimiento", "a11y.motion", "a11y.motion.help"],
@@ -201,7 +201,7 @@ LP.a11y = (function () {
     ["fuente", "a11y.font", "a11y.font.help"],
     ["estados", "a11y.status", "a11y.status.help"],
   ];
-  /** Pinta los controles en `el`. `conTitulo`: false cuando ya va dentro de una ventana con título. */
+  /** Paints the controls in `el`. `withTitle`: false when it already goes inside a window with a title. */
   function paint(el, withTitle) {
     var n = ++counter,
       p = "a11y" + n + "-",
@@ -362,7 +362,7 @@ LP.a11y = (function () {
     });
     return el;
   }
-  /** Ventana con los ajustes (sirve también antes de iniciar sesión). */
+  /** Window with the settings (also works before signing in). */
   function open() {
     if (!LP.ui || !LP.ui.modal) return null;
     var m = LP.ui.modal({
@@ -374,7 +374,7 @@ LP.a11y = (function () {
     return m;
   }
 
-  /* ---------- Avisos para lectores de pantalla ---------- */
+  /* ---------- Notices for screen readers ---------- */
   function announce(text, urgent) {
     var r = by(urgent ? "a11y-alerta" : "a11y-aviso");
     if (!r || !text) return;
@@ -384,7 +384,7 @@ LP.a11y = (function () {
     }, 60);
   }
   var lastState = null;
-  /** Lo llama LP.ui.pintarChip: avisa solo cuando algo importante cambió (error, sin conexión, estado de sincronización), no en cada guardado. */
+  /** Called by LP.ui.paintChip: announces only when something important changed (error, offline, sync status), not on every save. */
   function state(info) {
     var key = (info.clase === "peligro" ? "peligro" : "ok") + "|" + (info.enLinea ? 1 : 0) + "|" + (info.sync || "");
     var before = lastState;
@@ -393,7 +393,7 @@ LP.a11y = (function () {
     announce(info.texto, info.clase === "peligro");
   }
 
-  /* ---------- Capas: lo que queda detrás de un diálogo o del inicio de sesión no recibe foco ---------- */
+  /* ---------- Layers: what's behind a dialog or the sign-in doesn't get focus ---------- */
   var openers = [];
   function openModals() {
     return all("#capa-modales > .modal-capa:not(.cerrando)"); // a dialog in its exit transition no longer counts
@@ -458,7 +458,7 @@ LP.a11y = (function () {
         if (!n.classList || !n.classList.contains("modal-capa")) return;
         openers.push({ capa: n, abridor: document.activeElement });
         setTimeout(function () {
-          // después del data-autofocus de LP.ui.modal (50 ms): si nadie tomó el foco, lo toma el diálogo
+          // after LP.ui.modal's data-autofocus (50 ms): if nobody took focus, the dialog takes it
           var m = n.querySelector(".modal");
           if (m && n.isConnected && !m.contains(document.activeElement)) {
             m.setAttribute("tabindex", "-1");
@@ -490,14 +490,14 @@ LP.a11y = (function () {
     syncLayers();
   }
 
-  /* ---------- Encabezados con niveles seguidos (h1 → h2 → h3) y columnas de tabla sin título ---------- */
+  /* ---------- Headings with consecutive levels (h1 → h2 → h3) and table columns without a title ---------- */
   var pendingLevels = false;
   function normalizeLevels() {
     pendingLevels = false;
     var root = by("principal");
     if (!root) return;
     all("th", root).forEach(function (th) {
-      // columna de botones sin título: un texto solo para lectores
+      // button column without a title: a text only for screen readers
       if (!th.textContent.trim() && !th.querySelector("img,svg"))
         th.innerHTML = '<span class="a11y-solo-lector">' + esc(t("a11y.actions")) + "</span>";
     });
@@ -525,13 +525,13 @@ LP.a11y = (function () {
     (typeof requestAnimationFrame === "function" ? requestAnimationFrame : setTimeout)(normalizeLevels);
   }
 
-  /* ---------- Idioma del documento ---------- */
+  /* ---------- Document language ---------- */
   function syncLanguage() {
     var l = LP.i18n && LP.i18n.idioma && LP.i18n.idioma();
     if (l && document.documentElement.getAttribute("lang") !== l) document.documentElement.setAttribute("lang", l);
   }
 
-  /* Las piezas que montar() crea una sola vez llevan texto: al cambiar de idioma se vuelven a rotular. */
+  /* The pieces mount() creates once carry text: when the language changes they're labeled again. */
   function retranslatePieces() {
     var a = by("a11y-saltar");
     if (a) a.textContent = t("a11y.skip");
@@ -551,10 +551,10 @@ LP.a11y = (function () {
     b.hidden = hasConfig;
   }
 
-  /* ---------- Piezas fijas de la página ---------- */
+  /* ---------- Fixed pieces of the page ---------- */
   function mount() {
     var app = by("app");
-    // Enlace para saltar el menú
+    // Link to skip the menu
     if (app && !by("a11y-saltar")) {
       var s = document.createElement("a");
       s.id = "a11y-saltar";
@@ -562,7 +562,7 @@ LP.a11y = (function () {
       s.href = "#contenido";
       s.textContent = t("a11y.skip");
       s.addEventListener("click", function (ev) {
-        // sin esto el # cambiaría la ruta de la app
+        // without this the # would change the app's route
         ev.preventDefault();
         var c = by("contenido");
         if (c) {
@@ -572,7 +572,7 @@ LP.a11y = (function () {
       });
       app.insertBefore(s, app.firstChild);
     }
-    // Menú lateral con nombre propio y acceso de accesibilidad solo para perfiles sin Configuración
+    // Side menu with its own name and an accessibility entry only for profiles without Settings
     var nav = by("nav-lateral");
     if (nav && !nav.getAttribute("aria-label")) nav.setAttribute("aria-label", t("a11y.nav"));
     var footer = by("barra-pie") || by("barra");
@@ -591,7 +591,7 @@ LP.a11y = (function () {
       else footer.appendChild(b);
     }
     syncBarAccess();
-    // Botón flotante en la pantalla de inicio de sesión (sirve antes de entrar)
+    // Floating button on the sign-in screen (works before entering)
     if (!by("a11y-login-boton")) {
       var f = document.createElement("button");
       f.type = "button";
@@ -603,7 +603,7 @@ LP.a11y = (function () {
       f.addEventListener("click", open);
       document.body.appendChild(f);
     }
-    // Regiones aria-live (existen desde el principio para que los lectores las vigilen)
+    // aria-live regions (they exist from the start so readers watch them)
     if (!by("a11y-aviso")) {
       var d = document.createElement("div");
       d.className = "a11y-solo-lector";
@@ -620,13 +620,13 @@ LP.a11y = (function () {
         subtree: true,
       });
     if (typeof MutationObserver !== "undefined") {
-      // aparece / desaparece #login: se ajustan las capas (el usuario lo cambia LP.prefs al cargar sus preferencias)
+      // #login appears / disappears: the layers are adjusted (the user is changed by LP.prefs when loading their preferences)
       new MutationObserver(syncLayers).observe(document.body, { childList: true });
       var pr = by("principal");
       if (pr) new MutationObserver(requestLevels).observe(pr, { childList: true, subtree: true });
     }
     document.addEventListener("keydown", onType, true);
-    // Cambio de pantalla: el foco va al título (para quien usa lector de pantalla o teclado)
+    // Screen change: focus goes to the title (for screen reader or keyboard users)
     window.addEventListener("hashchange", function () {
       setTimeout(function () {
         if (openModals().length || by("login") || by("guia-capa")) return; // the tour (js/10-guide.js) keeps the focus on its card

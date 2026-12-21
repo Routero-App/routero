@@ -1,25 +1,25 @@
 /* =====================================================================
-   02-preferences.js — Preferencias de la PERSONA y almacenamiento de la pestaña (LP.prefs)
+   02-preferences.js — The PERSON's preferences and tab storage (LP.prefs)
 
-   Routero no guarda nada en el dispositivo (ni IndexedDB ni localStorage). Lo que una persona ajusta para sí misma
-   (idioma, accesibilidad, impresora, columnas y orden de las listas, barra lateral) vive en Supabase, por usuario,
-   y la sigue a cualquier dispositivo:
-     routero_mis_preferencias()                      → jsonb con todas las preferencias de quien llama
-     routero_guardar_preferencia(p_clave, p_valor)   → guarda una y devuelve el jsonb completo
+   Routero stores nothing on the device (no IndexedDB, no localStorage). What a person sets for themselves
+   (language, accessibility, printer, list columns and order, sidebar) lives in Supabase, per user,
+   and follows them to any device:
+     routero_mis_preferencias()                      → jsonb with all of the caller's preferences
+     routero_guardar_preferencia(p_clave, p_valor)   → saves one and returns the full jsonb
 
-   Antes de iniciar sesión (pantalla de login) y para lo que solo vale en ESTA pestaña (empresa elegida, nombre de la
-   empresa pendiente de crear) se usa sessionStorage, con una clave por hash de usuario:
-     "routero:<hash>:<clave>"  —  <hash> = LP.prefs.hash(usuarioId), o "anon" sin sesión.
-   sessionStorage muere con la pestaña: nunca es una copia de los datos de la empresa.
+   Before signing in (login screen) and for what only applies to THIS tab (chosen company, name of the
+   company waiting to be created) sessionStorage is used, with one key per user hash:
+     "routero:<hash>:<key>"  —  <hash> = LP.prefs.hash(usuarioId), or "anon" without a session.
+   sessionStorage dies with the tab: it's never a copy of the company's data.
 
    API:
-     LP.prefs.hash(texto)                 → hash corto (FNV-1a, hex) para las claves de sessionStorage
-     LP.prefs.sesion(usuarioId?)          → { leer(clave), guardar(clave, valor), quitar(clave) } de esa persona (o anon)
-     LP.prefs.cargar(sb, usuarioId)       → Promise: lee las preferencias del servidor y las aplica (idioma, a11y)
-     LP.prefs.descargar()                 → al cerrar sesión: nada en memoria
-     LP.prefs.leer(clave)                 → valor guardado (servidor con sesión; sessionStorage anon sin sesión) o undefined
-     LP.prefs.guardar(clave, valor)       → Promise; con sesión va al servidor, sin sesión a sessionStorage anon
-     LP.prefs.usuario()                   → usuarioId con preferencias cargadas, o null
+     LP.prefs.hash(texto)                 → short hash (FNV-1a, hex) for the sessionStorage keys
+     LP.prefs.sesion(usuarioId?)          → { leer(clave), guardar(clave, valor), quitar(clave) } for that person (or anon)
+     LP.prefs.cargar(sb, usuarioId)       → Promise: reads the preferences from the server and applies them (language, a11y)
+     LP.prefs.descargar()                 → on sign-out: nothing in memory
+     LP.prefs.leer(clave)                 → stored value (server with a session; anon sessionStorage without one) or undefined
+     LP.prefs.guardar(clave, valor)       → Promise; with a session it goes to the server, without one to anon sessionStorage
+     LP.prefs.usuario()                   → usuarioId with preferences loaded, or null
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -37,7 +37,7 @@ LP.prefs = (function () {
     return typeof key === "string" && KEY_RULE.test(key);
   }
 
-  /** FNV-1a de 32 bits en hexadecimal: identifica a la persona en las claves de sessionStorage sin exponer su id. */
+  /** 32-bit FNV-1a in hexadecimal: identifies the person in sessionStorage keys without exposing their id. */
   function hash(text) {
     var h = 0x811c9dc5,
       t = String(text || "");
@@ -57,7 +57,7 @@ LP.prefs = (function () {
   function keyOf(uid, key) {
     return PREFIX + (uid ? hash(uid) : ANON) + ":" + key;
   }
-  /** Acceso a sessionStorage de una persona (o anon). Los valores se guardan como JSON. */
+  /** Access to a person's (or anon's) sessionStorage. Values are stored as JSON. */
   function session(uid) {
     return {
       leer: function (key) {
@@ -99,14 +99,14 @@ LP.prefs = (function () {
   function obj(v) {
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
   }
-  /** Lo que la persona guardó se aplica donde corresponde. */
+  /** What the person saved is applied where it belongs. */
   function apply(p) {
     if (LP.i18n && typeof p.idioma === "string" && p.idioma !== LP.i18n.idioma())
       LP.i18n.cambiar(p.idioma, { sinGuardar: true });
     if (LP.a11y && LP.a11y.changeUser) LP.a11y.changeUser(userId, p.a11y);
   }
 
-  /** Al elegir empresa: las preferencias de esta persona desde el servidor. Sin red, falla (la app no entra sin servidor). */
+  /** When a company is chosen: this person's preferences from the server. Without network it fails (the app doesn't enter without a server). */
   async function load(customer, uid) {
     var r = await customer.rpc("routero_mis_preferencias");
     if (r.error) throw r.error;

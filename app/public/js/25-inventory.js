@@ -1,7 +1,7 @@
 /* =====================================================================
-   25-inventory.js — Inventario y gestión de recursos
-   Rutas: #/inventario (existencias) · /movimientos · /faltantes · /recursos
-   Toda entrada/salida queda como "movimiento" (LP.datos.movimientos()).
+   25-inventory.js — Inventory and resource management
+   Routes: #/inventario (stock) · /movimientos · /faltantes · /recursos
+   Every in/out is recorded as a "movement" (LP.datos.movimientos()).
    ===================================================================== */
 (function () {
   "use strict";
@@ -258,7 +258,7 @@
     paint();
   }
 
-  /* ---------------- Recibir mercancía (varias líneas) ---------------- */
+  /* ---------------- Receive goods (several lines) ---------------- */
   function receive() {
     var lines = [];
     var m = ui.modal({
@@ -401,7 +401,7 @@
     paint();
   }
 
-  /* ---------------- Ajuste por conteo físico ---------------- */
+  /* ---------------- Adjustment by physical count ---------------- */
   function setting(xInitial) {
     function open(x) {
       ui.modal({
@@ -449,7 +449,7 @@
     else C.chooseVariant({ titulo: LP.t("inv.1a"), alElegir: open });
   }
 
-  /* ---------------- Devolución ---------------- */
+  /* ---------------- Return ---------------- */
   function refund() {
     C.chooseVariant({
       titulo: LP.t("inv.1b"),
@@ -754,7 +754,7 @@
     });
   }
 
-  /* ---------------- Recursos: camiones y vendedores ---------------- */
+  /* ---------------- Resources: trucks and sellers ---------------- */
   function resources(el) {
     var cfg = D.config();
     var days = [],

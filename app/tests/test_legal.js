@@ -103,7 +103,7 @@ async function main() {
       return s === "[data-legal-contexto]" ? f : null;
     },
   };
-  ctx.LP.LEGALES.config.publicado = false; // el borrador se prueba aunque legal/config.json ya esté publicado
+  ctx.LP.LEGALES.config.publicado = false; // the draft is tested even if legal/config.json is already published
   assert.equal(F.validar(el), false);
   t.checked = p.checked = true;
   assert.equal(F.validar(el), false, "un borrador nunca se acepta");

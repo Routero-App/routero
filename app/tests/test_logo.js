@@ -1,9 +1,9 @@
-/* Logo de la empresa en Storage (Node puro): el logo ya no viaja como bytes en config.marca.logo.
-   - 01-almacen: config.marca.logo solo es "storage:<empresa>/logo/<uuid>.<ext>" o ""; lo demás se descarta.
-   - 08-fotos-storage: sube (config:empresa), descarga autenticada en memoria, nada para otra empresa o usuario.
-   - receipt.js: toma la imagen de esa copia en memoria; un logo en bytes ya no se imprime.
-   - asistente / personalizar / configuración / marca: usan la referencia (sin dataURL).
-   Uso: node app/tests/test_logo.js */
+/* Company logo in Storage (pure Node): the logo no longer travels as bytes in config.marca.logo.
+   - 01-store: config.marca.logo is only "storage:<company>/logo/<uuid>.<ext>" or ""; anything else is dropped.
+   - 08-photo-storage: uploads (config:empresa), authenticated download into memory, nothing for another company or user.
+   - receipt.js: takes the image from that in-memory copy; a logo in bytes is no longer printed.
+   - wizard / customize / settings / brand: use the reference (no dataURL).
+   Usage: node app/tests/test_logo.js */
 "use strict";
 var assert = require("node:assert/strict"),
   vm = require("node:vm"),
@@ -144,7 +144,7 @@ prueba(
     ].forEach(function (v) {
       assert.equal(F.isLogoReference(v), false, String(v));
     });
-    // y la ruta del logo no sirve como foto del catálogo
+    // and the logo's path doesn't work as a catalog photo
     assert.equal(F.isReference(REF), false);
   }
 );
@@ -199,21 +199,21 @@ prueba(
     assert.equal(await m.F.cargarLogo(REF), PNG);
     assert.equal(m.descargas, 1);
     assert.equal(m.F.logoEnMemoria(REF), PNG);
-    // un logo en bytes o un enlace no se descarga ni se acepta
+    // a logo in bytes or a link is neither downloaded nor accepted
     assert.equal(await m.F.cargarLogo(PNG), "");
     assert.equal(await m.F.cargarLogo("https://x.test/l.png"), "");
     assert.equal(m.descargas, 1);
-    // la referencia de otra empresa no se pide
+    // another company's reference isn't requested
     assert.equal(await m.F.cargarLogo(REF.replace(COMPANY, OTRA)), "");
     assert.equal(m.descargas, 1);
-    // otra empresa en el dispositivo: la copia no se comparte
+    // another company on the device: the copy isn't shared
     m.sesion = { empresaId: OTRA, usuarioId: "u1" };
     assert.equal(m.F.logoEnMemoria(REF), "");
     m.sesion = { empresaId: COMPANY, usuarioId: "u2" };
     assert.equal(m.F.logoEnMemoria(REF), "", "otro usuario no ve la copia de u1");
     assert.equal(await m.F.cargarLogo(REF), PNG);
     assert.equal(m.descargas, 2);
-    // sin sesión no hay nada
+    // without a session there's nothing
     m.ctx.LP.login.activo = false;
     assert.equal(m.F.logoEnMemoria(REF), "");
     assert.equal(await m.F.cargarLogo(REF), "");

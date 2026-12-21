@@ -1,10 +1,10 @@
 /* =====================================================================
-   tests/test_midnight.js — "Hoy" cerca de medianoche, en Tokio (UTC+9) y en Los Ángeles (UTC−8) (Node puro)
-   Uso: node tests/test_midnight.js
-   "Hoy" es el día calendario (Matías, 20 dic 2026): de 00:00 a 23:59. Una venta a las 23:59 es de ese día y una a las 00:01
-   es del siguiente, tanto en el día del teléfono (LP.util.fechaClave / hoy: reportes, inicio, rutas) como en el día de la
-   empresa (LP.permisos.diaEn con su zona_horaria: alcance "propias_dia"). La zona del proceso se fija antes de crear fechas,
-   así que cada zona corre en un proceso hijo propio.
+   tests/test_midnight.js — "Today" near midnight, in Tokyo (UTC+9) and in Los Angeles (UTC−8) (pure Node)
+   Usage: node tests/test_midnight.js
+   "Today" is the calendar day (Matías, Dec 20 2026): from 00:00 to 23:59. A sale at 23:59 belongs to that day and one at 00:01
+   to the next, both in the phone's day (LP.util.dateKey / hoy: reports, home, routes) and in the
+   company's day (LP.permisos.dayIn with its zona_horaria: "propias_dia" scope). The process's time zone is set before creating dates,
+   so each zone runs in its own child process.
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -13,7 +13,7 @@ var cp = require("node:child_process"),
   path = require("node:path"),
   vm = require("node:vm");
 
-/* Cada caso: la zona, dos instantes UTC a 23:59 y 00:01 locales, y los días calendario que deben salir. */
+/* Each case: the zone, two UTC instants at local 23:59 and 00:01, and the calendar days that must come out. */
 var CASOS = {
   "Asia/Tokyo": {
     antes: "2026-12-20T14:59:00Z",

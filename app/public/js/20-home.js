@@ -1,12 +1,12 @@
 /* =====================================================================
-   20-home.js — Centro de Comando Operativo y Ejecutivo (Inicio)
-   - Selector de periodo (Hoy · Esta semana · Este mes) con comparativa
-   - Gráfica vectorial SVG interactiva (Ventas vs. Cobros) sin librerías
-   - Antigüedad de cartera y métodos de cobro
-   - Monitor de despacho y ocupación de flota (Hoy / Próxima salida)
-   - Agenda comercial de hoy (clientes con día fijo por contactar vs. atendidos)
-   - Cobros rápidos en 1 toque, últimas ventas y alertas de inventario
-   Construido con nodos DOM y SVG nativos (sin cadenas HTML en código).
+   20-home.js — Operations and Executive Command Center (Home)
+   - Period selector (Today · This week · This month) with comparison
+   - Interactive SVG vector chart (Sales vs. Collections) without libraries
+   - Receivables aging and collection methods
+   - Dispatch monitor and fleet occupancy (Today / Next departure)
+   - Today's sales agenda (customers with a fixed day to contact vs. served)
+   - One-tap quick collections, latest sales and inventory alerts
+   Built with native DOM and SVG nodes (no HTML strings in code).
    ===================================================================== */
 (function () {
   "use strict";
@@ -23,7 +23,7 @@
   };
 
   /* ------------------------------------------------------------------
-     Utilidades DOM y SVG puras (cero cadenas HTML)
+     Pure DOM and SVG utilities (zero HTML strings)
      ------------------------------------------------------------------ */
   function dom(tag, props, children) {
     var el = document.createElement(tag);
@@ -149,7 +149,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Lógica pura y selectores derivados (exportados en LP.inicio)
+     Pure logic and derived selectors (exported in LP.inicio)
      ------------------------------------------------------------------ */
   function daysBetween(a, b) {
     return Math.round((U.fromKey(b) - U.fromKey(a)) / 86400000);
@@ -474,7 +474,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Componentes visuales del Dashboard (DOM + SVG puros)
+     Dashboard visual components (pure DOM + SVG)
      ------------------------------------------------------------------ */
   function buildHeaderActions(canCollect) {
     var acc = document.getElementById("acciones-encabezado");
@@ -588,7 +588,7 @@
       return card;
     }
 
-    // Selección inicial: último día con movimiento o el último de la serie
+    // Initial selection: last day with activity or the last one in the series
     var activeIdx = series.length - 1;
     if (state.diaActivo) {
       var found = series.findIndex(function (d) {
@@ -631,7 +631,7 @@
       "aria-label": LP.t("dash.grafAria", { n: series.length }),
     });
 
-    // Líneas guía horizontales
+    // Horizontal guide lines
     [0, 0.33, 0.66, 1].forEach(function (f) {
       var y = (padSup + usableHeight * (1 - f)).toFixed(1);
       chart.appendChild(
@@ -717,7 +717,7 @@
         );
       }
 
-      // Etiqueta X legible (si hay <= 10 días mostramos todos; si hay más, alternos + último)
+      // Readable X label (with <= 10 days we show all; with more, alternating + last)
       var showLabel = series.length <= 10 || i % 2 === 0 || i === series.length - 1;
       if (showLabel) {
         var dayLbl =
@@ -765,7 +765,7 @@
     var car = data.actual.cartera;
     var collected = data.actual.cobros;
 
-    // Si cartera no está visible, mostramos Top Productos del periodo
+    // If receivables isn't visible, we show the period's Top Products
     if (!car) {
       var top = data.actual.productos.top.slice(0, 5);
       var sec = dom("section", { clase: "tarjeta dash-panel" }, [
@@ -1347,7 +1347,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Render principal de #/inicio
+     Main render of #/inicio
      ------------------------------------------------------------------ */
   function renderScreen(el) {
     var cfg = D.config(),
@@ -1389,7 +1389,7 @@
       var homeGuide = LP.guia.tarjeta();
       if (homeGuide) el.appendChild(homeGuide);
 
-      // Bloque de datos de prueba / bienvenida de empresa vacía (si aplica)
+      // Sample data block / empty company welcome (if it applies)
       var testBlock = LP.comun && LP.comun.bloquePrueba ? LP.comun.bloquePrueba() : null;
       if (testBlock) {
         var testBox = dom("div", { clase: "dash-prueba" }, testBlock);
@@ -1397,7 +1397,7 @@
         LP.comun.enlazarPrueba(testBox);
       }
 
-      // Nivel 1: Barra de periodo y alcance
+      // Level 1: Period and scope bar
       var scopeTxt = data.actual.restringido
         ? LP.t(data.actual.alcance === "propias_dia" ? "dash.alcanceDia" : "dash.alcancePropias")
         : LP.t("dash.alcanceTodas");
@@ -1443,7 +1443,7 @@
         ])
       );
 
-      // 4 KPIs simétricos adaptados a permisos y módulos
+      // 4 symmetric KPIs adapted to permissions and modules
       var kpis = dom("div", { clase: "rejilla r4 dash-kpis", id: "dash-kpis" });
       kpis.appendChild(
         kpiCard({
@@ -1559,12 +1559,12 @@
 
       el.appendChild(kpis);
 
-      // Nivel 2: Analítica Visual (60% Gráfica Ventas vs. Cobros + 40% Cartera / Top Productos)
+      // Level 2: Visual Analytics (60% Sales vs. Collections chart + 40% Receivables / Top Products)
       el.appendChild(
         dom("div", { clase: "dash-grid-analitica mt" }, [chartBlock(data), portfolioAndMethodsBlock(data)])
       );
 
-      // Nivel 3: Operación en Vivo (Flota y Despacho + Agenda Comercial de Hoy)
+      // Level 3: Live Operations (Fleet and Dispatch + Today's Sales Agenda)
       var childOps = [];
       if (deliveriesOn && P.puede("ver:entregas")) childOps.push(fleetBlock(data, paint));
       if (P.puede("ver:clientes")) childOps.push(salesAgendaBlock(data, paint));
@@ -1574,7 +1574,7 @@
         );
       }
 
-      // Nivel 4: Cuentas Prioritarias + Últimas Ventas + Alertas de Stock
+      // Level 4: Priority Accounts + Latest Sales + Stock Alerts
       var childLists = [];
       if (data.actual.verCartera && data.actual.cartera) childLists.push(debtorsBlock(data));
       childLists.push(lastSalesBlock(data));

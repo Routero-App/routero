@@ -1,19 +1,19 @@
 /* =====================================================================
-   tests/test_generic_code.js — Guarda: nada de lo genérico depende de una empresa
-   Routero se vende a 50+ empresas. El código genérico (public/js/, public/css/, public/sw.js y la página renderizada out/index.html, que sale de src/) no puede nombrar a La Popular ni traer
-   palabras del negocio de una empresa concreta. Los datos reales de una empresa no van en este repositorio; las pruebas usan una empresa inventada (tests/test-data/).
-   Falla si aparece alguna de las cadenas de PROHIBIDAS en un archivo genérico (los comentarios no cuentan).
+   tests/test_generic_code.js — Guard: nothing generic depends on one company
+   Routero is sold to 50+ companies. The generic code (public/js/, public/css/, public/sw.js and the rendered page out/index.html, which comes from src/) can't name La Popular or carry
+   business words of a specific company. A company's real data doesn't go in this repository; the tests use an invented company (tests/test-data/).
+   Fails if any of the PROHIBIDAS strings appears in a generic file (comments don't count).
 
-   LISTA PERMITIDA (lo único que se salta, y por qué):
-     - public/js/00-seed-data.js ........ datos de arranque de la empresa piloto (la semilla del código es neutra)
-     - public/js/vendor/ .................... librerías de terceros
-     - public/js/routero-config.js ... configuración del despliegue
-     - los identificadores de almacenamiento "lapopular:" / "lapopular-" / indexedDB "lapopular": nombres técnicos heredados
-       (cambiarlos haría perder los datos ya guardados en los dispositivos). La regla ya no los ve porque busca la palabra
-       suelta "popular" (con límites de palabra), y "lapopular" es una sola palabra.
-     - public/js/01-store.js, bloque cargarDemo(): el surtido de ejemplo del modo demostración busca productos por nombre de
-       marca; si no los encuentra no carga la demo. DEUDA CONOCIDA: pasarlo a un dato de la empresa. Se permite solo ahí.
-   Uso: node tests/test_generic_code.js
+   ALLOWLIST (the only things skipped, and why):
+     - public/js/00-seed-data.js ........ startup data of the pilot company (the code's seed is neutral)
+     - public/js/vendor/ .................... third-party libraries
+     - public/js/routero-config.js ... deployment configuration
+     - the storage identifiers "lapopular:" / "lapopular-" / indexedDB "lapopular": inherited technical names
+       (changing them would lose the data already stored on the devices). The rule no longer sees them because it looks for the
+       standalone word "popular" (with word boundaries), and "lapopular" is a single word.
+     - public/js/01-store.js, cargarDemo() block: the demo mode's sample assortment looks up products by brand
+       name; if it doesn't find them it doesn't load the demo. KNOWN DEBT: move it to company data. Allowed only there.
+   Usage: node tests/test_generic_code.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -29,7 +29,7 @@ var FORBIDDEN_LIST = [
   ],
   [/\bphiladelphia\b|\bfiladelfia\b/i, "ciudad de una empresa"],
 ];
-var PERMITIDOS_POR_ARCHIVO = { "public/js/01-store.js": [/search\("/] }; // solo las líneas del surtido de la demo
+var PERMITIDOS_POR_ARCHIVO = { "public/js/01-store.js": [/search\("/] }; // only the demo assortment's lines
 var SALTAR = [/^public\/js\/00-seed-data\.js$/, /^public\/js\/vendor\//, /^public\/js\/routero-config\.js$/];
 
 function files() {
@@ -79,7 +79,7 @@ files().forEach(function (f) {
     });
   });
 });
-// la propia regla tiene que funcionar: una cadena prohibida se detecta y una palabra legítima no
+// the rule itself has to work: a forbidden string is detected and a legitimate word isn't
 var live =
   FORBIDDEN_LIST.some(function (p) {
     return p[0].test("Bienvenido a La Popular");

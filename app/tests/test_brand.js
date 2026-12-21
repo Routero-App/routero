@@ -1,8 +1,8 @@
 /* =====================================================================
-   tests/test_brand.js — Marca de la empresa (Node puro)
-   completarConfig/completarMarca, instalación nueva vs. con datos,
-   contraste AA y colores derivados, nombre del impuesto.
-   Uso: node tests/test_brand.js
+   tests/test_brand.js — Company brand (pure Node)
+   completarConfig/completeBrand, new installation vs. with data,
+   AA contrast and derived colors, tax name.
+   Usage: node tests/test_brand.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),

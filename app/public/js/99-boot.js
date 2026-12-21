@@ -1,7 +1,7 @@
 /* =====================================================================
-   99-boot.js — Arranque de la aplicación
-   1) prepara el almacén en memoria  2) inicio de sesión de Routero (js/15-login.js trae la empresa del servidor antes de seguir)
-   3) revisa si volvemos de Star PassPRNT  4) dibuja la pantalla  5) registra el service worker (solo en http/https)
+   99-boot.js — Application startup
+   1) prepares the in-memory store  2) Routero sign-in (js/15-login.js fetches the company from the server before going on)
+   3) checks whether we're coming back from Star PassPRNT  4) draws the screen  5) registers the service worker (only on http/https)
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 LP.VERSION = "1.4.0-perfiles";
@@ -18,15 +18,15 @@ LP.VERSION = "1.4.0-perfiles";
   }
   rootPath();
   function start() {
-    LP.i18n.applyDOM(); // textos estáticos de index.html en el idioma del dispositivo
+    LP.i18n.applyDOM(); // static texts of index.html in the device's language
     LP.syncEntidad
       .iniciar()
       .then(function () {
-        // Modo Routero: la copia en memoria es de cada empresa y se llena al elegirla (js/15-login.js); antes de eso no hay nada
+        // Routero mode: the in-memory copy belongs to each company and is filled when it's chosen (js/15-login.js); before that there's nothing
         return LP.login.activo ? LP.datos.iniciarSinEmpresa() : LP.datos.iniciar();
       })
       .then(function () {
-        // Modo Routero: espera el inicio de sesión y la primera lectura del servidor; sin configuración de Supabase sigue de inmediato
+        // Routero mode: waits for sign-in and the first server read; without Supabase configuration it goes on at once
         return LP.login.iniciar();
       })
       .then(function () {
@@ -36,7 +36,7 @@ LP.VERSION = "1.4.0-perfiles";
         LP.ui.iniciar();
         LP.login.onShow();
         if (LP.asistente) LP.asistente.iniciar();
-        document.body.classList.add("listo"); // sin inicio de sesión (modo local) el indicador de estado ya dice que nada se guarda
+        document.body.classList.add("listo"); // without sign-in (local mode) the status indicator already says nothing is saved
         registerSW();
       })
       .catch(function (e) {
@@ -55,11 +55,11 @@ LP.VERSION = "1.4.0-perfiles";
       });
   }
 
-  /** PWA: el service worker guarda los archivos de la app (no los datos) para abrir rápido e instalar en el inicio.
-      No aplica a file:// ni a dist/index.html. */
+  /** PWA: the service worker caches the app's files (not the data) to open fast and install on the home screen.
+      Doesn't apply to file:// or dist/index.html. */
   function registerSW() {
     if (window.LP_SIN_SW) return;
-    if (LP.nativo && LP.nativo.activo) return; // app de las tiendas: los archivos ya van dentro del paquete (ver 17-native.js)
+    if (LP.nativo && LP.nativo.activo) return; // store app: the files already go inside the package (see 17-native.js)
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(location.protocol)) return;
     var hadController = !!navigator.serviceWorker.controller;
@@ -85,7 +85,7 @@ LP.VERSION = "1.4.0-perfiles";
         if (reg && reg.update) reg.update().catch(function () {});
       })
       .catch(function () {
-        /* sin caché de archivos: la app sigue funcionando */
+        /* no file cache: the app keeps working */
       });
   }
 

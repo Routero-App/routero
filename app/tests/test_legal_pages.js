@@ -1,19 +1,19 @@
 /* =====================================================================
-   tests/test_legal_pages.js — Las páginas legales y su fuente tipada (Node puro)
-   Las cinco páginas de public/legal/ (las cuatro legales y eliminar-cuenta), public/js/09-legal-documents.js y
-   legal/manifest.json se generan desde src/legal/ (TypeScript) con herramientas/generate-legal.js. Las páginas .html no están en
-   git: se generan en cada build. Esta prueba falla si:
-     - una página .html vuelve a estar en git o deja de estar en .gitignore (la fuente es TypeScript);
-     - lo que calcula el generador no coincide byte a byte con los generados que sí están en el repositorio (alguien editó uno a
-       mano, o cambió la fuente y no regeneró);
-     - la página de borrado de cuenta pierde un elemento que usa eliminar-cuenta.js o cambia el orden de sus scripts;
-     - una página deja de ser HTML estático: un <script>, un manejador en línea, un recurso externo o un enlace de más;
-     - cambia el comienzo de la página, el orden de la navegación o el pie con el identificador y la huella;
-     - la huella publicada no es la del texto de legal/<tipo>.md con los marcadores de legal/config.json;
-     - un borrador no lleva noindex, o una versión publicada sí;
-     - se puede generar una versión publicada con un texto sin finalizar;
-     - el service worker deja de precargar alguna de las páginas.
-   Uso: node tests/test_legal_pages.js
+   tests/test_legal_pages.js — The legal pages and their typed source (pure Node)
+   The five pages in public/legal/ (the four legal ones and eliminar-cuenta), public/js/09-legal-documents.js and
+   legal/manifest.json are generated from src/legal/ (TypeScript) with herramientas/generate-legal.js. The .html pages aren't in
+   git: they're generated on every build. This test fails if:
+     - an .html page is back in git or stops being in .gitignore (the source is TypeScript);
+     - what the generator computes doesn't match byte for byte the generated files that are in the repository (someone edited one
+       by hand, or changed the source and didn't regenerate);
+     - the account deletion page loses an element eliminar-cuenta.js uses or changes the order of its scripts;
+     - a page stops being static HTML: a <script>, an inline handler, an external resource or an extra link;
+     - the start of the page, the navigation order or the footer with the identifier and the fingerprint changes;
+     - the published fingerprint isn't that of the legal/<type>.md text with the legal/config.json placeholders;
+     - a draft doesn't carry noindex, or a published version does;
+     - a published version can be generated with an unfinished text;
+     - the service worker stops precaching any of the pages.
+   Usage: node tests/test_legal_pages.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -50,7 +50,7 @@ function sha256(text) {
   return crypto.createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/* Copias A PROPÓSITO de lo que hoy se publica: cambiar el orden, un título o el comienzo de la página es una decisión. */
+/* Copies, ON PURPOSE, of what's published today: changing the order, a title or the start of the page is a decision. */
 var TYPES = ["terminos", "privacidad", "cookies", "reembolsos"];
 var TITULOS = {
   terminos: "Términos / Terms",
@@ -67,7 +67,7 @@ var ENLACES = ["../index.html"].concat(
   })
 );
 
-var font = generador.cargarFuente(); // src/legal compilado: lo mismo que usa el build
+var font = generador.cargarFuente(); // compiled src/legal: the same the build uses
 var calculado = generador.calcular();
 var config = JSON.parse(read("legal/config.json"));
 var LEGALES = (function () {
@@ -80,7 +80,7 @@ var PAGINAS = TYPES.concat(["eliminar-cuenta"]).map(function (t) {
   return "public/legal/" + t + ".html";
 });
 function generada(t) {
-  return calculado.archivos["public/legal/" + t + ".html"]; // lo que el build publica (el archivo en disco no está en git)
+  return calculado.archivos["public/legal/" + t + ".html"]; // what the build publishes (the file on disk isn't in git)
 }
 
 prueba("lo que calcula el generador coincide con los archivos del repositorio", function () {
@@ -236,7 +236,7 @@ prueba("la huella publicada es la del texto fuente con los marcadores de legal/c
     "manifest.json:"
   );
   TYPES.forEach(function (t, i) {
-    // el mismo cálculo, escrito aparte: si la fuente tipada cambiara cómo arma el texto, aquí se vería
+    // the same calculation, written separately: if the typed source changed how it builds the text, it would show here
     var text = read("legal/" + t + ".md")
       .replace(/\r\n/g, "\n")
       .replace(/\{\{(\w+)\}\}/g, function (_, key) {

@@ -1,6 +1,6 @@
 "use strict";
-/* Una empresa creada sin prueba gratis (la cuenta ya la usó, o la red llegó al límite): el aviso de "My plan" lo dice con claridad,
-   en inglés y en español, y no cae en el texto genérico de "vencida". */
+/* A company created without a free trial (the account already used it, or the network reached the limit): the "My plan" notice says so clearly,
+   in English and in Spanish, and doesn't fall into the generic "expired" text. */
 var assert = require("assert"),
   fs = require("fs"),
   vm = require("vm"),

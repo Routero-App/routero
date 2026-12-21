@@ -1,6 +1,6 @@
 /* =====================================================================
-   22-sales.js — Ventas: lista de tickets y detalle
-   Rutas: #/ventas (?desde=&hasta=&cliente=)   #/ventas/ID (?recibo=1 abre la vista previa)
+   22-sales.js — Sales: ticket list and detail
+   Routes: #/ventas (?desde=&hasta=&cliente=)   #/ventas/ID (?recibo=1 opens the preview)
    ===================================================================== */
 (function () {
   "use strict";
@@ -828,7 +828,7 @@
   function voidIt(v) {
     var reason = "";
     var withPayments = D.salePaid(v.id) > 0;
-    var requiresReason = !!(v.enRoutero && LP.syncEntidad && LP.syncEntidad.activo()); // Routero guarda el motivo en la auditoría
+    var requiresReason = !!(v.enRoutero && LP.syncEntidad && LP.syncEntidad.activo()); // Routero stores the reason in the audit log
     ui.confirmar(
       (v.tipo === "venta"
         ? LP.t("ven.1w") +

@@ -1,8 +1,8 @@
 /* =====================================================================
-   15-login.js — Inicio de sesión, empresas y equipo (LP.login)
-   Modo Routero (opcional): correo + contraseña con Supabase Auth, "Crear mi empresa",
-   invitaciones, elegir empresa, permisos por rol (LP.permisos) y marca de la empresa.
-   Apagado si window.ROUTERO no tiene url/clave. Los datos del negocio siguen guardándose en el dispositivo.
+   15-login.js — Sign-in, companies and team (LP.login)
+   Routero mode (optional): email + password with Supabase Auth, "Create my company",
+   invitations, choosing a company, per-role permissions (LP.permisos) and the company brand.
+   Off if window.ROUTERO has no url/key. Business data lives in memory and is synced with Supabase (js/01-store.js).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -40,7 +40,7 @@ LP.login = (function () {
   var HOST_APP = "app.routerodispatch.com",
     WEB_ROUTERO = "https://routerodispatch.com/";
   var sessionReview = 0,
-    pendingOnes = []; // invitaciones abiertas dirigidas al correo de la sesión (routero_invitaciones_pendientes)
+    pendingOnes = []; // open invitations addressed to the session's email (routero_invitaciones_pendientes)
   function isNetwork(e) {
     return !!e && !e.status && !e.code && /fetch|network|load failed|offline|conexi[oó]n/i.test(String(e.message || e));
   }
@@ -50,7 +50,7 @@ LP.login = (function () {
       c = String((e && (e.code || e.error_code)) || "");
     return /email not confirmed/i.test(t) || c === "email_not_confirmed";
   }
-  /* sessionStorage de esta pestaña (js/02-preferences.js): sin sesión, "anon"; con sesión, por hash de usuario. */
+  /* This tab's sessionStorage (js/02-preferences.js): without a session, "anon"; with a session, by user hash. */
   function tab(uid) {
     return LP.prefs.sesion(uid || null);
   }
@@ -62,7 +62,7 @@ LP.login = (function () {
     memberships = [];
     pendingOnes = [];
     removeNotice();
-    LP.prefs.descargar(); // preferencias y accesibilidad: vuelven los ajustes de la pantalla de login
+    LP.prefs.descargar(); // preferences and accessibility: the login screen's settings come back
     LP.permisos.poner(null);
     if (LP.legal) LP.legal.cerrarSesion();
     pEnter(LP.t("login.1"));
@@ -72,7 +72,7 @@ LP.login = (function () {
     return (m.perfil && m.perfil.nombre) || ROLES_LIST[m.rol] || m.rol || LP.t("perm.1e");
   }
 
-  /* ---------- errores en español ---------- */
+  /* ---------- errors in Spanish ---------- */
   function msgError(e) {
     var t = String((e && (e.message || e.error_description || e.msg)) || e || ""),
       c = String((e && (e.code || e.error_code)) || "");
@@ -115,7 +115,7 @@ LP.login = (function () {
     document.body.appendChild(layer);
     return layer;
   }
-  /* Selector de idioma de la pantalla de entrada (antes de iniciar sesión): cambia el idioma de este dispositivo y redibuja la pantalla. */
+  /* Language selector on the entry screen (before signing in): changes this device's language and redraws the screen. */
   var redraw = null;
   function languageSelector() {
     var cur = LP.i18n.idioma(),
@@ -159,8 +159,8 @@ LP.login = (function () {
       });
     mount().replaceChildren(box);
     if (LP.legal && layer.querySelector("input")) {
-      // Las casillas se piden UNA vez: al crear la cuenta (registro). Al iniciar sesión, si la persona
-      // aún no aceptó la versión vigente (nunca, o porque se publicó una nueva), LP.legal.antesDeSesion muestra una ventana una vez.
+      // The checkboxes are asked for ONCE: when the account is created (sign-up). On sign-in, if the person
+      // hasn't accepted the current version yet (never, or because a new one was published), LP.legal.beforeSession shows a window once.
       var contexts = {};
       [["login.v", "registro"]].forEach(function (c) {
         contexts[LP.t(c[0])] = c[1];
@@ -181,10 +181,10 @@ LP.login = (function () {
       }
     }
     layer._redib = redraw;
-    redraw = null; // solo las pantallas que se pueden redibujar sin perder nada la ofrecen
+    redraw = null; // only screens that can be redrawn without losing anything offer it
     bindLanguage(layer);
     var first = layer.querySelector("[data-foco]");
-    // el foco inicial va al primer campo, pero NUNCA le quita el foco a quien ya empezó a escribir en otro campo de esta pantalla
+    // initial focus goes to the first field, but NEVER takes focus away from someone who already started typing in another field of this screen
     if (first)
       setTimeout(function () {
         try {
@@ -601,8 +601,8 @@ LP.login = (function () {
       error(LP.t(r.clave));
     }
   }
-  /** Wires the #lg-reenviar button already in the screen. leerCorreo() gives the typed address; leerUrl() the redirect, which is the
-      same one the sign-up used (urlConfirmacion). */
+  /** Wires the #lg-reenviar button already in the screen. readEmail() gives the typed address; readUrl() the redirect, which is the
+      same one the sign-up used (confirmationUrl). */
   function bindResend(readEmail, readUrl, newOne) {
     var b = layer.querySelector("#lg-reenviar");
     if (!b) return;
@@ -708,7 +708,7 @@ LP.login = (function () {
       [footerButton("lg-volver", LP.t("login.irEntrar"))]
     );
     bindCommon(el);
-    // la empresa es opcional: quien fue invitado la deja en blanco y acepta la invitación después de entrar
+    // the company is optional: someone who was invited leaves it blank and accepts the invitation after entering
     el.querySelector("#lg-empresa").parentNode.appendChild(node("p", "sub", LP.t("login.crearOpcional")));
     var meter = LP.clave.medidor(el.querySelector("#lg-clave"), {
       boton: el.querySelector("#lg-crear-ok"),
@@ -779,9 +779,9 @@ LP.login = (function () {
         });
     };
   }
-  /* ---------- invitaciones por correo ----------
-     La persona no escribe ningún código: el servidor lista las invitaciones abiertas dirigidas al correo confirmado de su sesión
-     (routero_invitaciones_pendientes) y aquí se muestra una tarjeta por invitación, hecha con nodos del DOM. */
+  /* ---------- invitations by email ----------
+     The person types no code: the server lists the open invitations addressed to their session's confirmed email
+     (routero_invitaciones_pendientes) and one card per invitation is shown here, built with DOM nodes. */
   function invitationCard(inv) {
     var t = node("div", "lg-invitacion-tarjeta"),
       company = (inv.empresa && inv.empresa.nombre) || "",
@@ -830,7 +830,7 @@ LP.login = (function () {
       .then(function (r) {
         if (authSession !== actor || recovering) return;
         if (r.error) throw r.error;
-        tab(actor.user.id).guardar("empresa", r.data.empresa_id); // entra directo a la empresa que aceptó
+        tab(actor.user.id).guardar("empresa", r.data.empresa_id); // enters the company they accepted directly
         pendingOnes = [];
         return withSession(actor);
       })
@@ -860,8 +860,8 @@ LP.login = (function () {
         yes.disabled = false;
       });
   }
-  /* Una persona que ya tiene empresa y recibe una invitación no pasa por la pantalla de elegir: al abrir la empresa se le avisa
-     con un cartel (nodos del DOM) y "Ver" abre el selector con las tarjetas. */
+  /* A person who already has a company and receives an invitation doesn't go through the choose screen: when the company opens they're told
+     with a banner (DOM nodes) and "View" opens the selector with the cards. */
   var noticeNode = null;
   function removeNotice() {
     if (noticeNode) noticeNode.remove();
@@ -985,7 +985,7 @@ LP.login = (function () {
     });
   }
 
-  /* ---------- sesión y empresa ---------- */
+  /* ---------- session and company ---------- */
   function withSession(ses) {
     if (recovering) return Promise.resolve();
     if (!ses) return pEnter();
@@ -1015,15 +1015,15 @@ LP.login = (function () {
           throw r.error;
         }
         memberships = Array.isArray(r.data) ? r.data : [];
-        // una sola consulta por inicio de sesión (sin sondeo): las invitaciones dirigidas al correo confirmado de esta sesión
+        // a single query per sign-in (no polling): the invitations addressed to this session's confirmed email
         return customer.rpc("routero_invitaciones_pendientes").then(function (ri) {
           if (!current()) return;
-          // entrar no depende de este aviso: si falla, esta sesión entra sin invitaciones
+          // entering doesn't depend on this notice: if it fails, this session enters without invitations
           if (ri.error) console.warn("routero_invitaciones_pendientes:", ri.error.message || ri.error);
           pendingOnes = !ri.error && Array.isArray(ri.data) ? ri.data : [];
           if (!memberships.length) return pNoCompany();
           if (memberships.length === 1) return choose(memberships[0]);
-          // la empresa elegida en esta pestaña (al recargar no se vuelve a preguntar)
+          // the company chosen in this tab (on reload it isn't asked again)
           var chosen = tab(ses.user.id).leer("empresa"),
             m = memberships.filter(function (x) {
               return x.empresa_id === chosen;
@@ -1064,19 +1064,19 @@ LP.login = (function () {
       nombre: nameOf(user),
     });
     LP.permisos.poner(session);
-    // El botón "Routero admin" de Mi sesión solo existe para el operador de la plataforma (lo decide el servidor).
+    // The "Routero admin" button in My session only exists for the platform operator (the server decides).
     customer.rpc("routero_soy_operador").then(function (r) {
       if (session === own && !r.error && r.data === true) own.operador = true;
     });
     tab(user.id).guardar("empresa", m.empresa_id);
     removeNotice();
     screen(LP.t("login.1w"), [loadingSkeleton(), node("p", "sub", LP.t("login.cargando"))]);
-    // La copia en memoria es de ESTA empresa y nace vacía: antes de mostrar nada se trae todo del servidor
-    // (preferencias de la persona y datos de la empresa). Sin servidor no se entra: Routero solo funciona en línea.
+    // The in-memory copy belongs to THIS company and starts empty: before showing anything everything is fetched from the server
+    // (the person's preferences and the company's data). Without a server there's no entering: Routero only works online.
     return LP.datos
       .iniciar({ empresaId: m.empresa_id, nombre: m.empresa })
       .then(function () {
-        if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar(); // nada de la personalización de otra empresa
+        if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar(); // nothing from another company's customization
         if (LP.marca.liberar) LP.marca.liberar();
         applyServerBrand(m);
         applyServerCustomization(m);
@@ -1086,7 +1086,7 @@ LP.login = (function () {
         return LP.syncEntidad.abrir();
       })
       .then(function () {
-        if (authSession !== actor || session !== own) return; // mientras cargaba, alguien cerró sesión o cambió de empresa
+        if (authSession !== actor || session !== own) return; // while it was loading, someone signed out or changed company
         if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.finishWizard();
         LP.captcha.quitar();
         if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
@@ -1114,7 +1114,7 @@ LP.login = (function () {
         screen(LP.t("login.1z"), [node("p", "texto-confirmar", msgError(e)), retry], [close]);
       });
   }
-  /** La marca de la empresa (servidor) manda en todos sus dispositivos. */
+  /** The company's brand (server) wins on all its devices. */
   function applyServerBrand(m) {
     var c = LP.datos.config(),
       before = JSON.stringify([c.marca, c.vendedorActual, c.empresa.nombre]),
@@ -1125,7 +1125,7 @@ LP.login = (function () {
       if (brand[k] !== undefined && brand[k] !== null) c.marca[k] = brand[k];
     });
     if (m.empresa) {
-      var other = nameBefore !== m.empresa && !brand.nombreCorto; // este dispositivo traía el nombre de otra empresa
+      var other = nameBefore !== m.empresa && !brand.nombreCorto; // this device carried another company's name
       c.empresa.nombre = m.empresa;
       if (!brand.nombre) c.marca.nombre = m.empresa;
       if (other || /^Mi empresa$/.test(c.marca.nombreCorto || "")) c.marca.nombreCorto = brand.nombreCorto || m.empresa;
@@ -1133,7 +1133,7 @@ LP.login = (function () {
     c.vendedorActual = session.nombre;
     if (JSON.stringify([c.marca, c.vendedorActual, c.empresa.nombre]) !== before) LP.datos.guardarConfig(c);
     LP.marca.aplicar();
-    // empresa nueva (el servidor solo tiene el nombre) y quien entra es el dueño: se sube lo que ya hay en este dispositivo
+    // new company (the server only has the name) and the person entering is the owner: what's already on this device is uploaded
     if (LP.permisos.puede("config:empresa") && !brand.colorPrincipal) setTimeout(uploadBrand, 0);
   }
   function uploadBrand() {
@@ -1152,9 +1152,9 @@ LP.login = (function () {
       }
     );
   }
-  /* ---------- personalización de la empresa (vocabulario, módulos, vistas, recibo, aspecto) ----------
-     El servidor guarda UN objeto versionado por empresa. En el dispositivo vive en config.personalizacion y su "cuenta"
-     (de qué empresa es, qué versión del servidor es y si hay un cambio sin subir) en config.personalizacionMeta. */
+  /* ---------- company customization (vocabulary, modules, views, receipt, look) ----------
+     The server stores ONE versioned object per company. On the device it lives in config.personalizacion and its "account"
+     (which company it belongs to, which server version it is and whether there's an unsent change) in config.personalizacionMeta. */
   function metaPers(c, companyId) {
     var x = c.personalizacionMeta;
     return x && x.empresaId === companyId ? x : null;
@@ -1169,18 +1169,18 @@ LP.login = (function () {
       srv = m.personalizacion && typeof m.personalizacion === "object" ? m.personalizacion : {};
     var upload = false;
     if (ver > 0 && !(meta && meta.pendiente)) {
-      // lo del servidor manda
+      // the server's wins
       c.personalizacion = LP.pers.normalizar(srv);
       c.personalizacionMeta = { empresaId: id, version: ver };
     } else if (ver > 0) {
-      // hay un cambio local sin subir: se conserva y se reintenta
+      // there's an unsent local change: it's kept and retried
       upload = true;
     } else {
-      // el servidor todavía no tiene nada
+      // the server has nothing yet
       if (c.personalizacionMeta && c.personalizacionMeta.empresaId !== id) {
         delete c.personalizacion;
         c.personalizacionMeta = { empresaId: id, version: 0 };
-      } // era de otra empresa
+      } // it was another company's
       else {
         c.personalizacionMeta = {
           empresaId: id,
@@ -1194,25 +1194,25 @@ LP.login = (function () {
     LP.pers.refrescar();
     if (upload && LP.permisos.puede("config:empresa")) setTimeout(uploadCustomization, 0);
   }
-  /** Sube la personalización de este dispositivo a la empresa (solo con config:empresa). Promesa: true si quedó guardada o no hacía falta. */
+  /** Uploads this device's customization to the company (only with config:empresa). Promise: true if it was saved or wasn't needed. */
   var uploadingCustom = null;
-  /** Avisa a la cola de sincronización que las definiciones de la empresa cambiaron (reintenta lo rechazado por campos personalizados). */
+  /** Tells the sync queue that the company's definitions changed (retries what was rejected for custom fields). */
   function definitionsChanged() {
     if (LP.syncEntidad && LP.syncEntidad.definitionsChanged)
       Promise.resolve(LP.syncEntidad.definitionsChanged()).catch(function () {
-        /* se reintenta en el siguiente cambio */
+        /* retried on the next change */
       });
   }
   function uploadCustomization(force, silent) {
     if (!active || !session || !customer || !LP.pers || !LP.permisos.puede("config:empresa"))
       return Promise.resolve(true);
-    if (uploadingCustom) return uploadingCustom; // una sola subida a la vez
+    if (uploadingCustom) return uploadingCustom; // a single upload at a time
     var c = LP.datos.config(),
       meta = metaPers(c, session.empresaId) || { empresaId: session.empresaId, version: 0 };
     if (!force && !meta.pendiente) return Promise.resolve(true);
     meta.pendiente = true;
     c.personalizacionMeta = meta;
-    LP.datos.guardarConfig(c); // si se corta la red, se reintenta al volver
+    LP.datos.guardarConfig(c); // if the network drops, retried when it returns
     function failure(e) {
       if (!silent) LP.ui.avisoServidor(e);
       return false;
@@ -1239,14 +1239,14 @@ LP.login = (function () {
     uploadingCustom = p;
     return p;
   }
-  /** Antes de enviar valores de campos personalizados: sube la personalización pendiente de este dispositivo. true si ya está al día; false si no se pudo (se reintenta en la siguiente sincronización). */
+  /** Before sending custom field values: uploads this device's pending customization. true if it's already up to date; false if it couldn't (retried on the next sync). */
   function customizationReady() {
     if (!active || !session || !LP.pers) return Promise.resolve(true);
     var meta = metaPers(LP.datos.config(), session.empresaId);
     if (!meta || !meta.pendiente) return Promise.resolve(true);
     return uploadCustomization(false, true);
   }
-  /** Trae lo último del servidor (otro dispositivo pudo cambiarlo). Solo la llama personalizacionLeida, cuando la versión que trajo la lectura cambió. */
+  /** Fetches the latest from the server (another device may have changed it). Only called by personalizacionLeida, when the version the read brought changed. */
   function fetchCustomization() {
     if (
       !active ||
@@ -1267,12 +1267,12 @@ LP.login = (function () {
         c2.personalizacion = LP.pers.normalizar(d.datos || {});
         c2.personalizacionMeta = { empresaId: session.empresaId, version: Number(d.version) };
         LP.datos.guardarConfig(c2);
-        LP.pers.refrescar(); // (guardarConfig ya lo hace al avisar; aquí por si no)
+        LP.pers.refrescar(); // (guardarConfig already does it when notifying; here just in case)
         definitionsChanged();
-        if (LP.ui && LP.ui.refrescar) LP.ui.refrescar(); // vuelve a dibujar el menú y la pantalla con los nombres nuevos
+        if (LP.ui && LP.ui.refrescar) LP.ui.refrescar(); // redraws the menu and the screen with the new names
       },
       function () {
-        /* sin red: se vuelve a intentar luego */
+        /* offline: tried again later */
       }
     );
   }
@@ -1300,13 +1300,13 @@ LP.login = (function () {
   function exit() {
     if (LP.legal) LP.legal.cerrarSesion();
     var end = function () {
-      // Incluso si Auth no responde, nada de esta cuenta queda en la pestaña para la siguiente persona.
+      // Even if Auth doesn't answer, nothing of this account stays in the tab for the next person.
       try {
         sessionStorage.clear();
       } catch (e) {
         /* almacenamiento no disponible */
       }
-      LP.prefs.descargar(); // la siguiente persona no hereda idioma ni accesibilidad de esta cuenta
+      LP.prefs.descargar(); // the next person doesn't inherit this account's language or accessibility
       LP.permisos.poner(null);
       location.reload();
     };
@@ -1318,7 +1318,7 @@ LP.login = (function () {
     if (!active) return Promise.resolve();
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
     if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();
-    if (LP.marca && LP.marca.neutro) LP.marca.neutro(); // antes de entrar no se sabe de qué empresa es: "Routero"
+    if (LP.marca && LP.marca.neutro) LP.marca.neutro(); // before entering it isn't known which company it is: "Routero"
     recovering = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
     /* An email link (password reset, sign-up confirmation) that expired or was already used comes back as
        #error=access_denied&error_code=otp_expired&error_description=…: sign-in says so and offers a new link, and the error leaves the
@@ -1332,7 +1332,7 @@ LP.login = (function () {
         /* nada */
       }
     }
-    // La sesión de Auth vive en sessionStorage: muere con la pestaña y nunca queda en el disco del equipo compartido.
+    // The Auth session lives in sessionStorage: it dies with the tab and never stays on the shared computer's disk.
     customer = window.supabase.createClient(cfg.url, cfg.publishableKey, {
       auth: {
         storageKey: "routero-auth",
@@ -1342,7 +1342,7 @@ LP.login = (function () {
         detectSessionInUrl: true,
       },
     });
-    /* Desde la web de venta ("Start free trial"): ?crear=1 o #crear abre directo la pestaña Crear cuenta. Se quita de la dirección al leerlo. */
+    /* From the sales website ("Start free trial"): ?crear=1 or #crear opens the Create account tab directly. Removed from the address once read. */
     var wantsCreate = !recovering && (/[?&]crear=1(?:&|$)/.test(location.search) || location.hash === "#crear");
     if (wantsCreate) {
       try {
@@ -1422,7 +1422,7 @@ LP.login = (function () {
     });
   }
 
-  /* ---------- barra lateral y menú de usuario ---------- */
+  /* ---------- sidebar and user menu ---------- */
   function createExitIcon() {
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
@@ -1530,7 +1530,7 @@ LP.login = (function () {
     });
   }
 
-  /* ---------- Configuración → Equipo (quien tiene equipo:gestionar o perfiles:editar) ---------- */
+  /* ---------- Settings → Team (whoever has equipo:gestionar or perfiles:editar) ---------- */
   function paintTeam(el) {
     var P = LP.permisos,
       manages = P.puede("equipo:gestionar");
@@ -1552,8 +1552,8 @@ LP.login = (function () {
         },
       });
   }
-  /* Invitaciones abiertas del equipo (nodos del DOM): correo, perfil, vencimiento y "Cancelar". No hay código ni enlace que compartir:
-     la persona invitada se registra o inicia sesión con ese correo y la invitación le aparece sola. */
+  /* The team's open invitations (DOM nodes): email, profile, expiry and "Cancel". There's no code or link to share:
+     the invited person signs up or signs in with that email and the invitation appears by itself. */
   function paintInvitations(cont, list, msg, repaint) {
     if (!list || !list.length) return;
     var title = node("h4", "mt", LP.t("login.2m")),
@@ -1718,7 +1718,7 @@ LP.login = (function () {
           }
         };
         el.onclick = function (ev) {
-          // se asigna (no se suma) para no duplicar el manejador cada vez que se vuelve a pintar
+          // assigned (not added) so the handler isn't duplicated every time it's repainted
           var b = ev.target.closest ? ev.target.closest("[data-guardar],[data-baja]") : null;
           if (!b) return;
           var row = b.closest("[data-u]"),

@@ -1,8 +1,8 @@
 /* =====================================================================
-   tests/test_customize.js — Personalización por empresa (Node puro)
-   LP.pers (valores de fábrica, normalizar, fusionar), LP.voc (singular, plural, género, artículo) y el filtrado
-   por módulos (LP.permisos): apagar un módulo lo oculta, nunca concede un permiso ni borra datos.
-   Uso: node tests/test_customize.js
+   tests/test_customize.js — Per-company customization (pure Node)
+   LP.pers (factory values, normalize, merge), LP.voc (singular, plural, gender, article) and filtering
+   by modules (LP.permisos): turning a module off hides it, never grants a permission or deletes data.
+   Usage: node tests/test_customize.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -20,7 +20,7 @@ function igual(a, b, m) {
     throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 
-/** Un "navegador" mínimo con solo lo que usan 05-customization.js y 06-permissions.js. */
+/** A minimal "browser" with only what 05-customization.js and 06-permissions.js use. */
 function load(pers, role) {
   var attrs = {},
     cfg = { personalizacion: pers };
@@ -134,12 +134,12 @@ prueba(
   "El resultado de normalizar solo trae las claves que el servidor acepta (mismas del validador SQL)",
   function () {
     var n = load().LP.pers.normalizar({});
-    igual(Object.keys(n).sort(), ["aspecto", "campos", "modulos", "recibo", "v", "vistas", "vocabulario"]); // "campos": ver 20261123000500 y tests/test_fields.js
+    igual(Object.keys(n).sort(), ["aspecto", "campos", "modulos", "recibo", "v", "vistas", "vocabulario"]); // "campos": see 20261123000500 and tests/test_fields.js
     igual(Object.keys(n.vistas).sort(), ["inicio", "pos", "ruta"]);
     igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
     igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);
     igual(Object.keys(n.vistas.pos).sort(), ["existencias", "foto", "orden", "precio", "sku", "vista"]);
-    // El esquema consolidado trae el validador vigente (el de la 20261121000100, que amplió el de la 20261120000100; la 20261120000300 solo lo envuelve para la plantilla)
+    // The consolidated schema carries the current validator (the one from 20261121000100, which extended 20261120000100's; 20261120000300 only wraps it for the template)
     var sql = fs.readFileSync(path.join(ROOT, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
     Object.keys(n.vistas.pos).forEach(function (k) {
       igual(sql.indexOf("'" + k + "'") >= 0, true, "vista del POS " + k + " en el validador");
@@ -202,7 +202,7 @@ prueba(
     var c = load({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } });
     igual(c.LP.pers.routeView().modo, "zona");
     igual(c.LP.pers.routeView().campos.telefono, false);
-    c.cfg.vistas = { ruta: { modo: "lista", campos: { telefono: true, productos: true } } }; // lo viejo no pisa lo nuevo
+    c.cfg.vistas = { ruta: { modo: "lista", campos: { telefono: true, productos: true } } }; // the old doesn't overwrite the new
     igual(c.LP.pers.routeView().modo, "zona");
     igual(c.LP.pers.routeView().campos.productos, false);
     var v = load();

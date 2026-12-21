@@ -1,5 +1,5 @@
 // @ts-check
-/* i18n/en.js — English (idioma principal). Claves: ver js/03-i18n.js. Las claves siguen el prefijo del módulo que las usa. */
+/* i18n/en.js — English (main language). Keys: see js/03-i18n.js. Keys follow the prefix of the module that uses them. */
 LP.i18n.registrar("en", "English", {
   "bill.title": "Billing & subscription",
   "bill.subtitle": "Plan comparison and checkout preview",

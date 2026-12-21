@@ -1,12 +1,12 @@
 /* =====================================================================
-   27-bases.js — Bases de la empresa (LP.bases): de dónde salen y dónde se estacionan los camiones
-   Una base tiene nombre, tipo(s) "salida" (donde el camión carga y sale) y/o "estacionamiento" (donde duerme), dirección,
-   notas (portón, horario), latitud/longitud OPCIONALES escritas por la empresa (nunca se leen del GPS del aparato:
-   Routero no recoge ubicación precisa) y activa. Se guardan en config.bases; con inicio de sesión de Routero se
-   sincronizan por la tabla public.bases (js/04-entity-sync.js). Cada camión puede elegir su base de salida y su de
-   estacionamiento (cam.baseSalidaId / cam.baseEstacionamientoId); sin elegir usa la predeterminada de la empresa.
-   La ruta del chofer muestra "Depart from" arriba y "Park at" abajo (js/26-deliveries.js). Textos nuevos en inglés con
-   diccionario local (claves bases.*); el vocabulario "camión/vehículo" sale de LP.voc("vehiculo").
+   27-bases.js — Company bases (LP.bases): where the trucks leave from and where they park
+   A base has a name, type(s) "salida" (where the truck loads and leaves) and/or "estacionamiento" (where it sleeps), address,
+   notes (gate, hours), OPTIONAL latitude/longitude typed by the company (never read from the device's GPS:
+   Routero doesn't collect precise location) and active. Stored in config.bases; with Routero sign-in they're
+   synced through the public.bases table (js/04-entity-sync.js). Each truck can pick its departure base and its
+   parking base (cam.baseSalidaId / cam.baseEstacionamientoId); without a choice it uses the company's default.
+   The driver's route shows "Depart from" at the top and "Park at" at the bottom (js/26-deliveries.js). New texts in English with a
+   local dictionary (bases.* keys); the "truck/vehicle" vocabulary comes from LP.voc("vehiculo").
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -15,7 +15,7 @@ LP.bases = (function () {
   var TYPES = ["salida", "estacionamiento"];
   var MAX = { nombre: 80, direccion: 300, notas: 500, bases: 100 };
 
-  /* Los textos están en js/i18n/en.js y es.js (claves "bases.*"). LP.i18n.agregar("bases", { en: {…}, es: {…} }) sigue sirviendo para módulos nuevos. */
+  /* The texts are in js/i18n/en.js and es.js ("bases.*" keys). LP.i18n.agregar("bases", { en: {…}, es: {…} }) still works for new modules. */
   function t(k, p) {
     return LP.t(k, p);
   }
@@ -44,7 +44,7 @@ LP.bases = (function () {
     var s = String(v).trim().replace(",", ".");
     return s === "" ? null : /^-?\d{1,3}(\.\d+)?$/.test(s) ? Number(s) : NaN;
   }
-  /** Base limpia a partir de un objeto cualquiera (cadenas recortadas, tipos válidos y sin repetir, banderas coherentes). No valida. */
+  /** Clean base from any object (trimmed strings, valid non-repeated types, consistent flags). Doesn't validate. */
   function normalize(b) {
     b = b || {};
     var types = [];
@@ -71,7 +71,7 @@ LP.bases = (function () {
     if (!r.activo || types.indexOf("estacionamiento") < 0) r.defectoEstacionamiento = false;
     return r;
   }
-  /** Errores de una base tal como la escribió la persona ({ campo: texto }); {} si está bien. Acepta lat/lng como texto. */
+  /** Errors of a base as the person typed it ({ field: text }); {} if it's fine. Accepts lat/lng as text. */
   function validate(b) {
     var e = {},
       name = String(b.nombre || "").trim(),
@@ -119,7 +119,7 @@ LP.bases = (function () {
     for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
     return null;
   }
-  /** Una sola predeterminada por tipo (la primera marcada gana) y solo si la base está activa y es de ese tipo. */
+  /** A single default per type (the first one marked wins) and only if the base is active and of that type. */
   function consistent(bases) {
     var seen = { salida: false, estacionamiento: false };
     return bases.map(function (b) {
@@ -141,7 +141,7 @@ LP.bases = (function () {
     for (var i = 0; i < l.length; i++) if (l[i][field]) return l[i];
     return null;
   }
-  /** Base efectiva de un camión: la que eligió (si existe, está activa y es del tipo) o la predeterminada de la empresa; null si no hay. */
+  /** Effective base of a truck: the one it chose (if it exists, is active and of the type) or the company's default; null if there is none. */
   function fromTruck(cfg, cam, type) {
     var id = cam ? (type === "salida" ? cam.baseSalidaId : cam.baseEstacionamientoId) : "";
     if (id) {
@@ -150,7 +150,7 @@ LP.bases = (function () {
     }
     return defaultOne(cfg, type);
   }
-  /** Enlace a Google Maps: con latitud y longitud escritas por la empresa, ese punto; si no, la dirección (igual que las paradas). */
+  /** Google Maps link: with latitude and longitude typed by the company, that point; otherwise the address (same as the stops). */
   function mapUrl(b) {
     if (typeof b.lat === "number" && typeof b.lng === "number")
       return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.lat + "," + b.lng);
@@ -158,8 +158,8 @@ LP.bases = (function () {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.direccion || "");
   }
 
-  /* ---------------- Ruta del chofer ---------------- */
-  /** Tarjeta "Depart from: X" (tipo "salida") o "Park at: X" (tipo "estacionamiento"); "" si el camión no tiene esa base. */
+  /* ---------------- Driver's route ---------------- */
+  /** "Depart from: X" card (type "salida") or "Park at: X" (type "estacionamiento"); "" if the truck doesn't have that base. */
   function routeCard(cfg, cam, type) {
     var b = fromTruck(cfg, cam, type);
     if (!b) return "";
@@ -186,7 +186,7 @@ LP.bases = (function () {
     );
   }
 
-  /* ---------------- Camiones: elegir sus bases (Configuración → camiones) ---------------- */
+  /* ---------------- Trucks: pick their bases (Settings → trucks) ---------------- */
   function options(cfg, type, current) {
     var pre = defaultOne(cfg, type);
     var h = '<option value="">' + esc(t("bases.predet") + (pre ? ": " + pre.nombre : "")) + "</option>";
@@ -199,7 +199,7 @@ LP.bases = (function () {
     });
     return h;
   }
-  /** Dos selectores para la fila de un camión (vacío si la empresa no tiene bases). i = posición del camión en la lista. */
+  /** Two selectors for a truck's row (empty if the company has no bases). i = the truck's position in the list. */
   function truckSelectors(cfg, cam, i) {
     if (!list(cfg).length) return "";
     var ns = t("bases.camSalida"),
@@ -225,7 +225,7 @@ LP.bases = (function () {
       "</select></label>"
     );
   }
-  /** Resumen corto para mostrar en la lista de camiones sin edición. */
+  /** Short summary to show in the truck list without editing. */
   function truckSummary(cfg, cam) {
     var s = fromTruck(cfg, cam, "salida"),
       p = fromTruck(cfg, cam, "estacionamiento");
@@ -234,7 +234,7 @@ LP.bases = (function () {
       .join(" · ");
   }
 
-  /* ---------------- Configuración → Bases ---------------- */
+  /* ---------------- Settings → Bases ---------------- */
   /** Small DOM helper: element with class, attributes (name → value) and children (nodes or text). */
   function node(tag, className, attrs, children) {
     var e = document.createElement(tag);
@@ -290,7 +290,7 @@ LP.bases = (function () {
       node("p", "rojo", { "data-error": "", role: "alert" }),
     ]);
   }
-  /** Lee las tarjetas del editor y devuelve { bases, errores } (errores = lista de textos). */
+  /** Reads the editor's cards and returns { bases, errores } (errores = list of texts). */
   function readEditor(el, cfg) {
     var errors = [],
       output = [];
@@ -385,7 +385,7 @@ LP.bases = (function () {
         }
         var c = D.config();
         c.bases = consistent(r.bases);
-        // un camión que apunta a una base que ya no es de su tipo o quedó inactiva vuelve a la predeterminada
+        // a truck pointing to a base that's no longer of its type or became inactive goes back to the default
         (c.camiones || []).forEach(function (cam) {
           if (cam.baseSalidaId && !byId(c, cam.baseSalidaId)) cam.baseSalidaId = "";
           if (cam.baseEstacionamientoId && !byId(c, cam.baseEstacionamientoId)) cam.baseEstacionamientoId = "";
@@ -396,7 +396,7 @@ LP.bases = (function () {
         draw();
         if (onSave) onSave();
       };
-      // una sola predeterminada por tipo en pantalla
+      // a single default per type on screen
       ["bs-ds", "bs-de"].forEach(function (pre) {
         [].forEach.call(el.querySelectorAll('[id^="' + pre + '"]'), function (cb) {
           cb.addEventListener("change", function () {

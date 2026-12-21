@@ -1,9 +1,9 @@
 /* =====================================================================
-   27-payments.js — Pagos y Cobros
-   Rutas: #/pagos   #/pagos/recibo/ID
-   LP.pagosUI.registrar({ clienteId, ventaId, alTerminar }) abre "Registrar pago"
-   desde cualquier pantalla. El pago se aplica a los tickets más viejos primero
-   (o primero al ticket desde el que se abrió); la distribución se puede cambiar.
+   27-payments.js — Payments and Collections
+   Routes: #/pagos   #/pagos/recibo/ID
+   LP.pagosUI.registrar({ clienteId, ventaId, alTerminar }) opens "Record payment"
+   from any screen. The payment is applied to the oldest tickets first
+   (or first to the ticket it was opened from); the split can be changed.
    ===================================================================== */
 (function () {
   "use strict";
@@ -46,7 +46,7 @@
       ui.toast(LP.t("alm.z"), { tipo: "aviso" });
       return;
     }
-    var tickets = D.ventasCobrables(c.id); // solo los tickets que esta persona puede cobrar (el servidor rechaza los demás)
+    var tickets = D.ventasCobrables(c.id); // only the tickets this person can collect (the server rejects the rest)
     if (op.ventaId)
       tickets.sort(function (a, b) {
         return a.id === op.ventaId ? -1 : b.id === op.ventaId ? 1 : 0;
@@ -56,7 +56,7 @@
         ? D.saldoCliente(c.id)
         : tickets.reduce(function (s, v) {
             return s + D.saldoVenta(v);
-          }, 0); // sin poder cobrarlo todo, "Debe" es solo lo que sí puede cobrar
+          }, 0); // when they can't collect all of it, "Owes" is only what they can collect
     var st = { monto: null, metodo: "Efectivo", manual: false, apps: {} }; // apps: ventaId → centavos
 
     function distribute() {
@@ -277,7 +277,7 @@
         else ui.refrescar();
       };
     if (op.ventaId) {
-      // desde un ticket: se propone su saldo
+      // from a ticket: its balance is proposed
       var vt = D.venta(op.ventaId);
       st.monto = Math.max(0, D.saldoVenta(vt));
       el.querySelector("#rp-monto").value = st.monto ? U.centsToText(st.monto) : "";

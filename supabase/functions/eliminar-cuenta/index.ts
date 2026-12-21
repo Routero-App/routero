@@ -1,9 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { crearHandler } from "../_shared/borrado.mjs";
 import { borrarEnStripe } from "../_shared/stripe.mjs";
-// El token del worker vive solo en Vault (routero_borrado_worker); lo valida la base (routero_borrado_worker_valido).
-// Secret: STRIPE_SECRET_KEY (la misma de crear-checkout). Sin la clave de Stripe, un negocio
-// con suscripción o cliente de Stripe no se borra: el worker reintenta hasta que exista, para no dejar el cobro activo.
+// The worker's token lives only in Vault (routero_borrado_worker); the database validates it (routero_borrado_worker_valido).
+// Secret: STRIPE_SECRET_KEY (the same as crear-checkout). Without the Stripe key, a business
+// with a Stripe subscription or customer isn't deleted: the worker retries until it exists, so billing isn't left active.
 const url = Deno.env.get("SUPABASE_URL")!;
 const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

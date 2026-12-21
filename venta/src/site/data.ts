@@ -94,7 +94,7 @@ export function cargar(): Datos {
   if (missingOnes.some((x) => x.length))
     throw new Error("Los diccionarios en/es no tienen las mismas claves: " + missingOnes.flat().join(", "));
 
-  // El nombre depende del contenido: una visita con CSS viejo en caché pide otra URL. (The name hashes the source; build.js minifies the file.)
+  // The name depends on the content: a visit with old CSS in cache asks for another URL. (The name hashes the source; build.js minifies the file.)
   const css = fs.readFileSync(path.join(here, "public", "css", "sitio.css"));
   const cssFile = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
   const content = leerColecciones(path.join(here, "content"));

@@ -91,7 +91,7 @@ export function leerDocumento(root: string, file: string, config: ConfigLegal): 
       language = m2[1] === "English" ? "en" : "es";
       continue;
     }
-    if (!language) continue; // antes de "## English": versión y fecha (se muestran aparte)
+    if (!language) continue; // before "## English": version and date (shown separately)
     const m3 = /^### (.*)$/.exec(l);
     if (m3) {
       closeParagraph();

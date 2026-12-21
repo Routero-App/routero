@@ -1,6 +1,6 @@
 "use strict";
-// Borrar un negocio también termina su cobro en Stripe (política de privacidad §8; Matías, 30 nov 2026).
-// Núcleo del worker (supabase/functions/_shared/borrado.mjs) y borrarEnStripe (stripe.mjs), sin red.
+// Deleting a business also ends its billing in Stripe (privacy policy §8; Matías, Nov 30 2026).
+// Core of the worker (supabase/functions/_shared/borrado.mjs) and borrarEnStripe (stripe.mjs), offline.
 var assert = require("assert"),
   path = require("path"),
   url = require("url");
@@ -49,7 +49,7 @@ async function main() {
     };
   }
 
-  // Sin clave de Stripe no se borra nada: el cobro no puede quedar activo para un negocio que ya no existe.
+  // Without a Stripe key nothing is deleted: billing can't stay active for a business that no longer exists.
   var calls = [];
   await assert.rejects(
     core.procesar(admin(work([{ suscripcion: "sub_A1", cliente: "cus_A1" }]), calls), "job", async () => "h", null),
@@ -58,7 +58,7 @@ async function main() {
   assert(!calls.includes("remove") && !calls.includes("routero_borrado_datos"));
   console.log("✓ Sin clave de Stripe, un negocio con suscripción no se borra (el worker reintenta)");
 
-  // Con clave: cancela la suscripción y borra el cliente ANTES de borrar fotos y datos.
+  // With a key: cancels the subscription and deletes the customer BEFORE deleting photos and data.
   calls = [];
   var stripe = async function (route) {
     calls.push("stripe " + route);
@@ -87,7 +87,7 @@ async function main() {
     "✓ Cancela la suscripción y borra el cliente en Stripe antes de borrar fotos y datos; un cliente compartido no se toca"
   );
 
-  // Un fallo de Stripe detiene el borrado; un negocio sin Stripe no necesita la clave.
+  // A Stripe failure stops the deletion; a business without Stripe doesn't need the key.
   calls = [];
   await assert.rejects(
     core.procesar(
@@ -110,7 +110,7 @@ async function main() {
   );
   console.log("✓ Un fallo de Stripe detiene el borrado; sin datos de Stripe se borra sin clave");
 
-  // Ids con forma rara nunca llegan a la URL.
+  // Ids with an odd shape never reach the URL.
   await assert.rejects(
     core.procesar(admin(work([{ suscripcion: "sub_x/../../customers/cus_otro" }]), []), "job", async () => "h", stripe),
     /inválida/
@@ -121,7 +121,7 @@ async function main() {
   );
   console.log("✓ Rechaza ids de Stripe con forma inválida");
 
-  // borrarEnStripe: DELETE con la clave; 404 resource_missing = ya hecho (reintento seguro); otros errores fallan.
+  // borrarEnStripe: DELETE with the key; 404 resource_missing = already done (safe retry); other errors fail.
   var orders = [];
   function fetcher(status, body) {
     return async function (u, op) {

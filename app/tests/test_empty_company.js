@@ -1,10 +1,10 @@
 /* =====================================================================
-   tests/test_empty_company.js — Empresa nueva vacía, datos locales por empresa y material de prueba (Node puro)
-   Uso: node tests/test_empty_company.js
-   Carga los archivos REALES (js/02-util, 00-datos-semilla, 00-datos-ejemplo, 01-almacen, 04-sync-entidad) en un contexto aislado.
-   Nada se guarda en el dispositivo: cada empresa nace vacía en memoria y el servidor la llena.
-   Casos: aislamiento por empresa · empresa nueva vacía y neutra · material de prueba solo en memoria (sin operaciones, sin números del
-          servidor) · borrado limpio · el modo local (sin sesión) con la semilla.
+   tests/test_empty_company.js — New empty company, local data per company and sample material (pure Node)
+   Usage: node tests/test_empty_company.js
+   Loads the REAL files (js/02-util, 00-seed-data, 00-sample-data, 01-store, 04-entity-sync) in an isolated context.
+   Nothing is stored on the device: each company starts empty in memory and the server fills it.
+   Cases: isolation per company · new, empty and neutral company · sample material only in memory (no operations, no server
+          numbers) · clean deletion · local mode (without a session) with the seed.
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -64,7 +64,7 @@ function mundo(session) {
     addEventListener: function () {},
   };
   ctx.window = ctx;
-  ctx.LP_SIN_ASISTENTE = !session; // el piloto con semilla completa, como la app de siempre
+  ctx.LP_SIN_ASISTENTE = !session; // the pilot with the full seed, like the usual app
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx);
   function load(f) {
@@ -124,7 +124,7 @@ prueba(
     a.D.recibirMercancia([{ varianteId: p.variantes[0].id, cajas: 7 }], "entrada");
     assert.equal(a.D.cola().empresaId, EA);
     assert.ok(a.D.cola().ops.length >= 2, "las escrituras quedan en la cola en memoria");
-    // Otra pestaña/cuenta del mismo dispositivo entra a la empresa B
+    // Another tab/account on the same device enters company B
     var b = await abrirEmpresa(EB, "Comercial Beta");
     assert.equal(b.D.productos().length, 0);
     assert.equal(clientesReales(b.D).length, 0);
@@ -136,7 +136,7 @@ prueba(
     assert.equal(b.D.cola().empresaId, null, "B tiene su propia cola, sin atar a A");
     b.D.guardarCliente({ nombre: "Cliente de Beta", direccion: "Calle 2", telefono: "555-2" });
     assert.ok(b.S.activo(), "la sincronización de B está activa (no 'datos de otra empresa')");
-    // A otra vez: nace vacía (el servidor es la única copia)
+    // A again: starts empty (the server is the only copy)
     var a2 = await abrirEmpresa(EA, "Distribuidora Alfa");
     assert.equal(clientesReales(a2.D).length, 0);
     assert.equal(a2.D.productos().length, 0);
@@ -304,7 +304,7 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
     !/coca|pepsi|popular|takis|lay's|goya|sun wholesale/i.test(names),
     "nada de marcas ni nombres de La Popular"
   );
-  // lo que se hace con material de prueba también es de prueba y local
+  // what's done with sample material is sample and local too
   var v1 = D.productos()[0].variantes[0],
     stockBefore = v1.existencias;
   var r = D.registrarVenta(
@@ -462,7 +462,7 @@ prueba(
     D.cargarDemo();
     assert.ok(D.productos().length >= 7 && D.productos().length <= 9);
     assert.equal(D.cola().ops.length, opsBefore, "cargar el material no encola nada");
-    // venta real con producto real a cliente real, con el material de prueba presente
+    // real sale with a real product to a real customer, with the sample material present
     var real2 = D.registrarVenta(
       {
         clienteId: cli.id,
@@ -473,7 +473,7 @@ prueba(
     );
     assert.equal(real2.venta.ticket, 1002, "el material de prueba no consume números reales");
     assert.ok(!real2.venta.demo);
-    // una venta de prueba a un cliente de prueba con producto REAL no toca el inventario real
+    // a sample sale to a sample customer with a REAL product doesn't touch the real inventory
     var demoCli = clientesReales(D).filter(function (c) {
         return c.demo;
       })[0],
@@ -520,7 +520,7 @@ prueba(
     assert.deepEqual(json(D.config().categorias), ["General"], "las categorías del material de prueba se van");
     assert.equal(D.cola().ops.length, middleOps, "borrar tampoco encola nada");
     assert.equal(D.config().numeracion.proximoTicket, 1003);
-    // sin la venta de prueba extra, todo igual a como estaba antes de cargar (salvo lo real hecho en medio)
+    // without the extra sample sale, everything the same as before loading (except the real work done in between)
     assert.equal(JSON.stringify(json(D.productos()[0].variantes[0].precio)), "2000");
     assert.equal(
       JSON.stringify(

@@ -1,6 +1,6 @@
-/* Ayuda para las pruebas de Node que cargan js/*.js en un contexto de vm: pone primero el núcleo de idiomas y los diccionarios
-   (js/03-i18n.js, js/i18n/en.js, js/i18n/es.js) y deja el idioma en español, que es el que esperan las aserciones de siempre.
-   Las pruebas que quieren ver otro idioma pasan preparar(ctx, "en") o llaman LP.i18n.cambiar("en"). Uso:
+/* Helper for Node tests that load js/*.js in a vm context: puts the language core and the dictionaries first
+   (js/03-i18n.js, js/i18n/en.js, js/i18n/es.js) and leaves the language in Spanish, which is what the usual assertions expect.
+   Tests that want to see another language pass preparar(ctx, "en") or call LP.i18n.cambiar("en"). Usage:
      vm.createContext(ctx); require("./helper_i18n").preparar(ctx); */
 "use strict";
 var fs = require("fs"),
@@ -10,8 +10,8 @@ var JS = path.join(__dirname, "..", "public", "js");
 exports.ARCHIVOS = ["03-i18n.js", "i18n/en.js", "i18n/es.js"];
 exports.preparar = function (ctx, language) {
   if (!ctx.window) ctx.window = ctx;
-  /* Muchas pruebas arman su propio ctx.LP = { datos: … } DESPUÉS de crear el contexto: el accesor mezcla lo que asignen con el LP que ya trae
-     el núcleo de idiomas (en vez de reemplazarlo). */
+  /* Many tests build their own ctx.LP = { datos: … } AFTER creating the context: the accessor merges what they assign with the LP the
+     language core already carries (instead of replacing it). */
   var saved = ctx.LP || {};
   Object.defineProperty(ctx, "LP", {
     configurable: true,

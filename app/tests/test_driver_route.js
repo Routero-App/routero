@@ -1,4 +1,4 @@
-/* Render real de Entregas; configuración y datos aislados, sin navegador ni red. */
+/* Real render of Deliveries; isolated configuration and data, no browser or network. */
 "use strict";
 var assert = require("node:assert/strict"),
   fs = require("node:fs"),
@@ -148,7 +148,7 @@ assert(h.includes("Producto &lt;especial&gt;"));
 assert(h.includes("2 cajas"));
 assert(!h.includes("98765"));
 assert(!h.includes("Producto <especial>"));
-assert(h.includes('data-a="cobrar"')); // visibilidad del saldo no concede ni revoca el permiso de cobro
+assert(h.includes('data-a="cobrar"')); // balance visibility neither grants nor revokes the collection permission
 m.cobrar = false;
 assert(!m.render().includes('data-a="cobrar"'));
 console.log("✓ Campos opcionales se ocultan, productos escapan HTML y no revelan precios; cobro respeta permisos");
@@ -168,7 +168,7 @@ console.log("✓ Configuración parcial o inválida usa defaults; sin paradas o 
 
 m = mundo();
 m.cobrar = true;
-// Misma vista desde la personalización de la empresa (config.personalizacion.vistas.ruta); manda sobre config.vistas.ruta
+// Same view from the company's customization (config.personalizacion.vistas.ruta); it wins over config.vistas.ruta
 m.config.vistas = { ruta: { modo: "zona", campos: { telefono: false } } };
 m.config.personalizacion = {
   vistas: { ruta: { modo: "lista", campos: { telefono: false, direccion: false, productos: true } } },

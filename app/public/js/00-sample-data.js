@@ -1,23 +1,23 @@
 /* =====================================================================
-   00-sample-data.js — Material de prueba GENÉRICO y ALEATORIO (LP.ejemplo)
-   Lo carga el botón "Cargar material de prueba" (Inicio y Configuración → Demostración) y el botón
-   "Omitir" del asistente de empresa nueva. Cada vez sale distinto: negocios inventados (Cookies & Co,
-   Almojábanas Now…), productos de un surtido genérico y precios INVENTADOS al azar.
-   No es de ningún cliente: aquí nunca van nombres, productos ni precios reales de una empresa.
-   Todo lo que se crea con esto lleva demo:true, vive solo en el dispositivo (nunca se envía al servidor)
-   y se quita con "Borrar material de prueba". Precios y costos en centavos POR CAJA.
+   00-sample-data.js — GENERIC and RANDOM sample material (LP.ejemplo)
+   Loaded by the "Load sample material" button (Home and Settings → Demo) and by the
+   "Skip" button of the new-company wizard. It comes out different every time: invented businesses (Cookies & Co,
+   Almojábanas Now…), products from a generic assortment and RANDOM INVENTED prices.
+   It belongs to no customer: real names, products or prices of a company never go here.
+   Everything created with this carries demo:true, lives only on the device (never sent to the server)
+   and is removed with "Delete sample material". Prices and costs in cents PER CASE.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
-/* Los textos vienen del diccionario (claves ej.*): el material de prueba se crea en el idioma que esté activo al cargarlo.
-   Los ids y SKU son técnicos y no se traducen. */
+/* Texts come from the dictionary (ej.* keys): the sample material is created in the language active when it's loaded.
+   Ids and SKUs are technical and not translated. */
 function ejT(k, p) {
   return LP.t("ej." + k, p);
 }
 
 LP.ejemplo = (function () {
   "use strict";
-  /* Surtido genérico. tipos = plantillas de negocio (js/00-template-data.js) a las que encaja el producto.
-     v = presentaciones: [sabor, tamaño, unidades por caja, oz, precio mínimo, precio máximo] (centavos, inventados). */
+  /* Generic assortment. tipos = business templates (js/00-template-data.js) the product fits.
+     v = presentations: [flavor, size, units per case, oz, minimum price, maximum price] (cents, invented). */
   var ASSORTMENT = [
     {
       k: "agua",
@@ -137,7 +137,7 @@ LP.ejemplo = (function () {
     },
   ];
 
-  /* Generador pseudoaleatorio con semilla (mulberry32): la misma semilla da el mismo material (útil para pruebas). */
+  /* Seeded pseudo-random generator (mulberry32): the same seed gives the same material (useful for tests). */
   function random(seed) {
     var a = seed >>> 0;
     return function () {
@@ -161,7 +161,7 @@ LP.ejemplo = (function () {
   function between(r, lo, hi) {
     return lo + Math.floor(r() * (hi - lo + 1));
   }
-  /** Precio inventado: redondeado a .25 y terminado en 9 (12.49, 12.74, 12.99…). */
+  /** Invented price: rounded to .25 and ending in 9 (12.49, 12.74, 12.99…). */
   function price(r, lo, hi) {
     return Math.max(99, Math.round(between(r, lo, hi) / 25) * 25 - 1);
   }
@@ -175,8 +175,8 @@ LP.ejemplo = (function () {
   }
 
   /**
-   * Genera un juego de material de prueba. opciones: { tipo: plantilla de negocio, semilla: número }.
-   * Devuelve { productos, clientes, semilla }: 6–8 productos y 5–7 clientes distintos cada vez.
+   * Generates a set of sample material. options: { tipo: business template, semilla: number }.
+   * Returns { productos, clientes, semilla }: 6–8 products and 5–7 customers, different every time.
    */
   function generate(options) {
     options = options || {};
@@ -225,7 +225,7 @@ LP.ejemplo = (function () {
           ciudad: city,
           estado: "",
           telefono: "555-01" + ("0" + between(r, 0, 99)).slice(-2),
-        }; // 555-0100…0199: números reservados para ficción
+        }; // 555-0100…0199: numbers reserved for fiction
       });
     return { productos: products, clientes: customers, semilla: seed };
   }

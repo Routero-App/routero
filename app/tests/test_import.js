@@ -1,11 +1,11 @@
 /* =====================================================================
-   tests/test_import.js — Importar CSV (js/29-import.js, parser U.leerCSVDetallado, lotes de js/01-store.js) (Node puro)
-   Carga los archivos REALES (02-util, 01-almacen, 04-sync-entidad, 05-personalizar, 06-permisos, 28-campos, 29-importar) con un IndexedDB falso.
-   Casos: BOM · CRLF · separador ; y tabulador solo por el encabezado y fuera de comillas · coma y salto de línea entre comillas · números de línea
-          físicos con líneas en blanco y comillas multilínea · comilla sin cerrar · plantillas · omitir vs actualizar · sku primero ·
-          filas con error (número y motivo) y su CSV · campos personalizados (número y obligatorios) · deshacer (restaura, borra, permisos,
-          solo la última, lo editado después se respeta) · operaciones de sincronización correctas · 5 000 filas por lotes cediendo el control.
-   Uso: node tests/test_import.js
+   tests/test_import.js — CSV import (js/29-import.js, the U.readCSVDetailed parser, batches in js/01-store.js) (pure Node)
+   Loads the REAL files (02-util, 01-store, 04-entity-sync, 05-customization, 06-permissions, 28-fields, 29-import) with a fake IndexedDB.
+   Cases: BOM · CRLF · ; and tab separators only by the header and outside quotes · comma and line break inside quotes · physical
+          line numbers with blank lines and multiline quotes · unclosed quote · templates · skip vs update · sku first ·
+          rows with errors (number and reason) and their CSV · custom fields (number and required) · undo (restores, deletes, permissions,
+          only the last one, what was edited afterwards is respected) · correct sync operations · 5 000 rows in batches yielding control.
+   Usage: node tests/test_import.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -64,7 +64,7 @@ function field(id, label, type, o) {
   return Object.assign({ id: id, etiqueta: label, tipo: type, requerido: false, activo: true }, o || {});
 }
 
-/** Mundo: la app real con sesión de Routero (dueño) + el importador. campos = { clientes: [...], productos: [...] } */
+/** World: the real app with a Routero session (owner) + the importer. campos = { clientes: [...], productos: [...] } */
 async function mundo(fields, language) {
   var m = A.nuevoMundo({ srv: servidorFalso() });
   m.ctx.LP.ui = {
@@ -126,7 +126,7 @@ async function mundo(fields, language) {
   m.LP.permisos.poner({ rol: "dueno", empresaId: COMPANY, usuarioId: A.USR || "u", nombre: "Ana" });
   return m;
 }
-/** Texto CSV → entrada del motor (mapeo por encabezado, como la pantalla). */
+/** CSV text → engine input (mapping by header, like the screen). */
 function entry(m, def, text, mode) {
   var csv = m.U.readCSVDetailed(text);
   assert.equal(csv.error, null);
@@ -141,7 +141,7 @@ function entry(m, def, text, mode) {
     cabecera: header,
   };
 }
-/** TODAS las operaciones que se encolaron (la cola real se vacía al sincronizar). */
+/** EVERY operation that was queued (the real queue empties when syncing). */
 function ops(m, entity) {
   return m.todas.filter(function (o) {
     return !entity || o.entidad === entity;
@@ -178,7 +178,7 @@ prueba(
       ['Dice "hola"', "x"],
     ]);
     assert.equal(U.readCSVDetailed("a;b\n1;2").separador, ";");
-    // el separador sale SOLO del encabezado y fuera de comillas
+    // the separator comes ONLY from the header and outside quotes
     assert.equal(U.csvSeparator('"a;b;c",d\n1,2'), ",", "los ; dentro de comillas del encabezado no cuentan");
     assert.equal(U.csvSeparator("a,b\n1;2;3;4;5"), ",", "los datos no deciden");
     assert.equal(U.csvSeparator('\n\n"x, y";z\n'), ";", "salta líneas en blanco antes del encabezado");
@@ -199,7 +199,7 @@ prueba(
       ['Bowl 8" deep', "2.50"],
     ]);
     eq(r.lineas, [1, 2, 3, 4]);
-    // un campo bien entrecomillado sigue funcionando (coma, salto y comilla doble dentro)
+    // a properly quoted field still works (comma, line break and double quote inside)
     r = U.readCSVDetailed('Name,Note\n"Plate, 12""",x\n"a\nb",y\nCup,"say ""hi"""\n');
     assert.equal(r.error, null);
     eq(r.filas, [
@@ -208,7 +208,7 @@ prueba(
       ["a\nb", "y"],
       ["Cup", 'say "hi"'],
     ]);
-    // el separador se decide igual con una comilla literal en el encabezado; una comilla suelta no se come el resto del archivo
+    // the separator is decided the same way with a literal quote in the header; a stray quote doesn't swallow the rest of the file
     assert.equal(U.csvSeparator('Size 12",Price\nA,1\n'), ",");
     r = U.readCSVDetailed('Name;Size\nPlate 12";5\nCup;6\n');
     eq(r.filas, [
@@ -327,7 +327,7 @@ prueba(
       })[0].contacto,
       "Beto"
     );
-    // sincronización: una alta y un cambio del teléfono (solo el campo cambiado) por la cola normal
+    // sync: a create and a phone change (only the changed field) through the normal queue
     var o = ops(m, "clientes");
     assert.ok(
       o.some(function (x) {
@@ -511,7 +511,7 @@ prueba(
       return x.id === grape.id;
     });
     assert.ok(vo.length >= 1 && vo[0].cambios.datos.sku === "SKU-9", JSON.stringify(vo));
-    // una columna SKU ausente: se busca por nombre + categoría y tamaño + sabor
+    // an absent SKU column: looked up by name + category and size + flavor
     var withoutSku = await m.I.ejecutar(
       def,
       entry(m, def, "Category,Product,Size,Flavor,Price\nSodas,Cola,12 oz,Lima,7.00\n", "actualizar"),
@@ -594,7 +594,7 @@ prueba(
     assert.equal(s.creados.length, 2);
     assert.equal(s.actualizados.length, 2);
     assert.ok(m.D.cliente(a.id).telefono === "215-555-1111");
-    // "Otra" se edita después de importar: Deshacer no la pisa
+    // "Otra" is edited after importing: Undo doesn't overwrite it
     var other = m.D.cliente(b.id);
     other.notas = "editada a mano";
     await new Promise(function (ok) {
@@ -620,7 +620,7 @@ prueba(
     await assert.rejects(function () {
       return m.I.deshacer();
     });
-    // sincronización: bajas de los creados y diff de vuelta del restaurado
+    // sync: removals of the created ones and the diff back for the restored one
     var o = ops(m, "clientes");
     assert.ok(
       o.filter(function (x) {
@@ -655,7 +655,7 @@ prueba(
     var r = await m.I.deshacer();
     eq({ b: r.borrados, d: r.desactivados }, { b: 1, d: 1 });
     assert.equal(m.D.cliente(cv.id).estadoCliente, "Inactivo");
-    // dos importaciones seguidas: solo queda la última
+    // two imports in a row: only the last one remains
     await m.I.ejecutar(def, entry(m, def, CAB_C + "Uno,Calle 1,215-555-0001,,,,,\n"), true);
     var s2 = m.I.ultima();
     await m.I.ejecutar(def, entry(m, def, CAB_C + "Dos,Calle 2,215-555-0002,,,,,\n"), true);
@@ -847,7 +847,7 @@ prueba(
     );
     assert.ok(maxMs < 400, "ningún tramo bloquea el bucle más de 400 ms: " + maxMs);
     assert.ok(Date.now() - t0 < 20000, "terminó en tiempo razonable: " + (Date.now() - t0) + " ms");
-    // segunda pasada: todo duplicado, también por lotes
+    // second pass: everything duplicate, in batches too
     var dup = await m.I.ejecutar(def, e, false);
     eq(dup.cuenta, { nuevo: 0, actualizar: 0, omitir: N, error: 0 });
     var up = await m.I.ejecutar(def, entry(m, def, t.join("\n") + "\n", "actualizar"), false);

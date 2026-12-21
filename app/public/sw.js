@@ -1,7 +1,7 @@
 /* =====================================================================
-   sw.js — Service worker: guarda la app en el iPad para usarla sin internet.
-   Al publicar una versión nueva, CAMBIE el número de VERSION para que los
-   iPads descarguen los archivos nuevos.
+   sw.js — Service worker: keeps the app on the iPad to use it without internet.
+   When publishing a new version, CHANGE the VERSION number so the
+   iPads download the new files.
    ===================================================================== */
 var VERSION = "routero-v1.10.1-ui";
 var ARCHIVOS = [
@@ -79,9 +79,9 @@ var ARCHIVOS = [
   "iconos/icono-maskable-512.png",
 ];
 
-// El sufijo conserva las actualizaciones independientes de la versión base.
-VERSION += "-plantillas-v1-seg2"; // seg1: CSV sin fórmulas (revisión de seguridad 23 nov); seg2: splash en archivo aparte (política de seguridad de contenido)
-VERSION += "-entrega-evidencia-v1-crear1"; // crear1: ?crear=1 abre Crear cuenta (web de venta)
+// The suffix keeps updates independent of the base version.
+VERSION += "-plantillas-v1-seg2"; // seg1: CSV without formulas (security review Nov 23); seg2: splash in a separate file (content security policy)
+VERSION += "-entrega-evidencia-v1-crear1"; // crear1: ?crear=1 opens Create account (sales website)
 VERSION += "-reportes1"; // reportes1: pantalla Reports (js/30-reports.js)
 VERSION += "-impresion-sistema1"; // system printing (js/12-system-printing.js)
 VERSION += "-textos-ingles1"; // English UI text fixes
@@ -91,7 +91,7 @@ VERSION += "-importar1"; // CSV import: templates, row errors, update mode, batc
 VERSION += "-pendientes1"; // custom fields: only defined field ids are sent, CSV quote fix, "1,234" by language, undo clears the import result card
 VERSION += "-pendientes2"; // custom fields: pending personalization uploads before value ops; rejected custom-field ops retried (max 3) after definitions change
 VERSION += "-customer-field-search1"; // Search visible customer custom-field values
-VERSION += "-seg3"; // seg3 (2.ª revisión de seguridad 23 nov): nota de perfiles:editar, textos de ejemplo, documentos legales sin ciudad ni código postal
+VERSION += "-seg3"; // seg3 (2nd security review Nov 23): perfiles:editar note, sample texts, legal documents without city or zip code
 VERSION += "-legal4"; // legal draft 4: Cloudflare replaces Netlify as hosting provider in privacy and cookie notice
 VERSION += "-singoogle"; // Nov 25: Google Sheets module and sheet-orders permission no longer offered outside the pilot
 VERSION += "-sinfotos1"; // Dec 4: the pre-Routero reference-photo cache path is gone
@@ -146,7 +146,7 @@ self.addEventListener("activate", function (ev) {
   );
 });
 
-/* Primero la red (siempre actualizado cuando hay conexión); si falla o responde error temporal, la copia guardada. */
+/* Network first (always up to date when there's a connection); if it fails or answers a temporary error, the cached copy. */
 self.addEventListener("fetch", function (ev) {
   if (ev.request.method !== "GET") return;
   var url = new URL(ev.request.url);

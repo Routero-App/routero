@@ -1,47 +1,47 @@
 // @ts-check
 /* =====================================================================
-   03-i18n.js — Idiomas de la interfaz (LP.t y LP.i18n)
-   El idioma PRINCIPAL es el inglés (decisión del dueño, 21 nov 2026); el español es una traducción que la
-   persona elige. Agregar un idioma = un archivo js/i18n/<código>.js con LP.i18n.registrar(código, nombre, {...})
-   y listarlo en index.html y en sw.js (ver CONTRIBUTING.md, "Idiomas").
+   03-i18n.js — Interface languages (LP.t and LP.i18n)
+   The MAIN language is English (owner's decision, Nov 21 2026); Spanish is a translation the
+   person chooses. Adding a language = a js/i18n/<code>.js file with LP.i18n.registrar(code, name, {...})
+   and listing it in index.html and in sw.js (see CONTRIBUTING.md, "Languages").
 
-   API (contrato, no cambiar sin avisar):
-     LP.t(clave, params)           → texto en el idioma actual. {nombre} se rellena con params.nombre.
-                                      Si falta en el idioma actual usa el inglés; si falta también, devuelve la clave.
-     LP.t.plural(clave, n, params) → elige clave + ".one" / ".other" (y ".zero" si existe y n === 0; también ".two", ".few", ".many"
-                                      según Intl.PluralRules del idioma). {n} se rellena solo con n (formateado). Si no existe
-                                      clave.one/clave.other usa la clave sola.
-     LP.t.tiene(clave)             → true si la clave existe en el idioma actual o en inglés.
-     LP.i18n.idioma()              → código actual ("en", "es"…).
-     LP.i18n.cambiar(codigo, opc)  → guarda la preferencia "idioma" (LP.prefs: en Supabase con sesión, en sessionStorage de la
-                                      pestaña sin sesión; opc.sinGuardar la aplica sin guardar), actualiza <html lang>, los textos
-                                      estáticos de index.html y vuelve a dibujar la pantalla actual (LP.ui.refrescar).
+   API (contract, don't change without notice):
+     LP.t(clave, params)           → text in the current language. {nombre} is filled with params.nombre.
+                                      If missing in the current language it uses English; if missing there too, returns the key.
+     LP.t.plural(clave, n, params) → picks key + ".one" / ".other" (and ".zero" if it exists and n === 0; also ".two", ".few", ".many"
+                                      by the language's Intl.PluralRules). {n} is filled only with n (formatted). If
+                                      key.one/key.other don't exist it uses the key alone.
+     LP.t.tiene(clave)             → true if the key exists in the current language or in English.
+     LP.i18n.idioma()              → current code ("en", "es"…).
+     LP.i18n.cambiar(codigo, opc)  → saves the "idioma" preference (LP.prefs: in Supabase with a session, in the tab's sessionStorage
+                                      without one; opc.sinGuardar applies it without saving), updates <html lang>, the static texts
+                                      of index.html and redraws the current screen (LP.ui.refrescar).
      LP.i18n.disponibles()         → [{ code: "en", nombre: "English" }, { code: "es", nombre: "Español" }]
-     LP.i18n.registrar(codigo, nombre, dic)  → agrega/mezcla un diccionario plano { "clave": "texto" } (la clave especial "_locale"
-                                      fija el locale de Intl; por defecto en → en-US, es → es-US, otro → el mismo código).
-     LP.i18n.agregar(prefijo, { en: {...}, es: {...} }) → mezcla en tiempo de ejecución el bloque de un módulo. Si las claves ya traen
-                                      el prefijo ("a11y.titulo") se usan tal cual; si no, se les antepone prefijo + ".".
-     LP.i18n.locale()              → "en-US" / "es-US" (para Intl).
-     LP.i18n.vivo(fn)              → arma una tabla con textos (arreglo/objeto) y la rehace en sitio al cambiar de idioma.
-     LP.i18n.valor(v)              → etiqueta de un valor de datos en español ("Pagado"): usa la clave val.<valor> si existe.
-     LP.i18n.variantes(clave)      → los textos de esa clave en todos los idiomas.
-     LP.i18n.alCambiar(fn)         → fn(codigo) cuando cambia el idioma (los módulos que guardan textos en caché los rehacen).
-   Idioma inicial: lo elegido en esta pestaña antes de entrar (sessionStorage) → si no hay, inglés (no se adivina por el navegador:
-   decisión del dueño). Al entrar, LP.prefs aplica el idioma guardado de la persona.
-   Los diccionarios son datos: nunca se traducen nombres de productos, clientes ni valores técnicos.
+     LP.i18n.registrar(codigo, nombre, dic)  → adds/merges a flat dictionary { "key": "text" } (the special key "_locale"
+                                      sets the Intl locale; by default en → en-US, es → es-US, other → the same code).
+     LP.i18n.agregar(prefijo, { en: {...}, es: {...} }) → merges a module's block at run time. If the keys already carry
+                                      the prefix ("a11y.titulo") they're used as is; otherwise prefix + "." is prepended.
+     LP.i18n.locale()              → "en-US" / "es-US" (for Intl).
+     LP.i18n.vivo(fn)              → builds a table with texts (array/object) and rebuilds it in place when the language changes.
+     LP.i18n.valor(v)              → label of a data value in Spanish ("Pagado"): uses the key val.<value> if it exists.
+     LP.i18n.variantes(clave)      → that key's texts in every language.
+     LP.i18n.alCambiar(fn)         → fn(code) when the language changes (modules that cache texts rebuild them).
+   Initial language: the one chosen in this tab before entering (sessionStorage) → if none, English (not guessed from the browser:
+   owner's decision). On entering, LP.prefs applies the person's saved language.
+   Dictionaries are data: product names, customer names and technical values are never translated.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
 /**
- * Diccionario plano de un idioma: clave → texto. La clave especial "_locale" fija el locale de Intl.
+ * A language's flat dictionary: key → text. The special key "_locale" sets the Intl locale.
  * @typedef {Record<string, string>} Diccionario
  */
 /**
- * Valores para rellenar {nombre} en un texto: cada uno se pasa por String(); con null o undefined el hueco queda como está.
+ * Values to fill {name} in a text: each one goes through String(); with null or undefined the slot stays as is.
  * @typedef {Record<string, unknown>} Parametros
  */
 /**
- * Un idioma de la lista de disponibles().
+ * A language from the disponibles() list.
  * @typedef {{ code: string, nombre: string }} IdiomaDisponible
  */
 
@@ -49,19 +49,19 @@ LP.i18n = (function () {
   "use strict";
   var KEY = "idioma";
   var MAIN = "en";
-  var /** @type {Record<string, Diccionario>} diccionarios por código de idioma */
+  var /** @type {Record<string, Diccionario>} dictionaries by language code */
     dicts = {},
-    /** @type {Record<string, string>} nombre visible de cada idioma, por código */
+    /** @type {Record<string, string>} visible name of each language, by code */
     names = {},
     current = MAIN,
     /** @type {Array<(codigo: string) => void>} */
     listeners = [],
-    /** @type {Record<string, Intl.PluralRules>} caché por locale */
+    /** @type {Record<string, Intl.PluralRules>} cache by locale */
     rules = {};
 
-  /* Gancho de pruebas (como LP_SIN_SW): window.LP_IDIOMA_INICIAL vale solo mientras la pestaña no haya elegido idioma. */
+  /* Test hook (like LP_SIN_SW): window.LP_IDIOMA_INICIAL only applies while the tab hasn't chosen a language. */
   /**
-   * @returns {string|null} el código elegido en esta pestaña antes de entrar (o el del gancho de pruebas); null si no hay ninguno
+   * @returns {string|null} the code chosen in this tab before entering (or the test hook's); null if there is none
    */
   function savedWithoutSession() {
     var v = null;
@@ -73,20 +73,20 @@ LP.i18n = (function () {
     return (typeof v === "string" && v) || (typeof window !== "undefined" && window.LP_IDIOMA_INICIAL) || null;
   }
   /**
-   * @param {string} v código de idioma a guardar como preferencia de la persona (o de la pestaña, sin sesión)
+   * @param {string} v language code to save as the person's preference (or the tab's, without a session)
    * @returns {void}
    */
   function savePreference(v) {
     if (!LP.prefs) return;
     LP.prefs.guardar(KEY, v).catch(function () {
-      /* el aviso lo da LP.prefs; el idioma queda aplicado en pantalla */
+      /* LP.prefs gives the notice; the language stays applied on screen */
     });
   }
 
   /**
-   * @param {string|null|undefined} code se pasa a minúsculas; vacío o nulo: no hace nada
-   * @param {string|null} [name] nombre visible; si falta se conserva el que había (o queda el código)
-   * @param {Diccionario|null} [dict] se mezcla con lo ya registrado para ese código
+   * @param {string|null|undefined} code lowercased; empty or null: does nothing
+   * @param {string|null} [name] visible name; if missing the previous one is kept (or the code remains)
+   * @param {Diccionario|null} [dict] merged with what's already registered for that code
    * @returns {void}
    */
   function register(code, name, dict) {
@@ -99,13 +99,13 @@ LP.i18n = (function () {
     Object.keys(d).forEach(function (k) {
       dicts[code][k] = d[k];
     });
-    // si se registra el idioma que el dispositivo ya había elegido, pasa a ser el actual
+    // if the language the device had already chosen is registered, it becomes the current one
     if (code === savedWithoutSession()) current = code;
   }
 
   /**
-   * @param {string|null|undefined} prefix vacío o nulo: las claves se usan tal cual
-   * @param {Record<string, Diccionario|null|undefined>|null} [block] un diccionario por código de idioma
+   * @param {string|null|undefined} prefix empty or null: keys are used as is
+   * @param {Record<string, Diccionario|null|undefined>|null} [block] one dictionary per language code
    * @returns {void}
    */
   function add(prefix, block) {
@@ -123,7 +123,7 @@ LP.i18n = (function () {
 
   /**
    * @param {string} key
-   * @returns {string|undefined} el texto en el idioma actual o, si falta, en el principal; undefined si no existe en ninguno
+   * @returns {string|undefined} the text in the current language or, if missing, in the main one; undefined if it exists in neither
    */
   function search(key) {
     var d = dicts[current];
@@ -149,7 +149,7 @@ LP.i18n = (function () {
   /**
    * @param {string} key
    * @param {Parametros|null} [params]
-   * @returns {string} el texto ya rellenado; la propia clave si no existe en el idioma actual ni en el principal
+   * @returns {string} the filled-in text; the key itself if it exists neither in the current language nor in the main one
    */
   function t(key, params) {
     var x = search(key);
@@ -158,7 +158,7 @@ LP.i18n = (function () {
 
   /**
    * @param {number} n
-   * @returns {Intl.LDMLPluralRule} categoría de plural del idioma actual ("one", "other"…); sin Intl.PluralRules, "one" solo para 1
+   * @returns {Intl.LDMLPluralRule} plural category of the current language ("one", "other"…); without Intl.PluralRules, "one" only for 1
    */
   function category(n) {
     var loc = locale();
@@ -173,8 +173,8 @@ LP.i18n = (function () {
     return n === 1 ? "one" : "other";
   }
   /**
-   * @param {string} key clave base: se le agrega ".zero", ".one", ".other"…
-   * @param {number} n cantidad que decide la forma; rellena {n} ya formateada si params no trae n
+   * @param {string} key base key: ".zero", ".one", ".other"… is appended
+   * @param {number} n amount that decides the form; fills {n} already formatted if params doesn't carry n
    * @param {Parametros|null} [params]
    * @returns {string}
    */
@@ -189,14 +189,14 @@ LP.i18n = (function () {
   };
   /**
    * @param {string} key
-   * @returns {boolean} true si existe en el idioma actual o en el principal
+   * @returns {boolean} true if it exists in the current language or in the main one
    */
   t.tiene = function (key) {
     return search(key) !== undefined;
   };
 
   /**
-   * @returns {string} locale para Intl ("en-US", "es-US"…)
+   * @returns {string} locale for Intl ("en-US", "es-US"…)
    */
   function locale() {
     var d = dicts[current];
@@ -206,7 +206,7 @@ LP.i18n = (function () {
   /**
    * @param {number} n
    * @param {Intl.NumberFormatOptions} [options]
-   * @returns {string} n con el formato del locale actual; String(n) si Intl falla
+   * @returns {string} n in the current locale's format; String(n) if Intl fails
    */
   function numberFormat(n, options) {
     try {
@@ -217,13 +217,13 @@ LP.i18n = (function () {
   }
 
   /**
-   * @returns {string} código del idioma actual
+   * @returns {string} current language code
    */
   function language() {
     return current;
   }
   /**
-   * @returns {Array<IdiomaDisponible>} el idioma principal primero; los demás por código
+   * @returns {Array<IdiomaDisponible>} the main language first; the rest by code
    */
   function available() {
     return Object.keys(dicts)
@@ -236,14 +236,14 @@ LP.i18n = (function () {
   }
 
   /**
-   * Textos estáticos de index.html: data-i18n="clave" (contenido), data-i18n-attr="atributo:clave;atributo:clave".
-   * @param {ParentNode|null} [root] dónde buscar; por defecto todo el documento
+   * Static texts of index.html: data-i18n="key" (content), data-i18n-attr="attribute:key;attribute:key".
+   * @param {ParentNode|null} [root] where to look; the whole document by default
    * @returns {void}
    */
   function applyDOM(root) {
     if (typeof document === "undefined") return;
     root = root || document;
-    /** @type {NodeListOf<Element>|Array<Element>} vacío si raiz no sabe buscar */
+    /** @type {NodeListOf<Element>|Array<Element>} empty if root can't search */
     var q = root.querySelectorAll ? root.querySelectorAll("[data-i18n],[data-i18n-attr]") : [];
     for (var i = 0; i < q.length; i++) {
       var el = q[i],
@@ -260,9 +260,9 @@ LP.i18n = (function () {
   }
 
   /**
-   * @param {string|null|undefined} code se pasa a minúsculas
-   * @param {{ sinGuardar?: boolean }} [opts] sinGuardar: aplicar lo que ya está guardado (lo usa LP.prefs al entrar)
-   * @returns {boolean} false si ese idioma no está registrado (no cambia nada)
+   * @param {string|null|undefined} code lowercased
+   * @param {{ sinGuardar?: boolean }} [opts] sinGuardar: apply what's already saved (used by LP.prefs on entering)
+   * @returns {boolean} false if that language isn't registered (changes nothing)
    */
   function change(code, opts) {
     code = String(code || "").toLowerCase();
@@ -276,42 +276,42 @@ LP.i18n = (function () {
         if (typeof document !== "undefined" && typeof CustomEvent === "function")
           document.dispatchEvent(new CustomEvent("lp:idioma", { detail: { idioma: code } }));
       } catch (e) {
-        /* sin DOM */
+        /* no DOM */
       }
       listeners.slice().forEach(function (f) {
         try {
           f(code);
         } catch (e) {
-          /* un oyente roto no frena a los demás */
+          /* a broken listener doesn't stop the others */
         }
       });
       try {
         if (LP.ui && LP.ui.refrescar && document.getElementById("principal")) LP.ui.refrescar();
       } catch (e) {
-        /* aún sin pantalla */
+        /* no screen yet */
       }
     }
     return true;
   }
   /**
-   * @param {(codigo: string) => void} fn recibe el código nuevo; si no es una función se ignora
+   * @param {(codigo: string) => void} fn receives the new code; ignored if it isn't a function
    * @returns {void}
    */
   function onChange(fn) {
     if (typeof fn === "function") listeners.push(fn);
   }
 
-  // idioma inicial: lo elegido en esta pestaña antes de entrar; si no, el principal. LP_IDIOMA_INICIAL solo lo usan las pruebas.
+  // initial language: the one chosen in this tab before entering; otherwise the main one. Only tests use LP_IDIOMA_INICIAL.
   (function () {
     var g = typeof window !== "undefined" ? window.LP_IDIOMA_INICIAL : null;
     current = savedWithoutSession() || g || MAIN;
   })();
 
-  /* Tablas con textos (listas de opciones, menús, permisos…) que se arman una vez al cargar: vivo(fn) devuelve el arreglo u objeto
-     que arma fn() y lo REHACE EN SITIO cada vez que cambia el idioma (el mismo objeto, así nadie queda con textos viejos). */
+  /* Tables with texts (option lists, menus, permissions…) built once on load: vivo(fn) returns the array or object
+     built by fn() and REBUILDS IT IN PLACE every time the language changes (the same object, so nobody is left with old texts). */
   /**
-   * @param {any} target arreglo u objeto que se vacía y se vuelve a llenar (any: forma libre, la que arme cada módulo)
-   * @param {any} origin de la misma clase que destino: arreglo si destino es arreglo, objeto si no (any: igual que destino)
+   * @param {any} target array or object that is emptied and filled again (any: free shape, whatever each module builds)
+   * @param {any} origin of the same kind as target: array if target is an array, object otherwise (any: same as target)
    * @returns {void}
    */
   function rellenar(target, origin) {
@@ -333,8 +333,8 @@ LP.i18n = (function () {
   }
   /**
    * @template T
-   * @param {() => T} fn arma la tabla; se vuelve a llamar en cada cambio de idioma
-   * @returns {T} lo que devolvió fn la primera vez; si no es un arreglo ni un objeto se devuelve tal cual y no se rehace
+   * @param {() => T} fn builds the table; called again on every language change
+   * @returns {T} what fn returned the first time; if it isn't an array or an object it's returned as is and not rebuilt
    */
   function live(fn) {
     var v = fn();
@@ -345,9 +345,9 @@ LP.i18n = (function () {
     return v;
   }
   /**
-   * Los textos de una clave en TODOS los idiomas (para aceptar encabezados de CSV o palabras en cualquier idioma).
+   * A key's texts in EVERY language (to accept CSV headers or words in any language).
    * @param {string} key
-   * @returns {Array<string>} sin repetidos; vacío si ningún idioma la tiene
+   * @returns {Array<string>} without repeats; empty if no language has it
    */
   function variants(key) {
     /** @type {Array<string>} */
@@ -359,8 +359,8 @@ LP.i18n = (function () {
     return r;
   }
   /**
-   * Etiqueta para un valor de datos que la app guarda en español ("Pagado", "Efectivo"…): si hay "val.<valor>" lo traduce; si no, lo deja igual.
-   * @param {unknown} v se pasa por String(); null o undefined cuentan como ""
+   * Label for a data value the app stores in Spanish ("Pagado", "Efectivo"…): if there's "val.<value>" it translates it; otherwise it's left as is.
+   * @param {unknown} v goes through String(); null or undefined count as ""
    * @returns {string}
    */
   function value(v) {
@@ -393,9 +393,9 @@ LP.i18n = (function () {
     variantes: variants,
     valor: value,
     /**
-     * solo pruebas: diccionario crudo de un idioma
-     * @param {string} c código de idioma
-     * @returns {Diccionario|undefined} undefined si ese idioma no está registrado
+     * tests only: a language's raw dictionary
+     * @param {string} c language code
+     * @returns {Diccionario|undefined} undefined if that language isn't registered
      */
     diccionario: function (c) {
       return dicts[c];

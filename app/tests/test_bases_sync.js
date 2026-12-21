@@ -1,10 +1,10 @@
 /* =====================================================================
-   tests/test_bases_sync.js — Bases de la empresa en la sincronización por entidad (Node puro)
-   Carga los archivos reales js/01-store.js y js/04-entity-sync.js (con IndexedDB falso) y un servidor falso con la
-   misma semántica que el esquema consolidado (originalmente la migración 20261121000500_routero_bases): routero_base_guardar (idempotente, versión, una predeterminada por
-   tipo), routero_camion_guardar con base_salida_id / base_estacionamiento_id y cambios_desde con bases (y, a un chofer, los
-   camiones de sus rutas). La prueba contra PostgreSQL real está en tests/test_bases_pg.js.
-   Uso: node tests/test_bases_sync.js
+   tests/test_bases_sync.js — Company bases in the per-entity sync (pure Node)
+   Loads the real files js/01-store.js and js/04-entity-sync.js (with a fake IndexedDB) and a fake server with the
+   same semantics as the consolidated schema (originally migration 20261121000500_routero_bases): routero_base_guardar (idempotent, version, one default per
+   type), routero_camion_guardar with base_salida_id / base_estacionamiento_id and cambios_desde with bases (and, for a driver, the
+   trucks of their routes). The test against real PostgreSQL is in tests/test_bases_pg.js.
+   Usage: node tests/test_bases_sync.js
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -202,7 +202,7 @@ function crearServidor() {
               return {
                 error: { message: "Could not find the function public." + name, code: "PGRST202" },
                 status: 404,
-              }; // como PostgREST
+              }; // like PostgREST
             return H[name](JSON.parse(JSON.stringify(args)), who);
           },
         };

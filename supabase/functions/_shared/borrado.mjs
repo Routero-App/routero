@@ -1,5 +1,5 @@
-// Núcleo comprobable sin red. El llamador proporciona clientes Supabase de usuario/servicio y, para Stripe,
-// stripeBorrar(ruta) (DELETE en la API de Stripe; null si no hay STRIPE_SECRET_KEY).
+// Core testable offline. The caller provides user/service Supabase clients and, for Stripe,
+// stripeBorrar(path) (DELETE on the Stripe API; null if there's no STRIPE_SECRET_KEY).
 export async function procesar(admin, id, fingerprint, stripeDelete) {
   var r = await admin.rpc("routero_borrado_tomar", { p_id: id || null });
   if (r.error) throw r.error;
@@ -7,9 +7,9 @@ export async function procesar(admin, id, fingerprint, stripeDelete) {
   if (!b) return { estado: "sin_trabajo" };
   var args = { p_id: b.id, p_lease: b.lease };
   if (b.estado !== "datos_borrados") {
-    // Política de privacidad §8: si el negocio pagó con tarjeta, se cancela la suscripción y se pide a Stripe borrar el
-    // cliente. Va ANTES de borrar datos: routero_borrado_datos elimina la fila de suscripciones que guarda estos ids.
-    // Sin clave de Stripe no se sigue (el worker reintenta): borrar el negocio dejando el cobro activo sería peor.
+    // Privacy policy §8: if the business paid by card, the subscription is canceled and Stripe is asked to delete the
+    // customer. It goes BEFORE deleting data: routero_borrado_datos deletes the subscriptions row that stores these ids.
+    // Without a Stripe key it doesn't go on (the worker retries): deleting the business while leaving billing active would be worse.
     var stripe = Array.isArray(b.stripe) ? b.stripe : [];
     if (stripe.length && typeof stripeDelete !== "function") throw new Error("falta STRIPE_SECRET_KEY para cancelar en Stripe");
     for (var s of stripe) {
@@ -26,7 +26,7 @@ export async function procesar(admin, id, fingerprint, stripeDelete) {
       var deletedOnes = await admin.storage.from("routero-fotos").remove(b.fotos.slice(i, i + 100));
       if (deletedOnes.error) throw deletedOnes.error;
     }
-    // Manifiesto persistido ANTES de tocar archivos. Si se interrumpe tras remove, el temporal permite recuperar.
+    // Manifest persisted BEFORE touching files. If it's interrupted after remove, the temporary one allows recovery.
     for (var obj of b.objetos_compartidos) {
       if (obj.bucket !== "routero-fotos") throw new Error("bucket no autorizado");
       var bucket = admin.storage.from(obj.bucket), temp = "__borrado/" + b.id + "/" + await fingerprint(obj.name);
@@ -193,8 +193,8 @@ export function crearHandler(op) {
         return respond({ message: "Solicitud inválida" }, 400);
       r = await user.rpc("routero_solicitar_borrado", { p_tipo: body.tipo, p_confirmacion: body.confirmacion, p_empresa: body.tipo === "empresa" ? body.empresa : null });
       if (r.error) throw r.error;
-      // Se acepta la solicitud persistida; nunca se afirma que ya terminó el borrado. El trigger de routero_private.borrados
-      // despierta al worker al insertar la fila (única vía de arranque): aquí no se procesa.
+      // The persisted request is accepted; it never claims the deletion already finished. The trigger on routero_private.borrados
+      // wakes the worker when the row is inserted (the only way to start it): nothing is processed here.
       return respond(r.data, 202);
     } catch (e) {
       var business = ["22023", "23514", "55000"].indexOf(String(e.code)) >= 0;

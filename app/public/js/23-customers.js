@@ -1,8 +1,8 @@
 /* =====================================================================
-   23-customers.js — Clientes: lista, ficha y formulario
-   Rutas: #/clientes   #/clientes/nuevo   #/clientes/ID   #/clientes/ID/editar
-   Para agregar un campo nuevo al cliente: añádelo en CAMPOS (abajo) y en
-   la función formHtml; se guarda solo (leerForm toma todos los name=).
+   23-customers.js — Customers: list, record and form
+   Routes: #/clientes   #/clientes/nuevo   #/clientes/ID   #/clientes/ID/editar
+   To add a new field to the customer: add it to CAMPOS (below) and to
+   the formHtml function; it saves by itself (readForm takes every name=).
    ===================================================================== */
 (function () {
   "use strict";
@@ -12,7 +12,7 @@
     IC = LP.ui.IC;
   var PER_PAGE = 50;
   var STATES = ["Activo", "Nuevo", "En Pausa", "Inactivo"];
-  var FREQUENCIES = ["Semanal", "Dos veces por semana", "Cada dos semanas", "Cada tres semanas"]; // valores de datos (en español); se muestran con LP.t.val
+  var FREQUENCIES = ["Semanal", "Dos veces por semana", "Cada dos semanas", "Cada tres semanas"]; // data values (in Spanish); shown with LP.t.val
   var CONTACT = ["Llamada", "WhatsApp", "Mensaje"];
   var PAYMENT_METHODS = ["Cheque o efectivo", "Solo efectivo", "Crédito"];
   function withLabels(lista) {
@@ -59,7 +59,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Formulario (se usa en página y en modal)
+     Form (used on a page and in a modal)
      ------------------------------------------------------------------ */
   function field(name, label, value, extra) {
     extra = extra || {};
@@ -104,7 +104,7 @@
       "</select></div>"
     );
   }
-  /** Solo si la empresa asigna "chofer fijo por cliente": el chofer (por su camión) que lleva a este cliente. */
+  /** Only if the company assigns a "fixed driver per customer": the driver (by their truck) who serves this customer. */
   function preferredDriver(c, cfg) {
     if (cfg.asignacionChofer !== "fijo_por_cliente") return "";
     var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -117,7 +117,7 @@
       });
     return selector("choferPreferido", LP.t("cli.7"), lista, c.choferPreferido || "", LP.t("cli.8"));
   }
-  // Enter dentro del formulario no debe enviarlo (antes: onsubmit="return false" en línea; la política de seguridad no permite manejadores en línea).
+  // Enter inside the form must not submit it (before: inline onsubmit="return false"; the security policy doesn't allow inline handlers).
   if (typeof document !== "undefined")
     document.addEventListener("submit", function (ev) {
       if (ev.target && ev.target.classList && ev.target.classList.contains("form-cliente")) ev.preventDefault();
@@ -211,7 +211,7 @@
     if (days) ui.ayudaEn(days.closest(".campo").querySelector(".etiqueta"), "cliDias");
   }
 
-  /** Lee y valida. Devuelve el cliente listo o null (y marca los errores). */
+  /** Reads and validates. Returns the ready customer or null (and marks the errors). */
   function read(el, base) {
     LP.comun.limpiarErrores(el);
     var f = ui.readForm(el);
@@ -249,7 +249,7 @@
       ok = false;
     }
     if (ok) {
-      // campos personalizados (valores por id del campo; ver js/28-fields.js)
+      // custom fields (values by field id; see js/28-fields.js)
       var cp = LP.campos.leer(el, "clientes", base.campos);
       if (cp.error) ok = false;
       else if (Object.keys(cp.valores).length || base.campos) c.campos = cp.valores;
@@ -257,7 +257,7 @@
     return ok ? c : null;
   }
 
-  /** Guarda con aviso de posible duplicado. Devuelve Promise<cliente|null>. */
+  /** Saves with a possible-duplicate warning. Returns Promise<customer|null>. */
   function saveWithDuplicates(c) {
     var s = LP.login && LP.login.sesion(),
       actor = s ? { usuarioId: s.usuarioId, empresaId: s.empresaId } : null;
@@ -287,7 +287,7 @@
     });
   }
 
-  /** Formulario en ventana (lo usa el Punto de Venta para "+ Cliente nuevo" sin salir). */
+  /** Form in a window (used by the Point of Sale for "+ New customer" without leaving). */
   function modalForm(c, onSave, preset) {
     var base = c ? U.clonar(c) : emptyCustomer();
     if (preset)
@@ -543,7 +543,7 @@
     paint();
   }
 
-  /* ---------------- Formulario en página ---------------- */
+  /* ---------------- Form on a page ---------------- */
   function formPage(el, c) {
     var base = c ? U.clonar(c) : emptyCustomer();
     ui.encabezado(
@@ -569,7 +569,7 @@
       esc(LP.voc("cliente")) +
       "</button></div></div>";
     formHints(el);
-    // el teléfono se formatea al salir del campo
+    // the phone is formatted when leaving the field
     ["telefono", "telefono2"].forEach(function (n) {
       el.querySelector('[name="' + n + '"]').addEventListener("blur", function (ev) {
         ev.target.value = U.formatoTelefono(ev.target.value);

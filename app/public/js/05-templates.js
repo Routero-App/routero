@@ -1,11 +1,11 @@
-/* Plantillas de arranque: preferencias y sugerencias, nunca permisos ni datos de clientes. */
+/* Starter templates: preferences and suggestions, never permissions or customer data. */
 var LP = (window.LP = window.LP || {});
 LP.plantillas = (function () {
   "use strict";
   function copy(x) {
     return JSON.parse(JSON.stringify(x));
   }
-  /* Los datos (data/plantillas/*.json) están en español y los valida el servidor; los textos que ve la persona salen del diccionario del idioma actual. */
+  /* The data (data/plantillas/*.json) is in Spanish and validated by the server; the texts the person sees come from the current language's dictionary. */
   function translate(p) {
     var id = p.id,
       u = LP.t("plt.u." + id).split("|"),
@@ -43,7 +43,7 @@ LP.plantillas = (function () {
       c = D.config(),
       pers = preferences(id);
     if (modules) pers = LP.pers.fusionar(pers, { modulos: modules });
-    pers.campos = LP.pers.normalizeFields((c.personalizacion || {}).campos); // una plantilla no borra los campos personalizados
+    pers.campos = LP.pers.normalizeFields((c.personalizacion || {}).campos); // a template doesn't delete custom fields
     c.personalizacion = pers;
     if (!D.productos().length) c.categorias = p.categorias.slice();
     if (s)

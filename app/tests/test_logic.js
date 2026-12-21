@@ -1,8 +1,8 @@
 /* =====================================================================
-   tests/test_logic.js — Lógica de negocio (Node puro, sin instalar nada)
-   Uso: node tests/test_logic.js
-   Carga js/02-util.js, js/00-seed-data.js y js/01-store.js en un
-   contexto aislado (solo memoria, como la app).
+   tests/test_logic.js — Business logic (pure Node, nothing to install)
+   Usage: node tests/test_logic.js
+   Loads js/02-util.js, js/00-seed-data.js and js/01-store.js in an
+   isolated context (memory only, like the app).
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -33,7 +33,7 @@ function lanza(fn, text) {
   throw new Error("no lanzó error");
 }
 
-/** Crea un "navegador" nuevo con los scripts cargados. semillaMod(semilla) permite cambiar la semilla. */
+/** Creates a new "browser" with the scripts loaded. seedMod(seed) allows changing the seed. */
 function nuevoContexto(seedMod) {
   var ctx = {
     console: console,
@@ -57,7 +57,7 @@ function nuevoContexto(seedMod) {
   });
   return ctx.LP;
 }
-/** Primera variante con precio cuyo producto se llama así. */
+/** First variant with a price whose product has this name. */
 function varDe(LP, name) {
   var p = LP.datos.productos().filter(function (x) {
     return x.nombre === name;
@@ -99,7 +99,7 @@ prueba("aCentavos() sin errores de coma flotante", function () {
   igual(U.aCentavos("abc"), null);
   igual(U.aCentavos(""), null);
   igual(U.aCentavos("-3.25"), -325);
-  // 0.1 + 0.2 en centavos da exacto
+  // 0.1 + 0.2 in cents comes out exact
   igual(U.aCentavos("0.1") + U.aCentavos("0.2"), 30);
 });
 prueba(
@@ -107,7 +107,7 @@ prueba(
   function () {
     var U = nuevoContexto().util;
     igual(U.proximoDiaHabil("2026-11-12"), "2026-11-13"); // jueves → viernes
-    igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14"); // viernes → sábado
+    igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14"); // Friday → Saturday
     igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15"); // Saturday → Sunday (delivered by default too)
     igual(U.proximoDiaHabil("2026-11-15"), "2026-11-16"); // domingo → lunes
     igual(U.diaSemana("2026-11-16"), 1);
@@ -121,11 +121,11 @@ prueba("proximoDiaHabil(): días de reparto configurables y salvaguarda", functi
   igual(U.proximoDiaHabil("2026-11-14"), "2026-11-16");
   cierto(!U.isDeliveryDay("2026-11-14"));
   cierto(U.isDeliveryDay("2026-11-13"));
-  U.setDeliveryDays([7, 3, 3, "6", 9, 0]); // desordenada, repetida y con basura → [3,6,7]
+  U.setDeliveryDays([7, 3, 3, "6", 9, 0]); // unordered, repeated and with garbage → [3,6,7]
   igual(JSON.stringify(U.diasReparto()), "[3,6,7]");
-  igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15"); // sábado → domingo
-  igual(U.proximoDiaHabil("2026-11-15"), "2026-11-18"); // domingo → miércoles
-  igual(U.proximoDiaHabil("2026-11-12", [1]), "2026-11-16"); // lista explícita: solo lunes
+  igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15"); // Saturday → Sunday
+  igual(U.proximoDiaHabil("2026-11-15"), "2026-11-18"); // Sunday → Wednesday
+  igual(U.proximoDiaHabil("2026-11-12", [1]), "2026-11-16"); // explicit list: Monday only
   U.setDeliveryDays([]); // empty → Monday to Sunday (never hangs)
   igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14");
@@ -166,7 +166,7 @@ prueba("CSV: una celda que empieza con = + - @ no se ejecuta como fórmula (segu
   igual(cell("-2+3+cmd|' /C calc'!A0"), "'-2+3+cmd|' /C calc'!A0");
   igual(cell("@SUM(1+1)*cmd|' /C calc'!A0"), "'@SUM(1+1)*cmd|' /C calc'!A0");
   igual(cell("\t=1+1"), "'\t=1+1");
-  // lo normal no cambia: números, negativos, teléfonos con +, texto con = en medio
+  // the normal stays the same: numbers, negatives, phones with +, text with = in the middle
   igual(cell("-5"), "-5");
   igual(cell("-12.50"), "-12.50");
   igual(cell("+1 555-010-0100"), "+1 555-010-0100");
@@ -178,7 +178,7 @@ prueba("CSV: una celda que empieza con = + - @ no se ejecuta como fórmula (segu
   igual(U.escribirCSV([[null, "a"]]).replace("\ufeff", ""), ",a");
 });
 
-/* ---------------- Cálculo de venta ---------------- */
+/* ---------------- Sale calculation ---------------- */
 prueba("calcularVenta(): subtotal, descuento %, IVA y Soda Tax en centavos", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
@@ -235,7 +235,7 @@ prueba("config.diasReparto: Monday to Sunday by default, saved, and drives the d
   });
 });
 
-/* ---------------- Numeración, inventario, pagos ---------------- */
+/* ---------------- Numbering, inventory, payments ---------------- */
 prueba("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
@@ -244,7 +244,7 @@ prueba("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", func
       takis = varDe(LP, "Takis");
     D.recibirMercancia([{ varianteId: coca.v.id, cajas: 50 }], "Proveedor Ejemplo, carrito #1");
     igual(coca.v.existencias, 50);
-    // (cambio de diseño) solo avisa negativo si la variante ya tuvo inventario cargado: se carga 1 caja de Takis
+    // (design change) only warns negative if the variant already had inventory loaded: 1 case of Takis is loaded
     D.recibirMercancia([{ varianteId: takis.v.id, cajas: 1 }], "");
     var r1 = D.registrarVenta(
       { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, coca, 10), line(LP, takis, 3)] },
@@ -323,7 +323,7 @@ prueba("Anular: devuelve inventario, el número no se reutiliza", function () {
       { metodo: "Crédito" }
     );
     igual(r2.venta.ticket, 25371, "no reutiliza 25370");
-    // Aunque alguien baje el próximo ticket, nunca se repite
+    // Even if someone lowers the next ticket, it never repeats
     D.config().numeracion.proximoTicket = 100;
     var r3 = D.registrarVenta(
       { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, coca, 1)] },
@@ -428,7 +428,7 @@ prueba("Entregas: camión sugerido, orden de paradas, zona que no sale", functio
       { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, coca, 30)], entrega: { fecha: f, camionId: "CAM-1" } },
       { metodo: "Crédito" }
     ).venta;
-    // otro cliente de la misma zona (Norte) → mismo camión sugerido
+    // another customer from the same zone (Norte) → same suggested truck
     igual(D.suggestTruck(f, "Norte"), "CAM-1");
     var b = D.registrarVenta(
       { tipo: "venta", clienteId: "CL-1001", lineas: [line(LP, coca, 20)], entrega: { fecha: f, camionId: "CAM-1" } },
@@ -543,8 +543,8 @@ prueba("Demo: cargar y borrar deja existencias y numeración como estaban", func
   });
 });
 
-/* ---------------- Fusión de semilla nueva ---------------- */
-/* ---------------- Añadidas por control de calidad ---------------- */
+/* ---------------- Merging a new seed ---------------- */
+/* ---------------- Added by quality control ---------------- */
 prueba(
   "calcularVenta(): descuento en $, otros cargos, Soda Tax solo en líneas marcadas y con oz×unidades",
   function () {
@@ -557,8 +557,8 @@ prueba(
       var v = {
         lineas: [
           { cajas: 2, precio: 2995, oz: 20, unidades: 24, aplicaSodaTax: true }, // 20×24×2×1.5 = 1440
-          { cajas: 4, precio: 899, oz: 16.9, unidades: 24, aplicaSodaTax: false }, // agua: sin Soda Tax
-          { cajas: 1, precio: 1000, oz: null, unidades: null, aplicaSodaTax: true }, // sin oz: no se puede calcular → 0
+          { cajas: 4, precio: 899, oz: 16.9, unidades: 24, aplicaSodaTax: false }, // water: no Soda Tax
+          { cajas: 1, precio: 1000, oz: null, unidades: null, aplicaSodaTax: true }, // no oz: can't be computed → 0
         ],
         otrosCargos: 250,
         descuentoModo: "$",
@@ -576,7 +576,7 @@ prueba(
       igual(D.calcularVenta(v, cfg).sodaTax, 0, "apagado");
       cfg.impuestos.ivaActivo = true;
       igual(D.calcularVenta(v, cfg).iva, Math.round((t.subtotal + 250 - 1000) * 0.08), "IVA 8 % sobre base");
-      // config por defecto: IVA y Soda Tax apagados
+      // default config: sales tax and Soda Tax off
       igual(D.config().impuestos.ivaActivo, false);
       igual(D.config().impuestos.sodaActivo, false);
     });

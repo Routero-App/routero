@@ -1,12 +1,12 @@
 /* =====================================================================
-   21-pos.js — Punto de Venta
-   Rutas:  #/pos               sigue con el borrador en curso
-           #/pos/nueva         venta nueva (?cliente=CL-1000)
-           #/pos/editar/ID     editar una venta sin pagos ni entrega
-           #/pos/convertir/ID  convertir una cotización en venta
-           #/pos/duplicar/ID   nueva venta con las mismas líneas
-   El borrador se guarda en LP.datos.meta("borradorPOS") a cada cambio:
-   sobrevive a recargar la página.
+   21-pos.js — Point of Sale
+   Routes: #/pos               continues the draft in progress
+           #/pos/nueva         new sale (?cliente=CL-1000)
+           #/pos/editar/ID     edit a sale without payments or delivery
+           #/pos/convertir/ID  convert a quote into a sale
+           #/pos/duplicar/ID   new sale with the same lines
+   The draft is saved in LP.datos.meta("borradorPOS") on every change:
+   it survives reloading the page.
    ===================================================================== */
 (function () {
   "use strict";
@@ -18,8 +18,8 @@
     return ["Efectivo", "Cheque", "Zelle", "Tarjeta", "Crédito"];
   });
 
-  var b = null; // borrador en curso
-  var root = null; // contenedor de la pantalla
+  var b = null; // draft in progress
+  var root = null; // the screen's container
   var mobileView = "productos"; // narrow screens: which panel shows ("productos" or "carrito")
   var moreOpen = false; // the "More options" disclosure of the total box
   var paymentOpen = false; // the payment block shows its method buttons and fields
@@ -49,7 +49,7 @@
       deCotizacionId: null,
     };
   }
-  // Se guarda en el acto (LP.datos ya agrupa las escrituras): así un recargar no pierde nada.
+  // Saved right away (LP.datos already batches writes): that way a reload loses nothing.
   function saveDraft() {
     D.guardarMeta("borradorPOS", b);
   }
@@ -57,18 +57,18 @@
     saveDraft();
   }
 
-  /** Sin venta:cambiar_precio se aplica el acuerdo del cliente o la lista: no se ofrece cambiarlo ni dar descuento. */
+  /** Without venta:cambiar_precio the customer's agreement or the list price applies: changing it or giving a discount isn't offered. */
   function canPrice() {
     return LP.permisos.puede("venta:cambiar_precio");
   }
   /**
-   * Excepción a lo anterior: una presentación SIN precio de lista y SIN precio especial de este cliente la vende quien no puede cambiar
-   * precios, con el precio que escribe (el servidor la marca "sin_lista": alerta de precio para quien revisa las ventas).
+   * Exception to the above: a presentation WITHOUT a list price and WITHOUT a special price for this customer can be sold by someone who can't change
+   * prices, at the price they type (the server marks it "sin_lista": a price alert for whoever reviews sales).
    */
   function ownPrice(customerId, variantId) {
     return !canPrice() && D.withoutListPrice(customerId, variantId);
   }
-  /** Revisión de un borrador, sin pantalla: faltan = líneas sin precio (bloquean cobrar), propias = líneas con precio fijado por quien vende. */
+  /** Review of a draft, without a screen: faltan = lines without a price (they block charging), propias = lines with a price set by the seller. */
   function reviewPrices(del) {
     var r = { faltan: [], propias: [] };
     del.lineas.forEach(function (l) {
@@ -77,7 +77,7 @@
     });
     return r;
   }
-  /** Aviso para el ticket (antes de cobrar) con las descripciones de las líneas a precio propio; "" si no hay. */
+  /** Notice for the ticket (before charging) with the descriptions of the lines at the seller's own price; "" if there are none. */
   function ownPriceNotice(own) {
     return own.length
       ? LP.t("psl.caja", {
@@ -93,15 +93,15 @@
     mod = function (m) {
       return LP.pers.modulo(m);
     };
-  /** Unidades (cajas) de esa presentación que ya hay en el ticket, sin contar la línea `salvo`. */
+  /** Units (cases) of that presentation already in the ticket, not counting the `salvo` line. */
   function inTicket(variantId, except) {
     return b.lineas.reduce(function (s, l, i) {
       return s + (l.varianteId === variantId && i !== except ? l.cajas || 0 : 0);
     }, 0);
   }
   /**
-   * "Bloquear venta sin existencias" (Personalizar → Módulos): true si pedir `cantidad` de esa presentación deja el ticket por encima de lo que hay.
-   * Solo cuenta presentaciones con inventario ya cargado; sin controlar inventario nunca bloquea.
+   * "Block sale without stock" (Customize → Modules): true if asking for `cantidad` of that presentation puts the ticket above what's available.
+   * Only counts presentations with inventory already loaded; without inventory tracking it never blocks.
    */
   function outOfStock(variantId, quantity, except) {
     if (!LP.pers.blocksWithoutStock() || b.tipo !== "venta" || !D.inventoryControl() || !D.inventoryLoaded(variantId))
@@ -129,7 +129,7 @@
     return D.calcularVenta(b);
   }
 
-  /** Venta guardada → borrador (para editar, convertir o duplicar). */
+  /** Saved sale → draft (to edit, convert or duplicate). */
   function draftFromSale(v, mode) {
     var n = emptyDraft(v.clienteId);
     n.lineas = v.lineas.map(function (l) {
@@ -142,7 +142,7 @@
         cajas: l.cajas,
         precio:
           mode === "duplicar" && ownPrice(v.clienteId, l.varianteId)
-            ? 0 // precio de otra venta: se escribe de nuevo, a propósito
+            ? 0 // price from another sale: typed again, on purpose
             : mode === "duplicar" && x && (!x.variante.sinPrecio || pe.especial)
               ? pe.precio
               : l.precio,
@@ -181,7 +181,7 @@
       if (b && !b.pago) b.pago = { metodo: "Efectivo", recibido: null, referencia: "" };
       if (action === "nueva") {
         if (b && b.lineas.length && !b.editandoId) {
-          // Hay una venta sin terminar: se pregunta antes de perderla
+          // There's an unfinished sale: ask before losing it
           b = b || emptyDraft();
           paint();
           ui.confirmar(
@@ -227,7 +227,7 @@
      ------------------------------------------------------------------ */
   function paint() {
     var cfg = D.config();
-    if (!mod("cotizaciones") && b.tipo === "cotizacion") b.tipo = "venta"; // módulo Cotizaciones apagado: un borrador viejo pasa a venta
+    if (!mod("cotizaciones") && b.tipo === "cotizacion") b.tipo = "venta"; // Quotes module off: an old draft becomes a sale
     if (!mod("cobros") && b.pago && b.pago.metodo === "Crédito") {
       b.pago.metodo = "Efectivo";
       b.pago.recibido = null;
@@ -616,7 +616,7 @@
 
   function lineHtml(l, i) {
     var x = D.variante(l.varianteId);
-    // si en el Catálogo se completaron onzas/unidades, la línea las toma
+    // if ounces/units were filled in the Catalog, the line takes them
     if (x && !l.oz && x.variante.oz) l.oz = x.variante.oz;
     if (x && !l.unidades && x.variante.unidades) l.unidades = x.variante.unidades;
     var brand = l.especial ? '<span class="insignia info">' + LP.t("pos.1c") + "</span>" : "";
@@ -764,7 +764,7 @@
     });
   }
 
-  /** Actualiza solo los textos de totales (no redibuja los campos que se están escribiendo). */
+  /** Updates only the totals' texts (doesn't redraw the fields being typed in). */
   function paintTotals() {
     var t = totals(),
       cfg = D.config(),
@@ -822,7 +822,7 @@
         (b.pago.metodo === "Efectivo" && received > t.total && t.total > 0
           ? " · " + LP.t("pos.1z") + " " + U.dinero(received - t.total)
           : "");
-      // Campo de monto: si la persona no lo tocó, sigue al total
+      // Amount field: if the person didn't touch it, it follows the total
       var inp = root.querySelector("#pos-recibido");
       if (inp && b.pago.recibido === null && document.activeElement !== inp)
         inp.value = b.pago.metodo === "Crédito" ? "" : U.centsToText(t.total);
@@ -867,7 +867,7 @@
         "</span></div>"
       : "";
     button.disabled = !b.lineas.length;
-    button.style.pointerEvents = button.disabled ? "none" : ""; // a disabled button swallows taps: let them reach the save area (avisoTicketVacio)
+    button.style.pointerEvents = button.disabled ? "none" : ""; // a disabled button swallows taps: let them reach the save area (emptyTicketNotice)
     put("#pbm-cuenta", U.plural(b.lineas.length, LP.t("pl.producto"), LP.t("pl.productos")));
     put("#pbm-total", U.dinero(t.total));
   }
@@ -880,7 +880,7 @@
   /* ------------------------------------------------------------------
      Eventos
      ------------------------------------------------------------------ */
-  /** Oyentes delegados: una sola vez por contenedor (pintar() se llama muchas veces). */
+  /** Delegated listeners: once per container (pintar() is called many times). */
   function bindOnce() {
     if (root._enlazado) return;
     root._enlazado = true;
@@ -1024,7 +1024,7 @@
       });
     }
     var fe = root.querySelector("#pos-fecha"),
-      ca = root.querySelector("#pos-camion"); // pueden no estar (módulos Entregas o Camiones apagados)
+      ca = root.querySelector("#pos-camion"); // they may be missing (Deliveries or Trucks modules off)
     if (fe)
       fe.addEventListener("change", function (ev) {
         if (!ev.target.value) {
@@ -1095,7 +1095,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Editor de una línea del ticket (diálogo): cantidad, precio (solo si las reglas lo permiten), total en vivo, quitar
+     Editor for a ticket line (dialog): quantity, price (only if the rules allow it), live total, remove
      ------------------------------------------------------------------ */
   function lineEditorHtml(l, x, pe, editable, own) {
     var missing = !l.precio;
@@ -1357,10 +1357,10 @@
       b.pago.metodo = initialMethod(c.id);
       b.pago.recibido = null;
     } // payment not chosen by hand: follows the customer
-    // re-precio de las líneas que no se cambiaron a mano (precio especial del nuevo cliente)
+    // re-price lines that weren't changed by hand (the new customer's special price)
     b.lineas.forEach(function (l) {
       var pe = D.precioPara(c.id, l.varianteId);
-      // quien no puede cambiar precios solo conserva un precio escrito si este cliente tampoco tiene precio especial de esa presentación
+      // someone who can't change prices only keeps a typed price if this customer has no special price for that presentation either
       if (l.manual && !l.especial && (canPrice() || !pe.especial)) return;
       if (pe.precio) {
         l.precio = pe.precio;
@@ -1369,7 +1369,7 @@
         l.precio = 0;
         l.especial = false;
         l.manual = false;
-      } // el especial era del cliente anterior y esta presentación no tiene lista: se escribe de nuevo
+      } // the special price belonged to the previous customer and this presentation has no list price: it's typed again
     });
     if (b.entrega.auto) b.entrega.camionId = null;
     change();

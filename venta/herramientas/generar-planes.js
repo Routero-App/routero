@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 "use strict";
-/* Genera venta/data/planes.json a partir del esquema consolidado (la fuente de verdad de nombres, precios y límites):
+/* Generates venta/data/planes.json from the consolidated schema (the source of truth for names, prices and limits):
      supabase/migrations/20261125000500_routero_esquema.sql
-       - insert into routero_private.planes (...) values ...  -> planes, precios, personas, módulos, días de gracia, visibilidad en la web, puesta en marcha asistida
-       - default de suscripciones.fin_prueba                    -> días de prueba
-   Precios y límites aprobados por Matías el 25 nov 2026 (definitivo:true). Siguen siendo datos editables del servidor: si cambian, cambie el
-   esquema (o una migración nueva) y regenere este JSON.
-   Uso: node venta/herramientas/generar-planes.js [--verificar]   (con --verificar falla si el JSON no coincide con el esquema) */
+       - insert into routero_private.planes (...) values ...  -> plans, prices, people, modules, grace days, visibility on the website, assisted setup
+       - default of suscripciones.fin_prueba                    -> trial days
+   Prices and limits approved by Matías on Nov 25 2026 (definitivo:true). They're still editable server data: if they change, change the
+   schema (or a new migration) and regenerate this JSON.
+   Usage: node venta/herramientas/generar-planes.js [--verificar]   (with --verificar it fails if the JSON doesn't match the schema) */
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.join(__dirname, "..", "..");
@@ -16,7 +16,7 @@ const output = path.join(__dirname, "..", "data", "planes.json");
 function leerEsquema() {
   return { archivo: schemaFile, sql: fs.readFileSync(path.join(root, schemaFile), "utf8") };
 }
-// Filas de "insert into <tabla> (cols) values (...),(...);" como objetos (literales SQL: 'texto' con '' escapado, null, true/false, números)
+// Rows of "insert into <table> (cols) values (...),(...);" as objects (SQL literals: 'text' with '' escaped, null, true/false, numbers)
 function filasInsert(sql, table) {
   const start = sql.indexOf("insert into " + table + " (");
   if (start < 0) throw new Error("No hay insert en " + table);

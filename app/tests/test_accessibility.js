@@ -1,10 +1,10 @@
 /* =====================================================================
-   tests/test_accessibility.js — Ajustes de accesibilidad por persona (Node puro)
-   Leer / guardar / normalizar / aplicar (atributos data-a11y-* en <html>), reiniciar, avisos a oyentes,
-   movimiento reducido, tiempo de los avisos y textos (inglés por defecto, español, LP.t, registro LP.i18n).
-   Sin sesión los ajustes viven en el sessionStorage de la pestaña (clave routero:anon:a11y); con sesión son la preferencia
-   "a11y" de la persona en el servidor (js/02-preferences.js), aquí un servidor falso.
-   Uso: node tests/test_accessibility.js
+   tests/test_accessibility.js — Per-person accessibility settings (pure Node)
+   Read / save / normalize / apply (data-a11y-* attributes on <html>), reset, listener notices,
+   reduced motion, notice timing and texts (English by default, Spanish, LP.t, LP.i18n registration).
+   Without a session the settings live in the tab's sessionStorage (key routero:anon:a11y); with a session they're the person's
+   "a11y" preference on the server (js/02-preferences.js), here a fake server.
+   Usage: node tests/test_accessibility.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -25,7 +25,7 @@ function cierto(c, m) {
   if (!c) throw new Error(m || "condición falsa");
 }
 
-/** Una "raíz" falsa con setAttribute/removeAttribute y un registro de lo puesto. */
+/** A fake "root" with setAttribute/removeAttribute and a log of what was set. */
 function raizFalsa() {
   var attrs = {};
   return {
@@ -81,11 +81,11 @@ function context(op) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, "public/js/18-accessibility.js"), "utf8"), ctx, {
     filename: "public/js/18-accessibility.js",
   });
-  ctx.LP.a11y.prefs = ctx.LP.prefs; // para que las pruebas entren y salgan de sesión como lo hace la app
+  ctx.LP.a11y.prefs = ctx.LP.prefs; // so the tests sign in and out the way the app does
   return ctx.LP.a11y;
 }
 var ANON = "routero:anon:a11y";
-/** Servidor falso de preferencias: un jsonb por persona, como routero_mis_preferencias / routero_guardar_preferencia. */
+/** Fake preferences server: one jsonb per person, like routero_mis_preferencias / routero_guardar_preferencia. */
 function servidorPrefs() {
   var rows = {};
   return {
@@ -103,7 +103,7 @@ function servidorPrefs() {
     },
   };
 }
-/** Entra con esa cuenta: LP.prefs trae sus preferencias del servidor y se las pasa a LP.a11y (como al elegir empresa). */
+/** Signs in with that account: LP.prefs fetches its preferences from the server and hands them to LP.a11y (as when choosing a company). */
 async function enter(A, srv, uid) {
   srv.uid = uid;
   await A.prefs.cargar(srv, uid);
@@ -111,7 +111,7 @@ async function enter(A, srv, uid) {
 function exit(A) {
   A.prefs.descargar();
 }
-/** Deja que el guardado en el servidor (asíncrono) termine. */
+/** Lets the (asynchronous) server save finish. */
 function tic() {
   return new Promise(function (ok) {
     setTimeout(ok, 1);
@@ -225,7 +225,7 @@ prueba("poner combina con lo anterior, guarda y avisa a los oyentes; reiniciar v
   A.alCambiar(function () {
     throw new Error("oyente roto");
   });
-  A.poner({ negrita: true }); // un oyente que falla no impide guardar
+  A.poner({ negrita: true }); // a failing listener doesn't prevent saving
   igual(A.leer().negrita, true);
 });
 
@@ -260,7 +260,7 @@ prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra"
     [150, true],
     "guardado como preferencia de Ana"
   );
-  exit(A); // cierra sesión
+  exit(A); // signs out
   igual(A.actual(), A.fabrica(), "la pantalla de login no queda con los ajustes de Ana");
   await enter(A, srv, "u-beto");
   igual(A.actual(), A.fabrica(), "Beto entra con los suyos (de fábrica), no con los de Ana");
@@ -279,7 +279,7 @@ prueba(
     var onEvent = {},
       srv = servidorPrefs(),
       A = context({ almacen: onEvent });
-    A.poner({ texto: 130 }); // los puso para poder iniciar sesión
+    A.poner({ texto: 130 }); // they set them to be able to sign in
     await enter(A, srv, "u-carla");
     igual(A.actual().texto, 130, "no los pierde al entrar");
     await tic();

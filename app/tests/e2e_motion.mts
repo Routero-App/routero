@@ -3,7 +3,7 @@
   (Playwright + Chromium). Sample data only.
   Usage: node tests/e2e_motion.mts
   Covers:
-   - a dialog leaves the DOM after its exit transition, pilaModales/con-modal update at once, Escape and the backdrop still close it
+   - a dialog leaves the DOM after its exit transition, modalStack/con-modal update at once, Escape and the backdrop still close it
    - a confirm uses .modal-compacto (no header bar, title h2 in the body); a danger confirm has the red icon; the plain dialog keeps its header
    - a new screen starts with .entrando and loses it within a few frames
    - with prefers-reduced-motion the transition durations are <= 1 ms and the dialog is removed at once

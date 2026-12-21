@@ -1,5 +1,5 @@
-/* Fotos privadas: la cola sube primero el archivo y después su referencia.
-   No usa URLs públicas ni tokens guardados. Las descargas se guardan solo en memoria, separadas por empresa y usuario. */
+/* Private photos: the queue uploads the file first and then its reference.
+   Uses no public URLs or stored tokens. Downloads are kept in memory only, separated by company and user. */
 var LP = (window.LP = window.LP || {});
 LP.fotosStorage = (function () {
   "use strict";
@@ -9,7 +9,7 @@ LP.fotosStorage = (function () {
   var REF = new RegExp(
     "^storage:(" + UUID + ")/(productos|variantes)/(" + UUID + ")/(" + UUID + ")\\.(webp|jpeg|png)$"
   );
-  // El logo de la empresa: <empresa>/logo/<uuid>.<ext>, mismo bucket privado. config.marca.logo guarda "storage:<ruta>" o "".
+  // The company logo: <company>/logo/<uuid>.<ext>, same private bucket. config.marca.logo stores "storage:<path>" or "".
   var LOGO = new RegExp("^storage:(" + UUID + ")/logo/(" + UUID + ")\\.(webp|jpeg|png)$");
   var memory = {},
     pendingOnes = {};
@@ -133,7 +133,7 @@ LP.fotosStorage = (function () {
           el.setAttribute("data-ver-foto", "1");
           el.removeAttribute("data-foto-storage");
         })
-        .catch(function () {}); // conserva el marcador; vuelve a intentar al pintar o recuperar red
+        .catch(function () {}); // keeps the placeholder; tries again when painting or when the network returns
     });
   }
   function dataABlob(d) {
@@ -162,7 +162,7 @@ LP.fotosStorage = (function () {
     if (!same(c)) throw error(LP.t("sy.f"));
     var blob;
     if (/^data:/.test(clean)) {
-      // Una foto propia (data URL) se convierte a Blob aquí mismo: fetch("data:…") obligaría a permitir data: en connect-src de la CSP.
+      // Our own photo (data URL) is converted to a Blob right here: fetch("data:…") would force allowing data: in the CSP's connect-src.
       blob = dataABlob(clean);
       if (!blob) throw error(LP.t("fst.4"), "22023");
     } else {
@@ -197,21 +197,21 @@ LP.fotosStorage = (function () {
       throw e;
     }
     if (!same(c)) throw error(LP.t("sy.f"));
-    // Idempotencia: persistir la referencia ANTES de la RPC. Un archivo repetido usa la misma ruta.
+    // Idempotency: persist the reference BEFORE the RPC. A repeated file uses the same path.
     v.foto = ref;
     var x = op.entidad === "productos" ? LP.datos.producto(op.id) : LP.datos.variante(op.id);
     var obj = op.entidad === "productos" ? x : x && x.variante;
     if (obj && obj.foto === original) obj.foto = ref;
     if (obj && obj.remoto && obj.remoto.foto === original) obj.remoto.foto = ref;
     LP.datos.remotoAplicado(["productos"]);
-    // La copia en memoria sirve inmediatamente; la referencia es lo único que viaja en la RPC.
+    // The in-memory copy is usable at once; the reference is the only thing that travels in the RPC.
     var d = await dataURL(blob);
     if (same(c)) memory[key(c, ref)] = d;
     if (!same(c)) throw error(LP.t("sy.f"));
   }
-  /* ---------- logo de la empresa ----------
-     Se sube al elegirlo (config:empresa) y la referencia viaja en la marca. Se descarga con la sesión y vive solo en
-     memoria (la misma de las fotos: por empresa, usuario y referencia); el recibo la lee de ahí. */
+  /* ---------- company logo ----------
+     Uploaded when chosen (config:empresa) and the reference travels in the brand. Downloaded with the session and lives only in
+     memory (the same as the photos: per company, user and reference); the receipt reads it from there. */
   function logoContext() {
     var s = LP.login && LP.login.activo && LP.login.sesion();
     var sb = s && LP.login.cliente();
@@ -238,12 +238,12 @@ LP.fotosStorage = (function () {
       r.readAsDataURL(blob);
     });
   }
-  /** Lo que ya hay en memoria (síncrono, para el recibo): data URL o "". No descarga nada. */
+  /** What's already in memory (synchronous, for the receipt): data URL or "". Downloads nothing. */
   function logoInMemory(ref) {
     var c = logoContext();
     return c && thisCompanyLogo(c, ref) && memory[key(c, ref)] ? memory[key(c, ref)] : "";
   }
-  /** Descarga autenticada del logo (una vez por sesión). Promesa de data URL; "" si no hay sesión o no es de esta empresa. */
+  /** Authenticated download of the logo (once per session). Promise of a data URL; "" if there's no session or it isn't this company's. */
   function loadLogo(ref) {
     var c = logoContext();
     if (!c || !thisCompanyLogo(c, ref)) return Promise.resolve("");
@@ -263,7 +263,7 @@ LP.fotosStorage = (function () {
     });
     return pendingOnes[k];
   }
-  /** Sube el logo (Blob webp/jpeg/png ≤ 60 KB) a <empresa>/logo/<uuid>.<ext> y devuelve la referencia "storage:<ruta>". */
+  /** Uploads the logo (webp/jpeg/png Blob ≤ 60 KB) to <company>/logo/<uuid>.<ext> and returns the "storage:<path>" reference. */
   async function uploadLogo(blob) {
     var c = logoContext();
     if (!c) throw error(LP.t("sy.f"));
@@ -285,7 +285,7 @@ LP.fotosStorage = (function () {
     }
     if (!sameLogo(c)) throw error(LP.t("sy.f"));
     var d = await logoDataURL(blob);
-    if (sameLogo(c)) memory[key(c, ref)] = d; // sirve de inmediato; lo único que viaja es la referencia
+    if (sameLogo(c)) memory[key(c, ref)] = d; // usable at once; the only thing that travels is the reference
     return ref;
   }
   if (typeof window.addEventListener === "function") {

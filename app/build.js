@@ -45,7 +45,7 @@ var FONT = path.join(ROOT, "out"); // the site rendered by Next.js (index.html +
 var DIST = path.join(ROOT, "dist");
 var PUBLIC = process.env.ROUTERO_PUBLICO === "1"; // publishing build (Cloudflare Pages, native app)
 var CONFIG = null; // Routero login config from the environment (null = login off)
-var LIMITE = 2 * 1024 * 1024; // dist/index.html debe pesar menos de 2 MB. Era 1.5 MB cuando el piloto se abría como un solo archivo; el sitio y la app nativa cargan dist/sitio (archivos separados y en caché), así que este archivo único solo es la copia para abrir sin servidor.
+var LIMITE = 2 * 1024 * 1024; // dist/index.html must stay under 2 MB. It was 1.5 MB when the pilot opened as a single file; the site and the native app load dist/sitio (separate, cached files), so this single file is only the copy for opening without a server.
 
 var notices = [];
 function notify(m) {
@@ -64,16 +64,16 @@ function existe(rel) {
   }
 }
 
-// ¿Es una ruta a un archivo local del proyecto? (no http, no data:, no //cdn…)
+// Is it a path to a local project file? (not http, not data:, not //cdn…)
 function esLocal(url) {
   return !!url && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url);
 }
-// Quita ?v=123 y #algo de una ruta local y la normaliza
+// Strips ?v=123 and #something from a local path and normalizes it
 function limpiarRuta(url) {
   return decodeURIComponent(url.split(/[?#]/)[0]).replace(/^\.\//, "");
 }
 
-// Lee un atributo de una etiqueta HTML (comillas dobles, simples o sin comillas)
+// Reads an attribute of an HTML tag (double quotes, single quotes or no quotes)
 function attribute(label, name) {
   var m = new RegExp("\\s" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i").exec(label);
   return m ? (m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]) : null;
@@ -153,7 +153,7 @@ function fuenteJS(route) {
   return leerTexto(route);
 }
 
-// "</script" o "<!--" dentro de un script cerrarían/confundirían la etiqueta: se escapan.
+// "</script" or "<!--" inside a script would close/confuse the tag: they are escaped.
 function seguroJS(js) {
   return js.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 }
@@ -161,7 +161,7 @@ function seguroCSS(css) {
   return css.replace(/<\/(style)/gi, "<\\/$1");
 }
 
-// url(...) locales dentro del CSS → data URI (rutas relativas al archivo .css)
+// Local url(...) inside the CSS → data URI (paths relative to the .css file)
 function cssEnLinea(rel) {
   var dir = path.dirname(rel);
   return leerTexto(rel).replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (all, q, url) {
@@ -176,7 +176,7 @@ function cssEnLinea(rel) {
 }
 
 /* ---------------------------------------------------------------------
-   1) dist/index.html (un solo archivo)
+   1) dist/index.html (a single file)
    --------------------------------------------------------------------- */
 function construirUnArchivo(original) {
   var html = original;
@@ -184,7 +184,7 @@ function construirUnArchivo(original) {
     js = 0,
     icons = 0;
 
-  // <link ...>: hojas de estilo en línea, íconos como data URI, manifest fuera
+  // <link ...>: stylesheets inlined, icons as data URI, manifest left out
   html = html.replace(/<link\b[^>]*>/gi, function (label) {
     var rel = (attribute(label, "rel") || "").toLowerCase();
     var href = attribute(label, "href");
@@ -209,7 +209,7 @@ function construirUnArchivo(original) {
     return label.replace(href, dataURI(route)); // icon, apple-touch-icon, etc.
   });
 
-  // <img src> locales (si hubiera) → data URI
+  // Local <img src> (if any) → data URI
   html = html.replace(/<img\b[^>]*>/gi, function (label) {
     var src = attribute(label, "src");
     if (!esLocal(src)) return label;
@@ -221,10 +221,10 @@ function construirUnArchivo(original) {
     return label.replace(src, dataURI(route));
   });
 
-  // <script src="..."></script> locales en línea, en el mismo orden.
-  // Antes del primero se pone window.LP_SIN_SW = true: 99-boot.js no registra
-  // el service worker (en un archivo suelto no aplica). También LP_SIN_FOTOS = true: las fotos de
-  // referencia de datos-empresas/*/fotos/ no viajan en el archivo único (se ve el marcador neutro).
+  // Local <script src="..."></script> inlined, in the same order.
+  // Before the first one, window.LP_SIN_SW = true is set: 99-boot.js does not register
+  // the service worker (it does not apply to a loose file). Also LP_SIN_FOTOS = true: the reference
+  // photos of datos-empresas/*/fotos/ do not travel in the single file (the neutral placeholder shows).
   var first = true;
   html = html.replace(/<script\b([^>]*)>\s*<\/script>/gi, function (label, attrs) {
     var src = attribute(label, "src");
@@ -240,7 +240,7 @@ function construirUnArchivo(original) {
     return pre + "<script>/* " + route + " */\n" + seguroJS(font) + "\n</script>";
   });
 
-  // Cabecera con versión y fecha (después del DOCTYPE para no activar el "modo quirks")
+  // Header with version and date (after the DOCTYPE so it does not trigger "quirks mode")
   var version = (/LP\.VERSION\s*=\s*["']([^"']+)["']/.exec(leerScriptsJuntos(original)) || [])[1] || "?";
   var date = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
   var header =
@@ -252,9 +252,9 @@ function construirUnArchivo(original) {
   if (/^\s*<!DOCTYPE[^>]*>\s*/i.test(html)) html = html.replace(/^\s*(<!DOCTYPE[^>]*>)\s*/i, "$1\n" + header);
   else html = "<!DOCTYPE html>\n" + header + html;
 
-  // Verificaciones: nada local ni remoto debe quedar como recurso
+  // Checks: nothing local or remote may be left as a resource
   var leftovers = [];
-  // (se mira solo el marcado: el contenido de <script> y <style> ya en línea no cuenta)
+  // (only the markup is checked: the content of the already inlined <script> and <style> does not count)
   var marked = html
     .replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1</script>")
     .replace(/(<style\b[^>]*>)[\s\S]*?<\/style>/gi, "$1</style>");
@@ -272,13 +272,13 @@ function construirUnArchivo(original) {
 }
 
 // Quita los comentarios que ocupan líneas enteras (// y /* */). Fallback when esbuild is not installed (and kept for dist/index.html size).
-// Recorre el código de verdad (cadenas, plantillas y expresiones regulares no se tocan). Los comentarios al final de una línea de código se dejan.
+// Walks the real code (strings, templates and regular expressions are left untouched). Comments at the end of a code line are kept.
 function sinComentarios(js) {
   var out = "",
     i = 0,
     n = js.length,
     last = "",
-    start = 0; // ini: inicio de la línea actual en out
+    start = 0; // start: start of the current line in out
   function emptyLineStart() {
     var k = out.length - 1;
     while (k >= 0 && out[k] !== "\n" && /[ \t]/.test(out[k])) k--;
@@ -391,7 +391,7 @@ function leerScriptsJuntos(html) {
 }
 
 /* ---------------------------------------------------------------------
-   2) dist/sitio/ (multiarchivo para hosting, compilado)
+   2) dist/sitio/ (multi-file for hosting, compiled)
    --------------------------------------------------------------------- */
 function remove(dir) {
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
@@ -407,7 +407,7 @@ function nombreGrupo(routes, pageName, ext, inHeader) {
 }
 
 /* Rewrites one page: each run of consecutive <script src> becomes one minified, hashed file in js/; each run of consecutive
-   stylesheets one in css/. Returns { html, archivos: { rutaSitio: contenido }, grupos: [{ archivo, fuentes }] }. */
+   stylesheets one in css/. Returns { html, archivos: { sitePath: contenido }, grupos: [{ archivo, fuentes }] }. */
 function compilarPagina(pageRel, html, pageName) {
   var pageDir = path.posix.dirname(pageRel);
   var files = {},

@@ -1,32 +1,32 @@
 /* =====================================================================
-   10-guide.js — Primeros pasos, Ayuda Contextual ("?") y Recorridos Guiados (LP.guia)
+   10-guide.js — First steps, Contextual Help ("?") and Guided Tours (LP.guia)
 
-   A. Tarjeta "Primeros pasos" en Inicio (LP.guia.tarjeta). Calcula el avance en vivo (sin temporizadores).
-      Ocultarla guarda { oculta: true } en LP.prefs "guia_inicio"; Configuración → Acerca o Accesibilidad la restauran.
-   B. Ayuda contextual flotante "?" (LP.guia.montarAyudaEncabezado / LP.guia.botonPanel):
-      - Se muestra junto al título de cada pantalla y en los paneles clave.
-      - Al pasar el mouse o enfocar (escritorio) o tocar (iPad/móvil) despliega una tarjeta flotante sin bloquear la pantalla,
-        explicando qué hace ese apartado y ofreciendo el botón "Hacer recorrido guiado" cuando aplica.
-   C. Invitación discreta opt-in para usuarios nuevos (LP.guia.alMostrar) + Recorrido Spotlight interactivo (LP.guia.tour):
-      - En la primera visita a una pantalla con recorrido ofrece una invitación discreta para iniciar el recorrido solo si
-        el usuario lo desea (sin secuestrar la pantalla).
-      - Las vistas ya atendidas se guardan como { inicio: true, pos: true, ... } bajo LP.prefs "guia_vista".
+   A. "First steps" card on Home (LP.guia.tarjeta). Computes progress live (no timers).
+      Hiding it saves { oculta: true } in LP.prefs "guia_inicio"; Settings → About or Accessibility restore it.
+   B. Floating contextual help "?" (LP.guia.mountHeaderHelp / LP.guia.panelButton):
+      - Shown next to the title of each screen and in the key panels.
+      - On hover or focus (desktop) or tap (iPad/mobile) it opens a floating card without blocking the screen,
+        explaining what that section does and offering the "Take guided tour" button when it applies.
+   C. Discreet opt-in invitation for new users (LP.guia.onShow) + interactive Spotlight tour (LP.guia.tour):
+      - On the first visit to a screen with a tour it offers a discreet invitation to start the tour only if
+        the user wants (without hijacking the screen).
+      - Views already handled are saved as { inicio: true, pos: true, ... } under LP.prefs "guia_vista".
 
-   Nada se guarda en localStorage: LP.prefs guarda por persona (Supabase con sesión; sessionStorage de la pestaña sin sesión).
-   Toda la interfaz se construye exclusivamente con llamadas nativas al DOM/SVG (regla 9: cero cadenas HTML).
+   Nothing is stored in localStorage: LP.prefs stores per person (Supabase with a session; the tab's sessionStorage without one).
+   The whole interface is built exclusively with native DOM/SVG calls (rule 9: zero HTML strings).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
 LP.guia = (function () {
   "use strict";
-  var HOME_KEY = "guia_inicio"; // el servidor solo acepta [A-Za-z0-9_-] en claves de preferencia
+  var HOME_KEY = "guia_inicio"; // the server only accepts [A-Za-z0-9_-] in preference keys
   var VIEW_KEY = "guia_vista";
   var SVG_NS = "http://www.w3.org/2000/svg";
 
   /* ------------------------------------------------------------------
-     A. Lista de primeros pasos (lógica pura, probada en tests/test_guide.js)
+     A. First steps list (pure logic, tested in tests/test_guide.js)
      ------------------------------------------------------------------ */
-  /** Dato real = no es material de prueba ("demo") ni el cliente genérico de mostrador ("especial"). */
+  /** Real data = not sample material ("demo") nor the generic counter customer ("especial"). */
   function real(x) {
     return !!x && !x.demo && !x.especial;
   }
@@ -69,7 +69,7 @@ LP.guia = (function () {
     }).length;
     return { hechos: done, total: list.length };
   }
-  /** Se muestra mientras haya al menos un paso abierto y la persona no la haya ocultado. */
+  /** Shown while there's at least one open step and the person hasn't hidden it. */
   function showCard(list, hidden) {
     var r = summary(list);
     return !hidden && r.total > 0 && r.hechos < r.total;
@@ -122,7 +122,7 @@ LP.guia = (function () {
     return !!(LP.a11y && LP.a11y.movimientoReducido && LP.a11y.movimientoReducido());
   }
 
-  /** Contexto desde el almacén vivo, módulos activos y permisos actuales. */
+  /** Context from the live store, active modules and current permissions. */
   function context() {
     var D = LP.datos,
       P = LP.permisos,
@@ -159,7 +159,7 @@ LP.guia = (function () {
     equipo: ["guia.p.equipo", "guia.h.equipo", "guia.b.equipo"],
   };
 
-  /** Tarjeta para Inicio, o null cuando no debe mostrarse. */
+  /** Card for Home, or null when it shouldn't be shown. */
   function card() {
     if (window.LP_SIN_GUIA) return null;
     var list = currentSteps();
@@ -227,7 +227,7 @@ LP.guia = (function () {
     return sec;
   }
 
-  /** Configuración → Acerca / Accesibilidad: vuelve a mostrar la lista de inicio y las invitaciones. */
+  /** Settings → About / Accessibility: shows the home list and the invitations again. */
   function showHomeAgain() {
     save(HOME_KEY, { oculta: false });
   }
@@ -251,7 +251,7 @@ LP.guia = (function () {
   }
 
   /* ------------------------------------------------------------------
-     B. Ayuda Contextual Flotante ("?") para secciones y paneles clave
+     B. Floating Contextual Help ("?") for key sections and panels
      ------------------------------------------------------------------ */
   var HELP_SECTIONS = {
     inicio: true,
@@ -424,7 +424,7 @@ LP.guia = (function () {
     return p;
   }
 
-  /** Crea un botón "?" circular que despliega ayuda flotante al pasar el mouse o tocar. */
+  /** Creates a round "?" button that opens floating help on hover or tap. */
   function createContextualButton(opts) {
     var b = el("button", "btn-ayuda " + (opts.clase || "btn-ayuda-panel"), "?");
     b.type = "button";
@@ -474,7 +474,7 @@ LP.guia = (function () {
     return b;
   }
 
-  /** Monta el "?" contextual junto al título del encabezado (#enc-ayuda-slot). */
+  /** Mounts the contextual "?" next to the header title (#enc-ayuda-slot). */
   function mountHeaderHelp() {
     closePopover(false);
     var slot = document.getElementById("enc-ayuda-slot");
@@ -509,7 +509,7 @@ LP.guia = (function () {
     slot.append(b);
   }
 
-  /** Botón "?" flotante para paneles clave dentro de cualquier pantalla (Dashboard, POS, Entregas, etc.). */
+  /** Floating "?" button for key panels inside any screen (Dashboard, POS, Deliveries, etc.). */
   function panelButton(key, title) {
     return createContextualButton({
       clase: "btn-ayuda-panel",
@@ -526,7 +526,7 @@ LP.guia = (function () {
   }
 
   /* ------------------------------------------------------------------
-     C. Recorrido guiado Spotlight + Invitación opt-in para usuarios nuevos
+     C. Spotlight guided tour + opt-in invitation for new users
      ------------------------------------------------------------------ */
   var TOURS = {
     inicio: [
@@ -596,7 +596,7 @@ LP.guia = (function () {
     }
     return null;
   }
-  /** Paradas de la pantalla que tienen un elemento visible en este momento. */
+  /** The screen's stops that have a visible element right now. */
   function stopsOf(name) {
     var out = [];
     (TOURS[name] || []).forEach(function (p) {
@@ -621,7 +621,7 @@ LP.guia = (function () {
     if (inv && inv.parentNode) inv.parentNode.removeChild(inv);
   }
 
-  /** Banner compacto opt-in en la primera visita a una pantalla con recorrido. */
+  /** Compact opt-in banner on the first visit to a screen with a tour. */
   function showInvitation(name) {
     removeInvitation();
     var cont = document.getElementById("contenido");
@@ -681,7 +681,7 @@ LP.guia = (function () {
     }
   }
 
-  /** Coloca el foco sobre el elemento y la tarjeta debajo (arriba si no cabe; abajo en teléfonos). */
+  /** Puts the spotlight on the element and the card below (above if it doesn't fit; below on phones). */
   function place(a) {
     var p = a.paradas[a.i];
     var r = p.el.getBoundingClientRect();
@@ -761,7 +761,7 @@ LP.guia = (function () {
     paintStop(a, true);
   }
 
-  /** Inicia el recorrido interactivo de una pantalla (manual o desde invitación). Devuelve true si arrancó. */
+  /** Starts a screen's interactive tour (by hand or from the invitation). Returns true if it started. */
   function tour(name, since) {
     closePopover(false);
     removeInvitation();
@@ -827,7 +827,7 @@ LP.guia = (function () {
     return true;
   }
 
-  /** Gancho del enrutador (LP.ui mostrar, tras dibujar la pantalla): ofrece invitación discreta la primera vez. */
+  /** Router hook (LP.ui mostrar, after drawing the screen): offers the discreet invitation the first time. */
   function onShow(name) {
     var inProgress = active && active.nombre === name ? active.i : -1;
     closePopover(false);

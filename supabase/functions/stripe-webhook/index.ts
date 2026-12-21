@@ -1,4 +1,4 @@
-// Webhook de Stripe: verifica la firma y pasa un resumen del evento a routero_stripe_evento (service role, idempotente).
+// Stripe webhook: verifies the signature and passes a summary of the event to routero_stripe_evento (service role, idempotent).
 // Secrets: STRIPE_WEBHOOK_SECRET (whsec_…) and STRIPE_SECRET_KEY (the restricted key: reads payments/invoice payments to complete
 // disputes and refunds, cancels the subscription after a full refund of the current period). verify_jwt = false: the signature authenticates.
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";

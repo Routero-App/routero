@@ -27,7 +27,7 @@ const P1 = "b0000000-0000-4000-8000-000000000001";
 const V_LIST = "d0000000-0000-4000-8000-000000000001"; // has a list price
 const V_WITHOUT = "d0000000-0000-4000-8000-000000000003"; // has NO list price
 const C1 = "c0000000-0000-4000-8000-000000000001"; // no special prices
-const C2 = "c0000000-0000-4000-8000-000000000002"; // special price on V_SIN
+const C2 = "c0000000-0000-4000-8000-000000000002"; // special price on V_WITHOUT
 const BASIC = ["ver:inicio", "ver:pos", "ver:ventas", "ver:clientes", "ver:catalogo", "venta:crear", "cobro:registrar"];
 const OWNER = [...BASIC, "venta:cambiar_precio", "venta:anular", "clientes:editar", "catalogo:editar", "ventas:todas"];
 

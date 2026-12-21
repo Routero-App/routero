@@ -1,18 +1,18 @@
 /* =====================================================================
-   test_i18n.js — Guardas de idiomas (Node puro, sin navegador)
-   (a) Toda clave usada con LP.t(...) / LP.t.plural(...) en js/ existe en inglés y en español.
-   (b) Inglés y español tienen EXACTAMENTE las mismas claves y los mismos {marcadores}.
-   (c) No quedan textos visibles en español dentro del código de la interfaz (heurística, con lista de permitidos).
-   (d) El núcleo (js/03-i18n.js): interpolación, plurales, respaldo al inglés, agregar(), tiene(), registrar() de un tercer idioma.
-   Lista de permitidos: tests/i18n_allowed.json  { "archivo.js": ["texto exacto o /regex/", ...] }
-   Para ver los hallazgos de (c) con su línea:  I18N_VERBOSO=1 node tests/test_i18n.js
+   test_i18n.js — Language guards (pure Node, no browser)
+   (a) Every key used with LP.t(...) / LP.t.plural(...) in js/ exists in English and in Spanish.
+   (b) English and Spanish have EXACTLY the same keys and the same {placeholders}.
+   (c) No visible Spanish texts remain inside the interface code (heuristic, with an allowlist).
+   (d) The core (js/03-i18n.js): interpolation, plurals, English fallback, agregar(), tiene(), registrar() of a third language.
+   Allowlist: tests/i18n_allowed.json  { "file.js": ["exact text or /regex/", ...] }
+   To see the findings of (c) with their line:  I18N_VERBOSO=1 node tests/test_i18n.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
 var ROOT = path.join(__dirname, "..");
-var PUB = path.join(ROOT, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
+var PUB = path.join(ROOT, "public"); // the served code (js/, css/, sw.js...) lives in app/public/
 var leerIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
 var JS = path.join(PUB, "js");
 var ok = 0,
@@ -27,7 +27,7 @@ function prueba(name, cond, detail) {
   }
 }
 
-/* ---------- cargar los diccionarios con el núcleo real ---------- */
+/* ---------- load the dictionaries with the real core ---------- */
 function context() {
   var ctx = { window: null, console: console };
   ctx.window = ctx;
@@ -51,7 +51,7 @@ var I = ctx.LP.i18n;
 var en = I.diccionario("en"),
   es = I.diccionario("es");
 
-/* ---------- escáner de literales (cadenas, plantillas; salta comentarios y regex) ---------- */
+/* ---------- literal scanner (strings, templates; skips comments and regexes) ---------- */
 function literales(s) {
   var out = [],
     i = 0,
@@ -152,7 +152,7 @@ files.forEach(function (f) {
       plural = !!m[1],
       concat = !!m[4];
     if (concat) {
-      // prefijo dinámico: debe existir alguna clave con ese prefijo
+      // dynamic prefix: some key with that prefix must exist
       dinamicas.push(f + ": " + k);
       if (
         !Object.keys(en).some(function (x) {
@@ -180,7 +180,7 @@ prueba(
   missingOnes.slice(0, 15).join("\n    ")
 );
 
-/* ---------- (b) mismas claves y marcadores ---------- */
+/* ---------- (b) same keys and placeholders ---------- */
 var soloEn = Object.keys(en).filter(function (k) {
   return es[k] === undefined && k !== "_locale";
 });
@@ -196,7 +196,7 @@ prueba(
 function marcadores(t) {
   return (String(t).match(/\{\w+\}/g) || []).sort().join(",");
 }
-/* un idioma puede usar marcadores extra que el otro no necesita (p. ej. el género {g} del español); lo que no vale es que falte uno que el texto base usa */
+/* a language may use extra placeholders the other doesn't need (e.g. Spanish's gender {g}); what's not allowed is missing one the base text uses */
 function cubre(a, b) {
   var m = String(a).match(/\{\w+\}/g) || [];
   return m.every(function (x) {
@@ -226,7 +226,7 @@ var sinUso = Object.keys(en).filter(function (k) {
 if (process.env.I18N_VERBOSO)
   console.log("   claves sin uso estático (" + sinUso.length + "): " + sinUso.slice(0, 40).join(", "));
 
-/* ---------- (c) español suelto en el código de la interfaz ---------- */
+/* ---------- (c) loose Spanish in the interface code ---------- */
 var PALABRAS = (
   "de del la las los el un una unos unas por para con sin que se su sus al hay está están es son muy más cuando como pero porque si ya aquí ahí " +
   "todo todos todas esta este esto ese esa esos estos otra otro otros nuevo nueva nuevos sobre entre hasta desde hacia según mientras " +
@@ -248,7 +248,7 @@ var permitidos = {};
 try {
   permitidos = JSON.parse(fs.readFileSync(path.join(__dirname, "i18n_allowed.json"), "utf8"));
 } catch (e) {
-  /* sin lista */
+  /* no list */
 }
 function permitido(f, text) {
   var l = (permitidos[f] || []).concat(permitidos["*"] || []);
@@ -260,7 +260,7 @@ function permitido(f, text) {
     return p === text;
   });
 }
-/* Texto visible de un trozo de HTML o de una cadena: etiquetas y atributos fuera, salvo los atributos que se ven (title, aria-label, placeholder, alt). */
+/* Visible text of an HTML piece or a string: tags and attributes out, except the attributes that are seen (title, aria-label, placeholder, alt). */
 function visible(text) {
   var parts = [];
   text.replace(/\b(?:title|aria-label|placeholder|alt)=\\?["']([^"']*)/g, function (m, v) {
@@ -278,7 +278,7 @@ function visible(text) {
 function huele(text) {
   var t = visible(text);
   if (!t) return false;
-  // trozos de HTML: cualquier palabra suelta de 3+ letras en el texto visible es sospechosa (los textos van con LP.t)
+  // HTML pieces: any loose word of 3+ letters in the visible text is suspicious (texts go through LP.t)
   if (
     /[<>]|\b[\w-]+=\\?["']/.test(text) &&
     /[A-Za-záéíóúñÁÉÍÓÚÑ]{3}/.test(
@@ -290,7 +290,7 @@ function huele(text) {
   )
     return true;
   if (/^\s*(?:[.#\[]|[a-z]*\[)/.test(t)) return false; // selectores CSS
-  if (/\b(?:COBRAR|GUARDAR|CANCELAR|ENTREGADO)\b/.test(t)) return true; // botones en mayúsculas
+  if (/\b(?:COBRAR|GUARDAR|CANCELAR|ENTREGADO)\b/.test(t)) return true; // uppercase buttons
   var alreadyPal = t
     .toLowerCase()
     .replace(/[^a-záéíóúñ_ ]+/g, " ")
@@ -309,8 +309,8 @@ function huele(text) {
     !/[áéíóúñ]/.test(t) &&
     !/^[a-z]+( [a-z]+)+$/.test(t)
   )
-    return false; // ids, selectores, claves de permiso
-  if (/^[a-z][a-z0-9_.:\/-]*$/.test(t) && !PAL[t]) return false; // un identificador suelto (salvo que sea una palabra en español de la lista)
+    return false; // ids, selectors, permission keys
+  if (/^[a-z][a-z0-9_.:\/-]*$/.test(t) && !PAL[t]) return false; // a loose identifier (unless it's a Spanish word from the list)
   if (ACENTOS.test(t)) return true;
   var ws = t
     .toLowerCase()
@@ -322,7 +322,7 @@ function huele(text) {
   });
 }
 var looseOnes = [],
-  volcado = {}; // I18N_VOLCAR=1 imprime la lista de permitidos actual (para revisarla antes de aceptarla)
+  volcado = {}; // I18N_VOLCAR=1 prints the current allowlist (to review it before accepting it)
 files.forEach(function (f) {
   if (NO_UI.test(f)) return;
   var s = fonts[f];
@@ -352,7 +352,7 @@ prueba(
     : looseOnes.slice(0, 12).join("\n    ") + (looseOnes.length > 12 ? "\n    … (I18N_VERBOSO=1 muestra todos)" : "")
 );
 
-/* (c3) El diccionario inglés no puede traer palabras en español (los textos de ejemplo "ej.*" son nombres inventados). */
+/* (c3) The English dictionary can't carry Spanish words (the "ej.*" sample texts are invented names). */
 var ES_EN_INGLES =
   /\b(de|del|para|ninguna|ninguno|presentaci[oó]n|presentaciones|activos|cotizaci[oó]n|cotizaciones|cobrar|entregado|entregada|entregados|guardar|guardado|cliente|clientes|venta|ventas|parada|paradas|pago|pagos|hoy|hace|desde|nuevo|nueva|cancelar|aceptar|borrar|eliminar|editar|buscar|agregar|saldo|precio|fecha|d[ií]as|m[aá]s|est[aá]|hay|por|los|las|con|sin|una|que|pagado|pendiente|efectivo|cr[eé]dito|p[uú]blico|usted|puede|sesi[oó]n)\b/i;
 var enEspanol = Object.keys(en).filter(function (k) {
@@ -369,8 +369,8 @@ prueba(
     .join("\n    ")
 );
 
-/* (c2) Plurales armados a mano: U.plural(n, "venta", "ventas") con palabras escritas en el código no se traducen. Las dos formas deben venir de LP.t / LP.voc / una variable.
-   También se rechazan los plurales hechos con "s" pegada (p. ej. + "s" / (n === 1 ? "" : "s") junto a un texto de la interfaz). */
+/* (c2) Hand-built plurals: U.plural(n, "venta", "ventas") with words written in the code aren't translated. Both forms must come from LP.t / LP.voc / a variable.
+   Plurals made with a glued "s" are rejected too (e.g. + "s" / (n === 1 ? "" : "s") next to an interface text). */
 var pluralesFijos = [];
 files.forEach(function (f) {
   if (NO_UI.test(f)) return;
@@ -398,14 +398,14 @@ prueba(
   pluralesFijos.slice(0, 12).join("\n    ")
 );
 
-/* index.html: texto visible en español debe llevar data-i18n */
+/* index.html: visible Spanish text must carry data-i18n */
 (function () {
   var h = leerIndex()
     .replace(/<style[\s\S]*?<\/style>/g, "")
     .replace(/<script[\s\S]*?<\/script>/g, "")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<svg[\s\S]*?<\/svg>/g, "")
-    .replace(/<noscript>[\s\S]*?<\/noscript>/g, ""); // noscript: sin JavaScript no hay traducción posible (queda en inglés)
+    .replace(/<noscript>[\s\S]*?<\/noscript>/g, ""); // noscript: without JavaScript no translation is possible (stays in English)
   var bad = [],
     re = /<([a-z0-9]+)\b([^>]*)>([^<]+)</gi,
     m;
@@ -423,7 +423,7 @@ prueba(
   void attrs;
 })();
 
-/* ---------- (d) el núcleo ---------- */
+/* ---------- (d) the core ---------- */
 (function () {
   var c = context(),
     L = c.LP,

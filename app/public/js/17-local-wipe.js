@@ -1,5 +1,5 @@
-/* Tras una solicitud de eliminación aceptada: Routero no guarda nada en el equipo, así que solo se detiene la
-   sincronización, se vacía la copia en memoria y se limpia lo de esta pestaña (sesión, empresa elegida, preferencias anon). */
+/* After an accepted deletion request: Routero stores nothing on the computer, so only the
+   sync is stopped, the in-memory copy is emptied and this tab's things are cleared (session, chosen company, anon preferences). */
 var LP = (window.LP = window.LP || {});
 LP.localWipe = async function () {
   if (LP.syncEntidad && LP.syncEntidad.detener) LP.syncEntidad.detener();

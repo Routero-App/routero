@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-/* verify.js — Comprobaciones SIN SDKs (corren en cualquier computadora y en GitHub/Codemagic).
-   Uso (desde native-app/):  node scripts/verify.js [--www] [--nativo]
-     (sin banderas)  identity.json, capacitor.config.js, package.json con versiones fijas, .gitignore sin secretos
-     --www           además: www/ existe, trae index.html y todo lo que index.html pide, y NO trae sw.js
-     --nativo        además: android/ e ios/ (si existen) usan el mismo appId, esquema, permisos y llaves de firma por variables,
-                     y enlazan el plugin de impresión del sistema (@capgo/capacitor-printer)
-   Devuelve la lista de problemas; sale con código 1 si hay alguno. También lo usa tests/test_native.js. */
+/* verify.js — Checks WITHOUT SDKs (they run on any computer and on GitHub/Codemagic).
+   Usage (from native-app/):  node scripts/verify.js [--www] [--nativo]
+     (no flags)      identity.json, capacitor.config.js, package.json with pinned versions, .gitignore without secrets
+     --www           also: www/ exists, has index.html and everything index.html asks for, and does NOT have sw.js
+     --nativo        also: android/ and ios/ (if they exist) use the same appId, scheme, permissions and signing keys from variables,
+                     and link the system printing plugin (@capgo/capacitor-printer)
+   Returns the list of problems; exits with code 1 if there is any. Also used by tests/test_native.js. */
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -48,7 +48,7 @@ function verificar(op) {
     bad("capacitor.config.js: server.url no es para producción (la app debe llevar sus archivos)");
   if (cfg.server && cfg.server.cleartext) bad("capacitor.config.js: server.cleartext no debe usarse");
 
-  // package.json: versiones fijas, todas las de @capacitor en la misma versión mayor.menor.parche donde corresponde
+  // package.json: pinned versions, all @capacitor ones on the same major.minor.patch where it applies
   const pk = JSON.parse(read("package.json"));
   const all = Object.assign({}, pk.dependencies, pk.devDependencies);
   Object.keys(all).forEach((k) => {
@@ -80,19 +80,19 @@ function verificar(op) {
     }
   }
 
-  // nada secreto en el repositorio
+  // nothing secret in the repository
   const gi = read(".gitignore");
   ["*.keystore", "*.jks", "*.p8", "*.p12", "*.mobileprovision", "android/", "ios/", "www/"].forEach((x) => {
     if (!gi.includes(x)) bad(".gitignore de native-app no excluye " + x);
   });
 
-  // imágenes fuente
+  // source images
   ["icon-only", "icon-foreground", "icon-background", "splash", "splash-dark"].forEach((n) => {
     if (!fs.existsSync(rel("assets", n + ".png")))
       bad("falta assets/" + n + ".png (node scripts/generate-resources.js)");
   });
 
-  // codemagic.yaml (en la raíz del repositorio) debe usar el mismo appId y no llevar secretos
+  // codemagic.yaml (at the repository root) must use the same appId and carry no secrets
   const cmPath = path.join(APP, "..", "..", "codemagic.yaml");
   if (fs.existsSync(cmPath)) {
     const cm = fs.readFileSync(cmPath, "utf8");
@@ -135,7 +135,7 @@ function verificar(op) {
       ["legal/privacidad.html", "legal/terminos.html"].forEach((p) => {
         if (!fs.existsSync(path.join(www, p))) bad("www no tiene " + p);
       });
-      // S-16: sin cabeceras HTTP, la CSP viaja como <meta> en cada página (la misma de la web, sin frame-ancestors)
+      // S-16: without HTTP headers, the CSP travels as a <meta> in every page (the same as the web, without frame-ancestors)
       const expected = require(path.join(ROOT, "herramientas", "headers.js")).cspMeta();
       (function pages(dir) {
         fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
@@ -153,7 +153,7 @@ function verificar(op) {
             bad("www/" + r + ": la CSP debe ir antes de cualquier <script>");
         });
       })(www);
-      // S-12: la app de las tiendas no lleva fotos ni datos de empresas reales
+      // S-12: the store app carries no photos or data of real companies
       if (fs.existsSync(path.join(www, "datos-empresas")))
         bad(
           "www/datos-empresas existe: la app nativa no debe llevar datos de empresas reales (corra npm run web: usa ROUTERO_PUBLICO=1)"

@@ -1,19 +1,19 @@
 /* =====================================================================
-   05-brand.js — Marca de la empresa (LP.marca)
-   Nombre, logo y colores salen de config.marca (ver completarMarca en
-   01-store.js). Aquí: contraste AA, colores derivados, aplicarlos a la
-   pantalla en tiempo de ejecución y reducir el logo en el dispositivo.
-   Los colores de fábrica (#12263F / #F0761E) son los de siempre: con
-   ellos no se toca ninguna variable CSS (se ve exactamente igual que antes).
+   05-brand.js — Company brand (LP.marca)
+   Name, logo and colors come from config.marca (see completeBrand in
+   01-store.js). Here: AA contrast, derived colors, applying them to the
+   screen at run time and shrinking the logo on the device.
+   The factory colors (#12263F / #F0761E) are the usual ones: with
+   them no CSS variable is touched (it looks exactly the same as before).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
 LP.marca = (function () {
   "use strict";
   var DEF = { principal: "#12263F", acento: "#F0761E" };
-  var MAX_LOGO = 60 * 1024; // el bucket privado de Storage (routero-fotos) no admite más
+  var MAX_LOGO = 60 * 1024; // the private Storage bucket (routero-fotos) doesn't allow more
   var appliedSignature = null;
-  var neutral = false; // antes de iniciar sesión en modo Routero: sin la marca de ninguna empresa
+  var neutral = false; // before signing in in Routero mode: no company's brand
 
   /* ---------- color ---------- */
   function validHex(h) {
@@ -41,7 +41,7 @@ LP.marca = (function () {
     });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
-  /** Razón de contraste WCAG entre dos colores (1 a 21). */
+  /** WCAG contrast ratio between two colors (1 to 21). */
   function contrast(a, b) {
     var la = luminance(a),
       lb = luminance(b),
@@ -55,7 +55,7 @@ LP.marca = (function () {
       y = aRgb(b);
     return aHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]);
   }
-  /** Oscurece el color hasta que el texto blanco encima cumpla la razón mínima. */
+  /** Darkens the color until white text on top meets the minimum ratio. */
   function suggestDark(h, min) {
     var c = validHex(h) ? h.toUpperCase() : DEF.principal,
       i = 0;
@@ -69,7 +69,7 @@ LP.marca = (function () {
     return String(p).toUpperCase() === DEF.principal && String(a).toUpperCase() === DEF.acento;
   };
 
-  /** Avisos de contraste (AA). Devuelve [{campo, mensaje, sugerido}]. Los colores de fábrica no avisan. */
+  /** Contrast warnings (AA). Returns [{campo, mensaje, sugerido}]. Factory colors don't warn. */
   function notices(main, accent) {
     var r = [];
     if (!validHex(main) || !validHex(accent)) return [{ campo: "formato", mensaje: LP.t("marca.1"), sugerido: "" }];
@@ -91,7 +91,7 @@ LP.marca = (function () {
     return r;
   }
 
-  /** Variables CSS derivadas de los dos colores elegidos. */
+  /** CSS variables derived from the two chosen colors. */
   function derived(main, accent) {
     var barText = mix(main, "#FFFFFF", 0.78);
     if (contrast(barText, main) < 4.5) barText = "#FFFFFF";
@@ -117,7 +117,7 @@ LP.marca = (function () {
   function title(cfg) {
     return shortName(cfg) + " " + LP.t("marca.6");
   }
-  /** "Soda Tax (1.5¢/oz)" salvo que la empresa le haya puesto otro nombre. */
+  /** "Soda Tax (1.5¢/oz)" unless the company gave it another name. */
   function taxName(cfg) {
     var t = (cfg && cfg.impuestos) || {};
     return t.sodaNombre
@@ -211,7 +211,7 @@ LP.marca = (function () {
           box.insertBefore(logo, box.firstChild);
         }
         if (logo.getAttribute("data-logo") !== ref) {
-          // se pinta cuando llega la descarga autenticada (en memoria); mientras tanto se muestra el avatar de perfil
+          // painted when the authenticated download arrives (in memory); meanwhile the profile avatar is shown
           ensureProfile();
           logo.setAttribute("data-logo", ref);
           logo.removeAttribute("src");
@@ -223,9 +223,9 @@ LP.marca = (function () {
                 removeProfile();
                 img.setAttribute("src", d);
                 img.style.display = "";
-              } else if (!d && img.getAttribute("data-logo") === ref) img.removeAttribute("data-logo"); // sin sesión aún: la próxima aplicación lo pide
+              } else if (!d && img.getAttribute("data-logo") === ref) img.removeAttribute("data-logo"); // no session yet: the next apply asks for it
             },
-            function () {} // sin red o sin sesión todavía: se reintenta al volver la red (evento online)
+            function () {} // no network or no session yet: retried when the network returns (online event)
           );
         } else if (logo.getAttribute("src")) {
           removeProfile();
@@ -238,7 +238,7 @@ LP.marca = (function () {
     var h1 = document.getElementById("titulo");
     if (h1 && !h1.textContent) h1.textContent = short;
   }
-  /** Aplica config.marca. Es barato: no hace nada si no cambió. */
+  /** Applies config.marca. It's cheap: does nothing if it didn't change. */
   function apply() {
     if (neutral || !LP.datos || !LP.datos.config) return;
     var m = brandOf(LP.datos.config());
@@ -247,7 +247,7 @@ LP.marca = (function () {
     appliedSignature = signature;
     applyBasic(m);
   }
-  /** Vista previa en vivo (sin guardar). Pasar null para volver a lo guardado. */
+  /** Live preview (without saving). Pass null to go back to what's saved. */
   function preview(m) {
     if (!m) {
       appliedSignature = null;
@@ -265,8 +265,8 @@ LP.marca = (function () {
     appliedSignature = null;
     applyBasic(mezcla);
   }
-  /** Pantalla de entrada del modo Routero: "Routero" y colores de fábrica, sin la marca guardada en este dispositivo.
-      La de la empresa se aplica al entrar (liberar). */
+  /** Routero mode entry screen: "Routero" and factory colors, without the brand saved on this device.
+      The company's is applied on entering (liberar). */
   function neutro() {
     neutral = true;
     appliedSignature = null;
@@ -277,7 +277,7 @@ LP.marca = (function () {
     appliedSignature = null;
   }
   /* ---------- logo ---------- */
-  /** Reduce una imagen (File) a PNG/JPEG ≤ 60 KB, máx. 400 × 160 px. Promesa de Blob. */
+  /** Shrinks an image (File) to PNG/JPEG ≤ 60 KB, max 400 × 160 px. Promise of a Blob. */
   function shrinkLogo(file) {
     return new Promise(function (ok, bad) {
       if (!file || !/^image\/(png|jpeg)$/.test(file.type)) {
@@ -331,13 +331,13 @@ LP.marca = (function () {
       img.src = url;
     });
   }
-  /** Elige un archivo: lo reduce, lo sube a Storage y devuelve la referencia "storage:<ruta>" (lo único que se guarda). */
+  /** Picks a file: shrinks it, uploads it to Storage and returns the "storage:<path>" reference (the only thing saved). */
   function uploadChosenLogo(file) {
     return shrinkLogo(file).then(function (blob) {
       return LP.fotosStorage.subirLogo(blob);
     });
   }
-  /** Pinta el logo (por su referencia) dentro de caja con llamadas al DOM; sin logo, el texto "vacio". */
+  /** Paints the logo (by its reference) inside the box with DOM calls; without a logo, the "vacio" text. */
   function paintLogo(box, ref, alt, empty) {
     box.textContent = "";
     if (!LP.fotosStorage || !LP.fotosStorage.isLogoReference(ref)) {
@@ -368,7 +368,7 @@ LP.marca = (function () {
   }
   if (typeof window !== "undefined" && typeof window.addEventListener === "function")
     window.addEventListener("online", function () {
-      appliedSignature = null; // vuelve a pedir un logo que no llegó
+      appliedSignature = null; // asks again for a logo that didn't arrive
       var l = document.getElementById("marca-logo");
       if (l && !l.getAttribute("src")) l.removeAttribute("data-logo");
       apply();

@@ -1,4 +1,4 @@
-// Abre el portal de facturación de Stripe (tarjeta, facturas, cancelar) para la empresa de la persona (JWT). Lógica en ../_shared/stripe.mjs.
+// Opens the Stripe billing portal (card, invoices, cancel) for the person's company (JWT). Logic in ../_shared/stripe.mjs.
 // Secrets: STRIPE_SECRET_KEY (sk_test_… primero), ROUTERO_APP_URL (https://app.routerodispatch.com).
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { crearHandlerPersona } from "../_shared/stripe.mjs";

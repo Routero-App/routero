@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* generate-play.js — Gráficos de Google Play a partir del logo del repositorio (public/iconos/routero.svg). Sin marcas de terceros.
-   Uso (desde native-app/):  node scripts/generate-play.js
-   Crea assets/play/icon-512.png (512×512, PNG con transparencia en las esquinas) y assets/play/feature-1024x500.png (sin transparencia). */
+/* generate-play.js — Google Play graphics from the repository logo (public/iconos/routero.svg). No third-party marks.
+   Usage (from native-app/):  node scripts/generate-play.js
+   Creates assets/play/icon-512.png (512×512, PNG with transparent corners) and assets/play/feature-1024x500.png (no transparency). */
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");

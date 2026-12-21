@@ -1,12 +1,12 @@
 /* =====================================================================
-   tests/test_entity_sync_pg.js — Sincronización por entidad contra PostgreSQL REAL con el esquema v2
-   Uso: PGURL=postgres://usuario:clave@localhost:5432 node tests/test_entity_sync_pg.js
-   Sin PGURL se omite (run.js la salta). NUNCA apuntar PGURL a un Supabase real: crea y borra una base.
-   Los archivos reales js/01-store.js y js/04-entity-sync.js hablan con las funciones SQL de verdad
+   tests/test_entity_sync_pg.js — Per-entity sync against REAL PostgreSQL with the v2 schema
+   Usage: PGURL=postgres://user:password@localhost:5432 node tests/test_entity_sync_pg.js
+   Without PGURL it's skipped (run.js skips it). NEVER point PGURL at a real Supabase: it creates and drops a database.
+   The real files js/01-store.js and js/04-entity-sync.js talk to the real SQL functions
    (routero_venta_confirmar, routero_abono_registrar, routero_venta_anular, routero_ruta_guardar,
    routero_aplicar, routero_variante_guardar, routero_inventario_registrar, routero_camion_guardar, routero_choferes
-   y routero_cambios_desde) a través de psql, con el rol "authenticated" y el usuario del
-   dispositivo en request.jwt.claim.sub. Varios dispositivos (dueño, vendedor, chofer) con su IndexedDB falso.
+   and routero_cambios_desde) through psql, with the "authenticated" role and the
+   device's user in request.jwt.claim.sub. Several devices (owner, seller, driver) with their fake IndexedDB.
    ===================================================================== */
 "use strict";
 var PGURL = process.env.PGURL;
@@ -96,7 +96,7 @@ var FIRMAS = {
   routero_camion_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_camion: "jsonb" },
   routero_choferes: { p_empresa: "uuid" },
 };
-/** Servidor de un dispositivo: cada RPC corre en una sesión psql con rol authenticated y ese usuario. */
+/** A device's server: each RPC runs in a psql session with the authenticated role and that user. */
 function server(user) {
   var s = { llamadas: [], desconectado: false, perderRespuesta: 0 };
   s.cliente = function () {
@@ -173,7 +173,7 @@ function dispositivo(user, role, opts) {
   return A.nuevoMundo(opts);
 }
 
-/* ---------------- Base de datos desechable ---------------- */
+/* ---------------- Disposable database ---------------- */
 async function prepare() {
   var admin = baseUrl("postgres");
   await psql(admin, "drop database if exists " + BD + ";\ncreate database " + BD + ";\n");
@@ -289,7 +289,7 @@ var ops = A.ops;
 var existenciasServidor = function () {
   return number("select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + V1 + "'");
 };
-var D1, D2, D3, vtA, vtB, pagoA; // dispositivos: dueño, vendedor, chofer
+var D1, D2, D3, vtA, vtB, pagoA; // devices: owner, seller, driver
 
 prueba(
   "Dueño: baja el catálogo, el cliente y las existencias con cambios_desde paginado (páginas de 2)",
@@ -400,7 +400,7 @@ prueba(
   "Vendedor (otro dispositivo): recibe lo del dueño una sola vez, vende y los números siguen sin repetirse",
   async function () {
     D2 = await A.arrancar(dispositivo(VEND, "vendedor"));
-    // el vendedor (propias_dia) NO recibe las ventas de otras personas: se filtran en el servidor por quien las creó
+    // the seller (propias_dia) does NOT receive other people's sales: they're filtered on the server by who created them
     assert.equal(D2.D.ventas().length, 0, "el vendedor no baja las ventas del dueño");
     assert.ok(!D2.D.venta(vtA.id));
     assert.equal(
@@ -434,7 +434,7 @@ prueba(
     var beforeInv = D2.D.variante(V1).variante.existencias;
     D2.D.anularVenta(vtB.id, "Anulada por el vendedor");
     await A.asentar(D2);
-    // hallazgo 5: Routero rechazó la anulación, así que aquí NO queda anulada ni con el inventario devuelto de más
+    // finding 5: Routero rejected the void, so here it is NOT left voided or with too much inventory returned
     assert.equal(D2.D.venta(vtB.id).estado, "abierta", "la anulación rechazada se revierte en este dispositivo");
     assert.equal(D2.D.variante(V1).variante.existencias, beforeInv, "el inventario quedó como estaba");
     assert.ok(!D2.D.venta(vtB.id).anuladaAqui);
@@ -548,9 +548,9 @@ prueba(
     assert.equal(vv.minimo, 6);
     assert.equal(vv.sabor, "Clásica");
     assert.ok(vv.costo === undefined, "el vendedor no recibe el costo");
-    // el dueño que lee desde cero recibe también el costo
+    // the owner reading from scratch also receives the cost
     assert.equal(D1.D.variante(V1).variante.costo, 700);
-    // presentación nueva con producto nuevo: alta de ambas y una venta que la usa
+    // new presentation with a new product: both created and a sale that uses it
     D1.srv.desconectado = true;
     var np = D1.D.guardarProducto({
       nombre: "Agua",
@@ -580,7 +580,7 @@ prueba(
     );
     assert.equal(D1.D.variante(nv).variante.existencias, 26);
     assert.ok(D1.D.venta(rr.venta.id).ticket > 0 && !D1.D.venta(rr.venta.id).ticketProvisional);
-    // permisos del servidor (llamada directa, sin pasar por el cliente): vendedor y chofer no escriben variantes ni inventario
+    // server permissions (direct call, without going through the client): seller and driver don't write variants or inventory
     var rpc = function (user, name, args) {
       return server(user).cliente().rpc(name, args).abortSignal();
     };
@@ -654,7 +654,7 @@ prueba(
     await D2.S.sincronizar();
     assert.equal(D1.D.variante(V1).variante.existencias, count);
     assert.equal(D2.D.variante(V1).variante.existencias, count);
-    // el vendedor no sube movimientos: queda solo local, sin llamada
+    // the seller doesn't upload movements: it stays local only, no call
     var n = D2.srv.llamadas.length;
     D2.D.recibirMercancia([{ varianteId: V1, cajas: 3 }], "no debe subir");
     await A.asentar(D2);
@@ -666,7 +666,7 @@ prueba(
     );
     assert.equal(await existenciasServidor(), count);
     D2.D.ajustarExistencia(V1, count, "volver al valor del servidor");
-    await A.asentar(D2); // deja el local cerca del servidor
+    await A.asentar(D2); // brings the local copy close to the server
   }
 );
 
@@ -696,7 +696,7 @@ prueba(
       }),
       "ni las ventas de otras rutas"
     );
-    // lo que ve por la API de tablas (RLS) es lo mismo: su venta, sus cobros y su cliente; nada de movimientos ni catálogo
+    // what they see through the table API (RLS) is the same: their sale, their collections and their customer; no movements or catalog
     var rls = async function (t) {
       return number(
         "set role authenticated; select set_config('request.jwt.claim.sub','" +
@@ -727,7 +727,7 @@ prueba(
     assert.equal(await ver("variantes"), 0);
     assert.equal(await ver("clientes"), 1);
     void rls;
-    // el chofer marca la entrega y cobra el saldo: el servidor lo acepta (es su ruta) y el dueño lo recibe
+    // the driver marks the delivery and collects the balance: the server accepts it (it's their route) and the owner receives it
     D3.D.actualizarEntrega(vtA.id, { estado: "entregado", recibidoPor: "Luis" });
     await A.asentar(D3);
     assert.equal(
@@ -740,7 +740,7 @@ prueba(
       )
     );
     assert.equal(await query("select estado from public.paradas where venta_id='" + vtA.id + "'"), "entregada");
-    // otra venta del mismo cliente en su ruta: llega; el dueño le quita la parada y el chofer recibe las lápidas de la parada, la venta y sus líneas (el cliente se queda: sigue en otra parada)
+    // another sale of the same customer on their route: it arrives; the owner removes the stop and the driver gets the tombstones of the stop, the sale and its lines (the customer stays: still on another stop)
     var rc = A.ventaDe(D1, 1, {
       clienteId: D1.D.clientes().filter(function (x) {
         return x.nombre === "Bodega Dos";
@@ -795,7 +795,7 @@ prueba(
         .sort(),
       ["chofer2@x.com", "chofer@x.com"]
     );
-    // ruta futura con una venta y su cobro, del chofer 1
+    // future route with a sale and its collection, for driver 1
     var date = D1.LP.util.addDays(D1.LP.util.hoy(), 2);
     var cli = D1.D.guardarCliente({
       nombre: "Tienda Tres",
@@ -870,11 +870,11 @@ prueba(
       0
     );
     assert.equal(Object.keys(D5.D.cola().paradas).length, 0);
-    // el dueño (alcance todas) sigue viendo todo; el vendedor (propias_dia) no ve ventas ajenas
+    // the owner (scope todas) still sees everything; the seller (propias_dia) doesn't see other people's sales
     await D2.S.sincronizar();
     assert.ok(!D2.D.venta(r.venta.id), "el vendedor no ve la venta del dueño");
     assert.ok(D1.D.venta(r.venta.id));
-    // despacho puede asignar; el vendedor no genera operaciones de camión; un chofer que no existe en el equipo no se acepta
+    // dispatch can assign; the seller generates no truck operations; a driver who isn't on the team isn't accepted
     var rpc = function (user, name, args) {
       return server(user).cliente().rpc(name, args).abortSignal();
     };
@@ -970,7 +970,7 @@ prueba(
     await DD.S.sincronizar();
     assert.equal(DD.D.variante(sv).variante.sinPrecio, true);
     var sale = function (price, extra) {
-      // lo que arma el POS: la línea de precio propio lleva origenPrecio "sin_lista"
+      // what the POS builds: the line at the seller's own price carries origenPrecio "sin_lista"
       var x = DD.D.variante(sv);
       return DD.D.registrarVenta(
         Object.assign(
@@ -1027,7 +1027,7 @@ prueba(
     assert.equal(vd.lineas[0].origenPrecio, "sin_lista");
     await D2.S.sincronizar();
     assert.ok(!D2.D.venta(r.venta.id), "un vendedor que solo ve lo suyo no recibe la venta marcada de otra persona");
-    // lo que sigue rechazado en el servidor real: precio 0 y descuento
+    // what's still rejected on the real server: price 0 and discount
     var rpc = function (user, name, args) {
       return server(user).cliente().rpc(name, args).abortSignal();
     };
@@ -1053,7 +1053,7 @@ prueba(
     x = await rpc(DESP, "routero_venta_confirmar", base(500));
     assert.equal(x.data.estado, "aplicada");
     assert.equal(x.data.precios_lineas[0].origen, "sin_lista");
-    // el dueño, con el permiso, no genera alerta: 'manual'
+    // the owner, with the permission, doesn't generate an alert: 'manual'
     x = await rpc(USR, "routero_venta_confirmar", base(600));
     assert.equal(x.data.precios_lineas[0].origen, "manual");
     assert.equal(x.data.precio_sin_lista, false);

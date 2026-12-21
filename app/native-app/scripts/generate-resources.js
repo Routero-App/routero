@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* generate-resources.js — Crea las imágenes FUENTE de íconos y pantalla de arranque (native-app/assets/*.png) a partir del logo
-   del repositorio (public/iconos/routero.svg) y, si se pide, las convierte a todos los tamaños de Android e iOS con @capacitor/assets.
-   Uso (desde native-app/):
-     node scripts/generate-resources.js            solo las imágenes fuente (assets/)
-     node scripts/generate-resources.js --nativo   además corre `capacitor-assets generate` sobre android/ e ios/ (deben existir)
-   Funciona sin internet (sharp viene con @capacitor/assets). Los PNG de assets/ SÍ se suben al repositorio. */
+/* generate-resources.js — Creates the SOURCE images for icons and splash screen (native-app/assets/*.png) from the repository
+   logo (public/iconos/routero.svg) and, if asked, converts them to every Android and iOS size with @capacitor/assets.
+   Usage (from native-app/):
+     node scripts/generate-resources.js            only the source images (assets/)
+     node scripts/generate-resources.js --nativo   also runs `capacitor-assets generate` on android/ and ios/ (they must exist)
+   Works offline (sharp comes with @capacitor/assets). The PNGs in assets/ ARE committed. */
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -16,10 +16,10 @@ const SVG = path.join(APP, "..", "public", "iconos", "routero.svg");
 const OUT = path.join(APP, "assets");
 const font = fs.readFileSync(SVG, "utf8");
 const LIGHT_BACKGROUND = "#F7FCF9",
-  DARK_BACKGROUND = "#12263F"; // claro: tono medio del degradado del logo · oscuro: theme_color del manifest
+  DARK_BACKGROUND = "#12263F"; // light: middle tone of the logo gradient · dark: the manifest's theme_color
 
 const square = (s) => s.replace('rx="140"', 'rx="0"');
-// Solo el dibujo (sin el fondo), reducido hacia el centro para que quepa en la zona segura del ícono adaptable de Android (66 %)
+// Only the drawing (without the background), shrunk toward the center so it fits the safe zone of the Android adaptive icon (66 %)
 function soloArte(s, scale) {
   const withoutBackground = s.replace(/<rect id="r-bg"[^>]*\/>/, "");
   return withoutBackground
@@ -54,7 +54,7 @@ async function splash(logoSvg, background, output) {
   if (!/<!--ARTE-->/.test(font) || !/id="r-bg"/.test(font))
     throw new Error("public/iconos/routero.svg ya no tiene las marcas ARTE / r-bg que usa este script");
   fs.mkdirSync(OUT, { recursive: true });
-  await svgAPng(square(font), 1024, "icon-only.png", { sinTransparencia: true }); // iOS: cuadrado, sin transparencia
+  await svgAPng(square(font), 1024, "icon-only.png", { sinTransparencia: true }); // iOS: square, no transparency
   await svgAPng(soloArte(square(font), 0.66), 1024, "icon-foreground.png"); // Android adaptable: primer plano
   await svgAPng(backgroundOnly(font), 1024, "icon-background.png", { sinTransparencia: true }); // Android adaptable: fondo
   await splash(font, LIGHT_BACKGROUND, "splash.png");

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 "use strict";
-/* Genera legal/activar-legales.sql: carga en Supabase los documentos legales publicados (texto exacto y huella SHA-256, los mismos que
-   muestra la app) y los activa en routero_private.legal_vigencia. Se corre UNA vez por versión, en el SQL Editor del proyecto
-   routero-pruebas, como operador.
-   Orden seguro (así se hizo con la versión 2026-11-25, el 25 nov 2026): 1) los insert (documentos conocidos por el servidor);
-   2) "aceptacionServidor": true en legal/config.json y publicar la app (pide las casillas de Términos y Privacidad);
-   3) con esa versión ya en línea, el update de legal_vigencia (el servidor pasa a exigir la aceptación). Al revés, el registro
-   fallaría mientras la app publicada no pida las casillas.
-   Uso: node herramientas/sql-activate-legal.js */
+/* Generates legal/activar-legales.sql: loads the published legal documents into Supabase (exact text and SHA-256 fingerprint, the same ones
+   the app shows) and activates them in routero_private.legal_vigencia. It runs ONCE per version, in the SQL Editor of the
+   routero-pruebas project, as the operator.
+   Safe order (this is how version 2026-11-25 was done, on Nov 25 2026): 1) the inserts (documents known to the server);
+   2) "aceptacionServidor": true in legal/config.json and publish the app (it asks for the Terms and Privacy checkboxes);
+   3) with that version already live, the legal_vigencia update (the server starts requiring acceptance). The other way round, sign-up
+   would fail while the published app does not ask for the checkboxes.
+   Usage: node herramientas/sql-activate-legal.js */
 const fs = require("fs"),
   path = require("path");
 const root = path.join(__dirname, "..");

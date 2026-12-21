@@ -1,17 +1,17 @@
 /* =====================================================================
-   test_reports.js — Reportes del dueño (js/30-reports.js), sin navegador.
-   Periodos · tramos de antigüedad en los bordes (7/8, 30/31, 60/61 días) · día en la hora LOCAL del dispositivo ·
-   anuladas y cotizaciones fuera · totales por día/vendedor/producto/cliente · bajo precio de lista · cobros por forma de pago ·
-   permisos (alcance de ventas, costos, saldos, módulo) · CSV sin fórmulas · una sola pasada y 5.000 ventas en < 300 ms.
+   test_reports.js — Owner reports (js/30-reports.js), no browser.
+   Periods · age brackets at the edges (7/8, 30/31, 60/61 days) · day in the device's LOCAL time ·
+   voided sales and quotes left out · totals by day/seller/product/customer · below list price · collections by payment method ·
+   permissions (sales scope, costs, balances, module) · CSV without formulas · a single pass and 5,000 sales in < 300 ms.
    ===================================================================== */
 "use strict";
-process.env.TZ = "America/New_York"; // antes de crear cualquier fecha: los días se cuentan en la hora local
+process.env.TZ = "America/New_York"; // before creating any date: days are counted in local time
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm"),
   assert = require("assert");
 var ok = 0;
-/** Compara por valor (los arreglos creados dentro del contexto vm son de otro "realm"). */
+/** Compares by value (arrays created inside the vm context belong to another "realm"). */
 function eq(a, b, msg) {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, msg);
 }
@@ -106,7 +106,7 @@ function nuevoCaso() {
 
 var HOY = "2026-11-23"; // lunes
 var nv = 0;
-/** Venta a mediodía local del día dado (o en la hora ISO exacta). lineas: [[varianteId, cajas, precio, precioLista?]] */
+/** Sale at local noon on the given day (or at the exact ISO time). lineas: [[varianteId, cajas, precio, precioLista?]] */
 function sale(day, o) {
   o = o || {};
   var lines = (o.lineas || [["V1", 1, 1000]]).map(function (l) {
@@ -190,7 +190,7 @@ prueba("Tramos de antigüedad en los bordes: 7→0–7, 8→8–30, 30→8–30,
   [7, 8, 30, 31, 60, 61].forEach(function (d, i) {
     sale(U.addDays(HOY, -d), { cli: "C" + i, total: 100 * (i + 1) });
   });
-  // una con el saldo pagado, una anulada y una cotización: fuera de la cartera
+  // one with the balance paid, one voided and a quote: left out of receivables
   var pagada = sale(U.addDays(HOY, -90), { cli: "CP", total: 5000 });
   payment(HOY, 5000, "Efectivo", [{ ventaId: pagada.id, monto: 5000 }]);
   sale(U.addDays(HOY, -90), { cli: "CX", total: 7000, estado: "anulada" });
@@ -209,7 +209,7 @@ prueba("Tramos de antigüedad en los bordes: 7→0–7, 8→8–30, 30→8–30,
       return /^C[PXQ]$/.test(x.clave);
     })
   );
-  // un abono parcial deja solo el resto en su tramo
+  // a partial payment leaves only the rest in its bracket
   payment(HOY, 50, "Zelle", [{ ventaId: data.ventas[0].id, monto: 50 }]);
   assert.strictEqual(R.calcular({ hoy: HOY, verCartera: true }).cartera.tramos[0], 50);
 });
@@ -229,7 +229,7 @@ prueba(
     assert.strictEqual(d10.resumen.total, 400);
     assert.strictEqual(d9.cobros.total, 70);
     assert.strictEqual(d10.cobros.total, 0);
-    // horario de verano: 1 nov 2026 (cambio de hora) no rompe la diferencia de días
+    // daylight saving: Nov 1 2026 (time change) doesn't break the day difference
     assert.strictEqual(R.daysBetween("2026-10-31", "2026-11-02"), 2);
     assert.strictEqual(R.daysBetween("2026-03-07", "2026-03-09"), 2);
   }
@@ -268,7 +268,7 @@ prueba(
     });
     sale("2026-11-21", { vend: "Ana", estado: "anulada", lineas: [["P1", 99, 1000]] });
     sale("2026-11-21", { vend: "Ana", tipo: "cotizacion", lineas: [["P1", 99, 1000]] });
-    sale("2026-11-19", { vend: "Ana", lineas: [["P1", 99, 1000]] }); // fuera del periodo
+    sale("2026-11-19", { vend: "Ana", lineas: [["P1", 99, 1000]] }); // outside the period
     var r = R.calcular({ hoy: HOY, desde: "2026-11-20", hasta: "2026-11-22", verCostos: true });
     assert.strictEqual(r.resumen.tickets, 3);
     assert.strictEqual(r.resumen.cajas, 27);
@@ -310,7 +310,7 @@ prueba(
     assert.strictEqual(r.productos.resto.n, 2);
     assert.strictEqual(r.productos.resto.importe, 1700);
     assert.strictEqual(r.productos.resto.sinCosto, true);
-    // margen: solo con costo conocido (P12 sin costo queda fuera)
+    // margin: only with a known cost (P12 without cost stays out)
     assert.strictEqual(r.resumen.costo, 26 * 600);
     assert.strictEqual(r.resumen.margen, 26700 - 800 - 26 * 600);
     assert.strictEqual(r.resumen.sinCosto, 1);
@@ -339,7 +339,7 @@ prueba(
         ["A", 1, 1200],
         ["C", 1, 100],
       ],
-    }); // sin precioLista (aún no sincroniza): catálogo
+    }); // without precioLista (not synced yet): catalog
     sale(HOY, { vend: "Beto", estado: "anulada", lineas: [["A", 5, 1, 1000]] });
     var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
     var b = r.bajo.filas.map(function (x) {
@@ -370,7 +370,7 @@ prueba(
         ["C", 2, 100, undefined, "sin_lista"],
         ["A", 1, 900, 1000, "manual"],
       ],
-    }); // C: lista solo en el catálogo de este dispositivo
+    }); // C: list price only in this device's catalog
     var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
     var b = r.bajo.filas.map(function (x) {
       return [x.producto, x.origen];
@@ -380,7 +380,7 @@ prueba(
       [["Prod A", "manual"]],
       "una presentación sin precio de lista no cuenta como 'bajo lista': no hay con qué comparar"
     );
-    data.variantes.C = { precio: 500 }; // el dueño le puso lista después: ahora sí se compara con el catálogo, y el origen sigue siendo 'sin_lista'
+    data.variantes.C = { precio: 500 }; // the owner set a list price afterwards: now it's compared with the catalog, and the origin is still 'sin_lista'
     r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
     eq(
       r.bajo.filas
@@ -431,21 +431,21 @@ prueba(
     var now = new Date(HOY + "T16:00:00").toISOString();
     var mine = sale(HOY, { por: "u-vera", vend: "Vera", lineas: [["A", 2, 1000]] });
     var myOld = sale("2026-11-10", { por: "u-vera", vend: "Vera", lineas: [["A", 1, 1000]] });
-    var foreign = sale(HOY, { por: "u-otro", vend: "Vera", lineas: [["A", 7, 1000]] }); // mismo nombre de vendedor, otra persona
+    var foreign = sale(HOY, { por: "u-otro", vend: "Vera", lineas: [["A", 7, 1000]] }); // same seller name, another person
     payment(HOY, 500, "Efectivo", [{ ventaId: mine.id, monto: 500 }]);
     payment(HOY, 7000, "Zelle", [{ ventaId: foreign.id, monto: 7000 }]);
     payment(HOY, 900, "Cheque", [
       { ventaId: mine.id, monto: 100 },
       { ventaId: foreign.id, monto: 800 },
     ]);
-    // sin sesión (modo de siempre): todo
+    // without a session (the usual mode): everything
     P.poner(null);
     var all = R.calcular({ hoy: HOY, ahora: now, desde: "2026-11-01", hasta: HOY });
     assert.strictEqual(all.resumen.tickets, 3);
     assert.strictEqual(all.verCostos, true);
     assert(all.cartera && all.cobros);
     assert.strictEqual(P.puede("ver:reportes"), true);
-    // vendedor de la plantilla: propias del día, sin costos ni ver:pagos, con cobro:registrar
+    // template seller: own sales of the day, no costs or ver:pagos, with cobro:registrar
     P.poner({ rol: "vendedor", usuarioId: "u-vera", empresaId: "e", empresaCfg: { zona_horaria: "America/New_York" } });
     assert.strictEqual(P.puede("ver:reportes"), true);
     assert.strictEqual(P.puedeRuta({ nombre: "reportes", args: [], query: {} }), true);
@@ -477,7 +477,7 @@ prueba(
     var header = R.csvRows("productos", r)[0];
     assert.strictEqual(header.length, 3);
     assert(header.indexOf("Cost") < 0 && header.indexOf("Gross margin") < 0);
-    // propias (todas las fechas): también la vieja; con costos:ver y ver:pagos aparecen costos y cartera (de lo suyo)
+    // propias (all dates): the old one too; with costos:ver and ver:pagos, costs and receivables appear (of their own)
     P.poner({
       usuarioId: "u-vera",
       empresaId: "e",
@@ -490,7 +490,7 @@ prueba(
     assert.strictEqual(r.cartera.total, 2000 - 600 + 1000);
     assert(r.clientes.length === 1 && r.vendedores.length === 1);
     assert(R.csvRows("productos", r)[0].indexOf("Cost") > 0);
-    // sin ver:ventas no hay reportes; con el módulo apagado tampoco (aunque sea dueño)
+    // without ver:ventas there are no reports; with the module off neither (even for the owner)
     P.poner({ usuarioId: "u", empresaId: "e", perfil: { permisos: ["ver:pos"], alcance_ventas: "todas" } });
     assert.strictEqual(P.puede("ver:reportes"), false);
     assert.strictEqual(P.puedeRuta({ nombre: "reportes", args: [], query: {} }), false);
@@ -504,7 +504,7 @@ prueba(
     assert.strictEqual(pm.cartera, false);
     assert.strictEqual(pm.cobros, false);
     delete modules.cobros;
-    // dueño: todas, incluida la ajena; el material de prueba cuenta mientras esté cargado (vive en las mismas colecciones)
+    // owner: all, including someone else's; sample material counts while it's loaded (it lives in the same collections)
     sale(HOY, { demo: true, por: "u-x", lineas: [["A", 4, 1000]] });
     r = R.calcular({ hoy: HOY, ahora: now, desde: HOY, hasta: HOY });
     assert.strictEqual(r.resumen.tickets, 3);
@@ -559,7 +559,7 @@ prueba("Rendimiento: 5.000 ventas (3 líneas) y 2.000 cobros en una sola pasada,
   assert.strictEqual(r.resumen.tickets, 4900);
   assert(r.cartera.total > 0 && r.cobros.n === 2000 && r.bajo.filas.length > 0);
   assert(ms < 300, "calcular tardó " + ms.toFixed(1) + " ms");
-  // una sola pasada: cada venta se lee una vez
+  // a single pass: each sale is read once
   var reads = 0,
     next = new Proxy(data.ventas, {
       get: function (t, k) {
@@ -569,7 +569,7 @@ prueba("Rendimiento: 5.000 ventas (3 líneas) y 2.000 cobros en una sola pasada,
     });
   R.calcular({ hoy: HOY, desde: "2026-11-01", hasta: HOY, ventas: next });
   assert.strictEqual(reads, 5000);
-  // con alcance restringido también (la venta se filtra dentro de la misma pasada)
+  // with a restricted scope too (the sale is filtered within the same pass)
   P.poner({
     usuarioId: "u-ana",
     empresaId: "e",

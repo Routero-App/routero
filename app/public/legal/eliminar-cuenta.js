@@ -2,7 +2,7 @@
  "use strict";
  var cfg=window.ROUTERO,state=document.getElementById("resultado"),button=document.getElementById("solicitar");
  if(!cfg||!window.supabase){state.textContent="No se pudo cargar Routero. Recargue la página.";button.disabled=true;return;}
- // Sesión solo en esta pestaña (sessionStorage), como en la app: nada queda en el disco del equipo.
+ // Session only in this tab (sessionStorage), as in the app: nothing stays on the computer's disk.
  var sb=supabase.createClient(cfg.url,cfg.publishableKey,{auth:{storageKey:"routero-auth",storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
  sb.rpc("routero_politica_borrado").then(function(r){
    var p=r.data;document.getElementById("politica").textContent=p&&p.configurada?

@@ -45,7 +45,7 @@ require("./helper_i18n").preparar(ctx);
     assert.equal(D.precioPara(c.id, v.id).especial, false);
   });
   console.log("✓ Especial se aplica sin permiso y con módulo oculto; datos inválidos no sustituyen la lista");
-  // La cola real transporta acuerdos solo con catalogo:editar; otro perfil no los sobrescribe.
+  // The real queue only carries agreements with catalogo:editar; another profile doesn't overwrite them.
   var A = require("./helper_entity_sync"),
     m = A.nuevoMundo({
       srv: {

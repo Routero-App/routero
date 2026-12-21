@@ -1,6 +1,6 @@
 /*
   tests/e2e_iframe.mts — the app (dist/index.html) inside an <iframe sandbox="allow-scripts
-  allow-same-origin allow-modals allow-popups allow-downloads">, built with DOM calls in montarIframe()
+  allow-same-origin allow-modals allow-popups allow-downloads">, built with DOM calls in mountIframe()
   (no HTML file: the parent is a plain-text file of tests/ shown by Chrome, so the app keeps a file:// parent of the same origin).
   Checks: it starts · it keeps data in memory and says nothing is saved · Print does not break and offers the browser ·
   exporting a backup works · 0 console errors.   Usage: node tests/e2e_iframe.mts

@@ -1,8 +1,8 @@
 /* =====================================================================
-   28-config.js — Configuración
-   Ruta: #/config/<seccion>  (empresa, impresora, numeracion, impuestos,
+   28-config.js — Settings
+   Route: #/config/<section>  (empresa, impresora, numeracion, impuestos,
    vendedores, zonas, camiones, precio, respaldo, demo, borrar, acerca)
-   Cada tarjeta guarda por separado con su botón "Guardar".
+   Each card saves separately with its own "Save" button.
    Sections are grouped by topic (GRUPOS) with a side menu (iPad/desktop) or a swipeable strip (phone).
    ===================================================================== */
 (function () {
@@ -39,7 +39,7 @@
       ["acerca", LP.t("cfg.7")],
     ];
   });
-  /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
+  /** Section name in the Settings menu: sellers and trucks use the company's vocabulary. */
   function sectionName(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
     if (s[0] === "camiones") return LP.voc("vehiculo", { plural: true, mayus: true });
@@ -47,7 +47,7 @@
     if (s[0] === "accesibilidad" && LP.a11y) return LP.a11y.t("a11y.title");
     return s[1];
   }
-  /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
+  /** Sections this person can see ("Team" only exists with sign-in). */
   function visibleSections() {
     return SECTIONS_LIST.filter(function (s) {
       return (
@@ -300,7 +300,7 @@
           try {
             history.replaceState(null, "", "#/config/" + target);
           } catch (e) {
-            /* sin history API */
+            /* no history API */
           }
         }
         if (opts.subir) {
@@ -416,21 +416,21 @@
     cuenta: function (el) {
       LP.cuenta.pintar(el);
     },
-    /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-customize.js) ---------------- */
+    /* ---------------- Customize: vocabulary, modules, views, receipt and look (js/28-customize.js) ---------------- */
     personalizar: function (el) {
       LP.personalizarUI.pintar(el);
     },
-    /* ---------------- Campos personalizados de clientes y productos (js/28-fields.js) ---------------- */
+    /* ---------------- Custom fields for customers and products (js/28-fields.js) ---------------- */
     campos: function (el) {
       LP.campos.pintar(el);
     },
 
-    /* ---------------- Accesibilidad: de cada persona y dispositivo, no de la empresa (js/18-accessibility.js) ---------------- */
+    /* ---------------- Accessibility: each person's, not the company's (js/18-accessibility.js) ---------------- */
     accesibilidad: function (el) {
       LP.a11y.pintar(el);
     },
 
-    /* ---------------- Equipo (solo con inicio de sesión) ---------------- */
+    /* ---------------- Team (only with sign-in) ---------------- */
     equipo: function (el) {
       LP.login.paintTeam(el);
     },
@@ -791,7 +791,7 @@
       });
     },
 
-    /* ---------------- Numeración ---------------- */
+    /* ---------------- Numbering ---------------- */
     numeracion: function (el, cfg) {
       var n = cfg.numeracion,
         ut = D.lastTicket(),
@@ -1201,7 +1201,7 @@
 
     /* ---------------- Camiones ---------------- */
     camiones: function (el, cfg) {
-      var rt = !!(LP.syncEntidad && LP.syncEntidad.activo()); // modo Routero: el camión tiene chofer y se guarda en el servidor
+      var rt = !!(LP.syncEntidad && LP.syncEntidad.activo()); // Routero mode: the truck has a driver and is saved on the server
       var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       function driverOptions(list, current) {
         var has = list.some(function (x) {
@@ -1309,7 +1309,7 @@
         LP.t("cfg.3a") +
         "</button></div>";
       var root = el.closest(".contenido") || document;
-      // la lista de choferes viene de Routero (dueño y despacho); sin conexión se usa la última que se conoció
+      // the driver list comes from Routero (owner and dispatch); offline the last known one is used
       if (rt)
         LP.syncEntidad.choferes().then(function (list) {
           (cfg.camiones || []).forEach(function (c, i) {
@@ -1402,7 +1402,7 @@
       });
     },
 
-    /* ---------------- Bases: de dónde salen y dónde se estacionan los camiones (js/27-bases.js) ---------------- */
+    /* ---------------- Bases: where the trucks leave from and where they park (js/27-bases.js) ---------------- */
     bases: function (el) {
       LP.bases.pintar(el, function () {
         var r = el.closest(".contenido") || document,
@@ -1411,7 +1411,7 @@
       });
     },
 
-    /* ---------------- Precio y pedido mínimo ---------------- */
+    /* ---------------- Price and minimum order ---------------- */
     precio: function (el, cfg) {
       el.innerHTML =
         header(LP.t("cfg.3m"), LP.t("cfg.3n") + " " + voc("unidad") + ".") +
@@ -1597,7 +1597,7 @@
       });
     },
 
-    /* ---------------- Demostración ---------------- */
+    /* ---------------- Demo ---------------- */
     demo: function (el) {
       var has = D.hayDemo(),
         routero = !!(D.companySpace && D.companySpace());
@@ -1618,7 +1618,7 @@
       });
     },
 
-    /* ---------------- Idioma (de este dispositivo; no se guarda en la empresa) ---------------- */
+    /* ---------------- Language (each person's; not stored in the company) ---------------- */
     idioma: function (el) {
       var cur = LP.i18n.idioma();
       el.innerHTML =
@@ -1702,7 +1702,7 @@
         "</a></div>";
     },
 
-    /* ---------------- Acerca de ---------------- */
+    /* ---------------- About ---------------- */
     acerca: function (el, cfg2) {
       el.innerHTML =
         header(LP.t("cfg.7"), LP.t("cfg.gr.ayuda.s")) +

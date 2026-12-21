@@ -46,7 +46,7 @@ function leerArchivoEnv(f) {
 
 /* process.env wins over app/.env. The file is read ONLY by a publishing build (ROUTERO_PUBLICO=1) or when ROUTERO_ENV_FILE=1 asks
    for it: a plain local `node build.js` and the tests must give the same result on every machine, whether or not the developer
-   keeps an app/.env. forzarArchivo = true also reads it: `npm run dev` (src/pages/_document.jsx, development only). */
+   keeps an app/.env. forceFile = true also reads it: `npm run dev` (src/pages/_document.jsx, development only). */
 function leerEntorno(root, forceFile) {
   const useFile = forceFile === true || process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
   const file = useFile ? leerArchivoEnv(path.join(root || ROOT, ".env")) : {};

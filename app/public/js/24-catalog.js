@@ -1,8 +1,8 @@
 /* =====================================================================
-   24-catalog.js — Catálogo de productos y variantes
-   Rutas: #/catalogo   #/catalogo/nuevo (?de=ID para duplicar)   #/catalogo/ID
-   Un producto tiene variantes = tamaño × sabor. Precio por CAJA en centavos.
-   Variantes sin precio (sinPrecio) muestran "Precio por definir".
+   24-catalog.js — Catalog of products and variants
+   Routes: #/catalogo   #/catalogo/nuevo (?de=ID to duplicate)   #/catalogo/ID
+   A product has variants = size × flavor. Price per CASE in cents.
+   Variants without a price (sinPrecio) show "Price to be set".
    ===================================================================== */
 (function () {
   "use strict";
@@ -202,7 +202,7 @@
     });
   }
 
-  /* ---------------- Editor de producto ---------------- */
+  /* ---------------- Product editor ---------------- */
   function emptyVariant(size, flavor) {
     return {
       id: "",
@@ -353,7 +353,7 @@
       LP.t("cat.x") +
       "</button></div>";
 
-    /* --- chips de tamaños/sabores --- */
+    /* --- size/flavor chips --- */
     function chips(cont, lista) {
       var painting = false;
       function paintChips() {
@@ -396,7 +396,7 @@
       }
       function add(inp, unfocused) {
         var t = inp.value.trim().replace(/,$/, "");
-        inp.value = ""; // se vacía ANTES de redibujar: al quitar el campo se dispara "blur" y no debe agregarse dos veces
+        inp.value = ""; // emptied BEFORE redrawing: removing the field fires "blur" and it must not be added twice
         if (t && lista.indexOf(t) < 0) lista.push(t);
         paintChips();
         if (!unfocused) cont.querySelector("input").focus();
@@ -417,14 +417,14 @@
     sodaCheckbox.before(sodaRow);
     sodaRow.append(sodaCheckbox, ui.ayuda("soda", LP.t("cat.n")));
 
-    /* --- foto del producto --- */
+    /* --- product photo --- */
     function productPhotoView() {
       el.querySelector("#pf-foto-vista").innerHTML = LP.fotos.miniaturaHtml(p, null, 96);
     }
     LP.fotos.enlazar(el);
     productPhotoView();
 
-    /* --- tabla de variantes --- */
+    /* --- variants table --- */
     var tb = el.querySelector("#pf-var");
     if (!newOne) {
       // "Delete product": built with DOM calls (rule 9). Permanent: product, packs and their stock movements, here and in Routero.
@@ -435,7 +435,7 @@
       bDelete.textContent = LP.t("cat.borrar");
       el.querySelector(".grupo-botones.mb").appendChild(bDelete);
     }
-    /** Campo con etiqueta visible para la tarjeta de una presentación. */
+    /** Field with a visible label for a presentation's card. */
     function varField(i, k, label, value, extra) {
       extra = extra || {};
       var id = "pv-" + i + "-" + k;
@@ -464,7 +464,7 @@
         "</div>"
       );
     }
-    /** Cada presentación es una tarjeta de dos renglones (sin desplazamiento lateral). */
+    /** Each presentation is a two-row card (no sideways scrolling). */
     function paintVariants() {
       el.querySelector("#pf-nvar").textContent = p.variantes.length;
       tb.innerHTML = p.variantes.length
@@ -727,7 +727,7 @@
         };
         if (/^quitar/.test(a)) {
           owner.foto = "";
-          owner.fotoQuitada = true; // fotoQuitada: la fusión de la semilla no la vuelve a poner
+          owner.fotoQuitada = true; // fotoQuitada: merging the seed doesn't put it back
           refresh();
           ui.toast(LP.t("cat.1p"), { tipo: "info" });
         } else {
@@ -766,7 +766,7 @@
     });
 
     function save() {
-      // pasa lo escrito en los chips sin Enter
+      // takes what was typed in the chips without Enter
       LP.comun.limpiarErrores(el);
       p.nombre = el.querySelector("#pf-nombre").value.trim();
       p.categoria = selCat.value === "__nueva" ? el.querySelector("#pf-cat-nueva").value.trim() : selCat.value;
@@ -784,7 +784,7 @@
         LP.comun.fieldError(el, "categoria", LP.t("cat.22"));
         return;
       }
-      var cp = LP.campos.leer(el, "productos", p.campos); // campos personalizados (valores por id del campo; ver js/28-fields.js)
+      var cp = LP.campos.leer(el, "productos", p.campos); // custom fields (values by field id; see js/28-fields.js)
       if (cp.error) {
         return;
       }

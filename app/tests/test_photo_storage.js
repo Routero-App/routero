@@ -154,7 +154,7 @@ async function main() {
   assert.equal(m.descargas, 0);
   m.sesion = { empresaId: COMPANY, usuarioId: "u2" };
   assert.equal(await m.F.cargar(ref), PNG);
-  assert.equal(m.descargas, 1); // la memoria de u1 no se comparte
+  assert.equal(m.descargas, 1); // u1's memory isn't shared
   m = mundo();
   m.fallo = "permiso";
   await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) {
@@ -163,7 +163,7 @@ async function main() {
   assert.equal(m.op.cambios.foto, PNG);
   assert.equal(m.eventos.includes("persistir"), false);
   m = mundo();
-  m.producto.foto = ""; // una edición posterior no se pisa al confirmar la anterior
+  m.producto.foto = ""; // a later edit isn't overwritten when confirming the earlier one
   await m.F.prepararOperacion(m.c, m.op);
   assert.equal(m.producto.foto, "");
   m = mundo();
@@ -200,7 +200,7 @@ async function main() {
       );
     });
   }
-  // Foto del paquete local (ruta relativa): se pide con fetch al mismo origen; un 404 es permanente.
+  // Photo from the local package (relative path): requested with fetch from the same origin; a 404 is permanent.
   var LOCAL = "datos-empresas/la-popular/fotos/prueba.webp";
   m = mundo();
   m.op.cambios.foto = LOCAL;
@@ -218,7 +218,7 @@ async function main() {
   await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) {
     return e instanceof TypeError;
   });
-  // Foto propia (data URL): se convierte a Blob sin fetch (la CSP del sitio no permite fetch de data:), también sin red.
+  // Our own photo (data URL): converted to a Blob without fetch (the site's CSP doesn't allow fetching data:), offline too.
   m = mundo();
   m.ctx.fetch = async function () {
     throw new Error("fetch no debe usarse con data:");

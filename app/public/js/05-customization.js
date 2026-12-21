@@ -1,20 +1,20 @@
 /* =====================================================================
-   05-customization.js — Personalización por empresa (LP.pers y LP.voc)
-   Un solo objeto versionado, config.personalizacion (se guarda con la configuración y, en modo Routero,
-   se sube a la empresa para que lo vean todos sus dispositivos; ver js/15-login.js):
+   05-customization.js — Per-company customization (LP.pers and LP.voc)
+   A single versioned object, config.personalizacion (saved with the configuration and, in Routero mode,
+   uploaded to the company so all its devices see it; see js/15-login.js):
      { v: 1,
        vocabulario: { cliente: { s, p, g }, vehiculo, unidad, pedido, chofer, vendedor, producto, ruta },
        modulos:     { inventario, bloquearSinExistencias, entregas, cobros, impuestos, pedidoMinimo, preciosCliente,
                       cotizaciones, impresion, fotos, zonas, camiones, reportes, importar },
-       vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [ids de tarjetas, en orden],
+       vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [card ids, in order],
                       ruta: { modo: "lista"|"zona", campos: { direccion, telefono, saldo, productos, notas } } },
        recibo:      { vendedor, zona, entrega, telefonoCliente, telefonoEmpresa, notas, desglosePagos, firma },
        aspecto:     { tema, fuente },
-       campos:      { clientes: [campo], productos: [campo] }   // campos personalizados; campo = { id, etiqueta, tipo: "texto"|"numero"|"sino", requerido, activo } (ver js/28-fields.js) }
-   Lo que falte se completa con los valores de fábrica, que son EXACTAMENTE lo que la app hacía antes
-   (los mismos nombres en español y todo encendido): sin cambios en la config, la app se ve igual.
-   Se lee UNA vez (refrescar) y queda en memoria: voc() y modulo() solo consultan tablas ya armadas,
-   nunca recalculan por renglón. Aquí no hay datos de ninguna empresa: son los valores genéricos de Routero.
+       campos:      { clientes: [campo], productos: [campo] }   // custom fields; campo = { id, etiqueta, tipo: "texto"|"numero"|"sino", requerido, activo } (see js/28-fields.js) }
+   Whatever is missing is filled with the factory values, which are EXACTLY what the app did before
+   (the same Spanish names and everything on): with no changes in the config, the app looks the same.
+   It's read ONCE (refrescar) and stays in memory: voc() and modulo() only query tables already built,
+   they never recompute per row. There's no company's data here: these are Routero's generic values.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -23,7 +23,7 @@ LP.pers = (function () {
   var VERSION = 1;
   var MAX_WORD = 30;
 
-  /** [clave, singular, plural, género (m/f)] — los nombres de fábrica son los que la app usaba antes. */
+  /** [key, singular, plural, gender (m/f)] — the factory names are the ones the app used before. */
   var VOCABULARY_KEYS = {
     cliente: ["pers.1", "pers.2"],
     vehiculo: ["sy.o", "pers.3"],
@@ -34,7 +34,7 @@ LP.pers = (function () {
     producto: ["pers.c", "pers.d"],
     ruta: ["sy.z", "pers.e"],
   };
-  var SPANISH_GENDER = { unidad: "f", ruta: "f" }; // el género gramatical solo importa en español; en inglés todo es "m"
+  var SPANISH_GENDER = { unidad: "f", ruta: "f" }; // grammatical gender only matters in Spanish; in English everything is "m"
   function esEs() {
     return LP.i18n.idioma() === "es";
   }
@@ -43,14 +43,14 @@ LP.pers = (function () {
       return [k, LP.t(VOCABULARY_KEYS[k][0]), LP.t(VOCABULARY_KEYS[k][1]), esEs() ? SPANISH_GENDER[k] || "m" : "m"];
     });
   });
-  /** ¿Es "texto" el nombre de fábrica de esa palabra en cualquier idioma? (así lo guardado sin personalizar sigue el idioma del dispositivo) */
+  /** Is "texto" that word's factory name in any language? (so what's saved without customizing follows the device's language) */
   function isFactoryName(key, text, i) {
     var t = String(text).toLowerCase();
     return LP.i18n.variantes(VOCABULARY_KEYS[key][i]).some(function (v) {
       return v.toLowerCase() === t;
     });
   }
-  /** [clave, nombre, ayuda, depende de] */
+  /** [key, name, help, depends on] */
   var MODULES = LP.i18n.vivo(function () {
     return [
       ["inventario", LP.t("sy.12"), LP.t("pers.f")],
@@ -95,7 +95,7 @@ LP.pers = (function () {
       ["zona", LP.t("pers.1i")],
     ];
   });
-  /** [clave, nombre] — qué datos de cada parada ve el chofer. De fábrica todos menos los productos. */
+  /** [key, name] — which data of each stop the driver sees. By default all but the products. */
   var ROUTE_FIELDS = LP.i18n.vivo(function () {
     return [
       ["direccion", LP.t("pers.1j")],
@@ -132,7 +132,7 @@ LP.pers = (function () {
     ];
   });
 
-  /* ---------- valores de fábrica ---------- */
+  /* ---------- factory values ---------- */
   function fallbackValue() {
     var d = {
       v: VERSION,
@@ -186,7 +186,7 @@ LP.pers = (function () {
   function initial(t) {
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
-  /** Plural sencillo en español de la primera palabra ("Punto de venta" → "Puntos de venta"). */
+  /** Simple Spanish plural of the first word ("Punto de venta" → "Puntos de venta"). */
   function pluralize(text) {
     var t = clear(text),
       i = t.indexOf(" "),
@@ -195,7 +195,7 @@ LP.pers = (function () {
       p;
     if (!w) return t;
     if (!esEs()) {
-      // inglés (y cualquier otro idioma: regla sencilla en -s)
+      // English (and any other language: simple -s rule)
       if (/[^aeiou]y$/i.test(w)) p = w.slice(0, -1) + "ies";
       else if (/(s|x|z|ch|sh)$/i.test(w)) p = w + "es";
       else p = w + "s";
@@ -209,18 +209,18 @@ LP.pers = (function () {
     return p + rest;
   }
 
-  /** Género probable de una palabra nueva (se puede corregir en el editor). */
+  /** Likely gender of a new word (can be corrected in the editor). */
   function likelyGender(s) {
     if (!esEs()) return "m";
     var w = minus(s.split(" ")[0]);
     return /(a|ción|sión|dad|tud|umbre)$/.test(w) && !/^(día|mapa|sistema|tema)$/.test(w) ? "f" : "m";
   }
 
-  /* ---------- normalizar: lo guardado (parcial, desconocido o dañado) → objeto completo ---------- */
+  /* ---------- normalize: what's saved (partial, unknown or damaged) → complete object ---------- */
   function esObj(x) {
     return !!x && typeof x === "object" && !Array.isArray(x);
   }
-  /** Vista del chofer: lo guardado (parcial o dañado) → { modo, campos } completo. También sirve para el config.vistas.ruta de antes. */
+  /** Driver view: what's saved (partial or damaged) → complete { modo, campos }. Also works for the old config.vistas.ruta. */
   function normalizeRoute(raw) {
     var r = fallbackValue().vistas.ruta;
     if (!esObj(raw)) return r;
@@ -236,7 +236,7 @@ LP.pers = (function () {
     });
     return r;
   }
-  /* ---------- campos personalizados de clientes y productos ---------- */
+  /* ---------- custom fields for customers and products ---------- */
   var FIELD_TYPES = ["texto", "numero", "sino"],
     FIELD_ENTITIES = ["clientes", "productos"],
     MAX_FIELDS = 20,
@@ -250,7 +250,7 @@ LP.pers = (function () {
       .slice(0, MAX_LABEL)
       .trim();
   }
-  /** Lo guardado (parcial o dañado) → { clientes: [...], productos: [...] } válido: ids únicos, etiqueta y tipo conocidos, hasta MAX_CAMPOS por lista. El orden del arreglo es el orden en los formularios. */
+  /** What's saved (partial or damaged) → valid { clientes: [...], productos: [...] }: unique ids, known label and type, up to MAX_FIELDS per list. The array order is the order in the forms. */
   function normalizeFields(raw) {
     var r = { clientes: [], productos: [] };
     FIELD_ENTITIES.forEach(function (ent) {
@@ -273,7 +273,7 @@ LP.pers = (function () {
     });
     return r;
   }
-  /** Lo que se manda al servidor: sin "campos" cuando no hay ninguno (así una empresa que no los usa sube lo mismo de siempre). */
+  /** What's sent to the server: without "campos" when there are none (so a company that doesn't use them uploads the same as always). */
   function forServer(obj) {
     var o = JSON.parse(JSON.stringify(normalize(obj)));
     if (!o.campos.clientes.length && !o.campos.productos.length) delete o.campos;
@@ -292,8 +292,8 @@ LP.pers = (function () {
       var s = clear(e.s),
         p = clear(e.p),
         g = e.g === "f" || e.g === "m" ? e.g : null;
-      if (!s) return; // sin singular: queda el de fábrica
-      if (isFactoryName(x[0], s, 0) && (!p || isFactoryName(x[0], p, 1))) return; // el de fábrica (en cualquier idioma) sigue el idioma actual
+      if (!s) return; // no singular: the factory one remains
+      if (isFactoryName(x[0], s, 0) && (!p || isFactoryName(x[0], p, 1))) return; // the factory one (in any language) follows the current language
       d.vocabulario[x[0]] = {
         s: s,
         p: p || (s === x[1] ? x[2] : pluralize(s)),
@@ -318,7 +318,7 @@ LP.pers = (function () {
     });
     d.vistas.ruta = normalizeRoute(views.ruta);
     if (Array.isArray(views.inicio)) {
-      // las tarjetas elegidas, en el orden elegido; sin repetir ni inventar
+      // the chosen cards, in the chosen order; no repeats, nothing invented
       var vistas = [];
       views.inicio.forEach(function (id) {
         if (
@@ -351,7 +351,7 @@ LP.pers = (function () {
     d.campos = normalizeFields(raw.campos);
     return d;
   }
-  /** Mezcla un cambio parcial encima de lo actual y devuelve el objeto completo y válido. */
+  /** Merges a partial change on top of the current one and returns the complete, valid object. */
   function merge(base, change) {
     var b = normalize(base),
       c = esObj(change) ? change : {},
@@ -374,12 +374,12 @@ LP.pers = (function () {
     }
     return normalize(r);
   }
-  /** ¿Es lo de fábrica? (para no subir al servidor una empresa que nunca personalizó nada) */
+  /** Is it the factory one? (so a company that never customized anything isn't uploaded to the server) */
   function isFactory(raw) {
     return JSON.stringify(normalize(raw)) === JSON.stringify(FACTORY);
   }
 
-  /* ---------- estado en memoria: se arma una vez ---------- */
+  /* ---------- in-memory state: built once ---------- */
   var currentObj = null,
     shapes = {},
     signature = "",
@@ -405,12 +405,12 @@ LP.pers = (function () {
     Object.keys(obj.modulos).forEach(function (k) {
       modulesOf[k] = obj.modulos[k] === true;
     });
-    if (!modulesOf.entregas) modulesOf.camiones = false; // un camión solo tiene sentido con entregas
+    if (!modulesOf.entregas) modulesOf.camiones = false; // a truck only makes sense with deliveries
     if (!modulesOf.inventario) modulesOf.bloquearSinExistencias = false;
   }
   build(normalize(null));
 
-  /** Vuelve a leer config.personalizacion. Barato: si no cambió no hace nada. Devuelve true si cambió. */
+  /** Reads config.personalizacion again. Cheap: if it didn't change it does nothing. Returns true if it changed. */
   function refresh() {
     var raw = LP.datos && LP.datos.config ? LP.datos.config().personalizacion : undefined,
       f = JSON.stringify(raw === undefined ? null : raw);
@@ -420,14 +420,14 @@ LP.pers = (function () {
     applyLook();
     return true;
   }
-  /** Vuelve a la personalización de fábrica (al entrar a otra empresa no puede quedar nada de la anterior). */
+  /** Goes back to the factory customization (when entering another company nothing of the previous one may remain). */
   function restart() {
     signature = null;
     build(normalize(null));
     applyLook();
   }
 
-  /** Tema y tipografía en <html> (las reglas están en css/settings.css). */
+  /** Theme and typography on <html> (the rules are in css/settings.css). */
   function applyLook(a) {
     if (typeof document === "undefined" || !document.documentElement) return;
     a = a || currentObj.aspecto;
@@ -446,12 +446,12 @@ LP.pers = (function () {
     if (a.fuente && a.fuente !== "estandar") h.setAttribute("data-fuente", a.fuente);
     else h.removeAttribute("data-fuente");
   }
-  /** Vista previa en vivo (sin guardar). Pasar null para volver a lo guardado. */
+  /** Live preview (without saving). Pass null to go back to what's saved. */
   function lookPreview(a) {
     applyLook(a || undefined);
   }
 
-  /* ---------- consultas (rápidas: solo leen tablas) ---------- */
+  /* ---------- queries (fast: they only read tables) ---------- */
   function module(key) {
     var plan = LP.suscripciones && LP.suscripciones.actual();
     return modulesOf[key] !== false && (!plan || !Array.isArray(plan.modulos) || plan.modulos.indexOf(key) >= 0);
@@ -472,8 +472,8 @@ LP.pers = (function () {
     return c && c.modoToquePos === "tradicional" ? "tradicional" : "nuevo";
   }
   /**
-   * Vista del chofer. Manda config.personalizacion.vistas.ruta; si la empresa nunca la personalizó pero tiene el config.vistas.ruta
-   * de antes (PR #17), se respeta; si no hay ninguno, lo de fábrica. Se devuelve una copia: quien la reciba no altera lo guardado.
+   * Driver view. config.personalizacion.vistas.ruta wins; if the company never customized it but has the old config.vistas.ruta
+   * (PR #17), that's respected; if there's neither, the factory one. A copy is returned: whoever receives it doesn't alter what's saved.
    */
   function routeView() {
     var cfg = LP.datos && LP.datos.config ? LP.datos.config() : {},
@@ -491,9 +491,9 @@ LP.pers = (function () {
   }
 
   /**
-   * Nombre de un concepto del negocio. Sin opciones: singular en minúscula ("cliente").
-   *   plural: true → "clientes"; mayus: true → "Cliente" (inicial), "todo" → "CLIENTE";
-   *   art: "el" | "un" | "del" → "el cliente", "una tienda", "de la tienda" (concuerda en género y número).
+   * Name of a business concept. Without options: lowercase singular ("cliente").
+   *   plural: true → "clientes"; mayus: true → "Cliente" (initial), "todo" → "CLIENTE";
+   *   art: "el" | "un" | "del" → "el cliente", "una tienda", "de la tienda" (agrees in gender and number).
    */
   function voc(key, o) {
     var f = shapes[key];
@@ -537,7 +537,7 @@ LP.pers = (function () {
     var r = art + " " + t;
     return o.mayus === true || o.mayus === "todo" ? (o.mayus === "todo" ? r.toUpperCase() : initial(r)) : r;
   }
-  /** "Nuevo cliente" / "Nueva tienda" (el adjetivo concuerda). */
+  /** "Nuevo cliente" / "Nueva tienda" (the adjective agrees). */
   function newOne(key, o) {
     var f = shapes[key];
     o = o || {};
@@ -548,7 +548,7 @@ LP.pers = (function () {
     return shapes[key] ? shapes[key].g : "m";
   }
 
-  applyLook(); // tema de fábrica hasta que lleguen los datos de la empresa
+  applyLook(); // factory theme until the company's data arrives
 
   return {
     VERSION: VERSION,
@@ -599,6 +599,6 @@ LP.pers = (function () {
   };
 })();
 
-/** LP.voc("cliente") · LP.voc("cliente", { plural: true, mayus: true }) · LP.voc("ruta", { art: "la" }) — ver LP.pers.voc */
+/** LP.voc("cliente") · LP.voc("cliente", { plural: true, mayus: true }) · LP.voc("ruta", { art: "la" }) — see LP.pers.voc */
 LP.voc = LP.pers.voc;
 LP.voc.nuevo = LP.pers.nuevo;

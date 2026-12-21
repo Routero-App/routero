@@ -1,12 +1,12 @@
 /* =====================================================================
-   07-photos.js — Fotos de referencia de productos y presentaciones (LP.fotos)
-   Mecanismo GENÉRICO: cualquier empresa puede tener foto por producto y, opcional, por presentación.
-   Campos (opcionales; la presentación usa la suya y, si no tiene, la del producto):
-     producto.foto / variante.foto   ruta relativa del paquete de datos de la empresa
-                                     ("datos-empresas/<empresa>/fotos/x.webp") o foto subida desde el
-                                     dispositivo (data URL WebP/JPEG reducida a 300 px) o referencia "storage:"
-   No hay fotos por enlace a otro sitio: la CSP (img-src) solo deja ver las fotos propias, así que un enlace https nunca se
-   pintaría (tester, Dec 18). Todo lo que se pinta pasa por validar(): nunca javascript:, https:, data: arbitrarios ni rutas con "..".
+   07-photos.js — Reference photos for products and presentations (LP.fotos)
+   GENERIC mechanism: any company can have a photo per product and, optionally, per presentation.
+   Fields (optional; the presentation uses its own and, if it has none, the product's):
+     producto.foto / variante.foto   relative path in the company's data package
+                                     ("datos-empresas/<company>/fotos/x.webp") or a photo uploaded from the
+                                     device (WebP/JPEG data URL shrunk to 300 px) or a "storage:" reference
+   There are no photos by link to another site: the CSP (img-src) only allows our own photos, so an https link would never
+   be painted (tester, Dec 18). Everything painted goes through validar(): never javascript:, https:, arbitrary data: or paths with "..".
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -14,8 +14,8 @@ LP.fotos = (function () {
   "use strict";
   var ROUTE = /^datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;
   var DATA = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+\/]+={0,2}$/;
-  var MAX_BYTES = 60 * 1024; // tope de una foto guardada en el producto (la reducción busca ~20 KB)
-  var SIDE = 300; // lado máximo al subir una foto propia
+  var MAX_BYTES = 60 * 1024; // cap for a photo stored in the product (the shrinking aims for ~20 KB)
+  var SIDE = 300; // maximum side when uploading our own photo
   var ICON =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>';
 
@@ -27,7 +27,7 @@ LP.fotos = (function () {
     return i < 0 ? 0 : Math.floor(((String(d).length - i - 1) * 3) / 4);
   }
 
-  /** Devuelve el valor limpio si es una foto permitida; si no, "". */
+  /** Returns the clean value if it's an allowed photo; otherwise "". */
   function validate(value) {
     if (typeof value !== "string") return "";
     var v = value.trim();
@@ -40,13 +40,13 @@ LP.fotos = (function () {
   function isRoute(v) {
     return ROUTE.test(v);
   }
-  /** En el archivo único (dist/index.html) no viajan las fotos del paquete de datos: no se piden. */
+  /** In the single file (dist/index.html) the data package photos don't travel: they're not requested. */
   function usable(value) {
     var v = validate(value);
     if (v && isRoute(v) && window.LP_SIN_FOTOS) return "";
     return v;
   }
-  /** Foto efectiva de una presentación: la suya → la del producto. */
+  /** Effective photo of a presentation: its own → the product's. */
   function font(p, v) {
     return (v && usable(v.foto)) || (p && usable(p.foto)) || "";
   }
@@ -54,7 +54,7 @@ LP.fotos = (function () {
     return !!(o && validate(o.foto));
   }
 
-  /** Miniatura de tamaño fijo (no salta el diseño); sin foto, un marcador neutro. */
+  /** Fixed-size thumbnail (the layout doesn't jump); without a photo, a neutral placeholder. */
   function thumbnailHtml(p, v, size) {
     size = size || 48;
     var src = font(p, v),
@@ -97,7 +97,7 @@ LP.fotos = (function () {
     return svg;
   }
 
-  /** Visor simple a tamaño grande. */
+  /** Simple large viewer. */
   function ver(src, title) {
     var s = validate(src);
     if (!s || !LP.ui) return;
@@ -115,7 +115,7 @@ LP.fotos = (function () {
       botones: [{ texto: LP.t("sync.12"), clase: "btn-primario" }],
     });
   }
-  /** Tocar una miniatura abre el visor y NO dispara el renglón (agregar al pedido, abrir ficha…). */
+  /** Tapping a thumbnail opens the viewer and does NOT trigger the row (add to order, open record…). */
   function bind(el) {
     el.addEventListener(
       "click",
@@ -130,7 +130,7 @@ LP.fotos = (function () {
       true
     );
   }
-  // Si una foto no carga (sin internet y sin copia), vuelve el marcador: nunca un icono de imagen rota.
+  // If a photo doesn't load (offline and no copy), the placeholder comes back: never a broken-image icon.
   if (typeof document !== "undefined") {
     document.addEventListener(
       "error",
@@ -155,7 +155,7 @@ LP.fotos = (function () {
     );
   }
 
-  /** Reduce una imagen (File) a ≤ 300 px y ~20 KB: WebP si el navegador lo sabe codificar, si no JPEG. Promesa de data URL. */
+  /** Shrinks an image (File) to ≤ 300 px and ~20 KB: WebP if the browser can encode it, otherwise JPEG. Promise of a data URL. */
   function reduce(file) {
     return new Promise(function (ok, bad) {
       if (!file || !/^image\//.test(file.type || "")) {
@@ -207,7 +207,7 @@ LP.fotos = (function () {
       reader.readAsDataURL(file);
     });
   }
-  /** Abre el selector (cámara o fototeca en iPad) y entrega la foto ya reducida. */
+  /** Opens the picker (camera or photo library on iPad) and delivers the photo already shrunk. */
   function choose(onReady, onError) {
     var inp = document.createElement("input");
     inp.type = "file";
@@ -225,7 +225,7 @@ LP.fotos = (function () {
     });
     inp.click();
   }
-  /** ¿Esta persona puede cambiar fotos? (solo quien edita el catálogo) */
+  /** Can this person change photos? (only whoever edits the catalog) */
   function canEdit() {
     return !!(LP.permisos && LP.permisos.puede("catalogo:editar"));
   }

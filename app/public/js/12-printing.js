@@ -1,11 +1,11 @@
 /* =====================================================================
-   12-printing.js — Puente entre las pantallas y LP.recibo (LP.impresion)
-   - Arma las líneas de cada documento (venta, pago, hoja de ruta, lista de
-     carga, página de prueba) con los datos de LP.datos.
-   - Vista previa "papel térmico" con selector 3″ / 4″ y botón Imprimir.
-   - Regreso de Star PassPRNT: muestra "Impreso ✓" o el error con Reintentar.
-   - Hoja carta (impresora normal) para ruta, carga y faltantes.
-   Un "documento" se describe así:
+   12-printing.js — Bridge between the screens and LP.recibo (LP.impresion)
+   - Builds the lines of each document (sale, payment, route sheet, load
+     list, test page) with the data from LP.datos.
+   - "Thermal paper" preview with a 3″ / 4″ selector and a Print button.
+   - Return from Star PassPRNT: shows "Printed ✓" or the error with Retry.
+   - Letter sheet (regular printer) for route, load and shortages.
+   A "document" is described like this:
      { tipo:"venta", id } | { tipo:"pago", id } | { tipo:"ruta", fecha, camionId }
      | { tipo:"carga", fecha, camionId } | { tipo:"prueba" }
    ===================================================================== */
@@ -17,7 +17,7 @@ LP.impresion = (function () {
     ui = LP.ui,
     D = LP.datos;
 
-  /** Copia de la configuración con el papel elegido (no cambia la guardada). */
+  /** Copy of the configuration with the chosen paper (doesn't change the saved one). */
   function cfgWithPaper(paper) {
     var c = U.clonar(D.config());
     if (paper) c.impresion.papel = String(paper);
@@ -54,7 +54,7 @@ LP.impresion = (function () {
     return (cfg.impresion.puntos && cfg.impresion.puntos[p]) || (p === "4" ? 832 : 576);
   }
 
-  /* ---------------- Datos de cada documento ---------------- */
+  /* ---------------- Data of each document ---------------- */
 
   function saleCtx(v, cfg) {
     var payments = D.salePayments(v.id).map(function (p) {
@@ -96,7 +96,7 @@ LP.impresion = (function () {
     };
   }
 
-  /** Suma de cajas por producto/variante de un camión en un día. */
+  /** Sum of cases per product/variant of a truck on a day. */
   function loadData(date, truckId) {
     var cfg = D.config();
     var cam = (cfg.camiones || []).filter(function (c) {
@@ -130,7 +130,7 @@ LP.impresion = (function () {
     };
   }
 
-  /** Devuelve { lineas, cfg, titulo } del documento. */
+  /** Returns { lineas, cfg, titulo } of the document. */
   function prepare(doc, paper, method) {
     var cfg = cfgDoc(paper, method);
     var cols = colsOf(cfg);
@@ -195,9 +195,9 @@ LP.impresion = (function () {
     var p = String(m || "").split("~");
     return { tipo: p[0], id: p[1] || undefined, fecha: p[2] || undefined, camionId: p[3] || "" };
   }
-  /** URL de regreso para PassPRNT: la app + qué se imprimió + a qué pantalla volver. */
+  /** Return URL for PassPRNT: the app + what was printed + which screen to go back to. */
   function returnUrl(doc, paper) {
-    var base = (LP.nativo && LP.nativo.backUrl("imprimir")) || location.href.split("#")[0].split("?")[0]; // en la app nativa: <appId>://imprimir
+    var base = (LP.nativo && LP.nativo.backUrl("imprimir")) || location.href.split("#")[0].split("?")[0]; // in the native app: <appId>://imprimir
     return (
       base +
       "?lp_doc=" +
@@ -209,7 +209,7 @@ LP.impresion = (function () {
     );
   }
 
-  /** Imprime un documento con el método configurado. */
+  /** Prints a document with the configured method. */
   function print(doc, paper) {
     var x;
     try {
@@ -223,8 +223,8 @@ LP.impresion = (function () {
       systemPrint(x);
       return;
     }
-    // Dentro de un iframe sin acceso a la ventana de arriba, Star PassPRNT no puede abrirse
-    // (y el intento deja el marco bloqueado en algunos navegadores): se ofrece el navegador.
+    // Inside an iframe with no access to the top window, Star PassPRNT can't open
+    // (and the attempt leaves the frame blocked in some browsers): the browser is offered instead.
     if (method === "passprnt" && inIsolatedFrame()) {
       offerBrowser(doc, paper, LP.t("imp.a"));
       return;
@@ -265,18 +265,18 @@ LP.impresion = (function () {
     });
   }
 
-  /** ¿Corre dentro de un iframe cuya ventana de arriba no se puede tocar? */
+  /** Is it running inside an iframe whose top window can't be touched? */
   function inIsolatedFrame() {
     try {
       if (window.top === window.self) return false;
-      void window.top.location.href; // lanza error si es de otro origen
+      void window.top.location.href; // throws if it's from another origin
       return false;
     } catch (e) {
       return true;
     }
   }
 
-  /** Si PassPRNT no abrió: ofrece imprimir por el navegador esta vez. */
+  /** If PassPRNT didn't open: offers printing through the browser this time. */
   function offerBrowser(doc, paper, message) {
     ui.confirmar(message || LP.t("imp.e"), {
       titulo: LP.t("imp.f"),
@@ -298,8 +298,8 @@ LP.impresion = (function () {
 
   /* ---------------- Vista previa ---------------- */
   /**
-   * Muestra el documento como papel térmico, con selector 3″/4″ e Imprimir.
-   * op = { botones:[{texto, clase, accion}] (extra, a la izquierda de Imprimir), titulo, alCerrar }
+   * Shows the document as thermal paper, with a 3″/4″ selector and Print.
+   * op = { botones:[{texto, clase, accion}] (extra, to the left of Print), titulo, alCerrar }
    */
   function preview(doc, op) {
     op = op || {};
@@ -321,7 +321,7 @@ LP.impresion = (function () {
       !LP.pers.modulo("impresion")
         ? []
         : [
-            // módulo Impresión apagado (Personalizar): el recibo se ve en pantalla, sin botón de imprimir
+            // Printing module off (Customize): the receipt is shown on screen, without a print button
             {
               texto: LP.t("imp.h"),
               clase: "btn-primario",
@@ -387,7 +387,7 @@ LP.impresion = (function () {
   }
 
   /* ---------------- Regreso desde Star PassPRNT ---------------- */
-  /** Se llama al arrancar: si la URL trae el resultado, lo muestra y limpia la dirección. */
+  /** Called at startup: if the URL carries the result, shows it and cleans the address. */
   function reviewReturn() {
     var res = null;
     try {
@@ -460,7 +460,7 @@ LP.impresion = (function () {
   }
 
   /* ---------------- Hoja carta (impresora normal) ---------------- */
-  /** Imprime un documento HTML sencillo en hoja carta mediante un iframe oculto. */
+  /** Prints a simple HTML document on a letter sheet through a hidden iframe. */
   function letterSheet(title, bodyHtml) {
     var cfg = D.config();
     var doc =
@@ -513,7 +513,7 @@ LP.impresion = (function () {
     }
   }
 
-  /** Hoja de ruta en hoja carta. */
+  /** Route sheet on a letter sheet. */
   function letterPath(date, truckId) {
     var d = routeData(date, truckId);
     var body =

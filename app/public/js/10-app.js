@@ -1,10 +1,10 @@
 /* =====================================================================
-   10-app.js — Armazón de la interfaz (LP.ui)
-   - Navegación por hash: #/pantalla/arg1/arg2?clave=valor
-   - Modales propios (nada de alert/confirm/prompt nativos)
-   - Avisos tipo "toast" con botón Deshacer
-   - Barra lateral / barra inferior y encabezado de cada pantalla
-   Cada pantalla se registra en LP.pantallas.nombre = { menu, render(contenedor, args, query) }
+   10-app.js — Interface shell (LP.ui)
+   - Hash navigation: #/screen/arg1/arg2?key=value
+   - Our own modals (no native alert/confirm/prompt)
+   - "Toast" notices with an Undo button
+   - Sidebar / bottom bar and the header of each screen
+   Each screen registers itself in LP.pantallas.name = { menu, render(container, args, query) }
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 LP.pantallas = LP.pantallas || {};
@@ -13,7 +13,7 @@ LP.ui = (function () {
   "use strict";
   var U = LP.util;
 
-  /* ---------------- Íconos SVG simples (trazo) ---------------- */
+  /* ---------------- Simple SVG icons (stroke) ---------------- */
   function svg(path, size) {
     return (
       '<svg class="ic" width="' +
@@ -70,7 +70,7 @@ LP.ui = (function () {
     persona: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
   };
 
-  /* ---------------- Menú ---------------- */
+  /* ---------------- Menu ---------------- */
   var MENU = LP.i18n.vivo(function () {
     return [
       ["inicio", LP.t("app.1"), "inicio"],
@@ -92,7 +92,7 @@ LP.ui = (function () {
       ["clientes", LP.t("pers.2"), "cliente"],
     ];
   });
-  // 4.º dato del menú (3.º en el inferior): concepto del vocabulario; si lo trae se usa el nombre que la empresa eligió.
+  // 4th item of the menu entry (3rd in the bottom bar): vocabulary concept; if present, the name the company chose is used.
 
   function paintMenu(current) {
     var nav = document.getElementById("nav-lateral"),
@@ -307,7 +307,7 @@ LP.ui = (function () {
     });
   }
 
-  /** Elegir vendedor actual (se toca abajo en la barra lateral). */
+  /** Pick the current seller (tapped at the bottom of the sidebar). */
   function chooseSeller() {
     closeDrawer({ sinFoco: true });
     var cfg = LP.datos.config();
@@ -354,8 +354,8 @@ LP.ui = (function () {
     });
   }
 
-  /* ---------------- Encabezado + chip de estado ---------------- */
-  /** alClic(boton, accion): opcional, recibe los toques en botones [data-a] del encabezado. */
+  /* ---------------- Header + status chip ---------------- */
+  /** onClick(button, action): optional, receives taps on the header's [data-a] buttons. */
   function heading(title, subtitle, actionsHtml, onClick) {
     document.getElementById("titulo").textContent = title;
     document.getElementById("subtitulo").textContent = subtitle || "";
@@ -371,7 +371,7 @@ LP.ui = (function () {
     document.title = LP.marca ? LP.marca.titulo(LP.datos.config()) : LP.t("app.b");
     measureHeading();
   }
-  /** Guarda el alto del encabezado en --alto-enc (lo usa la columna fija del Punto de Venta). */
+  /** Stores the header's height in --alto-enc (used by the Point of Sale's fixed column). */
   function measureHeading() {
     var e = document.querySelector(".encabezado");
     if (e) document.documentElement.style.setProperty("--alto-enc", e.offsetHeight + "px");
@@ -409,7 +409,7 @@ LP.ui = (function () {
     chip.innerHTML = '<span class="punto"></span><span>' + esc(text) + "</span>";
     chip.setAttribute("data-estado", className);
     if (routero) {
-      // Modo Routero: cola por entidad (pendientes, conflictos, rechazos)
+      // Routero mode: per-entity queue (pending, conflicts, rejections)
       var b2 = document.createElement("button");
       b2.type = "button";
       b2.className = "btn";
@@ -419,10 +419,10 @@ LP.ui = (function () {
       chip.appendChild(b2);
       syncText = b2.textContent;
     }
-    if (LP.a11y) LP.a11y.estado({ clase: className, enLinea: online, sync: syncText, texto: chip.textContent }); // aviso para lectores de pantalla solo cuando algo importante cambia
+    if (LP.a11y) LP.a11y.estado({ clase: className, enLinea: online, sync: syncText, texto: chip.textContent }); // notice for screen readers only when something important changes
   }
 
-  /* ---------------- Delegación de eventos ---------------- */
+  /* ---------------- Event delegation ---------------- */
   /** al(raiz, "click", "[data-a]", fn(elemento, evento)) */
   function onEvent(root, type, selector, fn) {
     root.addEventListener(type, function (ev) {
@@ -435,7 +435,7 @@ LP.ui = (function () {
   var modalStack = [],
     nModal = 0;
   /**
-   * modal({ titulo, contenido (DOM Node, preferred) | html, botones:[{texto, clase, accion(el) → false para no cerrar}], tam:"normal"|"grande"|"completo",
+   * modal({ titulo, contenido (DOM Node, preferred) | html, botones:[{texto, clase, accion(el) → false to keep open}], tam:"normal"|"grande"|"completo",
    *         alMontar(el), alCerrar() })
    */
   function modal(op) {
@@ -572,14 +572,14 @@ LP.ui = (function () {
       m.cerrar();
     });
   }
-  /* Escape cierra el diálogo de arriba. Se registra al cargar (no en iniciar) para que también sirva antes de iniciar sesión (ventana de Accesibilidad). */
+  /* Escape closes the top dialog. Registered on load (not in iniciar) so it also works before signing in (Accessibility window). */
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     if (modalStack.length) modalStack[modalStack.length - 1].cerrar();
     else if (drawerOpen()) closeDrawer();
   });
 
-  /** Confirmación propia. Devuelve Promise<boolean>. */
+  /** Our own confirmation. Returns Promise<boolean>. */
   function confirm(text, op) {
     op = op || {};
     return new Promise(function (ok) {
@@ -613,7 +613,7 @@ LP.ui = (function () {
       });
     });
   }
-  /** Aviso informativo con un solo botón. */
+  /** Informational notice with a single button. */
   function notify(text, title) {
     return new Promise(function (ok) {
       modal({
@@ -868,7 +868,7 @@ LP.ui = (function () {
       p = LP.pantallas.inicio;
     }
     if (!LP.permisos.puedeRuta(r)) {
-      // ruta prohibida para este rol: aviso y de vuelta a su pantalla
+      // route forbidden for this role: notice and back to their screen
       var target = LP.permisos.puede("ver:" + r.nombre) ? r.nombre : LP.permisos.inicio();
       toast(LP.t("app.l"), { tipo: "aviso" });
       if (location.hash === "#/" + target) {
@@ -882,7 +882,7 @@ LP.ui = (function () {
     currentRoute = r;
     paintMenu(p.menu || r.nombre);
     var cont = document.getElementById("contenido");
-    var newOne = cont.cloneNode(false); // contenedor limpio: sin oyentes viejos
+    var newOne = cont.cloneNode(false); // clean container: no old listeners
     var animate = !(LP.a11y && LP.a11y.movimientoReducido());
     if (animate) newOne.classList.add("entrando");
     cont.parentNode.replaceChild(newOne, cont);
@@ -914,19 +914,19 @@ LP.ui = (function () {
       });
     LP.guia.onShow(r.nombre);
   }
-  /** Vuelve a dibujar la pantalla actual (después de guardar algo). */
+  /** Redraws the current screen (after saving something). */
   function refresh() {
     var y = document.getElementById("principal").scrollTop;
     show();
     document.getElementById("principal").scrollTop = y;
   }
 
-  /* ---------------- Ayudas de plantillas ---------------- */
-  /** Insignia de estado: SIEMPRE con texto (nunca solo color). */
+  /* ---------------- Template helpers ---------------- */
+  /** Status badge: ALWAYS with text (never color alone). */
   function badge(text, type) {
     return '<span class="insignia ' + (type || "neutro") + '">' + esc(text) + "</span>";
   }
-  /** Marca "provisional" para un ticket o recibo cuyo número definitivo todavía no llegó del servidor (vacío si ya es definitivo). */
+  /** "Provisional" mark for a ticket or receipt whose final number hasn't arrived from the server yet (empty if it's already final). */
   function provisional(isProvisional) {
     return isProvisional
       ? ' <span class="insignia aviso" title="' + esc(LP.t("app.n")) + '">' + LP.t("app.s") + "</span>"
@@ -962,7 +962,7 @@ LP.ui = (function () {
       "</div>"
     );
   }
-  /** <option>s a partir de una lista */
+  /** <option>s from a list */
   function options(list, current, emptyText) {
     return (
       (emptyText !== undefined ? '<option value="">' + esc(emptyText) + "</option>" : "") +
@@ -989,7 +989,7 @@ LP.ui = (function () {
     });
     return c ? c.nombre : LP.t("app.r");
   }
-  /** Lee un formulario: { name: valor } */
+  /** Reads a form: { name: value } */
   function enhanceTabs(root) {
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll(".pestanas").forEach(function (bar) {
@@ -1208,8 +1208,8 @@ LP.ui = (function () {
   }
 
   /**
-   * Botón "?" redondo que explica un dato: qué es y con qué está conectado. Todo con DOM (regla 9).
-   * Los textos viven en i18n como ayuda.<clave> (qué es) y ayuda.<clave>.c (con qué se conecta).
+   * Round "?" button that explains a field: what it is and what it's connected to. All with DOM (rule 9).
+   * The texts live in i18n as ayuda.<key> (what it is) and ayuda.<key>.c (what it connects to).
    */
   function help(key, field) {
     var b = document.createElement("button");
@@ -1235,7 +1235,7 @@ LP.ui = (function () {
     });
     return b;
   }
-  /** Pone el "?" junto a una etiqueta ya pintada (la envuelve en una fila). Devuelve el botón. */
+  /** Puts the "?" next to an already painted label (wraps it in a row). Returns the button. */
   function helpIn(label, key) {
     var field = label.textContent.trim(),
       b = help(key, field),

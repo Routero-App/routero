@@ -1,6 +1,6 @@
-/* tests/test_stripe.js — Edge Functions de cobro (supabase/functions/_shared/stripe.mjs), sin red:
-   firma del webhook, resumen de eventos (versión de la API fijada), sesión de Checkout, handlers con Supabase y Stripe simulados.
-   Uso: node tests/test_stripe.js */
+/* tests/test_stripe.js — Billing Edge Functions (supabase/functions/_shared/stripe.mjs), offline:
+   webhook signature, event summary (pinned API version), Checkout session, handlers with simulated Supabase and Stripe.
+   Usage: node tests/test_stripe.js */
 "use strict";
 var path = require("path"),
   assert = require("assert");

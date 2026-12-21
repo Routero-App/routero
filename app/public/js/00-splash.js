@@ -1,5 +1,5 @@
-/* Controla la pantalla de arranque: se va con desvanecido cuando la app arrancó (body.listo) o muestra el login
-   Y pasó la duración de la animación; nunca más de 6 s; nunca tapa un error de arranque. window.LP_SIN_SPLASH la quita (pruebas). */
+/* Controls the splash screen: it fades out when the app has started (body.listo) or shows the login
+   AND the animation's duration has passed; never more than 6 s; never covers a startup error. window.LP_SIN_SPLASH removes it (tests). */
 (function () {
   var el = document.getElementById("splash");
   if (!el) return;

@@ -191,7 +191,7 @@ LP.suscripciones = (function () {
           if (!ok && vigente(el, actor)) portal.disabled = false;
         };
       if (/[?&]pago=listo\b/.test(location.hash) && LP.ui && LP.ui.toast) {
-        // vuelta de Stripe Checkout: el webhook activa el plan
+        // return from Stripe Checkout: the webhook activates the plan
         LP.ui.toast(LP.t("bill.paid"), { ms: 8000 });
         try {
           history.replaceState(null, "", "#/plan");
@@ -413,7 +413,7 @@ LP.suscripciones = (function () {
       "> " +
       esc(LP.t("bill.operatorVisible")) +
       "</label>";
-    // Cobro en línea: anual, persona adicional e ids de precio de Stripe (price_…). Vacío = no se ofrece en línea.
+    // Online billing: annual, additional person and Stripe price ids (price_…). Empty = not offered online.
     html +=
       field("pl-yearly", LP.t("bill.operatorYearly"), p.anual_centavos, "number") +
       field("pl-extra", LP.t("bill.operatorExtra"), p.persona_extra_centavos, "number") +

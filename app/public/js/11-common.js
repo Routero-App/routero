@@ -1,10 +1,10 @@
 /* =====================================================================
-   11-common.js — Piezas reutilizables entre pantallas (LP.comun)
-   - elegirCliente(): buscador de clientes con "+ Cliente nuevo"
-   - elegirVariante(): buscador de producto/variante (inventario, precios especiales)
-   - selectorVariante(): tamaño → sabor → cantidad → precio (Punto de Venta)
-   - firma(): lienzo táctil para firmar
-   - textos de precio ("Precio por definir", "Desde $X")
+   11-common.js — Pieces reused across screens (LP.comun)
+   - chooseCustomer(): customer search with "+ New customer"
+   - chooseVariant(): product/variant search (inventory, special prices)
+   - variantSelector(): size → flavor → quantity → price (Point of Sale)
+   - firma(): touch canvas for signing
+   - price texts ("Price to be set", "From $X")
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -14,20 +14,20 @@ LP.comun = (function () {
     ui = LP.ui,
     IC = LP.ui.IC;
 
-  /* ---------------- Textos de variante/precio ---------------- */
+  /* ---------------- Variant/price texts ---------------- */
 
   /** "Latas 12 oz · Cherry" */
   function variantLabel(v) {
     var t = [v.tamano, v.sabor].filter(Boolean).join(" · ");
     return t || LP.t("com.2");
   }
-  /** HTML del precio: ámbar si falta. */
+  /** Price HTML: amber if missing. */
   function priceHtml(v, price) {
     if (v.sinPrecio && !price) return '<span class="precio-por-definir">' + LP.t("com.3") + "</span>";
     var p = price !== undefined ? price : v.precio;
     return '<span class="num">' + U.dinero(p) + "</span>";
   }
-  /** Texto plano del precio de un producto (el más bajo de sus variantes). */
+  /** Plain text of a product's price (the lowest of its variants). */
   function productPriceHtml(p) {
     var vs = p.variantes.filter(function (v) {
       return v.activo !== false;
@@ -52,7 +52,7 @@ LP.comun = (function () {
       "</span>"
     );
   }
-  /** Texto de existencias según el estado (LP.datos.estadoStock). */
+  /** Stock text by status (LP.datos.stockState). */
   function stockText(v) {
     var e = v.existencias || 0;
     switch (LP.datos.stockState(v)) {
@@ -70,7 +70,7 @@ LP.comun = (function () {
         return LP.util.plural(e, LP.voc("unidad"), LP.voc("unidad", { plural: true }));
     }
   }
-  /** Insignia de estado de existencias (siempre con texto). */
+  /** Stock status badge (always with text). */
   function stockBadge(v) {
     var st = LP.datos.stockState(v);
     return st === "negativo"
@@ -101,7 +101,7 @@ LP.comun = (function () {
 
   /* ---------------- Elegir cliente ---------------- */
   /**
-   * Modal buscador de clientes.
+   * Customer search modal.
    * op = { titulo, alElegir(cliente), permitirNuevo:true, incluirPublico:true }
    */
   function chooseCustomer(op) {
@@ -205,7 +205,7 @@ LP.comun = (function () {
     return m;
   }
 
-  /* ---------------- Elegir variante (buscador plano, por páginas) ---------------- */
+  /* ---------------- Pick variant (flat search, paged) ---------------- */
   /**
    * op = { titulo, alElegir({producto, variante}), filtro(p, v) → bool, multiple:false }
    */
@@ -320,11 +320,11 @@ LP.comun = (function () {
     return m;
   }
 
-  /* ---------------- Selector del Punto de Venta: tamaño → sabor → cantidad ---------------- */
+  /* ---------------- Point of Sale selector: size → flavor → quantity ---------------- */
   /**
    * op = { clienteId, alAgregar({producto, variante, cajas, precio, especial}) }
-   * Si la variante no tiene precio (sinPrecio) obliga a escribirlo.
-   * Si el precio es "Desde" lo resalta para que se confirme.
+   * If the variant has no price (sinPrecio) it must be typed.
+   * If the price is "From" it's highlighted so it gets confirmed.
    */
   function variantSelector(p, op) {
     var activeOnes = p.variantes.filter(function (v) {
@@ -334,7 +334,7 @@ LP.comun = (function () {
       ui.toast(LP.t("com.s") + " " + LP.voc("producto") + " " + LP.t("com.t"), { tipo: "aviso", titulo: p.nombre });
       return;
     }
-    // Agrupar por tamaño (si hay el mismo tamaño con distintas unidades por caja, se separan)
+    // Group by size (if the same size comes with different units per case, they're split)
     var groups = [],
       byKey = {};
     activeOnes.forEach(function (v) {
@@ -354,7 +354,7 @@ LP.comun = (function () {
     });
     var groupSel = groups.length === 1 ? groups[0] : null;
     var varSel = groupSel && groupSel.variantes.length === 1 ? groupSel.variantes[0] : null;
-    // Lista plana: la presentación ya viene elegida, solo se piden cajas y precio
+    // Flat list: the presentation is already chosen, only cases and price are asked for
     var fixed = !!(op.variante && activeOnes.indexOf(op.variante) >= 0);
     if (fixed) {
       varSel = op.variante;
@@ -600,7 +600,7 @@ LP.comun = (function () {
         justOpened = false;
         return;
       }
-      // el primer número que se toca reemplaza el 1 inicial
+      // the first number tapped replaces the initial 1
       putBoxes(U.toInteger((justOpened ? "" : act) + k) || 0);
       justOpened = false;
     });
@@ -650,9 +650,9 @@ LP.comun = (function () {
 
   /* ---------------- Firma ---------------- */
   /**
-   * Lienzo grande para firmar con el dedo.
+   * Large canvas for signing with a finger.
    * op = { titulo, nombre, alConfirmar(dataURL, nombre) }
-   * Se guarda como PNG pequeño (máx. 400 px de ancho) en blanco y negro.
+   * Saved as a small PNG (max 400 px wide) in black and white.
    */
   function signature(op) {
     op = op || {};
@@ -795,7 +795,7 @@ LP.comun = (function () {
     );
   }
 
-  /** Enlaces externos de un cliente */
+  /** A customer's external links */
   function mapUrl(c) {
     var d = [c.direccion, c.ciudad, c.estado, c.cp].filter(Boolean).join(", ");
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d);
@@ -806,14 +806,14 @@ LP.comun = (function () {
     return "https://wa.me/" + d;
   }
 
-  /* ---------------- Material de prueba (Routero: genérico, solo del dispositivo) ---------------- */
-  /** Insignia "Prueba" para una venta, cobro, producto o cliente con demo:true. */
+  /* ---------------- Sample material (Routero: generic, device only) ---------------- */
+  /** "Sample" badge for a sale, collection, product or customer with demo:true. */
   function testBadge(x) {
     return x && x.demo
       ? ' <span class="insignia neutro" title="' + esc(LP.t("com.1k")) + '">' + LP.t("com.1l") + "</span>"
       : "";
   }
-  /** Inicio: "su empresa está vacía" (con el botón de material de prueba) o el aviso de que se está viendo material de prueba. Solo en empresas de Routero. Devuelve el elemento, o null. */
+  /** Home: "your company is empty" (with the sample material button) or the notice that sample material is being shown. Only in Routero companies. Returns the element, or null. */
   function testBlock() {
     var D = LP.datos;
     if (!D.companySpace || !D.companySpace() || (LP.permisos && !LP.permisos.puede("config:demo"))) return null;
@@ -864,7 +864,7 @@ LP.comun = (function () {
     card.append(create("h3", "", LP.t("com.1p")), create("p", "sub", LP.t("com.1q")), buttons);
     return card;
   }
-  /** Acciones de los botones de bloquePrueba() y de Configuración. */
+  /** Actions for the bloquePrueba() buttons and for Settings. */
   function testAction(what) {
     var D = LP.datos,
       ui = LP.ui;

@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 "use strict";
-/* Documentos legales reproducibles: la huella corresponde al texto exacto presentado, en ambos idiomas.
+/* Reproducible legal documents: the fingerprint matches the exact text shown, in both languages.
 
-   La fuente está en TypeScript, en src/legal/: documents.ts lee legal/*.md y legal/config.json y calcula las huellas; render.tsx
-   arma cada página y deleteAccount.tsx la página de borrado de cuenta. Este archivo los compila con esbuild en memoria (no deja
-   nada en disco) y escribe lo generado:
-     public/legal/<tipo>.html            las cuatro páginas estáticas (la app las enlaza y el service worker las precarga)
-     public/legal/eliminar-cuenta.html   la página de borrado de cuenta (src/legal/deleteAccount.tsx)
-     public/js/09-legal-documents.js    LP.LEGALES: el texto exacto y su huella, lo que la app muestra y registra al aceptar
-     legal/manifest.json                 las huellas
-   Las páginas .html NO están en git (.gitignore): la fuente es TypeScript y se generan en cada build y antes de `npm run dev`.
+   The source is TypeScript, in src/legal/: documents.ts reads legal/*.md and legal/config.json and computes the fingerprints; render.tsx
+   builds each page and deleteAccount.tsx the account deletion page. This file compiles them with esbuild in memory (it leaves
+   nothing on disk) and writes the output:
+     public/legal/<type>.html            the four static pages (the app links them and the service worker preloads them)
+     public/legal/eliminar-cuenta.html   the account deletion page (src/legal/deleteAccount.tsx)
+     public/js/09-legal-documents.js    LP.LEGALES: the exact text and its fingerprint, what the app shows and records on acceptance
+     legal/manifest.json                 the fingerprints
+   The .html pages are NOT in git (.gitignore): the source is TypeScript and they are generated on every build and before `npm run dev`.
 
-   Uso: node herramientas/generate-legal.js
-   render-next.js lo corre en cada build, sql-activate-legal.js usa lo que devuelve y tests/test_legal_pages.js compara lo
-   que calcula con los archivos del repositorio. */
+   Usage: node herramientas/generate-legal.js
+   render-next.js runs it on every build, sql-activate-legal.js uses what it returns and tests/test_legal_pages.js compares what
+   it computes with the files in the repository. */
 const fs = require("node:fs"),
   path = require("node:path"),
   vm = require("node:vm"),
@@ -21,9 +21,9 @@ const fs = require("node:fs"),
 const root = path.join(__dirname, "..");
 const FONT = path.join(root, "src", "legal", "index.ts");
 
-/* Compila src/legal y devuelve lo que exporta. react, react-dom y los módulos de Node no se empaquetan: se cargan de
-   app/node_modules al evaluar el resultado. esbuild quita los tipos pero no los comprueba; eso lo hacen `npm run typecheck` y
-   `next build`. */
+/* Compiles src/legal and returns what it exports. react, react-dom and the Node modules are not bundled: they load from
+   app/node_modules when the result is evaluated. esbuild strips the types but does not check them; `npm run typecheck` and
+   `next build` do that. */
 function cargarFuente() {
   let esbuild;
   try {
@@ -51,7 +51,7 @@ function cargarFuente() {
   return module.exports;
 }
 
-/* Lo que se genera, sin escribirlo: { datos, archivos }. `archivos` va de la ruta (relativa a app/) al contenido. */
+/* What gets generated, without writing it: { datos, archivos }. `archivos` maps the path (relative to app/) to the content. */
 function compute() {
   const font = cargarFuente();
   const config = font.leerConfig(root);

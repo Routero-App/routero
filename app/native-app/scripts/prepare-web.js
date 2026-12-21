@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-/* prepare-web.js — Arma la web de Routero y la copia a native-app/www (el webDir de Capacitor).
-   Uso (desde app/native-app/):  npm run web
+/* prepare-web.js — Builds Routero's web app and copies it to native-app/www (Capacitor's webDir).
+   Usage (from app/native-app/):  npm run web
         node scripts/prepare-web.js [--sin-build] [--produccion]
 
-   Pasos (los mismos que el build de Cloudflare Pages, ver herramientas/build-pages.js; sin _headers, que dentro de la app no se usa):
-     1) node build.js con ROUTERO_PUBLICO=1  → dist/sitio/ compilado, con el inicio de sesión de Routero encendido. Needs
+   Steps (the same as the Cloudflare Pages build, see herramientas/build-pages.js; without _headers, which isn't used inside the app):
+     1) node build.js with ROUTERO_PUBLICO=1  → compiled dist/sitio/, with Routero sign-in turned on. Needs
                                               ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (environment or app/.env) and fails
-                                              clearly without them; refuses a non-neutral seed. (con ROUTERO_COMERCIAL=1 si
-                                              --produccion: se detiene si los documentos legales siguen en borrador)
-     2) copia dist/sitio → native-app/www, SIN sw.js (dentro de la app los archivos ya viajan en el paquete; un service worker
-                                                       solo duplicaría la copia y dejaría versiones viejas guardadas)
+                                              clearly without them; refuses a non-neutral seed. (with ROUTERO_COMERCIAL=1 if
+                                              --produccion: stops if the legal documents are still drafts)
+     2) copies dist/sitio → native-app/www, WITHOUT sw.js (inside the app the files already travel in the package; a service worker
+                                                       would only duplicate the copy and keep old versions cached)
    The seed in the app source is always the neutral one (the tests' invented catalog lives in tests/test-data/ and is never built).
-   Con --produccion se comprueba además que lo copiado no lleve fichas de clientes ni datos de La Popular. */
+   With --produccion it also checks that the copy carries no customer records and no La Popular data. */
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -33,7 +33,7 @@ function run(cmd, argv, env) {
 }
 
 if (!args.includes("--sin-build")) {
-  // ROUTERO_PUBLICO=1: la app que va a las tiendas no lleva datos-empresas/ (fotos de empresas reales, S-12)
+  // ROUTERO_PUBLICO=1: the app that goes to the stores doesn't carry datos-empresas/ (photos of real companies, S-12)
   run(
     process.execPath,
     ["build.js"],
@@ -75,7 +75,7 @@ let n = 0;
     if (e.isDirectory()) {
       if (origin === SITE && e.name === "datos-empresas") continue;
       copy(o, d);
-    } // S-12: ni aunque dist/sitio venga de un build local
+    } // S-12: not even if dist/sitio comes from a local build
     else if (e.name !== "sw.js" && e.name !== ".nojekyll") {
       if (/\.html$/i.test(e.name)) fs.writeFileSync(d, withCSP(fs.readFileSync(o, "utf8")));
       else fs.copyFileSync(o, d);

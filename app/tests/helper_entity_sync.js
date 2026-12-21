@@ -1,7 +1,7 @@
 /* =====================================================================
-   tests/helper_entity_sync.js — Ayudas compartidas por las pruebas de sincronización por entidad
-   (no se ejecuta solo). El "mundo": contexto aislado que carga los archivos REALES js/02-util.js, js/00-seed-data.js,
-   js/01-store.js y js/04-entity-sync.js. Nada se guarda en el dispositivo: la copia vive en memoria y se llena del servidor.
+   tests/helper_entity_sync.js — Shared helpers for the per-entity sync tests
+   (doesn't run by itself). The "world": an isolated context that loads the REAL files js/02-util.js, js/00-seed-data.js,
+   js/01-store.js and js/04-entity-sync.js. Nothing is stored on the device: the copy lives in memory and is filled from the server.
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -19,7 +19,7 @@ var P1 = "b0000000-0000-4000-8000-000000000001",
 var C1 = "c0000000-0000-4000-8000-000000000001",
   CAM = "f0000000-0000-4000-8000-000000000001",
   CHO = "a0000000-0000-4000-8000-0000000000c5";
-// los objetos del contexto aislado tienen otros prototipos: se comparan como JSON
+// objects in the isolated context have other prototypes: they're compared as JSON
 function eq(a, b, m) {
   assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
 }
@@ -29,7 +29,7 @@ function pause(ms) {
   });
 }
 
-/* ---------------- Mundo: contexto con la app real ---------------- */
+/* ---------------- World: context with the real app ---------------- */
 function nuevoMundo(opts) {
   opts = opts || {};
   var srv = opts.srv;
@@ -83,7 +83,7 @@ function nuevoMundo(opts) {
   };
   ctx.window = ctx;
   ctx.LP_SIN_ASISTENTE = false;
-  if (opts.pagina) ctx.ROUTERO_PAGINA = opts.pagina; // páginas chicas para probar la paginación
+  if (opts.pagina) ctx.ROUTERO_PAGINA = opts.pagina; // small pages to test paging
   if (opts.paginaCompacta) ctx.ROUTERO_PAGINA_COMPACTA = opts.paginaCompacta; // compact first sync: small pages
   if (opts.sinCompacto) ctx.ROUTERO_SIN_COMPACTO = true; // full read from revision 0, as before the compact first sync
   vm.createContext(ctx);
@@ -118,7 +118,7 @@ async function start(m) {
   await m.S.abrir();
   return m;
 }
-// deja terminar el envío en segundo plano que dispara cada escritura (con la red como esté en ese momento)
+// lets the background send that every write triggers finish (with the network as it is at that moment)
 async function asentar(m) {
   await m.S.sincronizar();
 }

@@ -1,7 +1,7 @@
 /* =====================================================================
-   26-deliveries.js — Entregas por día y camión
-   Rutas: #/entregas y #/entregas/chofer (fecha=YYYY-MM-DD opcional)
-   Estados: pendiente → en_camino → entregado | no_entregado (reponer otro día)
+   26-deliveries.js — Deliveries by day and truck
+   Routes: #/entregas and #/entregas/chofer (optional fecha=YYYY-MM-DD)
+   Statuses: pendiente → en_camino → entregado | no_entregado (restock another day)
    ===================================================================== */
 (function () {
   "use strict";
@@ -207,12 +207,12 @@
     bind(el);
   }
 
-  // Preferencias de presentación: no conceden permisos ni cambian el orden guardado.
+  // Display preferences: they grant no permissions and don't change the saved order.
   function driverMode() {
     return LP.t("fx.modo", { x: LP.voc("chofer", { mayus: LP.i18n.idioma() !== "es" }) });
   }
   function routeView() {
-    return LP.pers.routeView(); // personalización de la empresa; con config.vistas.ruta de antes como respaldo
+    return LP.pers.routeView(); // the company's customization; with the old config.vistas.ruta as backup
   }
   function routeField(modoChofer, k) {
     return !modoChofer || routeView().campos[k];
@@ -220,7 +220,7 @@
   function driverList(stops, view) {
     if (view.modo !== "zona") return stops;
     var zones = D.config().zonas || [];
-    // El orden de zonas de la empresa manda; zonas desconocidas al final, sin alterar las paradas de cada zona.
+    // The company's zone order wins; unknown zones last, without altering each zone's stops.
     return stops
       .map(function (v, i) {
         return { venta: v, orden: i, zona: String(v.cliente.zona || "") };
@@ -250,7 +250,7 @@
     var currentTruck =
       trucks.filter(function (c) {
         return c.id === driverTruck;
-      })[0] || null; // para las bases de salida y estacionamiento
+      })[0] || null; // for the departure and parking bases
     stops = driverList(stops, view);
     var delivered = stops.filter(function (v) {
       return v.entrega.estado === "entregado";
@@ -501,7 +501,7 @@
         paint(el);
       });
     }
-    // Los oyentes delegados se ponen una sola vez por contenedor (pintar() se llama muchas veces).
+    // Delegated listeners are set once per container (pintar() is called many times).
     if (el._enlazado) return;
     el._enlazado = true;
     el.addEventListener("change", function (ev) {
@@ -584,7 +584,7 @@
         changes.firmaNombre = signatureName || who;
       }
       try {
-        D.actualizarEntrega(v.id, changes); // en memoria; la operación sale al servidor en el momento
+        D.actualizarEntrega(v.id, changes); // in memory; the operation goes out to the server right away
       } catch (err) {
         ui.toast(LP.t("ent.evidencia_error"), { tipo: "peligro" });
         return false;

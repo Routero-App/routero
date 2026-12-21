@@ -1,48 +1,48 @@
 #!/usr/bin/env node
 "use strict";
-/* ÚNICA fuente de verdad de las cabeceras HTTP de la APP publicada (dist/sitio → app.routerodispatch.com en Cloudflare Pages).
-   herramientas/write-headers.js las escribe en dist/sitio/_headers (formato de Cloudflare Pages);
-   herramientas/verify-published-site.js, tests/test_csp.js y tests/e2e_csp.mts comprueban que el _headers publicado sea
-   EXACTAMENTE este texto. No las copie a otro sitio.
+/* The ONLY source of truth for the HTTP headers of the published APP (dist/sitio → app.routerodispatch.com on Cloudflare Pages).
+   herramientas/write-headers.js writes them to dist/sitio/_headers (Cloudflare Pages format);
+   herramientas/verify-published-site.js, tests/test_csp.js and tests/e2e_csp.mts check that the published _headers is
+   EXACTLY this text. Do not copy them anywhere else.
 
-   Content-Security-Policy, directiva por directiva (S-04, auditoría 23 nov 2026):
-    - script-src 'self': SIN 'unsafe-inline' y SIN 'unsafe-eval'. index.html no tiene scripts ni manejadores en línea (la pantalla de
-      arranque vive en js/00-splash.js). Si alguien inyectara <script> u onerror=, el navegador no lo ejecuta.
-    - style-src 'self' 'unsafe-inline': NO se pudo evitar 'unsafe-inline' SOLO en estilos. La interfaz arma pantallas con ~110 atributos
-      style="…" dentro de plantillas de texto, la vista previa del recibo crea un <style> con texto (js/receipt.js vistaPrevia) y las hojas
-      que se imprimen (recibo, carta) son documentos escritos en un iframe que heredan la política y llevan su <style> propio. Quitarlo
-      exige pasar todo eso a clases CSS y reescribir la impresión: un cambio grande y arriesgado para un riesgo menor, porque un estilo
-      inyectado no ejecuta código (el robo de datos por CSS queda limitado por connect-src/img-src). Pendiente de largo plazo.
-    - connect-src: SOLO el proyecto de Supabase configurado (host exacto de ROUTERO_SUPABASE_URL: REST, Auth, Storage por https y Realtime
-      por wss; sin comodín *.supabase.co). Nada más: no hay Google, fuentes ni analítica en el cliente.
-    - img-src: las fotos propias (data:/blob: tras reducirlas o bajarlas de Storage) y las firmadas de ESE mismo proyecto de Supabase.
-    - frame-ancestors 'none' (+ X-Frame-Options): ningún sitio puede incrustar la app. Ninguna página nuestra la incrusta; las pruebas
-      tests/e2e_iframe.mts abren dist/index.html por file:// (sin estas cabeceras).
+   Content-Security-Policy, directive by directive (S-04, audit of Nov 23 2026):
+    - script-src 'self': WITHOUT 'unsafe-inline' and WITHOUT 'unsafe-eval'. index.html has no inline scripts or handlers (the startup
+      screen lives in js/00-splash.js). If someone injected <script> or onerror=, the browser would not run it.
+    - style-src 'self' 'unsafe-inline': 'unsafe-inline' could NOT be avoided, ONLY for styles. The interface builds screens with ~110
+      style="…" attributes inside text templates, the receipt preview creates a <style> with text (js/receipt.js vistaPrevia) and the
+      printed sheets (receipt, letter) are documents written into an iframe that inherit the policy and carry their own <style>. Removing it
+      means moving all of that to CSS classes and rewriting printing: a big, risky change for a minor risk, because an injected
+      style runs no code (data theft through CSS is limited by connect-src/img-src). Long-term to-do.
+    - connect-src: ONLY the configured Supabase project (exact host of ROUTERO_SUPABASE_URL: REST, Auth, Storage over https and Realtime
+      over wss; no *.supabase.co wildcard). Nothing else: no Google, fonts or analytics on the client.
+    - img-src: our own photos (data:/blob: after shrinking them or downloading them from Storage) and the signed ones from THAT same Supabase project.
+    - frame-ancestors 'none' (+ X-Frame-Options): no site can embed the app. None of our pages embeds it; the
+      tests/e2e_iframe.mts tests open dist/index.html over file:// (without these headers).
     - object-src 'none', base-uri 'self', form-action 'self', upgrade-insecure-requests.
 
-   Uso:  node herramientas/headers.js          → imprime el _headers
-         node herramientas/headers.js --json   → imprime { "/*": { cabecera: valor } } (lo lee tests/e2e_csp.mts)
-   Como módulo: { CARPETA, CABECERAS, REGLAS, textoHeaders, leerHeaders } */
+   Usage:  node herramientas/headers.js          → prints the _headers
+           node herramientas/headers.js --json   → prints { "/*": { header: value } } (read by tests/e2e_csp.mts)
+   As a module: { CARPETA, CABECERAS, REGLAS, textoHeaders, leerHeaders } */
 
 const fs = require("node:fs"),
   path = require("node:path");
-const FOLDER = "dist/sitio"; // carpeta de salida del proyecto de Pages "routero"
+const FOLDER = "dist/sitio"; // output folder of the Pages project "routero"
 
-/* Host del proyecto de Supabase al que está configurado este build: sale de ROUTERO_SUPABASE_URL (variable de entorno o app/.env; ver
-   herramientas/env-config.js), la misma que el build escribe en la configuración del cliente. La CSP lo fija EXACTO (nada de
-   https://*.supabase.co: un comodín dejaría que un script inyectado hable con el Supabase de cualquiera). Sin la variable (build local,
-   inicio de sesión apagado) la app no habla con ningún Supabase y la CSP queda solo con 'self'. Si se cambia de proyecto, cambie la variable
-   y vuelva a armar: las cabeceras, _headers y la CSP de la app nativa se recalculan solas. */
+/* Host of the Supabase project this build is configured for: it comes from ROUTERO_SUPABASE_URL (environment variable or app/.env; see
+   herramientas/env-config.js), the same one the build writes into the client configuration. The CSP pins it EXACTLY (no
+   https://*.supabase.co: a wildcard would let an injected script talk to anyone's Supabase). Without the variable (local build,
+   sign-in off) the app talks to no Supabase and the CSP stays at 'self' only. If the project changes, change the variable
+   and rebuild: the headers, _headers and the native app's CSP are recomputed on their own. */
 function hostSupabase(root) {
   return require("./env-config.js").hostSupabase(root);
 }
 const SUPABASE_HOST = hostSupabase();
 const SB = SUPABASE_HOST ? " https://" + SUPABASE_HOST : "",
   SBWS = SUPABASE_HOST ? " wss://" + SUPABASE_HOST : "";
-/* CAPTCHA (auditoría 9 dic 2026): con ROUTERO_TURNSTILE_SITEKEY la pantalla de inicio de sesión carga el widget de Cloudflare Turnstile,
-   que necesita exactamente https://challenges.cloudflare.com en script-src y frame-src
-   (https://developers.cloudflare.com/turnstile/reference/content-security-policy/). Es el único origen de terceros que se admite, y solo
-   cuando el build lo usa; sin la variable la CSP sigue siendo solo 'self'. */
+/* CAPTCHA (audit of Dec 9 2026): with ROUTERO_TURNSTILE_SITEKEY the sign-in screen loads the Cloudflare Turnstile widget,
+   which needs exactly https://challenges.cloudflare.com in script-src and frame-src
+   (https://developers.cloudflare.com/turnstile/reference/content-security-policy/). It is the only third-party origin allowed, and only
+   when the build uses it; without the variable the CSP stays at 'self' only. */
 const TURNSTILE = "https://challenges.cloudflare.com";
 const CAPTCHA = require("./env-config.js").captchaActivo();
 const TS = CAPTCHA ? " " + TURNSTILE : "";
@@ -66,10 +66,10 @@ const HEADERS = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 };
 
-/* Caché: build.js nombra los recursos compilados con un hash de su contenido (js/app.<hash>.js, js/cabecera.<hash>.js,
-   js/splash.<hash>.js, js/eliminar-cuenta.<hash>.js, css/app.<hash>.css): un cambio produce otra URL, así que se pueden guardar un año sin volver a preguntar.
-   Solo esos nombres; index.html y sw.js se revalidan siempre (no-cache) para que los dispositivos vean la versión nueva enseguida.
-   Cloudflare Pages junta las cabeceras de todas las reglas que coinciden: Cache-Control solo aparece en estas reglas, nunca en "/*". */
+/* Cache: build.js names the compiled resources with a hash of their content (js/app.<hash>.js, js/cabecera.<hash>.js,
+   js/splash.<hash>.js, js/eliminar-cuenta.<hash>.js, css/app.<hash>.css): a change produces another URL, so they can be kept for a year without asking again.
+   Only those names; index.html and sw.js are always revalidated (no-cache) so devices see the new version right away.
+   Cloudflare Pages merges the headers of every matching rule: Cache-Control only appears in these rules, never in "/*". */
 const IMMUTABLE = "public, max-age=31536000, immutable",
   REVALIDATE = "no-cache";
 const HASH_PREFIXES = ["/js/app.", "/js/cabecera.", "/js/splash.", "/js/eliminar-cuenta.", "/css/app."];
@@ -81,7 +81,7 @@ HASH_PREFIXES.forEach((p) => {
   RULES[p] = { "Cache-Control": REVALIDATE };
 });
 
-/* Texto del archivo _headers (formato de Cloudflare Pages: la ruta en una línea y debajo "  Nombre: valor"). */
+/* Text of the _headers file (Cloudflare Pages format: the path on one line and below it "  Name: value"). */
 function textoHeaders(rules) {
   rules = rules || RULES;
   return (
@@ -99,9 +99,9 @@ function textoHeaders(rules) {
   );
 }
 
-/* Lee un _headers con las reglas de Cloudflare Pages y devuelve { reglas: { ruta: { cabecera: valor } }, errores: [...] }.
-   Errores: líneas que no son ni ruta ni "Nombre: valor" indentado, cabecera sin ruta, más de 100 reglas, cabecera de más de 2000
-   caracteres (límites de https://developers.cloudflare.com/pages/platform/limits/). */
+/* Reads a _headers file with Cloudflare Pages rules and returns { reglas: { path: { header: value } }, errores: [...] }.
+   Errors: lines that are neither a path nor an indented "Name: value", a header without a path, more than 100 rules, a header longer than 2000
+   characters (limits from https://developers.cloudflare.com/pages/platform/limits/). */
 function leerHeaders(text) {
   const rules = {},
     errors = [];
@@ -128,7 +128,7 @@ function leerHeaders(text) {
         errors.push("línea " + (i + 1) + ": no es «Nombre: valor»: " + line.trim());
         return;
       }
-      if (m[1]) return; // "! Nombre" quita una cabecera: no lo usamos
+      if (m[1]) return; // "! Name" removes a header: we do not use it
       if (line.trim().length > 2000)
         errors.push("línea " + (i + 1) + ": cabecera de más de 2000 caracteres (límite de Cloudflare Pages)");
       current[m[2]] = m[3].trim();
@@ -137,8 +137,8 @@ function leerHeaders(text) {
   return { reglas: rules, errores: errors };
 }
 
-/* Misma política para la app nativa (Capacitor), que no recibe cabeceras: se pone como <meta http-equiv>. Un <meta> no puede fijar
-   frame-ancestors (ni report-uri ni sandbox): esa directiva se quita; el resto es igual a la de la web. */
+/* Same policy for the native app (Capacitor), which receives no headers: it goes in as <meta http-equiv>. A <meta> cannot set
+   frame-ancestors (nor report-uri nor sandbox): that directive is removed; the rest is the same as the web's. */
 function cspMeta() {
   return HEADERS["Content-Security-Policy"]
     .split(";")

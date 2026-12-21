@@ -1,9 +1,9 @@
 /* =====================================================================
-   tests/test_bases.js — Bases de la empresa (salida y estacionamiento de los camiones). Node puro, sin red.
-   Carga los archivos REALES js/27-bases.js, js/26-deliveries.js, js/05-customization.js y js/06-permissions.js.
-   Casos: modelo y validación, predeterminadas y base efectiva de un camión, ruta del chofer con tarjetas "Depart from" /
-   "Park at" (modo lista y por zona, sin bases no sale nada, HTML seguro, sin GPS), permisos de la sección y textos en/es.
-   Uso: node tests/test_bases.js
+   tests/test_bases.js — Company bases (departure and parking for the trucks). Pure Node, offline.
+   Loads the REAL files js/27-bases.js, js/26-deliveries.js, js/05-customization.js and js/06-permissions.js.
+   Cases: model and validation, defaults and a truck's effective base, driver's route with "Depart from" /
+   "Park at" cards (list and by-zone modes, nothing shown without bases, safe HTML, no GPS), section permissions and en/es texts.
+   Usage: node tests/test_bases.js
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict"),
@@ -11,7 +11,7 @@ var assert = require("node:assert/strict"),
   vm = require("node:vm"),
   path = require("node:path");
 var ROOT = path.join(__dirname, "..");
-var PUB = path.join(ROOT, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
+var PUB = path.join(ROOT, "public"); // the served code (js/, css/, sw.js...) lives in app/public/
 var queue = [];
 function prueba(n, f) {
   queue.push([n, f]);

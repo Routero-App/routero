@@ -1,16 +1,16 @@
 /* =====================================================================
-   tests/test_shell.js — Integridad del esqueleto de la página (Node puro)
-   El esqueleto (src/pages/_document.tsx) carga los scripts clásicos del runtime EN ORDEN (src/shell/scripts.ts). Ese orden es
-   parte del contrato: cada archivo usa lo que definieron los anteriores. Esta prueba falla si:
-     - un archivo de la lista no existe en public/, o aparece dos veces;
-     - el orden deja de ser el esperado (ORDEN, abajo: cambiarlo es una decisión, no un descuido);
-     - la página exportada (out/index.html) no carga exactamente esa lista, en ese orden;
-     - algún script u hoja de estilo de la página falta en la precarga del service worker (public/sw.js);
-     - la página exportada lleva un <script> con código dentro o un manejador en línea (la CSP no los permite);
-     - una ruta desconocida (out/404.html: /login en `npm run dev`) no es la misma app que "/" (Next pondría su página 404, con
-       su fondo negro en modo oscuro, dentro del esqueleto);
-     - `npm run dev` vuelve a dibujar la insignia "N" de Next.js sobre la app (next.config.mjs: devIndicators: false).
-   Uso: node tests/test_shell.js
+   tests/test_shell.js — Integrity of the page skeleton (pure Node)
+   The skeleton (src/pages/_document.tsx) loads the runtime's classic scripts IN ORDER (src/shell/scripts.ts). That order is
+   part of the contract: each file uses what the previous ones defined. This test fails if:
+     - a file in the list doesn't exist in public/, or appears twice;
+     - the order stops being the expected one (ORDEN, below: changing it is a decision, not an oversight);
+     - the exported page (out/index.html) doesn't load exactly that list, in that order;
+     - any script or stylesheet of the page is missing from the service worker's precache (public/sw.js);
+     - the exported page carries a <script> with code inside or an inline handler (the CSP doesn't allow them);
+     - an unknown route (out/404.html: /login in `npm run dev`) isn't the same app as "/" (Next would put its 404 page, with
+       its black background in dark mode, inside the skeleton);
+     - `npm run dev` draws Next.js's "N" badge over the app again (next.config.mjs: devIndicators: false).
+   Usage: node tests/test_shell.js
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -18,7 +18,7 @@ var fs = require("fs"),
   vm = require("vm");
 var ROOT = path.join(__dirname, "..");
 var PUB = path.join(ROOT, "public");
-var leerIndex = require("./helper_page").leerIndex; // la página que renderiza Next: app/out/index.html
+var leerIndex = require("./helper_page").leerIndex; // the page Next renders: app/out/index.html
 
 var ok = 0,
   bad = 0;
@@ -40,8 +40,8 @@ function cierto(c, m) {
   if (!c) throw new Error(m || "condición falsa");
 }
 
-/* El orden esperado. Es una copia A PROPÓSITO de src/shell/scripts.ts: si alguien mueve una línea allí, esta prueba obliga a
-   confirmarlo aquí. */
+/* The expected order. It's a copy, ON PURPOSE, of src/shell/scripts.ts: if someone moves a line there, this test forces them to
+   confirm it here. */
 var EN_CABECERA_PREFS = "js/02-preferences.js";
 var EN_CABECERA = "js/18-accessibility.js";
 var TRAS_SPLASH = "js/00-splash.js";
@@ -99,15 +99,15 @@ var ORDEN = [
   "js/99-boot.js",
 ];
 
-/* La lista del esqueleto. scripts.ts es TypeScript: esbuild (ya instalado para el build) le quita los tipos y lo deja como CommonJS.
-   Sin esbuild se leen los literales con una expresión regular; para una lista de cadenas da lo mismo. */
+/* The skeleton's list. scripts.ts is TypeScript: esbuild (already installed for the build) strips the types and leaves it as CommonJS.
+   Without esbuild the literals are read with a regular expression; for a list of strings it's the same. */
 function leerLista() {
   var font = fs.readFileSync(path.join(ROOT, "src", "shell", "scripts.ts"), "utf8");
   var esbuild = null;
   try {
     esbuild = require("esbuild");
   } catch (e) {
-    /* sin esbuild */
+    /* no esbuild */
   }
   if (esbuild) {
     var module = { exports: {} };
@@ -209,7 +209,7 @@ prueba("la página exportada no lleva scripts ni manejadores en línea (CSP: scr
 });
 
 prueba('una ruta desconocida (p. ej. /login) abre la misma app que "/", sin la página 404 de Next', function () {
-  var index = leerIndex(); // también arma out/ si hace falta
+  var index = leerIndex(); // also builds out/ if needed
   var p404 = fs.readFileSync(path.join(ROOT, "out", "404.html"), "utf8");
   cierto(!/could not be found|prefers-color-scheme/i.test(p404), "out/404.html lleva la página 404 de Next");
   cierto(p404 === index, "out/404.html debe ser idéntica a out/index.html (src/pages/404.tsx)");

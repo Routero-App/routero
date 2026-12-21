@@ -1,5 +1,5 @@
 // @ts-check
-/* i18n/es.js — Español (traducción). Mismas claves que en.js: tests/test_i18n.js lo exige. */
+/* i18n/es.js — Spanish (translation). Same keys as en.js: tests/test_i18n.js requires it. */
 LP.i18n.registrar("es", "Español", {
   "bill.title": "Facturación y suscripción",
   "bill.subtitle": "Comparación de planes y vista previa del cobro",
@@ -2363,7 +2363,7 @@ LP.i18n.registrar("es", "Español", {
     "Alerta de precio: quien vendió fijó el precio de un producto que no tiene precio de lista. Las líneas están marcadas abajo.",
   "psl.panel": "Alertas de precio",
   "psl.rep": "Sin precio de lista (lo fijó quien vendió)",
-  /* Dashboard ejecutivo y de despacho en Inicio (js/20-home.js) */
+  /* Executive and dispatch dashboard on Home (js/20-home.js) */
   "dash.hoy": "Hoy",
   "dash.semana": "Esta semana",
   "dash.mes": "Este mes",

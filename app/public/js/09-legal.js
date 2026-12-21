@@ -1,5 +1,5 @@
-/* Aceptaciones separadas, documentos versionados y evidencia autenticada.
-   La lectura de privacidad no autoriza publicidad, cookies opcionales ni cobros. */
+/* Separate acceptances, versioned documents and authenticated evidence.
+   Reading the privacy policy doesn't authorize advertising, optional cookies or charges. */
 var LP = (window.LP = window.LP || {});
 LP.legal = (function () {
   "use strict";
@@ -8,7 +8,7 @@ LP.legal = (function () {
     identity = null;
   function omitted() {
     return !!window.LP_SIN_LEGAL;
-  } // pruebas locales; el servidor nunca confía en esta bandera
+  } // local tests; the server never trusts this flag
   function ready() {
     return !!(LP.LEGALES && LP.LEGALES.config.publicado);
   }
@@ -35,7 +35,7 @@ LP.legal = (function () {
   function docLink(k, text) {
     return el("a", { href: "legal/" + k + ".html", target: "_blank", rel: "noopener", "data-legal-doc": k }, [text]);
   }
-  /** Links to the legal documents, as nodes. conExportar: also the "Download my acceptances" button (Settings → About only; never on
+  /** Links to the legal documents, as nodes. withExport: also the "Download my acceptances" button (Settings → About only; never on
       the sign-in or loading screens). */
   function links(withExport) {
     var nav = el("nav", { class: "legal-enlaces", "aria-label": LP.t("leg.1") });
@@ -204,7 +204,7 @@ LP.legal = (function () {
     var l = (LP.datos.meta("legalPendientes") || []).slice();
     l.push(capture);
     LP.datos.guardarMeta("legalPendientes", l);
-    // Se conserva la fecha declarada y se distingue de la fecha del servidor.
+    // The declared date is kept and told apart from the server's date.
     try {
       await syncPending();
     } catch (e) {

@@ -1,22 +1,22 @@
 /* =====================================================================
-   28-fields.js — Campos personalizados de clientes y productos (LP.campos)
-   Cada empresa define, en Configuración → Campos personalizados (solo con el permiso config:empresa), una lista de campos para
-   clientes y otra para productos. Los de PRODUCTOS además exigen catalogo:editar: sin él (p. ej. el despacho) ese grupo se muestra
-   de solo lectura y al guardar la lista de productos se conserva tal cual está guardada (el servidor también lo exige, ver
-   20261123000600). Los de clientes siguen pidiendo solo config:empresa. Cada lista tiene: etiqueta, tipo (texto · número · sí/no), obligatorio u opcional, y el orden de la lista.
-   Se guardan DENTRO de config.personalizacion.campos (ver js/05-customization.js), así viajan con la personalización de la empresa
-   y se sincronizan igual (routero_guardar_personalizacion). Un campo desactivado se oculta de los formularios, el detalle y el CSV,
-   pero sus valores siguen en los registros. Nunca se borran campos guardados: se desactivan.
-   Los VALORES viven en cada registro, en `registro.campos = { <id del campo>: valor }` (clave estable, nunca la etiqueta):
-   texto → string · número → number · sí/no → boolean. Una empresa nueva no trae ninguno.
-   API:  LP.campos.lista(ent)           campos ACTIVOS de "clientes" | "productos", en orden
-         LP.campos.formHtml(ent, valores, { deshabilitado })   <fieldset> para el formulario ("" si no hay campos activos)
-         LP.campos.leer(el, ent, previos)  → { valores } | { error } (marca el campo con error y lo enfoca)
-         LP.campos.datosHtml(ent, valores) <dt>/<dd> para el detalle (solo los que tienen valor)
-         LP.campos.columnas(ent) / celdas(ent, valores)   para el CSV (una columna por campo activo, encabezado = etiqueta)
-         LP.campos.textoBusqueda(ent, valores)   texto para buscar en la lista (los valores sí/no, en las palabras de todos los idiomas)
-         LP.campos.desdeTexto(ent, cols)   valores desde las columnas de un CSV de importación (mapeadas por etiqueta)
-         LP.campos.pintar(el)              editor de Configuración
+   28-fields.js — Custom fields for customers and products (LP.campos)
+   Each company defines, in Settings → Custom fields (only with the config:empresa permission), a list of fields for
+   customers and another for products. PRODUCT fields also require catalogo:editar: without it (e.g. dispatch) that group is shown
+   read-only and on save the product list is kept exactly as stored (the server requires it too, see
+   20261123000600). Customer fields still only need config:empresa. Each list has: label, type (text · number · yes/no), required or optional, and the list order.
+   They're stored INSIDE config.personalizacion.campos (see js/05-customization.js), so they travel with the company's customization
+   and sync the same way (routero_guardar_personalizacion). A deactivated field is hidden from forms, detail and CSV,
+   but its values stay in the records. Saved fields are never deleted: they're deactivated.
+   The VALUES live in each record, in `registro.campos = { <field id>: value }` (stable key, never the label):
+   text → string · number → number · yes/no → boolean. A new company has none.
+   API:  LP.campos.lista(ent)           ACTIVE fields of "clientes" | "productos", in order
+         LP.campos.formHtml(ent, valores, { deshabilitado })   <fieldset> for the form ("" if there are no active fields)
+         LP.campos.leer(el, ent, previos)  → { valores } | { error } (marks the field with the error and focuses it)
+         LP.campos.dataHtml(ent, valores) <dt>/<dd> for the detail (only those with a value)
+         LP.campos.columnas(ent) / celdas(ent, valores)   for the CSV (one column per active field, header = label)
+         LP.campos.searchText(ent, valores)   text to search in the list (yes/no values, in the words of every language)
+         LP.campos.fromText(ent, cols)   values from the columns of an import CSV (mapped by label)
+         LP.campos.pintar(el)              Settings editor
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -49,29 +49,29 @@ LP.campos = (function () {
   }
 
   /* ---------- valores ---------- */
-  /** Texto de un número como lo escribió la persona ("12,5" o "12.5" → 12.5; "1,234" depende del idioma) o null si no es un número válido. */
+  /** A number's text as the person typed it ("12,5" or "12.5" → 12.5; "1,234" depends on the language) or null if it isn't a valid number. */
   function readNumber(t) {
     var x = String(t).trim().replace(/\s/g, "");
     if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(x))
-      x = x.replace(/\./g, "").replace(",", "."); // 1.234,50 (punto de miles y coma decimal)
+      x = x.replace(/\./g, "").replace(",", "."); // 1.234,50 (thousands dot and decimal comma)
     else if (/^-?\d{1,3},\d{3}$/.test(x)) {
       if (LP.i18n.idioma() === "es") x = x.replace(",", ".");
       else x = x.replace(",", "");
-    } // "1,234" es ambiguo: inglés → miles (1234), español → decimal (1.234)
+    } // "1,234" is ambiguous: English → thousands (1234), Spanish → decimal (1.234)
     else if (/^-?\d+,\d{1,2}$/.test(x)) x = x.replace(",", ".");
     else x = x.replace(/,(?=\d{3}(\D|$))/g, "");
     if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(x)) return null;
     var n = Number(x);
     return isFinite(n) && Math.abs(n) < 1e12 ? n : null;
   }
-  /** Valor mostrado (detalle y CSV). "" si no tiene valor. */
+  /** Displayed value (detail and CSV). "" if it has no value. */
   function show(c, v) {
     if (v === undefined || v === null || v === "") return "";
     if (c.tipo === "sino") return yesNo(v === true);
     if (c.tipo === "numero") return typeof v === "number" ? String(v) : "";
     return String(v);
   }
-  /** Valor de un texto cualquiera (importación): { v } (v puede ser undefined si está vacío) o { error }. */
+  /** Value from any text (import): { v } (v may be undefined if empty) or { error }. */
   function fromFieldText(c, text) {
     var t = String(text === undefined || text === null ? "" : text).trim();
     if (!t) return {};
@@ -166,9 +166,9 @@ LP.campos = (function () {
     LP.comun.marcarError(i, text);
   }
   /**
-   * Lee y valida los campos del formulario en `el`. `previos` = valores que ya tenía el registro: los de campos desactivados o que
-   * ya no se muestran se conservan. Devuelve { valores } o { error: { id, mensaje } } (y marca el campo).
-   * Si el formulario no trae campos (o están deshabilitados) devuelve los previos sin tocarlos.
+   * Reads and validates the form's fields in `el`. `previos` = values the record already had: those of deactivated fields or fields
+   * no longer shown are kept. Returns { valores } or { error: { id, mensaje } } (and marks the field).
+   * If the form carries no fields (or they're disabled) it returns the previous ones untouched.
    */
   function read(el, ent, previous) {
     var values = JSON.parse(JSON.stringify(previous || {}));
@@ -197,7 +197,7 @@ LP.campos = (function () {
     }
     return { valores: values };
   }
-  /** Para el detalle: <dt>etiqueta</dt><dd>valor</dd> de los campos activos que tienen valor. */
+  /** For the detail: <dt>label</dt><dd>value</dd> of the active fields that have a value. */
   function dataHtml(ent, values) {
     values = values || {};
     return list(ent)
@@ -232,14 +232,14 @@ LP.campos = (function () {
       })
       .join(" ");
   }
-  /** Campos de importación: [{ k: "cp:<id>", t: etiqueta }] para que el mapeo de columnas los encuentre por el encabezado (etiqueta). */
+  /** Import fields: [{ k: "cp:<id>", t: label }] so the column mapping finds them by header (label). */
   function importFields(ent) {
     return list(ent).map(function (c) {
       return { k: "cp:" + c.id, t: c.etiqueta };
     });
   }
-  /** Valores desde un objeto { "cp:<id>": texto }. Devuelve { valores, error, faltantes }: error = etiqueta del primer campo mal escrito;
-      faltantes = etiquetas de los campos obligatorios sin valor (quien importa decide si pesa: solo al CREAR un registro). */
+  /** Values from an object { "cp:<id>": text }. Returns { valores, error, faltantes }: error = label of the first badly written field;
+      faltantes = labels of the required fields without a value (the importer decides whether it matters: only when CREATING a record). */
   function fromText(ent, o) {
     var values = {},
       error = "",
@@ -254,7 +254,7 @@ LP.campos = (function () {
     return { valores: values, error: error, faltantes: missingOnes };
   }
 
-  /* ---------- editor de Configuración ---------- */
+  /* ---------- Settings editor ---------- */
   function paint(el) {
     var P = LP.pers,
       D = LP.datos;
@@ -495,7 +495,7 @@ LP.campos = (function () {
       var cfg = D.config(),
         base = P.normalizar(cfg.personalizacion);
       if (!editsProducts) {
-        // sin catalogo:editar la lista de productos queda EXACTAMENTE como está guardada (nunca sale del borrador)
+        // without catalogo:editar the product list stays EXACTLY as stored (it never leaves the draft)
         var previous = (cfg.personalizacion || {}).campos;
         clean.productos = JSON.parse(
           JSON.stringify(previous && Array.isArray(previous.productos) ? previous.productos : [])

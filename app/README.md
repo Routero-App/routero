@@ -1,222 +1,223 @@
-# La Popular · Ventas — LEEME
+# La Popular · Sales — README
 
-Guía para **Matías**, que va a mantener la app. Explica qué es, cómo está armada, dónde cambiar cada cosa, cómo probarla, cómo publicarla y cómo configurar la impresora Star.
+A guide for **Matías**, who is going to maintain the app. It explains what it is, how it is built, where to change each thing, how to test it, how to publish it and how to set up the Star printer.
 
-> Nota, 1 dic 2026: esta guía nació con el piloto de La Popular y conserva su título. El código que describe es hoy la app de **Routero** (varias empresas, inicio de sesión y sincronización con Supabase). La vista de conjunto está en [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) y el mapa de pruebas en [`../docs/TESTING.md`](../docs/TESTING.md).
+> Note, Dec 1 2026: this guide was born with the La Popular pilot and keeps its title. The code it describes is today the **Routero** app (several companies, sign-in and sync with Supabase). The overall view is in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and the test map in [`../docs/TESTING.md`](../docs/TESTING.md). Some sections below still describe the pilot's offline storage (IndexedDB); today the web app is online only (`../docs/ARCHITECTURE.md` §4).
 
 ---
 
-## 1. Qué es
+## 1. What it is
 
-Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista de Philadelphia. Reemplaza a _Ring It Up_ en el iPad. Tiene estas pantallas: Inicio, Punto de Venta, Ventas, Clientes, Catálogo, Inventario, Entregas, Pagos y Cobros, y Configuración. Imprime recibos térmicos en impresoras **Star Micronics** a través de la app gratuita **Star PassPRNT**, o en cualquier impresora desde el navegador.
+It is a point-of-sale web app for **Distribuidora La Popular**, a wholesaler in Philadelphia. It replaces _Ring It Up_ on the iPad. It has these screens: Home, Point of Sale, Sales, Customers, Catalog, Inventory, Deliveries, Payments and Collections, and Settings. It prints thermal receipts on **Star Micronics** printers through the free **Star PassPRNT** app, or on any printer from the browser.
 
-> Nota, 26 nov 2026: las rutas y los comandos de esta guía son relativos a `app/` (la web de venta está en `../venta/`, los documentos de todo el proyecto en `../docs/`, la empresa inventada de las pruebas en `tests/test-data/`; el mapa completo está en el `README.md` de la raíz). Corra `node build.js`, `node tests/run.js`, etc. desde `app/`, o con el prefijo `app/` desde la raíz.
+> Note, Nov 26 2026: the paths and commands in this guide are relative to `app/` (the sales website is in `../venta/`, the project-wide documents in `../docs/`, the tests' made-up company in `tests/test-data/`; the full map is in the root `README.md`). Run `node build.js`, `node tests/run.js`, etc. from `app/`, or with the `app/` prefix from the root.
 
-- Funciona **sin internet**: los datos se guardan en el propio dispositivo (ver §9).
-- Está en español y hecha para el jefe (el dueño): letra grande, botones grandes y pocos toques.
-- La versión está en `js/99-boot.js` (`LP.VERSION`) y se ve en Configuración → Acerca de.
+- It works **without internet**: the data is stored on the device itself (see §9).
+- It is in Spanish and made for the boss: large type, large buttons and few taps.
+- The version is in `js/99-boot.js` (`LP.VERSION`) and shows in Settings → About.
 
-## 2. Lenguaje y reglas del código
+## 2. Language and code rules
 
-- **El runtime es HTML + CSS + JavaScript puro (ES2019)**: lo que corre en el navegador no usa framework, ni módulos, ni CDN, ni fuentes de internet. **El proyecto sí usa Next.js y npm**: Next.js (Pages Router, exportación estática) renderiza el esqueleto de la página, `npm ci` instala Next, React y esbuild, y `node build.js` compila lo que se publica. React no llega al navegador (`unstable_runtimeJS = false` en `src/pages/index.tsx`). Las pruebas también necesitan `npm ci`, porque renderizan la página y arman el sitio.
-- Los scripts son **clásicos** (`<script src>`), no módulos. Todo cuelga de **un solo objeto global, `LP`**: `LP.util`, `LP.datos`, `LP.recibo`, `LP.ui`, `LP.comun`, `LP.impresion`, `LP.pantallas.*`, `LP.importar`, `LP.pagosUI`…
-- **El dinero va siempre en centavos enteros** (2599 = $25.99). Los textos de usuario se escapan con `LP.util.esc()` antes de meterlos en `innerHTML`.
-- No se usan `alert/confirm/prompt` del navegador: hay modales propios (`LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.avisar`, `LP.ui.toast`).
-- Para editar basta un editor de texto. Para ver los cambios use `npm run dev` (`next dev`, vista previa local en http://localhost:3000) o recargue la página después de `node herramientas/render-next.js`.
+- **The runtime is plain HTML + CSS + JavaScript (ES2019)**: what runs in the browser uses no framework, no modules, no CDN and no fonts from the internet. **The project does use Next.js and npm**: Next.js (Pages Router, static export) renders the page skeleton, `npm ci` installs Next, React and esbuild, and `node build.js` compiles what is published. React does not reach the browser (`unstable_runtimeJS = false` in `src/pages/index.tsx`). The tests also need `npm ci`, because they render the page and build the site.
+- The scripts are **classic** (`<script src>`), not modules. Everything hangs from **a single global object, `LP`**: `LP.util`, `LP.datos`, `LP.recibo`, `LP.ui`, `LP.comun`, `LP.impresion`, `LP.pantallas.*`, `LP.importar`, `LP.pagosUI`…
+- **Money always goes in whole cents** (2599 = $25.99). User texts are escaped with `LP.util.esc()` before going into `innerHTML`.
+- The browser's `alert/confirm/prompt` are not used: there are our own modals (`LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.avisar`, `LP.ui.toast`).
+- Code identifiers, file names and comments are English since Dec 21 2026; some names under `LP`, the DOM ids and classes and the data keys are still Spanish ([`../docs/GLOSSARY_ES_EN.md`](../docs/GLOSSARY_ES_EN.md)).
+- A text editor is enough to edit. To see the changes use `npm run dev` (`next dev`, local preview at http://localhost:3000) or reload the page after `node herramientas/render-next.js`.
 
-## 3. Mapa de archivos
+## 3. File map
 
-`app/` es un proyecto **Next.js** (Pages Router, exportación estática). `src/pages/_document.tsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.tsx` es la ruta `/` y `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en **`public/`** y se sirve tal cual: las rutas `css/…`, `js/…`, `iconos/…`, `sw.js` y `manifest.webmanifest` de abajo están dentro de `app/public/` (las páginas legales publicadas, `legal/*.html`, también; sus textos `*.md`/`config.json` siguen en `app/legal/` y el código que las genera está en `src/legal/`, en TypeScript). `npm run dev` = `next dev` (vista previa local); `node build.js` = sitio compilado en `dist/` (igual que antes, renderiza antes con `node herramientas/render-next.js`); `out/` = la exportación estática de Next, sin minificar.
+`app/` is a **Next.js** project (Pages Router, static export). `src/pages/_document.tsx` is the HTML skeleton (the old `index.html`), `src/pages/index.tsx` is the `/` route and `src/shell/` holds the exact markup and the load order of the scripts. All of the app's code (classic JavaScript that shares the global `LP`, unchanged) lives in **`public/`** and is served as is: the `css/…`, `js/…`, `iconos/…`, `sw.js` and `manifest.webmanifest` paths below are inside `app/public/` (the published legal pages, `legal/*.html`, too; their `*.md`/`config.json` texts stay in `app/legal/` and the code that generates them is in `src/legal/`, in TypeScript). `npm run dev` = `next dev` (local preview); `node build.js` = the compiled site in `dist/` (as before, it renders first with `node herramientas/render-next.js`); `out/` = Next's static export, not minified.
 
-> Historia: hasta el 27 nov 2026 la página era un `app/index.html` escrito a mano. Ese archivo se ve con `git show e3b43a5:app/index.html` (la copia de referencia que había en `docs/migracion-next/` era idéntica y se quitó). Al migrar se comprobó que la página que renderiza Next tiene los mismos elementos, atributos y textos, y que `dist/sitio` conservó sus 22 archivos con cada paquete de JS y CSS idéntico byte a byte.
+> History: until Nov 27 2026 the page was a hand-written `app/index.html`. That file can be seen with `git show e3b43a5:app/index.html` (the reference copy that was in `docs/migracion-next/` was identical and was removed). During the migration it was checked that the page Next renders has the same elements, attributes and texts, and that `dist/sitio` kept its 22 files with every JS and CSS bundle identical byte for byte.
 
 ```
 app/
-  src/pages/_document.tsx Esqueleto de la página (antes index.html). Carga css/ y js/ EN ORDEN (src/shell/scripts.ts; ver abajo)
-  css/app.css             Todos los estilos. Colores y medidas en variables al inicio (:root)
-  css/settings.css         Hoja extra de ajustes (se carga después de app.css)
-  js/02-util.js           LP.util: esc(), dinero, fechas, CSV, ids, días hábiles…
-  js/00-seed-data.js  LP.semilla: semilla NEUTRA (solo el cliente genérico y una empresa vacía)
-  js/01-store.js        LP.datos: capa de datos (IndexedDB → localStorage → memoria), cálculos de venta,
-                          pagos, inventario, numeración, respaldo/importación, datos DEMO
-  js/receipt.js            LP.recibo: formato de recibos térmicos e impresión (PassPRNT / navegador)
-  js/10-app.js            LP.ui: navegación por hash (#/pantalla/…), barra lateral/inferior, modales, toasts, íconos SVG
-  js/11-common.js        LP.comun: buscador de clientes, selector tamaño → sabor, lienzo de firma, textos de precio
-  js/12-printing.js      LP.impresion: une las pantallas con LP.recibo (vista previa 3″/4″, regreso de PassPRNT,
-                          hoja carta para ruta/carga/faltantes)
-  js/20-home.js         Pantalla Inicio (resumen del día)
-  js/21-pos.js            Punto de Venta (borrador que sobrevive a recargar; cotizaciones)
-  js/22-sales.js         Lista y detalle de ventas (reimprimir, anular, duplicar…)
-  js/23-customers.js       Clientes: lista, ficha y formulario
-  js/24-catalog.js       Catálogo: productos y variantes (tamaño × sabor)
-  js/25-inventory.js     Existencias, movimientos, faltantes, camiones y vendedores
-  js/26-deliveries.js       Entregas por día y camión, hoja de ruta, lista de carga
-  js/27-payments.js          Pagos y Cobros, recibos de pago
-  js/28-config.js         Configuración (empresa, impresora, numeración, impuestos, vendedores, zonas,
-                          camiones, precio, respaldo, demostración, borrar todo, acerca de)
-  js/29-import.js       Importar clientes/productos desde CSV: plantilla, mapeo de columnas, errores por fila (con archivo descargable), omitir o actualizar duplicados (sku primero en productos), lotes de 500 con progreso/cancelar y Deshacer la última importación (db.meta.importacion)
-  js/29-traer-piloto.js   Configuración → Traer datos del piloto: lee la base "lapopular" (solo lectura) o un respaldo .json y trae catálogo, clientes (con precios especiales), existencias y marca a la empresa por la cola normal; ids deterministas, tabla de correspondencias, lotes, reanudable
-  js/99-boot.js       Arranque: carga datos → revisa regreso de PassPRNT → dibuja → registra el service worker
-  sw.js                   Service worker (modo sin internet cuando se publica en un hosting)
-  manifest.webmanifest    Nombre, colores e íconos para "Agregar a pantalla de inicio"
+  src/pages/_document.tsx The page skeleton (formerly index.html). Loads css/ and js/ IN ORDER (src/shell/scripts.ts; see below)
+  css/app.css             All the styles. Colors and sizes in variables at the top (:root)
+  css/settings.css        Extra settings sheet (loaded after app.css)
+  js/02-util.js           LP.util: esc(), money, dates, CSV, ids, working days…
+  js/00-seed-data.js      LP.semilla: NEUTRAL seed (only the generic customer and an empty company)
+  js/01-store.js          LP.datos: data layer (IndexedDB → localStorage → memory), sale math,
+                          payments, inventory, numbering, backup/import, DEMO data
+  js/receipt.js           LP.recibo: thermal receipt format and printing (PassPRNT / browser)
+  js/10-app.js            LP.ui: hash navigation (#/screen/…), side/bottom bar, modals, toasts, SVG icons
+  js/11-common.js         LP.comun: customer search, size → flavor picker, signature canvas, price texts
+  js/12-printing.js       LP.impresion: joins the screens with LP.recibo (3″/4″ preview, return from PassPRNT,
+                          letter sheet for route/load/shortages)
+  js/20-home.js           Home screen (summary of the day)
+  js/21-pos.js            Point of Sale (a draft that survives a reload; quotes)
+  js/22-sales.js          List and detail of sales (reprint, void, duplicate…)
+  js/23-customers.js      Customers: list, record and form
+  js/24-catalog.js        Catalog: products and variants (size × flavor)
+  js/25-inventory.js      Stock, movements, shortages, trucks and salespeople
+  js/26-deliveries.js     Deliveries per day and truck, route sheet, load list
+  js/27-payments.js       Payments and Collections, payment receipts
+  js/28-config.js         Settings (company, printer, numbering, taxes, salespeople, zones,
+                          trucks, price, backup, demo, delete everything, about)
+  js/29-import.js         Import customers/products from CSV: template, column mapping, per-row errors (with a downloadable file), skip or update duplicates (sku first for products), batches of 500 with progress/cancel and Undo the last import (db.meta.importacion)
+  js/29-traer-piloto.js   Settings → Bring the pilot's data: reads the "lapopular" database (read-only) or a .json backup and brings catalog, customers (with special prices), stock and brand into the company through the normal queue; deterministic ids, a mapping table, batches, resumable
+  js/99-boot.js           Boot: loads data → checks the return from PassPRNT → draws → registers the service worker
+  sw.js                   Service worker (offline mode when published on a host)
+  manifest.webmanifest    Name, colors and icons for "Add to Home Screen"
   iconos/                 icono-180.png (iPad), icono-192.png, icono-512.png
-  build.js                Empaquetador: genera dist/ (ver §6)
-  dist/index.html         (generado) la app entera en UN archivo
-  dist/sitio/             (generado) versión multiarchivo lista para subir a un hosting
-  herramientas/           Herramientas de armado y comprobación (env-config.js, build-pages.js, headers.js, verificar-*.js…)
-  herramientas/generate-icons.py   Genera los íconos PNG desde iconos/routero.svg (necesita rsvg-convert, paquete librsvg2-bin)
-  data/plantillas/       Plantillas de negocio (JSON; generate-templates.js las pasa a js/00-template-data.js)
-  legal/                  Textos legales (*.md, inglés y español) y config.json. manifest.json es generado
-  src/legal/              Fuente tipada de los documentos legales: documents.ts (textos, marcadores y huellas) y render.tsx (la página).
-                          herramientas/generate-legal.js la compila con esbuild y escribe legal/*.html y js/09-legal-documents.js
-  tests/test-data/   Empresa INVENTADA para las pruebas: 00-seed-data.js (catálogo completo, 8 clientes) y fotos de referencia
-  tests/                Pruebas automáticas (ver §5) y capturas
-  (fuera de app/) ../docs/SPEC.md   Especificación completa
+  build.js                Bundler: generates dist/ (see §6)
+  dist/index.html         (generated) the whole app in ONE file
+  dist/sitio/             (generated) the multi-file version ready to upload to a host
+  herramientas/           Build and check tools (env-config.js, build-pages.js, headers.js, verify-*.js…)
+  herramientas/generate-icons.py   Generates the PNG icons from iconos/routero.svg (needs rsvg-convert, package librsvg2-bin)
+  data/plantillas/        Business templates (JSON; generate-templates.js turns them into js/00-template-data.js)
+  legal/                  Legal texts (*.md, English and Spanish) and config.json. manifest.json is generated
+  src/legal/              Typed source of the legal documents: documents.ts (texts, placeholders and hashes) and render.tsx (the page).
+                          herramientas/generate-legal.js compiles it with esbuild and writes legal/*.html and js/09-legal-documents.js
+  tests/test-data/        A MADE-UP company for the tests: 00-seed-data.js (full catalog, 8 customers) and reference photos
+  tests/                  Automated tests (see §5) and screenshots
+  (outside app/) ../docs/SPEC.md   Full specification
 ```
 
-**Orden de carga** (está en `src/shell/scripts.ts`, que usa `src/pages/_document.tsx`): utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Para agregar un archivo JS o CSS nuevo:
+**Load order** (it is in `src/shell/scripts.ts`, which `src/pages/_document.tsx` uses): utilities → seed → data → receipts → interface → screens → boot. To add a new JS or CSS file:
 
-1. Póngalo en `src/shell/scripts.ts` (o el marcado en `src/shell/`) en su lugar.
-2. Agréguelo a la lista `ARCHIVOS` de `sw.js`. Esa lista es la que usa el service worker cuando se sirve `out/` tal cual. En lo publicado (`dist/sitio`) `build.js` la reemplaza por la lista de los archivos que de verdad emite, así que ahí no puede faltar nada.
-3. No hace falta subir `VERSION` en `sw.js` para publicar: `build.js` le añade `-build-<huella>`, calculada con los archivos emitidos, y cada build distinto renueva la caché de los dispositivos. Súbala solo si quiere marcar una versión.
+1. Put it in `src/shell/scripts.ts` (or the markup in `src/shell/`) in its place.
+2. Add it to the `ARCHIVOS` list in `sw.js`. That list is the one the service worker uses when `out/` is served as is. In what is published (`dist/sitio`) `build.js` replaces it with the list of files it really emits, so nothing can be missing there.
+3. There is no need to bump `VERSION` in `sw.js` to publish: `build.js` adds `-build-<hash>` to it, computed from the emitted files, and each different build renews the devices' cache. Bump it only if you want to mark a version.
 
-`build.js` no usa listas fijas: toma lo que diga la página renderizada (`out/index.html`).
+`build.js` uses no fixed lists: it takes what the rendered page says (`out/index.html`).
 
-Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, args, query) }` y se abre con `#/<nombre>/…`.
+Each screen registers itself as `LP.pantallas.<name> = { render(container, args, query) }` and opens with `#/<name>/…`.
 
-## 4. Dónde cambiar cada cosa
+## 4. Where to change each thing
 
-| Quiero cambiar…                                                                               | Dónde                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Datos de la empresa y textos del recibo** (teléfono, aviso legal, línea del Soda Tax, pies) | En la app: Configuración → Empresa y recibo. La semilla del código es neutra.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Etiquetas fijas del recibo** ("Subtotal:", "Firma del cliente", "PAGADO"…)                  | `js/receipt.js`, bloque `TEXTOS` al inicio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Orden de los bloques del recibo**                                                           | `js/receipt.js`, función `lineasVenta()`: los bloques están numerados del 1 al 17 igual que en SPEC §5. Mueva el trozo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **Columnas, ancho, fuente, márgenes del recibo**                                              | Columnas por papel: en la app, Configuración → Impresora (3″ = 42 y 4″ = 60 por defecto; avanzado). Fuente, margen y alto máximo de PassPRNT: `js/receipt.js`, bloque `AJUSTES`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Colores**                                                                                   | `css/app.css`, variables en `:root` (`--barra`, `--acento`, `--fondo`, `--ok`, `--peligro`…).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Campos del cliente**                                                                        | `js/23-customers.js`: listas de opciones al inicio (`ESTADOS`, `FRECUENCIAS`, `CONTACTO`, `FORMAS_PAGO`), `clienteVacio()` y `formHtml()`. `leerForm` toma todos los `name=` del formulario.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Campos personalizados de clientes y productos**                                             | En la app: Configuración → Campos personalizados (solo quien tiene `config:empresa`). Código: `js/28-fields.js` (`LP.campos`). La definición vive en `config.personalizacion.campos` (viaja con la personalización de la empresa); los valores, en `registro.campos = { <id del campo>: valor }`. Servidor: `routero_private.validar_personalizacion` y `validate_custom_field_record_values` en el archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000500`). Los campos de productos además exigen `catalogo:editar` (cliente y servidor; en el esquema, `routero_private.guardar_personalizacion`; originalmente migración `20261123000600`). |
-| **Numeración** (próximo ticket, recibo)                                                       | En la app: Configuración → Numeración. No deja poner un número menor al último usado.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **Vendedores, zonas, días de reparto, camiones, margen por caja, pedido mínimo, impuestos**   | En la app: Configuración.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Catálogo / semilla**                                                                        | En la app: Catálogo (o importar desde CSV). La semilla del código es neutra; los datos reales de una empresa no van en este repositorio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Íconos**                                                                                    | `python3 herramientas/generate-icons.py` (parte de `iconos/routero.svg` y necesita `rsvg-convert`) o reemplace los PNG de `iconos/` (180, 192, 512 y 1024 px, y el `maskable` de 512). Después hay que actualizar las huellas de `audit/images.json` a mano: `test_legal.js` las compara.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| I want to change…                                                                       | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Company details and receipt texts** (phone, legal notice, the Soda Tax line, footers) | In the app: Settings → Company and receipt. The code's seed is neutral.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Fixed receipt labels** ("Subtotal:", "Firma del cliente", "PAGADO"…)                  | `js/receipt.js`, the `TEXTS` block at the top (exported as `LP.recibo.TEXTOS`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Order of the receipt blocks**                                                         | `js/receipt.js`, function `saleLines()` (exported as `LP.recibo.lineasVenta`): the blocks are numbered from 1 to 17 as in SPEC §5. Move the piece.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Receipt columns, width, font, margins**                                               | Columns per paper: in the app, Settings → Printer (3″ = 42 and 4″ = 60 by default; advanced). PassPRNT font, margin and maximum height: `js/receipt.js`, the `SETTINGS` block (exported as `LP.recibo.AJUSTES`).                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Colors**                                                                              | `css/app.css`, variables in `:root` (`--barra`, `--acento`, `--fondo`, `--ok`, `--peligro`…).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Customer fields**                                                                     | `js/23-customers.js`: option lists at the top (`STATES`, `FREQUENCIES`, `CONTACT`, `PAYMENT_METHODS`; their values are stored data, in Spanish), `emptyCustomer()` and `formHtml()`. `LP.ui.readForm` takes every `name=` in the form.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Custom fields for customers and products**                                            | In the app: Settings → Custom fields (only whoever has `config:empresa`). Code: `js/28-fields.js` (`LP.campos`). The definition lives in `config.personalizacion.campos` (it travels with the company's customization); the values, in `registro.campos = { <field id>: value }`. Server: `routero_private.validar_personalizacion` and `validate_custom_field_record_values` in the schema file `supabase/migrations/20261125000500_routero_esquema.sql` (originally migration `20261123000500`). Product fields also require `catalogo:editar` (client and server; in the schema, `routero_private.guardar_personalizacion`; originally migration `20261123000600`). |
+| **Numbering** (next ticket, receipt)                                                    | In the app: Settings → Numbering. It doesn't allow a number lower than the last one used.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Salespeople, zones, delivery days, trucks, margin per box, minimum order, taxes**     | In the app: Settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Catalog / seed**                                                                      | In the app: Catalog (or import from CSV). The code's seed is neutral; a company's real data does not go in this repository.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Icons**                                                                               | `python3 herramientas/generate-icons.py` (it starts from `iconos/routero.svg` and needs `rsvg-convert`) or replace the PNGs in `iconos/` (180, 192, 512 and 1024 px, and the 512 `maskable`). Then the hashes in `audit/images.json` have to be updated by hand: `test_legal.js` compares them.                                                                                                                                                                                                                                                                                                                                                                        |
 
-> **Importante:** la semilla solo se usa **la primera vez** que se abre la app en un dispositivo Después mandan los datos guardados en ese dispositivo. Si cambia la semilla, los iPads que ya usan la app no ven el cambio; hay que hacerlo dentro de la app (Catálogo / Configuración) o importar por CSV.
+> **Important:** the seed is only used **the first time** the app is opened on a device. After that, the data saved on that device rules. If the seed changes, the iPads that already use the app don't see the change; it has to be done inside the app (Catalog / Settings) or imported by CSV.
 
-## 5. Cómo probar
+## 5. How to test
 
-Todo corre en local. Antes de la primera vez: `npm ci` (las pruebas de Node renderizan la página con Next y arman el sitio). Las de Chrome usan Playwright (viene con `npm ci`, TypeScript `.mts` que Node ejecuta directo) + `/usr/bin/google-chrome`; `npm run typecheck:pruebas` revisa sus tipos. Qué protege cada suite: [`../docs/TESTING.md`](../docs/TESTING.md).
+Everything runs locally. Before the first time: `npm ci` (the Node tests render the page with Next and build the site). The Chrome ones use Playwright (it comes with `npm ci`, TypeScript `.mts` that Node runs directly) + `/usr/bin/google-chrome`; `npm run typecheck:pruebas` checks their types. What each suite protects: [`../docs/TESTING.md`](../docs/TESTING.md).
 
 ```bash
-node tests/run.js            # corre TODAS las pruebas de Node (tests/test_*.js y test_*.test.mjs) y resume
-node tests/test_logic.js     # cálculo de ventas en centavos, pagos, numeración, inventario…
-node tests/test_receipt.js     # recibos: ningún renglón pasa del ancho (32–69 columnas), PassPRNT…
+node tests/run.js            # runs ALL the Node tests (tests/test_*.js and test_*.test.mjs) and sums up
+node tests/test_logic.js     # sale math in cents, payments, numbering, inventory…
+node tests/test_receipt.js   # receipts: no line goes past the width (32–69 columns), PassPRNT…
 
-node tests/e2e.mts            # de punta a punta en Chrome sobre out/index.html (la página renderizada por Next) y dist/index.html
-node tests/e2e.mts index      #   solo out/index.html (se regenera sola con render-next.js si hace falta)
-node tests/e2e.mts dist       #   solo dist/index.html (antes: node build.js)
-node tests/visual/receipt_visual.mts  # revisión visual (grupo "visual", no bloquea): recibos en Chrome a 576/832 px + capturas tests/screenshots/recibo_*.png
-node tests/test_build.mts   # corre build.js y prueba dist/index.html y dist/sitio/ (ver §6)
+node tests/e2e.mts           # end to end in Chrome on out/index.html (the page rendered by Next) and dist/index.html
+node tests/e2e.mts index     #   only out/index.html (it regenerates itself with render-next.js if needed)
+node tests/e2e.mts dist      #   only dist/index.html (before: node build.js)
+node tests/visual/receipt_visual.mts  # visual review (group "visual", does not block): receipts in Chrome at 576/832 px + screenshots tests/screenshots/recibo_*.png
+node tests/test_build.mts    # runs build.js and tests dist/index.html and dist/sitio/ (see §6)
 ```
 
-Cada prueba imprime ✓ / ✗ y termina con código ≠ 0 si algo falla. Las capturas quedan en `tests/screenshots/`: **mírelas** después de cambiar estilos.
+Each test prints ✓ / ✗ and exits with a code ≠ 0 if something fails. The screenshots end up in `tests/screenshots/`: **look at them** after changing styles.
 
-Para probar a mano en la computadora, use `npm run dev`, o sirva `out/` (`node herramientas/render-next.js`, luego `python3 -m http.server` dentro de `out/` y `http://localhost:8000`). Con el servidor también se prueba el modo sin internet.
+To test by hand on the computer, use `npm run dev`, or serve `out/` (`node herramientas/render-next.js`, then `python3 -m http.server` inside `out/` and `http://localhost:8000`). With the server the offline mode can be tested too.
 
-## 6. Cómo generar `dist/`
+## 6. How to generate `dist/`
 
 ```bash
 node build.js
 ```
 
-- **`dist/index.html`**: toda la app en **un solo archivo**. Lleva el CSS, el JS y los íconos en línea, sin manifest y sin service worker (antes de los scripts va `window.LP_SIN_SW = true`). Debe pesar menos de 2 MB. Sirve para abrirlo con doble clic en una computadora o para guardarlo como copia. Arriba trae un comentario con versión y fecha de build. **No lo edite**: se regenera.
-- **`dist/sitio/`**: la versión multiarchivo (index.html, css/, js/, sw.js, manifest, iconos/, `.nojekyll`). **Esta carpeta es la que se sube a un hosting.**
-- `build.js` se detiene con error si la página pide un archivo que no existe o carga un script de otro servidor, y avisa (y termina con código 2) si el archivo único pasa de 2 MB. La lista de precarga de `dist/sitio/sw.js` la escribe el propio build.
-- `node tests/test_build.mts` comprueba todo esto:
-  - que `dist/index.html` abre por `file://`, que se navega por las 9 secciones, que no pide ningún otro archivo y que no hay errores de consola;
-  - que `dist/sitio/` servido por http instala el service worker y vuelve a abrir **sin internet**.
+- **`dist/index.html`**: the whole app in **a single file**. It carries the CSS, the JS and the icons inline, without a manifest and without a service worker (`window.LP_SIN_SW = true` goes before the scripts). It must weigh less than 2 MB. It is for opening with a double click on a computer or keeping as a copy. At the top it carries a comment with the version and build date. **Don't edit it**: it is regenerated.
+- **`dist/sitio/`**: the multi-file version (index.html, css/, js/, sw.js, manifest, iconos/, `.nojekyll`). **This folder is the one that is uploaded to a host.**
+- `build.js` stops with an error if the page asks for a file that doesn't exist or loads a script from another server, and warns (and exits with code 2) if the single file goes over 2 MB. The build itself writes the precache list of `dist/sitio/sw.js`.
+- `node tests/test_build.mts` checks all of this:
+  - that `dist/index.html` opens over `file://`, that the 9 sections can be navigated, that it asks for no other file and that there are no console errors;
+  - that `dist/sitio/` served over http installs the service worker and opens again **without internet**.
 
-## 7. Publicarla gratis y ponerla en el iPad
+## 7. Publishing it for free and putting it on the iPad
 
-La app es estática, así que cualquier hosting de archivos sirve. Hace falta **https** para que funcionen el modo sin internet y el ícono en la pantalla de inicio; los dos de abajo lo dan gratis. **Suba siempre el contenido de `dist/sitio/`** (corra `node build.js` antes).
+The app is static, so any file host works. **https** is needed for offline mode and the home-screen icon to work; the two below give it for free. **Always upload the contents of `dist/sitio/`** (run `node build.js` first).
 
-**Antes de publicar una versión nueva:** no hay que tocar `VERSION` en `sw.js`; el build le añade la huella de lo que publica y los dispositivos bajan la versión nueva solos. Conviene subir `LP.VERSION` en `js/99-boot.js`, que es lo que se ve en Configuración → Acerca de.
+**Before publishing a new version:** there is no need to touch `VERSION` in `sw.js`; the build adds the hash of what it publishes and the devices download the new version on their own. It is worth bumping `LP.VERSION` in `js/99-boot.js`, which is what shows in Settings → About.
 
-Routero se publica en Cloudflare Pages desde GitHub (ver [`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md); el build publicado necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`). Estas son las formas manuales, para una copia propia.
+Routero is published on Cloudflare Pages from GitHub (see [`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md); the published build needs the `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` variables). These are the manual ways, for a copy of your own.
 
-### Opción A — GitHub Pages
+### Option A — GitHub Pages
 
-1. Cree una cuenta en github.com y un repositorio nuevo, por ejemplo `lapopular`. Si es público, cualquiera puede ver el código; los datos del negocio **no** están ahí, viven en los iPads.
-2. _Add file → Upload files_ → arrastre **el contenido** de `dist/sitio/` (index.html, css, js, iconos, sw.js, manifest.webmanifest, .nojekyll) → _Commit_.
-3. _Settings → Pages → Build and deployment → Source: Deploy from a branch_, rama `prod`, carpeta `/ (root)` → _Save_.
-4. En uno o dos minutos queda en `https://<usuario>.github.io/lapopular/`.
-5. Para actualizar: suba los archivos nuevos de `dist/sitio/` (reemplazan a los anteriores).
+1. Create an account on github.com and a new repository, for example `lapopular`. If it is public, anyone can see the code; the business's data is **not** there, it lives on the iPads.
+2. _Add file → Upload files_ → drag **the contents** of `dist/sitio/` (index.html, css, js, iconos, sw.js, manifest.webmanifest, .nojekyll) → _Commit_.
+3. _Settings → Pages → Build and deployment → Source: Deploy from a branch_, branch `prod`, folder `/ (root)` → _Save_.
+4. In a minute or two it is at `https://<user>.github.io/lapopular/`.
+5. To update: upload the new files from `dist/sitio/` (they replace the earlier ones).
 
-### Opción B — Cloudflare Pages
+### Option B — Cloudflare Pages
 
-1. Cree una cuenta en dash.cloudflare.com.
-2. _Workers & Pages → Create → Pages → Upload assets_ (subir archivos directamente).
-3. Ponga un nombre de proyecto y arrastre la carpeta **`dist/sitio`** → _Deploy_. Queda en `https://<proyecto>.pages.dev`.
-4. Para actualizar: en el proyecto, _Create deployment_ → suba otra vez `dist/sitio`.
+1. Create an account at dash.cloudflare.com.
+2. _Workers & Pages → Create → Pages → Upload assets_ (upload the files directly).
+3. Give it a project name and drag the **`dist/sitio`** folder → _Deploy_. It ends up at `https://<project>.pages.dev`.
+4. To update: in the project, _Create deployment_ → upload `dist/sitio` again.
 
-### Ponerla en la pantalla de inicio del iPad
+### Putting it on the iPad's home screen
 
-1. Abra la dirección publicada en **Safari**. Tiene que ser Safari, no Chrome.
-2. Toque **Compartir** (el cuadrado con la flecha hacia arriba) → **"Agregar a pantalla de inicio"** → _Agregar_. Aparece el ícono naranja "LP" con el nombre "La Popular".
-3. Ábrala **siempre desde ese ícono**. En iPad, la app del ícono y Safari guardan datos **por separado**: lo que se haga en uno no aparece en el otro.
-4. La primera vez, ábrala con internet para que se guarde la copia sin conexión. Después funciona sin internet.
+1. Open the published address in **Safari**. It has to be Safari, not Chrome.
+2. Tap **Share** (the square with the arrow pointing up) → **"Add to Home Screen"** → _Add_. The orange "LP" icon appears with the name "La Popular".
+3. **Always open it from that icon**. On the iPad, the icon's app and Safari keep data **separately**: what is done in one doesn't show in the other.
+4. The first time, open it with internet so that the offline copy is saved. After that it works without internet.
 
-> Si cambia de hosting (otra dirección), la app nueva empieza **vacía**: los datos están atados a la dirección. Antes de mudarse, haga un respaldo (Configuración → Respaldo → Descargar) y restáurelo en la dirección nueva.
+> If you change hosts (another address), the new app starts **empty**: the data is tied to the address. Before moving, make a backup (Settings → Backup → Download) and restore it at the new address.
 >
-> `dist/index.html` suelto está pensado para la computadora. En el iPad, abrir un `.html` desde la app Archivos no da un entorno fiable para trabajar ni para volver desde PassPRNT. Use la versión publicada.
+> A loose `dist/index.html` is meant for the computer. On the iPad, opening an `.html` from the Files app doesn't give a reliable environment to work in or to return to from PassPRNT. Use the published version.
 
-## 8. Impresora Star con Star PassPRNT (paso a paso)
+## 8. Star printer with Star PassPRNT (step by step)
 
-PassPRNT es una app gratuita de Star Micronics. La app de La Popular le pasa el recibo ya armado y PassPRNT lo imprime como imagen. Sirve con impresoras Star por Bluetooth, LAN o USB (por ejemplo SM-T300i de 3″, SM-T400i de 4″, SM-L200/L300, mC-Print3, TSP100/650/700/800, mPOP). La misma guía está dentro de la app: Configuración → Impresora → **Guía Star PassPRNT**.
+PassPRNT is a free app from Star Micronics. The La Popular app hands it the receipt already built and PassPRNT prints it as an image. It works with Star printers over Bluetooth, LAN or USB (for example the 3″ SM-T300i, the 4″ SM-T400i, SM-L200/L300, mC-Print3, TSP100/650/700/800, mPOP). The same guide is inside the app: Settings → Printer → **Star PassPRNT guide**.
 
-1. **Instalar PassPRNT:** en el iPad, App Store → buscar **"Star PassPRNT"** (de Star Micronics) → Obtener. Es gratis.
-2. **Emparejar la impresora por Bluetooth:** encienda la impresora. En el iPad: _Configuración → Bluetooth_ → toque la impresora (aparece como "Star Micronics" o con su modelo). Si pide código, búsquelo en el manual de la impresora; en muchas Star es `1234`.
-3. **Elegir la impresora en PassPRNT:** abra PassPRNT → _Printer_ → elija la impresora → _Print test_ para comprobar.
-4. **Papel:** en PassPRNT ponga el ancho de papel del rollo. En La Popular: _Configuración → Impresora → Papel_ **3 pulgadas (80 mm)** o **4 pulgadas (112 mm)**; los dos tienen que coincidir. Ahí mismo están: método (**Star PassPRNT** o **Desde el navegador**), copias (1–5), corte (parcial, completo, barra o sin corte), línea de firma, y columnas avanzadas (42 en 3″ y 60 en 4″).
-5. **Imprimir prueba:** _Configuración → Impresora → Imprimir prueba_. El iPad abre PassPRNT, imprime y vuelve solo a la app. La app muestra "Impreso ✓" o el error con **Reintentar**. La página de prueba trae una regla `1234567890…`: si cabe completa en un renglón y la barra negra llega de borde a borde, el ancho está bien.
-6. **Si PassPRNT no se abre** (no instalada, o la app corre dentro de otra página): la app ofrece **"Imprimir desde el navegador"**. Ese método usa el diálogo de impresión del sistema (AirPrint o la impresora de la computadora) con página de 80 mm (112 mm en 4″). La hoja de ruta, la lista de carga y los faltantes también se pueden imprimir en **hoja carta**.
+1. **Install PassPRNT:** on the iPad, App Store → search for **"Star PassPRNT"** (by Star Micronics) → Get. It is free.
+2. **Pair the printer over Bluetooth:** turn the printer on. On the iPad: _Settings → Bluetooth_ → tap the printer (it shows as "Star Micronics" or with its model). If it asks for a code, look for it in the printer's manual; on many Star printers it is `1234`.
+3. **Choose the printer in PassPRNT:** open PassPRNT → _Printer_ → choose the printer → _Print test_ to check.
+4. **Paper:** in PassPRNT set the roll's paper width. In La Popular: _Settings → Printer → Paper_ **3 inches (80 mm)** or **4 inches (112 mm)**; both have to match. Right there are also: the method (**Star PassPRNT** or **From the browser**), copies (1–5), cut (partial, full, bar or no cut), the signature line, and the advanced columns (42 on 3″ and 60 on 4″).
+5. **Print a test:** _Settings → Printer → Print test_. The iPad opens PassPRNT, prints and returns to the app on its own. The app shows "Printed ✓" or the error with **Retry**. The test page carries a ruler `1234567890…`: if it fits whole on one line and the black bar reaches from edge to edge, the width is right.
+6. **If PassPRNT doesn't open** (not installed, or the app runs inside another page): the app offers **"Print from the browser"**. That method uses the system's print dialog (AirPrint or the computer's printer) with an 80 mm page (112 mm on 4″). The route sheet, the load list and the shortages can also be printed on a **letter sheet**.
 
-**Errores que devuelve PassPRNT** (la app los muestra en español; textos en `js/receipt.js`, `MENSAJES_PASSPRNT`):
+**Errors PassPRNT returns** (the app shows them in the person's language; texts in `js/receipt.js`, `PASSPRNT_MESSAGES`):
 
-| Código | Qué significa                             | Qué hacer                                            |
-| ------ | ----------------------------------------- | ---------------------------------------------------- |
-| 0      | Impreso correctamente                     | —                                                    |
-| 3      | Recibo demasiado largo                    | Imprima menos copias o use papel de 4″               |
-| 4      | No se pudo conectar                       | Encender la impresora; revisar Bluetooth en el iPad  |
-| 5      | Impresora fuera de línea                  | Cerrar la tapa; poner papel                          |
-| 6      | Tiempo agotado                            | Acercar la impresora, que esté encendida; reintentar |
-| 7      | Fuera de línea (tapa abierta / sin papel) | Revisar y reintentar                                 |
-| 8      | Puerto / impresora no encontrada          | Volver a elegir la impresora en PassPRNT             |
-| 9      | No llegaron datos                         | Reintentar desde la app                              |
-| 12     | Sin memoria en la impresora               | Menos copias o recibo más corto                      |
-| otro   | Error desconocido                         | Se muestra el código y el mensaje original           |
+| Code  | What it means                   | What to do                                          |
+| ----- | ------------------------------- | --------------------------------------------------- |
+| 0     | Printed correctly               | —                                                   |
+| 3     | Receipt too long                | Print fewer copies or use 4″ paper                  |
+| 4     | Could not connect               | Turn the printer on; check Bluetooth on the iPad    |
+| 5     | Printer offline                 | Close the cover; load paper                         |
+| 6     | Timed out                       | Bring the printer closer, make sure it is on; retry |
+| 7     | Offline (cover open / no paper) | Check and retry                                     |
+| 8     | Port / printer not found        | Choose the printer again in PassPRNT                |
+| 9     | No data arrived                 | Retry from the app                                  |
+| 12    | Out of memory on the printer    | Fewer copies or a shorter receipt                   |
+| other | Unknown error                   | The code and the original message are shown         |
 
-Notas técnicas:
+Technical notes:
 
-- Se usa el esquema `starpassprnt://v1/print/nopreview` con `html`, `size` (576 puntos en 3″, 832 en 4″), `cut`, `popup` y `back`.
-- PassPRNT dibuja como mucho unos 8000 px de alto. Si un recibo pasa de eso, la app avisa. Varias copias van en un solo envío, separadas por una línea de corte.
-- **Todo esto no se ha podido probar con una impresora física.** Se probaron la URL, la lectura del resultado y el aspecto en Chrome. Las primeras impresiones reales conviene revisarlas con la página de prueba.
+- The `starpassprnt://v1/print/nopreview` scheme is used with `html`, `size` (576 dots on 3″, 832 on 4″), `cut`, `popup` and `back`.
+- PassPRNT draws at most about 8000 px tall. If a receipt goes over that, the app warns. Several copies go in a single send, separated by a cut line.
+- **None of this could be tested with a physical printer.** The URL, reading the result and the look in Chrome were tested. The first real prints are worth checking with the test page.
 
-## 9. Dónde viven los datos
+## 9. Where the data lives
 
-- **En cada dispositivo**, dentro del navegador: base **IndexedDB** `lapopular` cuando no hay inicio de sesión, y una base por empresa (`routero-emp-<id de la empresa>`) con inicio de sesión de Routero. Si IndexedDB no está disponible se usa `localStorage`, y si tampoco, solo memoria; en ese caso la app avisa que no se guardará nada (pasa en modo privado). Al iniciar se pide `navigator.storage.persist()` para que el sistema no borre los datos.
-- **Sin inicio de sesión no hay servidor ni nube**: dos dispositivos tienen datos distintos, y borrar los datos de Safari o del sitio borra todo. Es lo que arma un `node build.js` sin variables.
-- **Con inicio de sesión de Routero** (build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`) los datos de cada empresa se sincronizan con Supabase. La app sigue guardando primero en el dispositivo y trabaja sin internet; los cambios esperan en una cola y se envían al volver la conexión (`js/04-entity-sync.js`). Borrar los datos del sitio borra la copia local y los cambios que no se hayan enviado.
-- **Respaldo** en _Configuración → Respaldo_:
-  - **Descargar respaldo completo (.json)**: guárdelo en Archivos, iCloud o correo. La app recuerda la fecha del último y avisa en Inicio si pasan 7 días.
-  - **Restaurar respaldo**: reemplazar todo o combinar.
-  - **Exportar CSV** de clientes, productos, ventas y pagos.
-  - **Importar clientes/productos desde CSV**.
-- _Configuración → Demostración_ crea o borra datos de práctica marcados DEMO.
+- **On each device**, inside the browser: the **IndexedDB** database `lapopular` when there is no sign-in, and one database per company (`routero-emp-<company id>`) with Routero sign-in. If IndexedDB isn't available, `localStorage` is used, and if that isn't either, only memory; in that case the app warns that nothing will be saved (it happens in private mode). On start it asks for `navigator.storage.persist()` so the system doesn't delete the data.
+- **Without sign-in there is no server or cloud**: two devices have different data, and clearing Safari's or the site's data deletes everything. It is what a `node build.js` without variables builds.
+- **With Routero sign-in** (a build with `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY`) each company's data syncs with Supabase. The app still saves on the device first and works without internet; the changes wait in a queue and are sent when the connection returns (`js/04-entity-sync.js`). Clearing the site's data deletes the local copy and the changes that weren't sent.
+- **Backup** in _Settings → Backup_:
+  - **Download full backup (.json)**: keep it in Files, iCloud or email. The app remembers the date of the last one and warns on Home if 7 days go by.
+  - **Restore backup**: replace everything or merge.
+  - **Export CSV** of customers, products, sales and payments.
+  - **Import customers/products from CSV**.
+- _Settings → Demo_ creates or deletes practice data marked DEMO.
 
-### Sincronización entre dispositivos
+### Sync between devices
 
-Ya existe; solo funciona con inicio de sesión de Routero. Dónde leer:
+It already exists; it only works with Routero sign-in. Where to read:
 
-- `js/15-login.js`: inicio de sesión, empresas, invitaciones y permisos.
-- `js/04-entity-sync.js`: cola de operaciones, envío, lectura por cursor y primera sincronización compacta (documento: `js/COMPACT_SYNC.md`).
-- El servidor: el esquema está en `../supabase/migrations/` y sus pruebas en `../supabase/tests/` (guía: [`../supabase/tests/README.md`](../supabase/tests/README.md)). [`../docs/CONTRIBUTING.md`](../docs/CONTRIBUTING.md), sección 7, explica por qué el archivo de esquema todavía nombra al piloto (la migración `20261203000300` lo borra).
+- `js/15-login.js`: sign-in, companies, invitations and permissions.
+- `js/04-entity-sync.js`: operation queue, sending, reading by cursor and the compact first sync (document: `js/COMPACT_SYNC.md`).
+- The server: the schema is in `../supabase/migrations/` and its tests in `../supabase/tests/` (guide: [`../supabase/tests/README.md`](../supabase/tests/README.md)). [`../docs/CONTRIBUTING.md`](../docs/CONTRIBUTING.md), section 7, explains why the schema file still names the pilot (migration `20261203000300` drops it).

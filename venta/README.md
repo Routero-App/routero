@@ -1,95 +1,93 @@
-# Web de venta de Routero (`venta/`)
+# Routero's sales website (`venta/`)
 
-Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Routero, generado con **Next.js** (`output: "export"`, Pages Router; solo se usa como generador: ninguna página incluye el runtime de React): inicio, precios, preguntas frecuentes, contacto y los documentos legales. En inglés, con selector a español (`/es/…`). Arquitectura prevista:
+A static site (HTML + CSS, **no JavaScript in the browser**) to sell Routero, generated with **Next.js** (`output: "export"`, Pages Router; it is only used as a generator: no page includes the React runtime): home, pricing, frequently asked questions, contact and the legal documents. In English, with a switch to Spanish (`/es/…`). Planned architecture:
 
-| Dirección                 | Qué es                                       |
-| ------------------------- | -------------------------------------------- |
-| `routerodispatch.com`     | **Esta web de venta**                        |
-| `app.routerodispatch.com` | La app web (https://app.routerodispatch.com) |
-| Apps de las tiendas       | Solo para iniciar sesión                     |
+| Address                   | What it is                                    |
+| ------------------------- | --------------------------------------------- |
+| `routerodispatch.com`     | **This sales website**                        |
+| `app.routerodispatch.com` | The web app (https://app.routerodispatch.com) |
+| Store apps                | Only for signing in                           |
 
-Las direcciones son **configuración** (`config.json`), no están escritas en las páginas. `config.json` ya apunta al dominio propio; lo que falta hacer a mano en los paneles está en [`../docs/DOMAIN.md`](../docs/DOMAIN.md).
+The addresses are **configuration** (`config.json`), not written into the pages. `config.json` already points to our own domain; what is left to do by hand in the dashboards is in [`../docs/DOMAIN.md`](../docs/DOMAIN.md).
 
-## Carpeta
+## Folder
 
 ```
 venta/
-  config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte (correo y TELEFONO para llamadas y WhatsApp), pagosHabilitados:false
-  package.json         next@16.4.6, react y react-dom 19.2.9 (versiones exactas; package-lock.json con commit). Instalar: npm ci
-  tsconfig.json        TypeScript estricto para src/ (las páginas son componentes React en TypeScript; no hay HTML en cadenas). Comprobar: npm run typecheck
+  config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, sign-up parameter, support (email and TELEFONO for calls and WhatsApp), pagosHabilitados:false
+  package.json         next@16.4.6, react and react-dom 19.2.9 (exact versions; package-lock.json committed). Install: npm ci
+  tsconfig.json        Strict TypeScript for src/ (the pages are React components in TypeScript; there is no HTML in strings). Check: npm run typecheck
   next.config.mjs      output: "export", trailingSlash: true
-  src/pages/           [[...ruta]].tsx (todas las páginas), 404.tsx y _document.tsx (escribe el documento completo con los componentes de src/site/).
-                       Cada página lleva unstable_runtimeJS = false: Next no escribe ningún <script>
-  src/site/           data.ts (lee config, i18n, planes, contenido y documentos legales y describe cada página; TypeScript sin JSX que Node carga directo, lo usa build.js),
-                       collections.ts, legal.ts (convierte ../app/legal/*.md en datos tipados: títulos, párrafos, listas), texts.ts, types.ts, wrapper.ts (doctype y comentarios email_off),
-                       y los componentes TSX: frame.tsx (html, head, cabecera, pie), pages.tsx (inicio, precios, FAQ, legales, 404), experience.tsx (producto, guías, demo, formularios), pieces.tsx, render.tsx
-  build.js             node build.js  ->  dist/   (también: --salida carpeta). Ejecuta `next build` y convierte out/ en la carpeta publicada:
-                       minifica HTML y CSS (minify.js), escribe el CSS con hash, sitemap.xml, robots.txt, _headers y copia public/. Lo de Next (_next/…) no se publica.
-                       Si falta node_modules, ejecuta `npm ci` solo (Cloudflare corre node herramientas/build-pages.js venta, que no lo instala).
-  i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves
-  public/css/sitio.css Estilos (fuentes propias, sin recursos externos)
-  public/fonts/        Bricolage Grotesque y Routero Mono (recorte de IBM Plex Mono con cero con raya; licencia OFL)
-  public/img/          Capturas (app-*-en/es.webp), og.png, favicon.ico
-  datos/planes.json    Planes y precios GENERADOS del esquema consolidado (`supabase/migrations/20261125000500_routero_esquema.sql`; no editar a mano)
+  src/pages/           [[...ruta]].tsx (every page), 404.tsx and _document.tsx (writes the whole document with the components in src/site/).
+                       Each page carries unstable_runtimeJS = false: Next writes no <script>
+  src/site/            data.ts (reads config, i18n, plans, content and legal documents and describes each page; TypeScript without JSX that Node loads directly, used by build.js),
+                       collections.ts, legal.ts (turns ../app/legal/*.md into typed data: titles, paragraphs, lists), texts.ts, types.ts, wrapper.ts (doctype and email_off comments),
+                       and the TSX components: frame.tsx (html, head, header, footer), pages.tsx (home, pricing, FAQ, legal, 404), experience.tsx (product, guides, demo, forms), pieces.tsx, render.tsx
+  build.js             node build.js  ->  dist/   (also: --salida folder). Runs `next build` and turns out/ into the published folder:
+                       minifies HTML and CSS (minify.js), writes the hashed CSS, sitemap.xml, robots.txt, _headers and copies public/. Next's own files (_next/…) are not published.
+                       If node_modules is missing, it runs `npm ci` on its own (Cloudflare runs node herramientas/build-pages.js venta, which doesn't install it).
+  i18n/en.json es.json The website's own dictionaries (it doesn't use the app's); the build fails if they don't have the same keys
+  public/css/sitio.css Styles (our own fonts, no external resources)
+  public/fonts/        Bricolage Grotesque and Routero Mono (a subset of IBM Plex Mono with a slashed zero; OFL license)
+  public/img/          Screenshots (app-*-en/es.webp), og.png, favicon.ico
+  data/planes.json     Plans and prices GENERATED from the consolidated schema (`supabase/migrations/20261125000500_routero_esquema.sql`; don't edit by hand)
   herramientas/        generar-planes.js, screenshots.mts, og.py
-  PAYMENTS.md            Diseño del cobro con Stripe Checkout (no implementado)
-  capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
-  tests/             test_*.js (node venta/tests/run.js) y e2e_sales_site.mts
+  PAYMENTS.md          Design of billing with Stripe Checkout (not implemented)
+  capturas-revision/   Screenshots of the page for review (the test generates them with --capturas)
+  tests/               test_*.js (node venta/tests/run.js) and e2e_sales_site.mts
   (shared with the web app: ../app/legal/ documents and config.json, ../app/public/iconos/; plans come from ../supabase/migrations)
 ```
 
-## Comandos
+`generar-planes.js` and `capturas-revision/` keep their Spanish names: the Cloudflare build command and CI's artifact upload call them by those names.
+
+## Commands
 
 ```bash
-cd venta && npm ci                                 # instala Next.js (una vez)
-npm run dev                                        # vista previa con next dev (http://localhost:3000; copia los iconos compartidos a public/, ignorados por git)
-node venta/build.js                                # arma venta/dist/  (next build + preparar la carpeta publicada)
-node venta/herramientas/generar-planes.js          # regenera datos/planes.json desde el esquema en supabase/migrations (--verificar para solo comprobar)
-node venta/herramientas/screenshots.mts               # regenera public/img/app-*.webp (y su tamaño en content/demos/*.json) con una cuenta de prueba con sesión iniciada, Supabase simulado y material inventado (semilla fija)
-python3 venta/herramientas/og.py                   # regenera public/img/og.png (después de armar)
-node venta/tests/run.js                       # pruebas de Node
-node venta/tests/e2e_sales_site.mts [--capturas]      # prueba en Chrome (Playwright viene con npm ci; necesita Google Chrome)
+cd venta && npm ci                                 # installs Next.js (once)
+npm run dev                                        # preview with next dev (http://localhost:3000; copies the shared icons to public/, ignored by git)
+node venta/build.js                                # builds venta/dist/  (next build + preparing the published folder)
+node venta/herramientas/generar-planes.js          # regenerates data/planes.json from the schema in supabase/migrations (--verificar to only check)
+node venta/herramientas/screenshots.mts            # regenerates public/img/app-*.webp (and their size in content/demos/*.json) with a signed-in test account, simulated Supabase and made-up material (fixed seed)
+python3 venta/herramientas/og.py                   # regenerates public/img/og.png (after building)
+node venta/tests/run.js                            # Node tests
+node venta/tests/e2e_sales_site.mts [--capturas]   # test in Chrome (Playwright comes with npm ci; needs Google Chrome)
 ```
 
-`APP_URL`, `SITE_URL` y `BUY_URL` también se pueden pasar como variables de entorno al armar (pisan a `config.json`); deben ser `https://` sin ruta.
+`APP_URL`, `SITE_URL` and `BUY_URL` can also be passed as environment variables at build time (they override `config.json`); they must be `https://` without a path.
 
-## Botones y enlaces a la app
+## Buttons and links to the app
 
-- **Start free trial** y **Buy a plan** -> `APP_URL/?crear=1`. La app (`app/public/js/15-login.js`) abre directo la pestaña **Crear cuenta**, quita el parámetro de la dirección y respeta las sesiones ya iniciadas (prueba: `app/tests/e2e_login_crear.py`). También acepta `#crear`.
-- **Sign in** -> `APP_URL/`. **Delete account** (pie) -> `APP_URL/legal/eliminar-cuenta.html`.
-- "Buy a plan" hoy lleva al alta porque el cobro está apagado; la página de precios lo explica. Ver `PAYMENTS.md`.
+- **Start free trial** and **Buy a plan** -> `APP_URL/?crear=1`. The app (`app/public/js/15-login.js`) opens the **Create account** tab directly, removes the parameter from the address and respects sessions already started (test: `app/tests/e2e_login_create.mts`). It also accepts `#crear`.
+- **Sign in** -> `APP_URL/`. **Delete account** (footer) -> `APP_URL/legal/eliminar-cuenta.html`.
+- "Buy a plan" leads to sign-up today because billing is off; the pricing page explains it. See `PAYMENTS.md`.
 
-## Precios
+## Prices
 
-Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desde la tabla `routero_private.planes` del esquema consolidado `supabase/migrations/20261125000500_routero_esquema.sql`: Essential USD 49 / 3 personas, Distribution USD 99 / 7, Business USD 179 / 15; anual = 10 meses; persona extra USD 15; puesta en marcha USD 99; prueba de 7 días; oferta Distribution US$69 los 2 primeros meses para negocios nuevos. **Definitivos** (aprobados el 25 nov 2026, `definitivo: true`): la página de precios ya no muestra el aviso de propuesta. Si cambia el esquema, CI falla hasta regenerar el JSON.
+They come from `data/planes.json`, generated by `herramientas/generar-planes.js` from the `routero_private.planes` table of the consolidated schema `supabase/migrations/20261125000500_routero_esquema.sql`: Essential USD 49 / 3 people, Distribution USD 99 / 7, Business USD 179 / 15; yearly = 10 months; extra person USD 15; setup USD 99; a 7-day trial; a Distribution offer of US$69 for the first 2 months for new businesses. **Final** (approved on Nov 25 2026, `definitivo: true`): the pricing page no longer shows the proposal notice. If the schema changes, CI fails until the JSON is regenerated.
 
-## Cobro en línea en la web
+## Online payment on the website
 
-`config.json` → `pagosHabilitados` decide los textos de compra: apagado (hoy), "Ready to buy?" y la pregunta de pago dicen que el cobro se acuerda por correo; encendido, dicen que se paga con tarjeta en Stripe desde Mi plan (`price.buy.p.online`, `faq.pay.online`). Encenderlo junto con el interruptor del servidor (`PAYMENTS.md`, paso 6).
+`config.json` → `pagosHabilitados` decides the purchase texts: off (today), "Ready to buy?" and the payment question say that billing is agreed by email; on, they say you pay by card on Stripe from My plan (`price.buy.p.online`, `faq.pay.online`). Switch it on together with the server's switch (`PAYMENTS.md`, step 6).
 
-## Legales
+## Legal
 
-`app/legal/*.md` se convierte en `/legal/terms|privacy|refunds|cookies/` (y `/es/…`): inglés y español por separado. **Publicados** (versión 2026-11-25, vigentes desde el 25 nov 2026): sin aviso de borrador, indexables y en el sitemap. Con `publicado:false` vuelven a mostrar el aviso, `noindex` y salen del sitemap.
+`app/legal/*.md` becomes `/legal/terms|privacy|refunds|cookies/` (and `/es/…`): English and Spanish separately. **Published** (version 2026-11-25, in force since Nov 25 2026): no draft notice, indexable and in the sitemap. With `publicado:false` they show the notice again, `noindex`, and leave the sitemap.
 
-## Seguridad y privacidad
+## Security and privacy
 
-`_headers` (generado) pone una CSP estricta (`default-src 'none'`, sin scripts, estilos solo propios, sin conexiones), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS. No hay cookies, analítica ni peticiones a terceros (ni siquiera fuentes: viajan en `/fonts`). Las capturas usan solo datos inventados.
+`_headers` (generated) sets a strict CSP (`default-src 'none'`, no scripts, only our own styles, no connections), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS. There are no cookies, analytics or requests to third parties (not even fonts: they travel in `/fonts`). The screenshots use only made-up data.
 
-## Publicarla (Cloudflare Pages, proyecto `routero-venta`, dominio raíz)
+## Publishing it (Cloudflare Pages, project `routero-venta`, root domain)
 
-Se publica en Cloudflare Pages. La configuración exacta está en
-[`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md): raíz = repositorio, build `node herramientas/build-pages.js venta`, salida `sitio-venta/dist` (compatibility shim; new settings in the root `README.md`),
-variables `NODE_VERSION=22`, `APP_URL=https://app.routerodispatch.com`, `SITE_URL=https://routerodispatch.com`.
-Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a _Site URL / Redirect URLs_, y
-actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la dirección de la app.
+It is published on Cloudflare Pages. The exact configuration is in [`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md): root = repository, build `node herramientas/build-pages.js venta`, output `sitio-venta/dist` (compatibility shim; new settings in the root `README.md`), variables `NODE_VERSION=22`, `APP_URL=https://app.routerodispatch.com`, `SITE_URL=https://routerodispatch.com`. Also: in Supabase (Authentication -> URL Configuration) add `https://app.routerodispatch.com` to _Site URL / Redirect URLs_, and update the delete-account link the stores use when the app's address changes.
 
-## Pruebas y CI
+## Tests and CI
 
-`venta/tests/e2e_sales_site.mts` arma el sitio y recorre todas las páginas en en/es: sin errores ni avisos de consola, 0 peticiones externas, enlaces internos y anclas válidos, CTAs hacia `APP_URL`, sin "La Popular" ni marcas reales, sin contenido en línea, axe-core WCAG A/AA, sin desbordes en móvil, CSP, sitemap y cambio de `APP_URL`/`SITE_URL` por entorno. Corre en `.github/workflows/pruebas.yml` (job `navegador`; el armado y `generar-planes.js --verificar` en el job `logica`).
+`venta/tests/e2e_sales_site.mts` builds the site and walks every page in en/es: no console errors or warnings, 0 external requests, valid internal links and anchors, CTAs to `APP_URL`, no "La Popular" or real brands, no inline content, axe-core WCAG A/AA, no overflow on mobile, CSP, sitemap and `APP_URL`/`SITE_URL` changed per environment. It runs in `.github/workflows/pruebas.yml` (job `navegador`; the build and `generar-planes.js --verificar` in the `logica` job).
 
-## Pendientes (Matías)
+## Pending (Matías)
 
-- Encender el cobro en línea: cuenta de Stripe, precios, funciones y webhook (`PAYMENTS.md`), y después `pagosHabilitados: true` aquí y en `app/legal/config.json`.
-- Impuestos sobre ventas con un contador (NY y PA gravan el software por suscripción; NJ en general no).
-- Apps de las tiendas: la web dice "coming soon" hasta que estén publicadas.
-- Recomendado: revisión de un abogado de los documentos legales (NJ/NY/PA).
+- Switch online billing on: Stripe account, prices, functions and webhook (`PAYMENTS.md`), and then `pagosHabilitados: true` here and in `app/legal/config.json`.
+- Sales tax with an accountant (NY and PA tax subscription software; NJ generally doesn't).
+- Store apps: the website says "coming soon" until they are published.
+- Recommended: a lawyer's review of the legal documents (NJ/NY/PA).

@@ -1,37 +1,37 @@
-# Editar contenido sin cambiar el diseño
+# Editing content without changing the design
 
-La web se genera desde registros JSON. No necesitas modificar los componentes de `src/site/` ni las hojas de estilo para actualizar una función, pregunta, guía, solución, captura o novedad.
+The website is generated from JSON records. You don't need to change the components in `src/site/` or the stylesheets to update a feature, question, guide, solution, screenshot or announcement.
 
-## Desde la interfaz de GitHub
+## From GitHub's interface
 
-1. Abre [venta/content](https://github.com/VBonsai7/routero/tree/test/venta/content).
-2. Entra en la colección y abre el registro. Pulsa el lápiz para editar. Para uno nuevo, usa **Add file → Create new file** y copia la estructura de un registro de esa colección.
-3. Cambia los textos `en` y `es`, los títulos/descripciones de SEO y el estado. Conserva las claves entre comillas y la sintaxis JSON. Cada archivo se llama exactamente `<slug>.json`.
-4. Guarda con **Commit directly to the `test` branch** (sin pull request). Las pruebas revisan traducciones, estados, imágenes, enlaces y accesibilidad; Cloudflare lo publica en la vista previa de `test`.
-5. Se publica cuando Matías pasa `test` a `prod`. No edites directamente `prod`.
+1. Open [venta/content](https://github.com/VBonsai7/routero/tree/test/venta/content).
+2. Go into the collection and open the record. Press the pencil to edit. For a new one, use **Add file → Create new file** and copy the structure of a record from that collection.
+3. Change the `en` and `es` texts, the SEO titles/descriptions and the status. Keep the quoted keys and the JSON syntax. Each file is named exactly `<slug>.json`.
+4. Save with **Commit directly to the `test` branch** (no pull request). The tests check translations, statuses, images, links and accessibility; Cloudflare publishes it on the `test` preview.
+5. It is published when Matías moves `test` to `prod`. Don't edit `prod` directly.
 
-## Qué archivo cambiar
+## Which file to change
 
-| Colección  | Ejemplo                                | Resultado                                                     |
-| ---------- | -------------------------------------- | ------------------------------------------------------------- |
-| Funciones  | `features/pos.json`                    | Producto y resumen de portada                                 |
-| Preguntas  | `questions/trial.json`                 | Preguntas frecuentes                                          |
-| Capturas   | `demos/pos.json`                       | Demo y galería de inicio; `pos` también aparece en la portada |
-| Guías      | `guides/first-sale.json`               | Índice de Recursos y página de la guía                        |
-| Soluciones | `solutions/food-and-beverage.json`     | Índice de Soluciones y página individual                      |
-| Novedades  | `announcements/editorial-example.json` | Recursos cuando se publique un anuncio verificado             |
+| Collection    | Example                                | Result                                                         |
+| ------------- | -------------------------------------- | -------------------------------------------------------------- |
+| Features      | `features/pos.json`                    | Product and the home page summary                              |
+| Questions     | `questions/trial.json`                 | Frequently asked questions                                     |
+| Screenshots   | `demos/pos.json`                       | Demo and the home gallery; `pos` also appears on the home page |
+| Guides        | `guides/first-sale.json`               | Resources index and the guide's page                           |
+| Solutions     | `solutions/food-and-beverage.json`     | Solutions index and its own page                               |
+| Announcements | `announcements/editorial-example.json` | Resources, when a verified announcement is published           |
 
-La portada destaca las funciones `pos`, `del`, `pay` y `off`. Otras funciones siguen apareciendo en Producto. Los slugs identifican enlaces: evita cambiar uno publicado sin una redirección revisada por el equipo técnico.
+The home page features the `pos`, `del`, `pay` and `off` features. Other features still appear in Product. Slugs identify links: avoid changing a published one without a redirect reviewed by the technical team.
 
-## Publicar, programar o retirar
+## Publishing, scheduling or withdrawing
 
-- `draft`: se valida el registro, pero no aparece públicamente.
-- `published`: aparece si está dentro de sus fechas.
-- `archived`: se retira de las páginas públicas.
-- `publishAt` / `expiresAt`: opcionales, UTC con formato `2026-12-01T14:00:00Z`. Las fechas se evalúan al construir/publicar el sitio. Para que un contenido aparezca o desaparezca exactamente a una hora, hay que ejecutar un nuevo build; no se ha creado una tarea programada automática.
-- `order`: número para ordenar dentro de la colección.
+- `draft`: the record is validated, but it doesn't appear publicly.
+- `published`: it appears if it is within its dates.
+- `archived`: it is withdrawn from the public pages.
+- `publishAt` / `expiresAt`: optional, UTC in the format `2026-12-01T14:00:00Z`. The dates are evaluated when the site is built/published. For content to appear or disappear at an exact time, a new build has to be run; no automatic scheduled task has been created.
+- `order`: a number to sort within the collection.
 
-Ejemplo de una novedad nueva:
+Example of a new announcement:
 
 ```json
 {
@@ -49,24 +49,24 @@ Ejemplo de una novedad nueva:
 }
 ```
 
-## Imágenes, SEO y seguridad
+## Images, SEO and security
 
-Las capturas usan rutas locales de `venta/public/img/`, con imagen y `alt` en ambos idiomas, ancho y alto. Usa solo material propio o con derechos verificados y datos inventados. Los textos se tratan como texto, no como HTML ejecutable.
+Screenshots use local paths from `venta/public/img/`, with the image and `alt` in both languages, width and height. Use only our own material or material with verified rights, and made-up data. The texts are treated as text, not as executable HTML.
 
-Los campos SEO de guías y soluciones se usan en sus páginas individuales. Las funciones, preguntas y capturas se reutilizan dentro de páginas compartidas. Canonical, idiomas equivalentes, sitemap y CSS versionado se generan automáticamente.
+The SEO fields of guides and solutions are used on their own pages. Features, questions and screenshots are reused inside shared pages. Canonical, equivalent languages, sitemap and versioned CSS are generated automatically.
 
-Nunca pegues correos de visitantes, solicitudes de soporte, listas de clientes, contraseñas ni tarjetas en estos registros. Son contenido editorial que podría publicarse. Los formularios preparan correos privados y no escriben registros aquí.
+Never paste visitors' emails, support requests, customer lists, passwords or cards into these records. They are editorial content that could be published. The forms prepare private emails and write no records here.
 
-Los precios se generan del esquema de `supabase/migrations/`: **no edites a mano `datos/planes.json`**. No publiques cambios legales, precios definitivos o cobros sin el proceso específico del proyecto.
+Prices are generated from the schema in `supabase/migrations/`: **don't edit `data/planes.json` by hand**. Don't publish legal changes, final prices or billing without the project's specific process.
 
-La edición usa los permisos existentes de GitHub. No es un CMS con permisos por carpeta: alguien con escritura en el repositorio puede modificar otros archivos. El propietario administra el acceso y la revisión.
+Editing uses GitHub's existing permissions. It is not a CMS with per-folder permissions: someone with write access to the repository can change other files. The owner manages access and review.
 
-## Comprobación local opcional
+## Optional local check
 
 ```text
-cd venta && npm ci            # una vez: instala Next.js
-npm run dev                   # vista previa (next dev) mientras editas contenido/
-node build.js --salida dist   # sitio completo (next build + carpeta publicada)
+cd venta && npm ci            # once: installs Next.js
+npm run dev                   # preview (next dev) while you edit content/
+node build.js --salida dist   # the whole site (next build + published folder)
 node venta/tests/test_web_content.js
 node venta/tests/test_site_cache.js
 node venta/tests/e2e_sales_site.mts --capturas

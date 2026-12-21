@@ -15,7 +15,8 @@ LP.captcha = (function () {
     caja = null, // the widget's container in the current screen
     widget = null, // id that turnstile.render returned
     actual = "", // token not used yet
-    esperando = []; // requests waiting for the token: [{ ok, mal }]
+    esperando = [], // requests waiting for the token: [{ ok, mal }]
+    aviso = null; // "tick the box" note under the widget while a request waits for the person (tester, Dec 20)
 
   function activo() {
     return !!clave;
@@ -44,9 +45,23 @@ LP.captcha = (function () {
       });
     return carga;
   }
+  function quitarAviso() {
+    if (aviso && aviso.parentNode) aviso.parentNode.removeChild(aviso);
+    aviso = null;
+  }
+  /** A request is waiting for the widget: say so next to it, or the busy button ("Signing in…") looks stuck. */
+  function pedirMarca() {
+    if (aviso || !caja || !caja.parentNode) return;
+    aviso = document.createElement("p");
+    aviso.className = "lg-captcha-aviso";
+    aviso.setAttribute("role", "alert");
+    aviso.textContent = LP.t("login.captchaMarcar");
+    caja.parentNode.insertBefore(aviso, caja.nextSibling);
+  }
   function soltar(token, fallo) {
     var lista = esperando;
     esperando = [];
+    quitarAviso();
     lista.forEach(function (p) {
       if (fallo) p.mal(fallo);
       else p.ok(token);
@@ -100,6 +115,7 @@ LP.captcha = (function () {
     if (actual) return Promise.resolve(actual);
     return new Promise(function (ok, mal) {
       esperando.push({ ok: ok, mal: mal });
+      pedirMarca();
     });
   }
   /** A token is single-use: after each request the widget gives a new one. */

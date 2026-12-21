@@ -703,6 +703,7 @@ LP.i18n.registrar("es", "Español", {
   "login.1m": "Unirme a la empresa",
   "login.1o": "Uniéndome…",
   "login.reenviar": "Reenviar el correo",
+  "login.captchaMarcar": 'Marca "Verifica que eres humano" arriba para continuar.',
   "login.reenviarEspera": "Reenviar en {s} s",
   "login.reenvioOk":
     "Si esta dirección tiene un registro pendiente de confirmar, va en camino un mensaje nuevo. Puede tardar unos minutos; revise también la carpeta de correo no deseado.",

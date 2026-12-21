@@ -589,7 +589,10 @@ export function redirectDe(llamada: Llamada): string | null {
 /** Fake Cloudflare Turnstile (the real script is never fetched): each render/reset hands out the next token "tok-N" a moment later. */
 const TURNSTILE_FALSO = `window.turnstile = (function () {
   var n = 0, ids = 0, w = {};
-  function dar(id) { setTimeout(function () { if (w[id]) w[id].callback("tok-" + (++n)); }, 30); }
+  function dar(id) {
+    if (window.__turnstileManual) { window.__turnstileDar = function () { if (w[id]) w[id].callback("tok-manual-" + (++n)); }; return; }
+    setTimeout(function () { if (w[id]) w[id].callback("tok-" + (++n)); }, 30);
+  }
   return {
     render: function (el, op) {
       var id = "w" + ids++;
@@ -695,6 +698,21 @@ export async function captcha(url: string, nav: Browser, paso: (t: string) => vo
   paso(
     "CAPTCHA: Reenviar el correo manda su token; el script se carga una vez y cada pantalla quita el widget anterior"
   );
+  // a widget that waits for the person (the "Verify you are human" box): pressing Entrar says to tick it instead of looking stuck
+  // on "Entrando…" with no hint (tester, Dec 20); ticking it lets the same sign-in go on
+  await ctx.addInitScript(() => {
+    (window as any).__turnstileManual = true;
+  });
+  await pg.reload();
+  await pg.waitForSelector(".lg-captcha .turnstile-falso");
+  await pg.fill("#lg-correo", "dueno@x.com");
+  await pg.fill("#lg-clave", "mala");
+  await pg.click("#lg-entrar");
+  await expect(pg.locator(".lg-captcha-aviso")).toHaveText('Marca "Verifica que eres humano" arriba para continuar.');
+  await pg.evaluate(() => (window as any).__turnstileDar());
+  await expect(pg.locator("#lg-error")).toHaveText("Correo o contraseña incorrectos.");
+  await expect(pg.locator(".lg-captcha-aviso")).toHaveCount(0);
+  paso("CAPTCHA: sin marcar la casilla, Entrar pide marcarla; al marcarla, el mismo intento sigue");
   assert.ok(!falso.externas.length, JSON.stringify(falso.externas));
   await ctx.close();
   return errores;

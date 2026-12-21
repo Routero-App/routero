@@ -696,6 +696,7 @@ LP.i18n.registrar("en", "English", {
   "login.1m": "Join the company",
   "login.1o": "Joining…",
   "login.reenviar": "Send the email again",
+  "login.captchaMarcar": 'Tick "Verify you are human" above to continue.',
   "login.reenviarEspera": "Send again in {s} s",
   "login.reenvioOk":
     "If this address has a sign-up waiting to be confirmed, a new message is on its way. It can take a few minutes; also check your spam folder.",

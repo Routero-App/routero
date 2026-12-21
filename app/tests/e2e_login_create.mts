@@ -37,7 +37,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     const { ctx, pg, errores: errs } = await open("");
     await pg.waitForSelector("#lg-correo");
     assert.ok((await pg.locator("#lg-entrar").count()) === 1 && (await pg.locator("#lg-crear-ok").count()) === 0);
-    step("Sin parámetro: abre Iniciar sesión (como siempre)");
+    step("Without a parameter: opens Sign in (as always)");
     errors.push(...errs);
     await ctx.close();
   }
@@ -50,9 +50,13 @@ async function run(url: string, nav: Browser): Promise<void> {
     assert.equal(await pg.evaluate(() => location.search), "");
     await pg.reload();
     await pg.waitForSelector("#lg-correo");
-    assert.equal(await pg.locator("#lg-entrar").count(), 1, "al recargar (sin el parámetro) vuelve a Iniciar sesión");
+    assert.equal(
+      await pg.locator("#lg-entrar").count(),
+      1,
+      "on reload (without the parameter) it goes back to Sign in"
+    );
     step(
-      "?crear=1: abre directo Crear cuenta (campo de empresa, «Ya tengo una cuenta» al pie) y el parámetro se quita de la dirección"
+      "?crear=1: opens Create account directly (company field, «I already have an account» at the foot) and the parameter is removed from the address"
     );
     errors.push(...errs);
     await ctx.close();
@@ -62,7 +66,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     const { ctx, pg, errores: errs } = await open("?utm=x&crear=1&b=2");
     await pg.waitForSelector("#lg-crear-ok");
     assert.equal(await pg.evaluate(() => location.search), "?utm=x&b=2");
-    step("Otros parámetros de la dirección se conservan");
+    step("Other parameters in the address are kept");
     errors.push(...errs);
     await ctx.close();
   }
@@ -81,7 +85,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     const { ctx, pg, errores: errs } = await open("?crear=1&invitacion=ABCD1234EFGH5678#/invitacion/ABCD1234EFGH5678");
     await pg.waitForSelector("#lg-crear-ok");
     assert.equal(await pg.locator("#lg-codigo").count(), 0);
-    step("Un enlace de invitación con código ya no existe: ?crear=1 abre Crear cuenta y no se pide ningún código");
+    step("An invitation link with a code no longer exists: ?crear=1 opens Create account and no code is asked for");
     errors.push(...errs);
     await ctx.close();
   }
@@ -98,7 +102,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("body.listo");
     await pg.waitForTimeout(500);
     assert.ok((await pg.locator("#login").count()) === 0 && (await pg.locator("#lg-crear-ok").count()) === 0);
-    step("Con la sesión ya iniciada, ?crear=1 no abre el alta: entra a la app");
+    step("With the session already started, ?crear=1 doesn't open sign-up: it enters the app");
     errors.push(...errs);
     await ctx.close();
   }
@@ -161,7 +165,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     await pg.locator('[role="dialog"]').getByRole("button", { name: "Create anyway" }).click();
     await pg.waitForSelector("body.listo");
     assert.equal(f3.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length, 1);
-    step("Alta + Create anyway desde el primer diálogo: crea la empresa");
+    step("Sign-up + Create anyway from the first dialog: creates the company");
     errors.push(...errs);
     await ctx.close();
 
@@ -175,7 +179,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     await pg4.click("#lg-crear-ok");
     await pg4.waitForSelector("body.listo");
     assert.equal(await pg4.locator('[role="dialog"]').count(), 0);
-    step("Con prueba disponible no aparece ningún diálogo");
+    step("With a trial available no dialog appears");
     errors.push(...errs4);
     await ctx4.close();
   }
@@ -214,7 +218,9 @@ async function run(url: string, nav: Browser): Promise<void> {
       await pg.goto("https://app.routerodispatch.com/");
       await pg.waitForURL("https://routerodispatch.com/");
       await expect(pg.locator("h1")).toHaveText("Routero website");
-      step("app.routerodispatch.com sin sesión ni nada en la dirección: va a la web de Routero (routerodispatch.com)");
+      step(
+        "app.routerodispatch.com with no session and nothing in the address: goes to Routero's website (routerodispatch.com)"
+      );
       errors.push(...errs);
       await ctx.close();
     }
@@ -242,7 +248,7 @@ async function run(url: string, nav: Browser): Promise<void> {
       await pg.goto("https://app.routerodispatch.com/");
       await pg.waitForSelector("body.listo");
       assert.ok(pg.url().startsWith("https://app.routerodispatch.com/"), pg.url());
-      step("Con la sesión iniciada, la dirección sola entra a la app (no va a la web)");
+      step("With the session started, the bare address enters the app (doesn't go to the website)");
       errors.push(...errs);
       await ctx.close();
     }

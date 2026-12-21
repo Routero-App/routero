@@ -632,7 +632,7 @@ export async function captcha(url: string, nav: Browser, step: (t: string) => vo
   assert.equal(
     await pg.evaluate(() => document.querySelector(".lg-captcha")!.nextElementSibling!.id),
     "lg-entrar",
-    "el widget va justo antes del botón Entrar"
+    "the widget goes right before the Sign in button"
   );
   assert.equal(await pg.textContent(".turnstile-falso"), SITEKEY + " es");
   // wrong password with a valid token, then the right one: each attempt carries a new token
@@ -643,15 +643,15 @@ export async function captcha(url: string, nav: Browser, step: (t: string) => vo
   // forgot my password: own screen, own widget, a token never used before
   await pg.click("#lg-olvide");
   await pg.waitForSelector(".lg-captcha .turnstile-falso");
-  assert.equal(await pg.locator(".lg-captcha").count(), 1, "un solo widget por pantalla");
+  assert.equal(await pg.locator(".lg-captcha").count(), 1, "a single widget per screen");
   await pg.click("#lg-enviar");
   await pg.waitForSelector("text=Revise su correo");
-  assert.equal(await pg.locator(".lg-captcha").count(), 0, "la pantalla sin formulario no lleva widget");
+  assert.equal(await pg.locator(".lg-captcha").count(), 0, "the screen without a form carries no widget");
   const t1 = tokenOf("/auth/v1/token")[0],
     t2 = tokenOf("/auth/v1/recover")[0];
   assert.ok(t1 && t2 && t1 !== t2, JSON.stringify([t1, t2]));
   step(
-    "CAPTCHA: Entrar y Olvidé mi contraseña mandan cada uno su token de Turnstile (widget antes del botón, en el idioma)"
+    "CAPTCHA: Sign in and Forgot my password each send their Turnstile token (widget before the button, in the language)"
   );
   // a token the server refuses (here: reused) shows our message and the next attempt gets a new token
   await pg.click("#lg-volver");
@@ -684,9 +684,7 @@ export async function captcha(url: string, nav: Browser, step: (t: string) => vo
   await pg.waitForSelector("#lg-reenviar");
   const highs = tokenOf("/auth/v1/signup");
   assert.ok(highs.length === 2 && highs[0] === t1 && highs[1] && highs[1] !== t1, JSON.stringify(highs));
-  step(
-    "CAPTCHA: un token rechazado muestra nuestro mensaje (no el del servidor) y el siguiente intento lleva uno nuevo"
-  );
+  step("CAPTCHA: a refused token shows our message (not the server's) and the next attempt carries a new one");
   // "check your inbox": the resend link has its widget too
   await pg.waitForSelector(".lg-captcha .turnstile-falso");
   assert.equal(await pg.evaluate(() => document.querySelector(".lg-captcha")!.nextElementSibling!.id), "lg-reenviar");
@@ -694,14 +692,12 @@ export async function captcha(url: string, nav: Browser, step: (t: string) => vo
   await pg.waitForSelector("#lg-reenvio-msg:not(:empty)");
   const re = tokenOf("/auth/v1/resend");
   assert.ok(re.length === 1 && !highs.includes(re[0]), JSON.stringify(re));
-  assert.equal(loads, 1, "el script de Turnstile se pide una sola vez");
+  assert.equal(loads, 1, "the Turnstile script is requested only once");
   assert.ok(
     (await pg.evaluate(() => (window as any).__turnstileRemove)) >= 3,
-    "cada cambio de pantalla quita el widget anterior"
+    "each screen change removes the previous widget"
   );
-  step(
-    "CAPTCHA: Reenviar el correo manda su token; el script se carga una vez y cada pantalla quita el widget anterior"
-  );
+  step("CAPTCHA: Resend the email sends its token; the script loads once and each screen removes the previous widget");
   // a widget that waits for the person (the "Verify you are human" box): pressing Entrar says to tick it instead of looking stuck
   // on "Entrando…" with no hint (tester, Dec 20); ticking it lets the same sign-in go on
   await ctx.addInitScript(() => {
@@ -716,7 +712,7 @@ export async function captcha(url: string, nav: Browser, step: (t: string) => vo
   await pg.evaluate(() => (window as any).__turnstileDar());
   await expect(pg.locator("#lg-error")).toHaveText("Correo o contraseña incorrectos.");
   await expect(pg.locator(".lg-captcha-aviso")).toHaveCount(0);
-  step("CAPTCHA: sin marcar la casilla, Entrar pide marcarla; al marcarla, el mismo intento sigue");
+  step("CAPTCHA: without ticking the box, Sign in asks to tick it; once ticked, the same attempt goes on");
   assert.ok(!fake.externas.length, JSON.stringify(fake.externas));
   await ctx.close();
   return errors;
@@ -750,7 +746,7 @@ export async function reenviarCorreo(
       assert.equal(await pg.evaluate(() => document.getElementById("lg-reenviar")!.tagName), "BUTTON");
       await expect(pg.locator("#lg-reenviar")).toHaveText(T["boton"]);
       assert.equal(await pg.getAttribute("#lg-reenvio-msg", "role"), "status");
-      assert.ok(!resends(fake).length, "abrir la pantalla no envía nada");
+      assert.ok(!resends(fake).length, "opening the screen sends nothing");
       await pg.click("#lg-reenviar");
       await expect(pg.locator("#lg-reenvio-msg")).toContainText(T["ok"]);
       let sends = resends(fake);
@@ -765,10 +761,10 @@ export async function reenviarCorreo(
       );
       await expect(pg.locator("#lg-reenviar")).toHaveAttribute("aria-disabled", "true");
       assert.ok((await pg.innerText("#lg-reenviar")).includes(T["espera"]));
-      assert.equal(await pg.evaluate(() => document.activeElement!.id), "lg-reenviar", "el foco se queda en el botón");
+      assert.equal(await pg.evaluate(() => document.activeElement!.id), "lg-reenviar", "focus stays on the button");
       await pg.click("#lg-reenviar", { force: true });
       await pg.waitForTimeout(200); // aria-disabled: Playwright would wait forever without force
-      assert.equal(resends(fake).length, 1, "dentro de la espera no se envía nada");
+      assert.equal(resends(fake).length, 1, "nothing is sent within the wait");
       // the cooldown and the answer survive a redraw (language change)
       const other = T["otro"];
       const T2 = TEXTOS_REENVIO[other];
@@ -897,10 +893,10 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     const title = await pg.title();
     assert.ok(title.startsWith("Routero") && !title.toLowerCase().includes("popular"), title);
     const body = await pg.evaluate(() => document.body.innerText.toLowerCase());
-    assert.ok(!body.includes("popular"), "la pantalla de entrada muestra la marca guardada");
+    assert.ok(!body.includes("popular"), "the sign-in screen shows the saved brand");
     assert.equal(await pg.evaluate(() => document.querySelector(".cargando-logo")!.textContent), "ROUTERO");
     assert.equal(await pg.evaluate(() => document.documentElement.style.getPropertyValue("--barra")), "");
-    step("Antes de entrar (modo Routero) la pantalla y el título dicen Routero");
+    step("Before signing in (Routero mode) the screen and the title say Routero");
     await ctx.close();
   }
 
@@ -948,9 +944,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       0,
       "the loading screen is gone once the company is open"
     );
-    step(
-      "Mientras llega la primera lectura de la empresa se ve el esqueleto de la app (sin animación con movimiento reducido)"
-    );
+    step("While the company's first read arrives the app's skeleton shows (no animation with reduced motion)");
     await pg.unroute(new RegExp("^https://" + escapar(HOST) + "/rest/v1/rpc/routero_sync_compacto"));
     allErrors.push(...errors);
     await ctx.close();
@@ -978,14 +972,14 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     assert.ok((await pg.title()).includes("Empresa Uno"), await pg.title());
     assert.equal(await pg.evaluate(() => LP.datos.config().vendedorActual), "Dora Dueña");
     assert.equal(await pg.evaluate(() => LP.permisos.actual().rol), "dueno");
-    step("Entrar con correo y contraseña: dueño ve las 9 pantallas, vendedorActual = su nombre");
+    step("Sign in with email and password: the owner sees the 9 screens, vendedorActual = their name");
     await pg.screenshot({ path: path.join(CAP, `${name}-login-dueno.png`) });
     await pg.waitForTimeout(500);
     await pg.reload();
     await pg.waitForSelector("body.listo");
     await pg.waitForTimeout(500);
     assert.ok((await pg.locator("#login").count()) === 0 && (await pg.locator("#nav-lateral .nav-item").count()) === 9);
-    step("La sesión se recuerda en el dispositivo (recargar no pide contraseña)");
+    step("The session is remembered on the device (reloading doesn't ask for the password)");
     await pg.evaluate(() => {
       location.hash = "#/config/equipo";
     });
@@ -1013,7 +1007,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     assert.equal(cancel.p_empresa, "e-1");
     assert.ok(typeof cancel.p_id === "string" && cancel.p_id.startsWith("inv-"));
     step(
-      "Configuración → Equipo (solo quien tiene equipo:gestionar): invita con un perfil, muestra el correo pendiente con su vencimiento y 'Pídale que se registre o inicie sesión con este correo' (sin código ni enlace) y se puede cancelar"
+      "Settings → Team (only whoever has equipo:gestionar): invites with a profile, shows the pending email with its expiry and 'Pídale que se registre o inicie sesión con este correo' (no code or link) and it can be cancelled"
     );
     // brand: the owner saves it and it is uploaded to the company
     await pg.evaluate(() => {
@@ -1028,7 +1022,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       gm.length && gm.at(-1)![2].p_marca.colorPrincipal === "#1D3557" && gm.at(-1)![2].p_empresa === "e-1",
       JSON.stringify(gm.slice(-1))
     );
-    step("La marca que guarda el dueño se sube a la empresa (routero_guardar_marca)");
+    step("The brand the owner saves is uploaded to the company (routero_guardar_marca)");
     // per-entity sync: a new customer goes out as routero_aplicar (version 0, UUID) and the queue ends up empty
     const cid: string = await pg.evaluate(
       () =>
@@ -1061,7 +1055,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     assert.ok(fake.llamadas.some((c) => c[1].endsWith("routero_cambios_desde")));
     await expect(pg.locator("#sync-chip")).toHaveText("Al día");
     step(
-      "Cola por entidad: un cliente nuevo se envía con routero_aplicar (versión 0, UUID), se lee con routero_cambios_desde y queda 'Al día'"
+      "Queue per entity: a new customer is sent with routero_aplicar (version 0, UUID), read with routero_cambios_desde and ends up 'Up to date'"
     );
     // online-only: the session lives in sessionStorage, the data only in memory, nothing in localStorage or IndexedDB
     const whereItLives = await pg.evaluate(async () => ({
@@ -1096,7 +1090,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       "it came from the server"
     );
     step(
-      "Recargar: sesión y empresa de la pestaña (sessionStorage), datos leídos otra vez del servidor; nada en localStorage ni IndexedDB"
+      "Reload: the tab's session and company (sessionStorage), data read again from the server; nothing in localStorage or IndexedDB"
     );
     await pg.click("#btn-salir");
     await pg.waitForSelector("#lg-correo");
@@ -1109,9 +1103,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await pg.reload();
     await pg.waitForSelector("#lg-correo");
     assert.ok((await pg.locator("#nav-lateral .nav-item").count()) === 0 || (await pg.locator("#login").count()) !== 0);
-    step(
-      "Cerrar sesión: vuelve a la pantalla de entrada, la pestaña queda vacía y al recargar sigue pidiendo contraseña"
-    );
+    step("Sign out: back to the sign-in screen, the tab is left empty and on reload it still asks for the password");
     allErrors.push(...errors);
     await ctx.close();
   }
@@ -1134,7 +1126,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await pg.fill("#lg-correo", "no-es-correo");
     await pg.click("#lg-entrar");
     await expect(pg.locator("#lg-error")).toContainText("Escriba su correo");
-    step("Contraseña mala: error en español, sigue en la pantalla de entrada; mostrar/ocultar y validación de correo");
+    step("Wrong password: error in Spanish, stays on the sign-in screen; show/hide and email validation");
     await pg.fill("#lg-correo", "dueno@x.com");
     await pg.click("#lg-olvide");
     await pg.fill("#lg-correo", "dueno@x.com");
@@ -1142,7 +1134,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await pg.waitForSelector("text=Revise su correo");
     const rec = fake.llamadas.filter((c) => c[1] === "/auth/v1/recover").at(-1)!;
     assert.ok(rec[2].email === "dueno@x.com" && rec[3].includes("redirect_to="), JSON.stringify(rec));
-    step("Olvidé mi contraseña: pide el enlace de recuperación con redirect a la app");
+    step("Forgot my password: asks for the recovery link with a redirect to the app");
     allErrors.push(...errors);
     await ctx.close();
   }
@@ -1162,7 +1154,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await pg.waitForSelector("body.listo");
     await expect(pg.locator("#vendedor-actual")).toContainText("Mi Nueva SA");
     assert.equal(await pg.evaluate(() => LP.permisos.actual().rol), "dueno");
-    step("Sin empresa: ofrece crear la suya (o usar un código); al crearla entra como dueño");
+    step("Without a company: offers to create one (or use a code); on creating it, enters as owner");
     allErrors.push(...errors);
     await ctx.close();
   }
@@ -1185,7 +1177,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       "rgb(11, 61, 46)"
     );
     assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "EMPRESA DOS");
-    step("Dos empresas: pide elegir; entra con el rol de esa empresa y con SU marca (barra verde, nombre)");
+    step("Two companies: asks to choose; enters with that company's role and with ITS brand (green bar, name)");
     allErrors.push(...errors);
     await ctx.close();
   }
@@ -1291,7 +1283,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await pg.waitForSelector(".cfg-nav a[data-sec='equipo']");
     await pg.click(".cfg-nav a[data-sec='equipo']");
     await pg.waitForSelector("#sec-equipo");
-    step("Dueño: ve costos en el catálogo y la sección Equipo");
+    step("Owner: sees costs in the catalog and the Team section");
     allErrors.push(...errors);
     await ctx.close();
   }
@@ -1335,7 +1327,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await pg.waitForTimeout(400);
     assert.ok((await pg.locator("#contenido tr[data-id], #contenido .fila-lista").count()) >= 1);
     assert.ok(!(await pg.locator("#contenido").innerText()).includes("Otra Persona"));
-    step("Vendedor: Ventas solo muestra las suyas (1 de 3 en el dispositivo; una ajena con su mismo nombre tampoco)");
+    step("Salesperson: Sales shows only their own (1 of 3 on the device; not even someone else's with the same name)");
     // ---- 7) forbidden routes ----
     for (const [route, target] of [
       ["#/inventario", "#/inicio"],
@@ -1352,7 +1344,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       // (the Python also carried a dead `expect(...) if False else None` here: it never ran, so it is not ported)
     }
     step(
-      "Vendedor: escribir a mano #/inventario, #/config, #/config/equipo, #/entregas o #/catalogo/nuevo lo devuelve a su pantalla"
+      "Salesperson: typing #/inventario, #/config, #/config/equipo, #/entregas or #/catalogo/nuevo by hand sends them back to their screen"
     );
     allErrors.push(...errors);
     await ctx.close();
@@ -1377,7 +1369,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     });
     await pg.waitForTimeout(300);
     assert.equal(await pg.evaluate(() => location.hash), "#/pagos");
-    step("Chofer: solo Entregas (modo chofer) y Pagos; lo demás lo devuelve a Entregas");
+    step("Driver: only Deliveries (driver mode) and Payments; everything else sends them back to Deliveries");
     allErrors.push(...errors);
     await ctx.close();
   }
@@ -1395,7 +1387,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     });
     await pg.waitForTimeout(350);
     assert.equal(await pg.evaluate(() => location.hash), "#/config");
-    step("Despacho: #/config/equipo y #/config/respaldo lo devuelven a Configuración");
+    step("Dispatch: #/config/equipo and #/config/respaldo send them back to Settings");
     allErrors.push(...errors);
     await ctx.close();
   }
@@ -1450,7 +1442,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       );
       assert.equal(fakeInv.invitaciones[idOne], undefined);
       step(
-        'Invitación por correo: quien entra sin empresa ve una tarjeta por invitación ("<empresa> lo invitó como <perfil>"), sin código; Rechazar la quita; Unirme a la empresa llama routero_aceptar_invitacion({p_id}) y entra como vendedor'
+        'Email invitation: whoever enters without a company sees a card per invitation ("<company> invited you as <profile>"), with no code; Decline removes it; Join the company calls routero_aceptar_invitacion({p_id}) and enters as a salesperson'
       );
       allErrors.push(...errors);
       await ctx.close();
@@ -1468,7 +1460,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       assert.equal(await pg.locator("#lg-codigo, #lg-unir, #lg-invitacion").count(), 0);
       assert.ok(fakeInv.llamadas.some((c) => c[1].endsWith("routero_invitaciones_pendientes")));
       step(
-        "Invitación por correo: una persona sin invitaciones no ve tarjetas ni campo de código; sigue pudiendo crear su empresa"
+        "Email invitation: a person without invitations sees no cards or code field; they can still create their company"
       );
       allErrors.push(...errors);
       await ctx.close();
@@ -1487,9 +1479,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       await pg.locator(".lg-invitacion-tarjeta button", { hasText: "Unirme a la empresa" }).click();
       await pg.waitForSelector("body.listo");
       assert.equal(await pg.evaluate(() => LP.login.sesion().empresaId), "e-c");
-      step(
-        "Invitación por correo: en el selector de empresas también aparece la tarjeta y aceptar entra directo a esa empresa"
-      );
+      step("Email invitation: the card also appears in the company picker and accepting enters that company directly");
       allErrors.push(...errors);
       await ctx.close();
     }
@@ -1518,7 +1508,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       assert.equal(await pg.evaluate(() => LP.login.sesion().empresaId), "e-r");
       assert.equal(fakeInv.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length, 0);
       step(
-        "Crear cuenta con la empresa en blanco: solo se crea el usuario, aparece la tarjeta de la invitación, se acepta sin crear empresa ni gastar la prueba"
+        "Create an account with the company left blank: only the user is created, the invitation card appears, it is accepted without creating a company or using the trial"
       );
       allErrors.push(...errors);
       await ctx.close();
@@ -1560,7 +1550,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
         "no polling"
       );
       step(
-        "Una empresa y una invitación: al abrir la empresa sale el aviso 'Tiene una invitación de …' con Ver; Ver abre el selector con la tarjeta y aceptar entra a la nueva empresa; sin sondeo"
+        "One company and one invitation: opening the company shows the notice 'Tiene una invitación de …' with View; View opens the picker with the card and accepting enters the new company; no polling"
       );
       allErrors.push(...errors);
       await ctx.close();
@@ -1571,7 +1561,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       await pg.goto(url + "?invitacion=ABCD1234EFGH5678#/invitacion/ABCD1234EFGH5678");
       await pg.waitForSelector("#lg-correo");
       assert.equal(await pg.locator("#lg-codigo, #lg-unir, #lg-aceptar").count(), 0);
-      step("Invitación por correo: el enlace viejo con código ya no abre nada especial (pantalla de entrada normal)");
+      step("Email invitation: the old link with a code no longer opens anything special (normal sign-in screen)");
       allErrors.push(...errors);
       await ctx.close();
     }
@@ -1590,7 +1580,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     assert.ok(
       (await pg.evaluate(() => LP.permisos.actual())) == null && (await pg.locator("#btn-salir").count()) === 0
     );
-    step("Sin ROUTERO configurado: la app funciona como siempre (sin login, todo permitido)");
+    step("Without ROUTERO configured: the app works as always (no login, everything allowed)");
     await ctx.close();
   }
   // ---- 10) "Confirm email" ON: no session after sign-up -> resend the confirmation email ----

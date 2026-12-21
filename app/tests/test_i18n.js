@@ -175,7 +175,7 @@ files.forEach(function (f) {
   }
 });
 prueba(
-  "(a) toda clave usada con LP.t existe en inglés y en español",
+  "(a) every key used with LP.t exists in English and Spanish",
   missingOnes.length === 0,
   missingOnes.slice(0, 15).join("\n    ")
 );
@@ -188,7 +188,7 @@ var soloEs = Object.keys(es).filter(function (k) {
   return en[k] === undefined && k !== "_locale";
 });
 prueba(
-  "(b) inglés y español tienen las mismas claves",
+  "(b) English and Spanish have the same keys",
   !soloEn.length && !soloEs.length,
   (soloEn.length ? "solo en: " + soloEn.slice(0, 8).join(", ") : "") +
     (soloEs.length ? " solo es: " + soloEs.slice(0, 8).join(", ") : "")
@@ -212,7 +212,7 @@ prueba("(b) los {marcadores} coinciden entre idiomas", !difMarc.length, difMarc.
 var vacias = Object.keys(en).filter(function (k) {
   return typeof en[k] !== "string" || (en[k] === "" && es[k] !== "");
 });
-prueba("(b) ningún texto en inglés vacío o que no sea cadena", !vacias.length, vacias.slice(0, 8).join(", "));
+prueba("(b) no English text is empty or not a string", !vacias.length, vacias.slice(0, 8).join(", "));
 var sinUso = Object.keys(en).filter(function (k) {
   return (
     !used[k] &&
@@ -419,7 +419,7 @@ prueba(
     if (!/data-i18n-attr/.test(t) && /[A-Za-zÁ-ú]{3}/.test(v)) attrs.push(a + "=" + v);
     return t;
   });
-  prueba("(c) index.html: todo texto visible va con data-i18n", bad.length === 0, bad.slice(0, 8).join(" | "));
+  prueba("(c) index.html: all visible text has data-i18n", bad.length === 0, bad.slice(0, 8).join(" | "));
   void attrs;
 })();
 
@@ -439,22 +439,19 @@ prueba(
     "t.item.one": "{n} artículo",
     "t.item.other": "{n} artículos",
   });
-  prueba("núcleo: idioma por defecto es inglés", X.idioma() === "en");
-  prueba("núcleo: interpolación {name}", L.t("t.hola", { name: "Ana" }) === "Hello Ana");
-  prueba("núcleo: clave inexistente devuelve la clave", L.t("t.no.existe") === "t.no.existe");
-  prueba("núcleo: plural en inglés", L.t.plural("t.item", 1) === "1 item" && L.t.plural("t.item", 3) === "3 items");
+  prueba("core: default language is English", X.idioma() === "en");
+  prueba("core: {name} interpolation", L.t("t.hola", { name: "Ana" }) === "Hello Ana");
+  prueba("core: missing key returns the key", L.t("t.no.existe") === "t.no.existe");
+  prueba("core: English plural", L.t.plural("t.item", 1) === "1 item" && L.t.plural("t.item", 3) === "3 items");
   X.cambiar("es");
-  prueba("núcleo: cambiar a español", X.idioma() === "es" && L.t("t.hola", { name: "Ana" }) === "Hola Ana");
-  prueba("núcleo: respaldo al inglés si falta en español", L.t("t.sololen") === "Only English");
-  prueba(
-    "núcleo: plural en español",
-    L.t.plural("t.item", 1) === "1 artículo" && L.t.plural("t.item", 2) === "2 artículos"
-  );
-  prueba("núcleo: tiene()", L.t.tiene("t.hola") && L.t.tiene("t.sololen") && !L.t.tiene("t.nada"));
-  prueba("núcleo: locale es-US / en-US", X.locale() === "es-US" && (X.cambiar("en"), X.locale() === "en-US"));
+  prueba("core: switch to Spanish", X.idioma() === "es" && L.t("t.hola", { name: "Ana" }) === "Hola Ana");
+  prueba("core: falls back to English when Spanish is missing", L.t("t.sololen") === "Only English");
+  prueba("core: Spanish plural", L.t.plural("t.item", 1) === "1 artículo" && L.t.plural("t.item", 2) === "2 artículos");
+  prueba("core: tiene()", L.t.tiene("t.hola") && L.t.tiene("t.sololen") && !L.t.tiene("t.nada"));
+  prueba("core: locale es-US / en-US", X.locale() === "es-US" && (X.cambiar("en"), X.locale() === "en-US"));
   X.registrar("pt", "Português", { "t.hola": "Olá {name}" });
   prueba(
-    "núcleo: un tercer idioma se agrega con un diccionario",
+    "core: a third language is added with a dictionary",
     X.disponibles()
       .map(function (d) {
         return d.code;
@@ -463,21 +460,21 @@ prueba(
   );
   X.agregar("mod", { en: { "mod.uno": "One" }, es: { "mod.uno": "Uno" }, pt: { "mod.uno": "Um" } });
   prueba(
-    "núcleo: agregar() mezcla el bloque de un módulo",
+    "core: agregar() merges a module's block",
     L.t("mod.uno") === "Um" && (X.cambiar("es"), L.t("mod.uno") === "Uno")
   );
   X.agregar("mod", { en: { dos: "Two" } });
-  prueba("núcleo: agregar() antepone el prefijo si falta", L.t.tiene("mod.dos"));
+  prueba("core: agregar() adds the prefix if missing", L.t.tiene("mod.dos"));
   var changes = 0;
   X.alCambiar(function () {
     changes++;
   });
   X.cambiar("en");
-  prueba("núcleo: alCambiar() avisa", changes === 1);
-  prueba("núcleo: cambiar() a un idioma desconocido no hace nada", X.cambiar("xx") === false && X.idioma() === "en");
+  prueba("core: alCambiar() notifies", changes === 1);
+  prueba("core: cambiar() to an unknown language does nothing", X.cambiar("xx") === false && X.idioma() === "en");
   var v = X.disponibles();
   prueba(
-    "núcleo: disponibles() trae code y nombre",
+    "core: disponibles() returns code and name",
     v[0].code === "en" && v[0].nombre === "English" && v[1].nombre === "Español"
   );
 })();

@@ -183,7 +183,7 @@ prueba("fechaRecibo(): formato del recibo real", function () {
   igual(R.fechaRecibo("2026-11-12T17:35:00"), "nov 12, 2026  5:35 p.m.");
   igual(R.fechaRecibo("2026-08-29T10:38:00"), "ago 29, 2026  10:38 a.m.");
 });
-prueba("partir(): palabras largas se parten por letras, nada se pierde", function () {
+prueba("partir(): long words are split by letters, nothing is lost", function () {
   var p = R._interno.partir("hola " + PALABRA_LARGA + " fin", 20);
   p.forEach(function (r) {
     cierto(length(r) <= 20, "renglón largo: " + r);
@@ -211,7 +211,7 @@ ANCHOS.forEach(function (cols) {
       var all = t.join("\n");
       // nothing truncated: the full description appears (joining rows)
       var together = t.join(" ").replace(/\s+/g, " ");
-      cierto(together.indexOf(NOMBRE80 + " #1 24 ct") >= 0, "descripción de 80 truncada");
+      cierto(together.indexOf(NOMBRE80 + " #1 24 ct") >= 0, "description of 80 truncated");
       cierto(
         t
           .join("")
@@ -249,7 +249,7 @@ ANCHOS.forEach(function (cols) {
     })[0];
     cierto(heading, "sin encabezado");
     igual(length(heading), cols, "encabezado inverso de ancho completo:");
-    cierto(/Total$/.test(heading), "Total al final del encabezado");
+    cierto(/Total$/.test(heading), "Total at the end of the header");
     var withAmount = t.filter(function (r) {
       return /\$[\d,]+\.\d\d$/.test(r);
     });
@@ -284,13 +284,13 @@ ANCHOS.forEach(function (cols) {
   });
 });
 
-prueba("tabla 42 y 60: renglón 1 = cant/precio/total en columnas, renglón 2 = descripción", function () {
+prueba("table 42 and 60: line 1 = qty/price/total in columns, line 2 = description", function () {
   [42, 60].forEach(function (cols) {
     var t = R.aTexto(R.lineasVenta(sale(), { config: CONFIG, pagos: [], cols: cols }), cols);
     var i = t.indexOf("A&W Root Beer Botellas 20 oz 24 ct");
-    cierto(i > 0, "descripción");
+    cierto(i > 0, "description");
     cierto(/^\s+1\s+\$26\.39\s+\$26\.39$/.test(t[i - 1]), "renglón de montos: «" + t[i - 1] + "»");
-    igual(t[i + 1], "", "línea en blanco entre productos");
+    igual(t[i + 1], "", "blank line between products");
     var enc = t.filter(function (r) {
       return /^SKU/.test(r);
     })[0];
@@ -300,7 +300,7 @@ prueba("tabla 42 y 60: renglón 1 = cant/precio/total en columnas, renglón 2 = 
   });
 });
 
-prueba("orden de bloques del recibo (SPEC §5)", function () {
+prueba("receipt block order (SPEC §5)", function () {
   var t = R.aTexto(R.lineasVenta(sale(), { config: CONFIG, pagos: [], pagado: 0, saldo: 14132 }), 42).join("\n");
   var order = [
     "test wholesale",
@@ -335,18 +335,18 @@ prueba("orden de bloques del recibo (SPEC §5)", function () {
     cierto(p > pos, "«" + o + "» fuera de orden");
     pos = p;
   });
-  cierto(/Total de articulos:\s+8$/m.test(t), "total de artículos = 8");
+  cierto(/Total de articulos:\s+8$/m.test(t), "item count = 8");
   cierto(/Total:\s+\$141\.32$/m.test(t), "total");
-  cierto(/Entrega:\s+11\/13\/2026  Camión 1$/m.test(t), "entrega con camión");
+  cierto(/Entrega:\s+11\/13\/2026  Camión 1$/m.test(t), "delivery with truck");
   cierto(
     /\n\n\n$/.test(t + "\n") ||
       R.aTexto(R.lineasVenta(sale(), { config: CONFIG }), 42)
         .slice(-3)
         .join("") === "",
-    "tres renglones en blanco al final"
+    "three blank lines at the end"
   );
 });
-prueba("Total en negrita y doble alto; encabezado de tabla en video inverso", function () {
+prueba("Total in bold and double height; table header in reverse video", function () {
   var L = R.lineasVenta(sale(), { config: CONFIG, pagos: [] });
   var tot = L.filter(function (l) {
     return l.tipo === "texto" && /Total:/.test(l.texto) && !/articulos/.test(l.texto);
@@ -394,7 +394,7 @@ prueba("sello PAGADO solo con saldo 0 (centrado, video inverso)", function () {
   cierto(/Recibido:\s+\$150\.00$/m.test(t) && /Cambio:\s+\$8\.68$/m.test(t), "recibido / cambio");
   cierto(/Saldo:\s+\$0\.00$/m.test(t));
 });
-prueba("pago parcial: Pagos y Saldo correctos, desglose con referencia", function () {
+prueba("partial payment: correct Payments and Balance, breakdown with reference", function () {
   var t = textoDe(
     R.lineasVenta(sale(), {
       config: CONFIG,
@@ -408,43 +408,46 @@ prueba("pago parcial: Pagos y Saldo correctos, desglose con referencia", functio
   cierto(/Saldo:\s+\$41\.32$/m.test(t), "saldo");
   cierto(/^11\/12\/2026 Cheque\s+\$100\.00$/m.test(t), "desglose");
   cierto(/Ref: #4521/.test(t), "referencia");
-  cierto(t.indexOf("Cambio:") < 0, "no hay cambio sin efectivo de más");
+  cierto(t.indexOf("Cambio:") < 0, "no change without overpaid cash");
 });
-prueba("cotización: encabezado, sin bloque de pagos, sin sello", function () {
+prueba("quote: header, no payments block, no stamp", function () {
   var v = sale({ tipo: "cotizacion", ticket: null, invoice: "COT-0012" });
   var L = R.lineasVenta(v, { config: CONFIG, pagos: [], pagado: 0, saldo: 0 });
   var t = textoDe(L, 42);
   cierto(t.indexOf("COTIZACION - NO ES UNA FACTURA") >= 0, "encabezado");
   cierto(t.indexOf("Pagos:") < 0 && t.indexOf("Saldo:") < 0, "no debe tener pagos");
   cierto(t.indexOf("Ticket #:") < 0, "no debe tener ticket");
-  cierto(/Cotizacion #:\s+COT-0012$/m.test(t), "número de cotización");
+  cierto(/Cotizacion #:\s+COT-0012$/m.test(t), "quote number");
   cierto(!tieneSello(L), "sin sello PAGADO");
   cierto(/Total:\s+\$141\.32$/m.test(t), "total");
 });
-prueba("anulada: *** ANULADO *** y sin sello PAGADO", function () {
+prueba("voided: *** ANULADO *** and no PAGADO stamp", function () {
   var L = R.lineasVenta(sale({ estado: "anulada" }), { config: CONFIG, pagos: [], pagado: 0, saldo: 0 });
   var t = textoDe(L, 42);
   cierto(t.indexOf("*** ANULADO ***") >= 0);
   cierto(!tieneSello(L));
 });
-prueba("firma: imagen + raya + nombre; sin firma deja espacio; mostrarFirma=false la quita", function () {
-  var png =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-  var L = R.lineasVenta(sale({ firma: png, firmaNombre: "José" }), { config: CONFIG, pagos: [] });
-  cierto(
-    L.some(function (l) {
-      return l.tipo === "imagen" && l.src === png;
-    }),
-    "falta imagen"
-  );
-  cierto(textoDe(L, 42).indexOf("Firma del cliente: José") >= 0);
-  var c = conf({ mostrarFirma: false });
-  cierto(textoDe(R.lineasVenta(sale(), { config: c, pagos: [] }), 42).indexOf("Firma del cliente") < 0);
-  cierto(textoDe(R.lineasVenta(sale(), { config: CONFIG, pagos: [] }), 42).indexOf("Firma del cliente") >= 0);
-  // a signature that isn't an image doesn't sneak into the HTML
-  var h = R.html([{ tipo: "imagen", src: "javascript:alert(1)", altoPx: 50 }], { puntos: 576, cols: 42 });
-  cierto(h.indexOf("javascript:") < 0, "src peligroso en HTML");
-});
+prueba(
+  "signature: image + line + name; without a signature it leaves space; mostrarFirma=false removes it",
+  function () {
+    var png =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    var L = R.lineasVenta(sale({ firma: png, firmaNombre: "José" }), { config: CONFIG, pagos: [] });
+    cierto(
+      L.some(function (l) {
+        return l.tipo === "imagen" && l.src === png;
+      }),
+      "falta imagen"
+    );
+    cierto(textoDe(L, 42).indexOf("Firma del cliente: José") >= 0);
+    var c = conf({ mostrarFirma: false });
+    cierto(textoDe(R.lineasVenta(sale(), { config: c, pagos: [] }), 42).indexOf("Firma del cliente") < 0);
+    cierto(textoDe(R.lineasVenta(sale(), { config: CONFIG, pagos: [] }), 42).indexOf("Firma del cliente") >= 0);
+    // a signature that isn't an image doesn't sneak into the HTML
+    var h = R.html([{ tipo: "imagen", src: "javascript:alert(1)", altoPx: 50 }], { puntos: 576, cols: 42 });
+    cierto(h.indexOf("javascript:") < 0, "src peligroso en HTML");
+  }
+);
 
 /* ---------------- Otros documentos ---------------- */
 function pagoEjemplo() {
@@ -548,7 +551,7 @@ prueba("lineasPago: datos, aplicado a, saldos, firma, doble ancho", function () 
   })[0];
   cierto(amount.negrita && amount.dobleAlto);
 });
-prueba("lineasRuta: paradas, totales y exceso de capacidad", function () {
+prueba("lineasRuta: stops, totals and capacity overflow", function () {
   var t = textoDe(R.lineasRuta(rutaEjemplo(), { config: CONFIG }), 42);
   cierto(t.indexOf("HOJA DE RUTA") >= 0 && /Camion:\s+Camión 1$/m.test(t), "encabezado");
   cierto(/Fecha:\s+viernes 11\/13\/2026$/m.test(t), "fecha");
@@ -557,12 +560,12 @@ prueba("lineasRuta: paradas, totales y exceso de capacidad", function () {
   cierto(/Total a cobrar:\s+\$123,598\.10$/m.test(t), "total a cobrar");
   cierto(t.indexOf("EXCEDE LA CAPACIDAD POR 18 CAJAS") >= 0, "exceso");
 });
-prueba("lineasCarga: items con cajas a la derecha, total y capacidad", function () {
+prueba("lineasCarga: items with cases on the right, total and capacity", function () {
   var t = R.aTexto(R.lineasCarga(cargaEjemplo(), { config: CONFIG }), 42);
   var s = t.join("\n");
   cierto(s.indexOf("LISTA DE CARGA") >= 0);
   cierto(/^\[ \] Coca-Cola Latas 12 oz 24 ct\s+40$/m.test(s), "item");
-  cierto(/^\[ \] Producto Extraordinariamente.*\s1,234$/m.test(s), "item largo con cajas en el primer renglón");
+  cierto(/^\[ \] Producto Extraordinariamente.*\s1,234$/m.test(s), "long item with cases on the first line");
   cierto(/Total de cajas:\s+1,277$/m.test(s), "total");
   cierto(s.indexOf("EXCEDE POR 827 CAJAS") >= 0, "exceso");
   // camion can also come as text
@@ -572,7 +575,7 @@ prueba("lineasCarga: items con cajas a la derecha, total y capacidad", function 
     ) >= 0
   );
 });
-prueba("lineasPrueba: regla de columnas exacta y estilos", function () {
+prueba("lineasPrueba: exact column ruler and styles", function () {
   [42, 60].forEach(function (cols) {
     var L = R.lineasPrueba({ config: CONFIG, cols: cols });
     var t = R.aTexto(L, cols);
@@ -630,7 +633,7 @@ function comprobarFranja(M, strip, title) {
       t && t.dobleAncho && t.dobleAlto && t.negrita,
       "página de prueba a " + cols + " columnas: título en doble ancho y doble alto"
     );
-    cierto(!lineaCon(Lt, strip), "la página de prueba no lleva la franja");
+    cierto(!lineaCon(Lt, strip), "the test page does not carry the band");
   });
   // a normal sale and payment carry neither of the two
   var Ln = M.lineasVenta(sale(), { config: CONFIG, pagos: [], pagado: 0, saldo: 14132 });
@@ -638,13 +641,10 @@ function comprobarFranja(M, strip, title) {
   var Lq = M.lineasPago(pagoEjemplo(), { config: CONFIG, saldoAnterior: 12345678, saldoActual: 0 });
   cierto(!lineaCon(Lq, strip) && !lineaCon(Lq, title), "un pago normal no lleva franja");
 }
-prueba(
-  "venta y pago de prueba: franja «*** PRUEBA - SIN VALOR ***»; la página de prueba conserva «PAGINA DE PRUEBA»",
-  function () {
-    comprobarFranja(R, "*** PRUEBA - SIN VALOR ***", "PAGINA DE PRUEBA");
-  }
-);
-prueba("en inglés: franja «*** TEST - NO VALUE ***» y página «TEST PAGE»", function () {
+prueba("test sale and payment: band «*** PRUEBA - SIN VALOR ***»; the test page keeps «PAGINA DE PRUEBA»", function () {
+  comprobarFranja(R, "*** PRUEBA - SIN VALOR ***", "PAGINA DE PRUEBA");
+});
+prueba("in English: band «*** TEST - NO VALUE ***» and page «TEST PAGE»", function () {
   // the same module, loaded again in a separate context with the language in English
   var fs = require("fs"),
     vm = require("vm");
@@ -658,9 +658,9 @@ prueba("en inglés: franja «*** TEST - NO VALUE ***» y página «TEST PAGE»",
 });
 
 /* ---------------- aTexto: double width / alignment ---------------- */
-prueba("aTexto: doble ancho usa la mitad de columnas y centra en esa mitad", function () {
+prueba("aTexto: double width uses half the columns and centers in that half", function () {
   var t = R.aTexto([{ tipo: "texto", texto: "PAGADO", alin: "cen", dobleAncho: true, inverso: true }], 42);
-  igual(t[0], "       PAGADO        ", "21 columnas lógicas");
+  igual(t[0], "       PAGADO        ", "21 logical columns");
   var r = R._interno.renglones(
     [{ tipo: "texto", texto: "Texto doble ancho que no cabe en la mitad del papel", dobleAncho: true }],
     42
@@ -690,7 +690,7 @@ prueba("aTexto: alinear derecha/centro, regla y espacios", function () {
 });
 
 /* ---------------- HTML ---------------- */
-prueba("html(): documento autónomo, ancho exacto, meta y fuente", function () {
+prueba("html(): standalone document, exact width, meta and font", function () {
   [
     [576, 42],
     [832, 60],
@@ -715,9 +715,9 @@ prueba("html(): documento autónomo, ancho exacto, meta y fuente", function () {
   });
   var h2 = R.html([{ tipo: "texto", texto: "<b>&\"'" }], { puntos: 576, cols: 42, paraImprimir: false });
   cierto(h2.indexOf("&lt;b&gt;&amp;&quot;&#39;") > 0, "escape");
-  cierto(h2.indexOf("@page") < 0, "sin @page en vista previa");
+  cierto(h2.indexOf("@page") < 0, "no @page in preview");
 });
-prueba("altoPx(): venta de 40 líneas en 3″ estimada y < 8000 px", function () {
+prueba("altoPx(): 40-line sale on 3″ estimated and < 8000 px", function () {
   var L = R.lineasVenta(ventaDificil(), { config: CONFIG, pagos: PAGOS_DIFICILES });
   var a = R.altoPx(L, { puntos: 576, cols: 42 });
   cierto(a > 2000 && a < 12000, "alto " + a);
@@ -752,7 +752,7 @@ prueba("urlPassPRNT: esquema, size, cut, popup, back y html codificados", functi
     "valores fuera de rango"
   );
 });
-prueba("resultadoPassPRNT: códigos 0,3,4,5,6,7,8,9,12 y URL sin resultado", function () {
+prueba("resultadoPassPRNT: codes 0,3,4,5,6,7,8,9,12 and URL without result", function () {
   var base = "https://lapopular.app/index.html?impreso=venta-v1";
   var r0 = R.resultadoPassPRNT(base + "&passprnt_code=0&passprnt_message=SUCCESS");
   igual(r0.ok, true);
@@ -769,15 +769,15 @@ prueba("resultadoPassPRNT: códigos 0,3,4,5,6,7,8,9,12 y URL sin resultado", fun
     igual(r.mensajeOriginal, "ERROR " + c);
   });
   cierto(/papel/.test(R.resultadoPassPRNT(base + "&passprnt_code=5").mensaje), "5 menciona papel");
-  cierto(/conectar/.test(R.resultadoPassPRNT(base + "&passprnt_code=4").mensaje), "4 conexión");
+  cierto(/conectar/.test(R.resultadoPassPRNT(base + "&passprnt_code=4").mensaje), "4 connection");
   igual(R.resultadoPassPRNT(base), null, "sin resultado");
   igual(R.resultadoPassPRNT("https://lapopular.app/#/ventas"), null);
   var odd = R.resultadoPassPRNT("https://x/#/ventas/v1?passprnt_code=99&passprnt_message=Unknown+error");
   igual(odd.codigo, 99);
-  cierto(/99/.test(odd.mensaje) && /Unknown error/.test(odd.mensaje), "código desconocido");
+  cierto(/99/.test(odd.mensaje) && /Unknown error/.test(odd.mensaje), "unknown code");
   igual(R.limpiarUrl(base + "&passprnt_code=0&passprnt_message=SUCCESS"), base);
 });
-prueba("imprimir() passprnt: navega a la URL, N copias en un solo HTML, aviso > 8000 px", function () {
+prueba("imprimir() passprnt: navigates to the URL, N copies in a single HTML, notice > 8000 px", function () {
   var visited = null;
   global.window = { location: {}, top: null };
   Object.defineProperty(global.window.location, "href", {
@@ -797,9 +797,9 @@ prueba("imprimir() passprnt: navega a la URL, N copias en un solo HTML, aviso > 
     igual(r.metodo, "passprnt");
     igual(r.copias, 2);
     igual(r.aviso, null);
-    cierto(visited && visited.indexOf("starpassprnt://") === 0, "no navegó");
+    cierto(visited && visited.indexOf("starpassprnt://") === 0, "did not navigate");
     var html = decodeURIComponent(/html=([^&]*)/.exec(visited)[1]);
-    igual(html.split("Firma del cliente").length - 1, 2, "dos copias en el mismo HTML");
+    igual(html.split("Firma del cliente").length - 1, 2, "two copies in the same HTML");
     // very long receipt → warning
     var lengthL = R.lineasVenta(ventaDificil(), { config: CONFIG, pagos: PAGOS_DIFICILES });
     var many = [];
@@ -826,7 +826,7 @@ prueba("imprimir() passprnt: navega a la URL, N copias en un solo HTML, aviso > 
   }
 });
 
-prueba("Números provisionales: el ticket y el recibo lo dicen; el definitivo no lleva la marca", function () {
+prueba("Provisional numbers: the ticket and the receipt say so; the final one carries no mark", function () {
   var prov = textoDe(R.lineasVenta(sale({ ticketProvisional: true }), { config: CONFIG, pagos: [] }), 42);
   cierto(/25370 \(provisional\)/.test(prov), "ticket provisional: " + prov);
   cierto(

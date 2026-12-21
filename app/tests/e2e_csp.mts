@@ -94,7 +94,7 @@ export function asegurarSitio(): boolean {
   };
   if (published() && process.env.ROUTERO_CSP_SIN_BUILD === "1") return false;
   execFileSync("node", ["herramientas/build-pages.js"], { cwd: RAIZ, stdio: ["inherit", "ignore", "inherit"] });
-  assert.ok(published(), "no se pudo armar el sitio publicado");
+  assert.ok(published(), "the published site could not be built");
   return true;
 }
 
@@ -239,13 +239,13 @@ async function run(): Promise<void> {
         JSON.stringify(h)
       );
       step(
-        "El sitio llega con las cabeceras de dist/sitio/_headers = herramientas/headers.js (CSP estricta, nosniff, X-Frame-Options, Referrer-Policy, HSTS, Permissions-Policy)"
+        "The site arrives with the headers of dist/sitio/_headers = herramientas/headers.js (strict CSP, nosniff, X-Frame-Options, Referrer-Policy, HSTS, Permissions-Policy)"
       );
 
       // ---- 1) start-up: the splash screen (external script) goes away and the sign-in appears ----
       await pg.waitForSelector("#lg-correo", { timeout: 15000 });
       await pg.waitForFunction(() => !document.getElementById("splash"), undefined, { timeout: 9000 });
-      step("Arranque: la pantalla de arranque (js/00-splash.js) corre y se retira; aparece el inicio de sesión");
+      step("Boot: the boot screen (js/00-splash.js) runs and withdraws; sign-in appears");
 
       // ---- 2) create company (sign-up) ----
       await pg.click("#lg-crear");
@@ -259,7 +259,7 @@ async function run(): Promise<void> {
       await pg.waitForSelector("body.listo");
       await pg.waitForSelector("#nav-lateral .nav-item");
       assert.ok(fake.llamadas.some((c) => c[1].endsWith("routero_crear_empresa")));
-      step("Registro: crear empresa y entrar (Auth y RPC hacia Supabase permitidos por connect-src)");
+      step("Sign-up: create a company and enter (Auth and RPC to Supabase allowed by connect-src)");
 
       // ---- 3) service worker (the app registers it when it finishes starting, i.e. already signed in) ----
       await pg.waitForFunction(
@@ -284,7 +284,7 @@ async function run(): Promise<void> {
       await pg.waitForSelector("body.listo", { timeout: 15000 });
       await ctx.setOffline(false);
       consoleLines.splice(before); // offline the browser warns about the connections it could not open: not a violation
-      step("Service worker: se registra bajo la CSP, precarga, controla la página y la app abre sin internet");
+      step("Service worker: registers under the CSP, precaches, controls the page and the app opens without internet");
 
       // ---- 3b) a new service worker version taking control must NOT reload the page: it offers a persistent Reload toast ----
       await pg.evaluate(() => {
@@ -304,7 +304,9 @@ async function run(): Promise<void> {
       await pg.click("#toasts .toast-accion");
       await pg.waitForFunction(() => !(window as any).__marcaSinRecarga, undefined, { timeout: 10000 });
       await pg.waitForSelector("body.listo");
-      step("Nueva versión del service worker: no recarga sola; el aviso fijo ofrece Reload y solo al pulsarlo recarga");
+      step(
+        "New service worker version: doesn't reload on its own; the fixed notice offers Reload and only reloads when pressed"
+      );
 
       // ---- 4) product with own photo + reference photo ----
       const pid: string = await pg.evaluate(
@@ -393,10 +395,10 @@ async function run(): Promise<void> {
           }),
         "V-agua-deer-park.webp"
       );
-      assert.ok(!withoutPhoto, "la foto de La Popular no debe existir en lo publicado");
-      assert.ok(ok, "una imagen del mismo origen (img-src 'self') no cargó");
+      assert.ok(!withoutPhoto, "La Popular's photo must not exist in what is published");
+      assert.ok(ok, "a same-origin image (img-src 'self') did not load");
       step(
-        "Fotos: la foto propia se reduce, sube a Storage (fetch sin data:) y una imagen del mismo origen carga y las de La Popular no se publican; imágenes data:/blob: permitidas"
+        "Photos: one's own photo is shrunk, uploads to Storage (fetch without data:) and a same-origin image loads and La Popular's are not published; data:/blob: images allowed"
       );
 
       // ---- 5) customer: Enter does not submit the form (it used to be an inline onsubmit) ----
@@ -412,7 +414,7 @@ async function run(): Promise<void> {
       await pg.fill("#cf-telefono", "2155550111");
       await pg.click("#cf-guardar");
       await pg.waitForFunction(() => LP.datos.clientes().some((c: any) => c.nombre === "Cliente CSP"));
-      step("Clientes: Enter en el formulario no lo envía y guardar funciona");
+      step("Customers: Enter in the form doesn't submit it and saving works");
 
       // ---- 6) point of sale and payment ----
       await go("#/pos");
@@ -428,13 +430,11 @@ async function run(): Promise<void> {
       await pg.click("#pos-cobrar");
       await pg.waitForSelector(".modal #vp-papel");
       assert.equal(await pg.evaluate(() => LP.datos.ventas().filter((v: any) => v.tipo === "venta").length), 1);
-      step(
-        "Punto de venta: buscar, agregar, cobrar en efectivo y vista previa del recibo (el <style> de la vista previa se aplica)"
-      );
+      step("Point of sale: search, add, collect in cash and receipt preview (the preview's <style> applies)");
       assert.notEqual(
         await pg.evaluate(() => getComputedStyle(document.getElementById("vp-papel")!).fontSize),
         "16px",
-        "el <style> de la vista previa no se aplicó"
+        "the preview's <style> did not apply"
       );
 
       // ---- 7) system printer: the receipt is injected into the page with its <style> (no iframe, no script) and window.print() ----
@@ -466,7 +466,7 @@ async function run(): Promise<void> {
       await pg.evaluate(() => window.dispatchEvent(new Event("afterprint")));
       await pg.locator(".modal .modal-x").last().click();
       step(
-        "Imprimir (impresora del sistema): el recibo se inserta sin <script>, su <style> se aplica y se llama a window.print()"
+        "Print (system printer): the receipt is inserted without <script>, its <style> applies and window.print() is called"
       );
 
       // ---- 8) export (blob) ----
@@ -492,7 +492,7 @@ async function run(): Promise<void> {
       }
       await pg2.close();
       assert.ok(!viol2.length, JSON.stringify(viol2));
-      step("Páginas legales y de eliminar cuenta cargan sin violaciones");
+      step("Legal and delete-account pages load without violations");
 
       // ---- 10) sign out ----
       await pg.click("#btn-salir");
@@ -536,7 +536,7 @@ async function run(): Promise<void> {
         return r;
       });
       assert.deepEqual(block, { inline: false, fetchExterno: false, fetchData: false, onerror: false });
-      step("La política bloquea de verdad: script en línea, onerror= inyectado y fetch a otros servidores");
+      step("The policy really blocks: inline script, injected onerror= and fetch to other servers");
       const expected: number = await pg.evaluate(() => (window as any).__csp.length);
       assert.ok(expected >= 3, "las pruebas negativas deben generar violaciones: " + expected);
 
@@ -546,7 +546,7 @@ async function run(): Promise<void> {
         "Errores o avisos de consola durante el recorrido: " + JSON.stringify(clean.slice(0, 5))
       );
       assert.ok(!external.length, "Peticiones a otros servidores: " + JSON.stringify(external.slice(0, 5)));
-      step("0 violaciones de CSP no provocadas, 0 errores de consola y 0 peticiones a servidores ajenos");
+      step("0 unprovoked CSP violations, 0 console errors and 0 requests to foreign servers");
     } finally {
       await nav.close();
     }

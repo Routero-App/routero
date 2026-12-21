@@ -295,7 +295,7 @@ function base(id, name, types, o) {
 var D1, D2, D3, D4, DB;
 
 prueba(
-  "Dueño: crea dos bases y las asigna a su camión (alta de las bases antes que el camión); quedan en PostgreSQL",
+  "Owner: creates two bases and assigns them to their truck (the bases' creation before the truck); they end up in PostgreSQL",
   async function () {
     D1 = await A.arrancar(dispositivo(USR, "dueno"));
     assert.equal(D1.D.config().bases.length, 0);
@@ -347,7 +347,7 @@ prueba(
 );
 
 prueba(
-  "Segundo dispositivo (despacho): recibe las bases y la asignación; y puede editar (config:empresa/camiones:editar)",
+  "Second device (dispatch): receives the bases and the assignment; and can edit (config:empresa/camiones:editar)",
   async function () {
     D2 = await A.arrancar(dispositivo(DESP, "despacho"));
     await A.reposo(D2);
@@ -379,7 +379,7 @@ prueba(
 );
 
 prueba(
-  "Chofer: recibe las bases y SOLO el camión de su ruta, con sus bases; el vendedor no recibe bases",
+  "Driver: receives the bases and ONLY the truck on their route, with its bases; the salesperson receives no bases",
   async function () {
     D3 = await A.arrancar(dispositivo(CHOF, "chofer"));
     await A.reposo(D3);
@@ -394,7 +394,7 @@ prueba(
   }
 );
 
-prueba("Predeterminada nueva: el servidor deja UNA por tipo y el otro dispositivo converge", async function () {
+prueba("New default: the server leaves ONE per type and the other device converges", async function () {
   var cfg = D1.D.config();
   cfg.bases.push(base(PATIO, "North Yard", ["salida"], { defectoSalida: true }));
   byId(cfg.bases, BODEGA).defectoSalida = false;
@@ -433,7 +433,7 @@ prueba("Predeterminada nueva: el servidor deja UNA por tipo y el otro dispositiv
   assert.equal(byId(D3.D.config().bases, PATIO).nombre, "North Yard");
 });
 
-prueba("Otra empresa: ni ve las bases de A ni puede escribir en ella; sus propias bases son suyas", async function () {
+prueba("Another company: neither sees A's bases nor can write to them; its own bases are its own", async function () {
   DB = await A.arrancar(dispositivo(USRB, "dueno", EMPB));
   await A.reposo(DB);
   assert.equal(DB.D.config().bases.length, 0);
@@ -458,7 +458,7 @@ prueba("Otra empresa: ni ve las bases de A ni puede escribir en ella; sus propia
   await DB.S.sincronizar();
   assert.equal(await number("select count(*) from public.bases where empresa_id='" + EMPB + "'"), 1);
   await D1.S.sincronizar();
-  assert.equal(D1.D.config().bases.length, 3, "A no recibe las de B");
+  assert.equal(D1.D.config().bases.length, 3, "A doesn't receive B's");
   // a base of A can't be assigned to a truck of B
   r = await sb
     .rpc("routero_camion_guardar", {
@@ -472,7 +472,7 @@ prueba("Otra empresa: ni ve las bases de A ni puede escribir en ella; sus propia
 });
 
 prueba(
-  "Sin conexión: se encolan y al volver se aplican en orden (alta de la base y luego el camión que la elige)",
+  "Offline: they are queued and applied in order on return (the base's creation and then the truck that chooses it)",
   async function () {
     var newOne = "b0000000-0000-4000-8000-0000000000c1";
     D1.srv.desconectado = true;
@@ -498,7 +498,7 @@ prueba(
     );
     assert.equal(await query("select datos->>'base_salida_id' from public.camiones where id='" + CAM + "'"), newOne);
     await D3.S.sincronizar();
-    assert.equal(byId(D3.D.config().camiones, CAM).baseSalidaId, newOne, "el chofer ve el cambio de su camión");
+    assert.equal(byId(D3.D.config().camiones, CAM).baseSalidaId, newOne, "the driver sees their truck's change");
   }
 );
 

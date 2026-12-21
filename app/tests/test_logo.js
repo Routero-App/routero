@@ -37,7 +37,7 @@ function mundo(permissions) {
   var customer = {
     storage: {
       from: function (b) {
-        assert.equal(b, "routero-fotos", "el logo va al mismo bucket privado que las fotos");
+        assert.equal(b, "routero-fotos", "the logo goes to the same private bucket as the photos");
         return {
           upload: async function (route, blob, opts) {
             assert.equal(opts.upsert, false);
@@ -123,7 +123,7 @@ function prueba(n, f) {
 }
 
 prueba(
-  "La referencia del logo: solo storage:<empresa>/logo/<uuid>.<webp|jpeg|png>; nada de bytes, enlaces ni rutas de fotos",
+  "The logo reference: only storage:<company>/logo/<uuid>.<webp|jpeg|png>; no bytes, links or photo paths",
   function () {
     var F = mundo().F;
     assert(F.isLogoReference(REF));
@@ -150,7 +150,7 @@ prueba(
 );
 
 prueba(
-  "subirLogo: ruta <empresa>/logo/<uuid>.<ext>, referencia lista para la marca, copia en memoria, sin bytes en la referencia",
+  "subirLogo: path <company>/logo/<uuid>.<ext>, reference ready for the brand, copy in memory, no bytes in the reference",
   async function () {
     var m = mundo();
     var ref = await m.F.subirLogo(pngBlob());
@@ -161,13 +161,13 @@ prueba(
     assert.equal(ref.includes("base64"), false);
     assert.equal(m.F.logoEnMemoria(ref), PNG);
     assert.equal(await m.F.cargarLogo(ref), PNG);
-    assert.equal(m.descargas, 0, "la copia en memoria sirve sin volver a descargar");
+    assert.equal(m.descargas, 0, "the in-memory copy works without downloading again");
     var other = await m.F.subirLogo(pngBlob());
-    assert.notEqual(other, ref, "cada logo tiene su propia ruta (no se sobrescribe)");
+    assert.notEqual(other, ref, "each logo has its own path (not overwritten)");
   }
 );
 
-prueba("subirLogo exige config:empresa, un tipo de imagen permitido y ≤ 60 KB", async function () {
+prueba("subirLogo requires config:empresa, an allowed image type and ≤ 60 KB", async function () {
   var m = mundo(false);
   await assert.rejects(m.F.subirLogo(pngBlob()), function (e) {
     return e.code === "42501";
@@ -187,7 +187,7 @@ prueba("subirLogo exige config:empresa, un tipo de imagen permitido y ≤ 60 KB"
 });
 
 prueba(
-  "cargarLogo: descarga autenticada una sola vez, en memoria; otra empresa, otro usuario y los bytes viejos no pasan",
+  "cargarLogo: authenticated download only once, in memory; another company, another user and old bytes do not pass",
   async function () {
     var m = mundo();
     m.archivos.set(COMPANY + "/logo/" + LID + ".png", pngBlob());
@@ -195,7 +195,7 @@ prueba(
       b = m.F.cargarLogo(REF);
     assert.equal(await a, PNG);
     assert.equal(await b, PNG);
-    assert.equal(m.descargas, 1, "dos pedidos a la vez comparten la descarga");
+    assert.equal(m.descargas, 1, "two requests at once share the download");
     assert.equal(await m.F.cargarLogo(REF), PNG);
     assert.equal(m.descargas, 1);
     assert.equal(m.F.logoEnMemoria(REF), PNG);
@@ -210,7 +210,7 @@ prueba(
     m.sesion = { empresaId: OTRA, usuarioId: "u1" };
     assert.equal(m.F.logoEnMemoria(REF), "");
     m.sesion = { empresaId: COMPANY, usuarioId: "u2" };
-    assert.equal(m.F.logoEnMemoria(REF), "", "otro usuario no ve la copia de u1");
+    assert.equal(m.F.logoEnMemoria(REF), "", "another user does not see u1's copy");
     assert.equal(await m.F.cargarLogo(REF), PNG);
     assert.equal(m.descargas, 2);
     // without a session there's nothing
@@ -221,7 +221,7 @@ prueba(
 );
 
 prueba(
-  "Recibo: el logo sale de la copia en memoria; sin copia, con logoEnRecibo apagado o en bytes no se imprime",
+  "Receipt: the logo comes from the in-memory copy; without a copy, with logoEnRecibo off or as bytes it is not printed",
   async function () {
     var m = mundo();
     var R = m.ctx.LP.recibo;
@@ -246,7 +246,7 @@ prueba(
         return l.tipo === "imagen" && l.etiqueta === "[logo]";
       });
     }
-    assert.equal(images({ logo: REF, logoEnRecibo: true }).length, 0, "aún no se descargó: no se inventa nada");
+    assert.equal(images({ logo: REF, logoEnRecibo: true }).length, 0, "not downloaded yet: nothing is made up");
     m.archivos.set(COMPANY + "/logo/" + LID + ".png", pngBlob());
     await m.F.cargarLogo(REF);
     var l = images({ logo: REF, logoEnRecibo: true });
@@ -254,7 +254,7 @@ prueba(
     assert.equal(l[0].src, PNG);
     assert.equal(images({ logo: REF, logoEnRecibo: false }).length, 0);
     assert.equal(images({ logo: "", logoEnRecibo: true }).length, 0);
-    assert.equal(images({ logo: PNG, logoEnRecibo: true }).length, 0, "un logo en bytes ya no se imprime");
+    assert.equal(images({ logo: PNG, logoEnRecibo: true }).length, 0, "a logo as bytes is no longer printed");
     assert.equal(images({ logo: REF.replace(COMPANY, OTRA), logoEnRecibo: true }).length, 0);
   }
 );
@@ -279,7 +279,7 @@ function store() {
   return ctx.LP;
 }
 prueba(
-  "Almacén: config.marca.logo solo conserva una referencia de Storage; bytes, enlaces y rutas ajenas se descartan",
+  "Store: config.marca.logo only keeps a Storage reference; bytes, links and foreign paths are dropped",
   async function () {
     var cases = [
       [REF, REF, true],
@@ -305,7 +305,7 @@ prueba(
   }
 );
 
-prueba("Sin camino viejo: ninguna pantalla ni módulo acepta un logo en bytes ni conserva dataURL de logo", function () {
+prueba("No old path: no screen or module accepts a logo as bytes or keeps a logo dataURL", function () {
   var brand = read("public/js/05-brand.js");
   assert.equal(/data:image/.test(brand), false, "05-brand.js ya no mira data:image");
   assert.equal(/toDataURL|readAsDataURL|bytesDataURL/.test(brand), false, "05-brand.js no produce dataURL");

@@ -320,7 +320,7 @@ async function main(): Promise<void> {
     }
   }
   step(
-    "Contacto, demo y soporte: destinatario correcto, datos mínimos, validación nativa, dos consentimientos, sin envíos ni persistencia"
+    "Contact, demo and support: correct recipient, minimal data, native validation, two consents, no sending or persistence"
   );
   for (const route of ["/", "/es/"]) {
     const pmob = await nav.newPage({ viewport: { width: 390, height: 844 } });
@@ -331,7 +331,7 @@ async function main(): Promise<void> {
     assert.ok(box && box.y + box.height <= 844, JSON.stringify([route, "primary CTA below first screen", box]));
     await pmob.close();
   }
-  step("Inicio móvil: la prueba gratis aparece en la primera pantalla (390 × 844)");
+  step("Mobile home: the free trial appears on the first screen (390 × 844)");
 
   await pg.goto(origin + "/pricing/");
   // prices: they come from planes.json (final since 25 Nov 2026: no proposal notice)
@@ -346,7 +346,7 @@ async function main(): Promise<void> {
   const te = await pg.innerText("main");
   assert.ok(!te.includes("no son definitivos") && !te.includes("aún no está abierta"));
   step(
-    "Precios: Essential/Distribution/Business con los montos de planes.json (generado de las migraciones), definitivos y sin avisos de propuesta"
+    "Pricing: Essential/Distribution/Business with the amounts from planes.json (generated from the migrations), final and without proposal notices"
   );
 
   // FAQ: requested content
@@ -359,7 +359,7 @@ async function main(): Promise<void> {
   await pg.locator("details summary").first().click();
   assert.ok((await pg.locator("details[open]").count()) === 1);
   step(
-    "FAQ: prueba (una por cuenta), datos y privacidad, sin conexión, impresoras, apps 'coming soon'; los <details> se abren con un clic"
+    "FAQ: trial (one per account), data and privacy, offline, printers, 'coming soon' apps; the <details> open with one click"
   );
 
   // legal
@@ -388,7 +388,7 @@ async function main(): Promise<void> {
     }
   }
   step(
-    "Legales (terms, privacy, refunds, cookies; en y es) generados desde legal/*.md; noindex y aviso de borrador solo mientras legal/config.json no esté publicado"
+    "Legal pages (terms, privacy, refunds, cookies; en and es) generated from legal/*.md; noindex and draft notice only while legal/config.json is not published"
   );
 
   // axe-core (WCAG 2.x A/AA) on every page, desktop and mobile
@@ -415,7 +415,7 @@ async function main(): Promise<void> {
   await pg.goto(origin + "/");
   await pg.keyboard.press("Tab");
   assert.ok((await pg.evaluate(() => document.activeElement!.className)) === "saltar");
-  step("Teclado: el primer Tab llega al enlace 'Skip to main content'");
+  step("Keyboard: the first Tab reaches the 'Skip to main content' link");
 
   // no horizontal overflow on mobile
   const movement = await nav.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
@@ -430,7 +430,7 @@ async function main(): Promise<void> {
     const width = await pm.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     assert.ok(width[0] <= width[1] + 1, JSON.stringify([route, width]));
   }
-  step("Móvil 360 px: ninguna página se desborda en horizontal");
+  step("Mobile 360 px: no page overflows horizontally");
 
   if (screenshots) {
     const output = path.join(SALE, "capturas-revision");
@@ -465,14 +465,14 @@ async function main(): Promise<void> {
     await pm.waitForTimeout(3500);
     await walk(pm);
     await pm.screenshot({ path: path.join(output, "movil.png"), fullPage: true });
-    step("Capturas guardadas en venta/capturas-revision/ (inicio, precios, móvil)");
+    step("Screenshots saved in venta/capturas-revision/ (home, pricing, mobile)");
   }
   await nav.close();
   srv.closeAllConnections();
   await new Promise<void>((ok) => srv.close(() => ok()));
 
   assert.ok(!external.length, "peticiones fuera del sitio: " + JSON.stringify(external.slice(0, 5)));
-  step("0 peticiones externas (fuentes, imágenes y estilos son del propio sitio)");
+  step("0 external requests (fonts, images and styles are the site's own)");
   assert.ok(!errors.length, "Errores/avisos de consola o HTTP: " + JSON.stringify(errors.slice(0, 5)));
   step("0 errores ni avisos de consola, 0 respuestas HTTP >= 400");
 
@@ -487,17 +487,17 @@ async function main(): Promise<void> {
   );
   assert.ok(
     !/https?:\/\/(?!routerodispatch)/.test(h.replace(/[^\n]*(?:Sitemap)[^\n]*/g, "")),
-    "la CSP no debe nombrar orígenes externos"
+    "the CSP must not name external origins"
   );
   const robots = fs.readFileSync(path.join(DIST, "robots.txt"), "utf-8");
   const sm = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf-8");
   const legalPub = JSON.parse(fs.readFileSync(path.join(APP_DIR, "legal", "config.json"), "utf-8")).publicado;
   assert.ok(robots.includes("Sitemap:") && sm.includes('hreflang="es"'), "sitemap");
   const locs = sm.split("<loc>").length - 1;
-  if (legalPub) assert.ok(locs === list.length && sm.includes("/legal/"), "sitemap: con los legales publicados");
-  else assert.ok(locs === list.length - 8 && !sm.includes("/legal/"), "sitemap: solo páginas indexables");
+  if (legalPub) assert.ok(locs === list.length && sm.includes("/legal/"), "sitemap: with the published legal pages");
+  else assert.ok(locs === list.length - 8 && !sm.includes("/legal/"), "sitemap: only indexable pages");
   step(
-    "CSP estricta (default-src 'none', sin scripts ni 'unsafe-*'), robots.txt y sitemap.xml con hreflang (sin los legales en borrador)"
+    "Strict CSP (default-src 'none', no scripts or 'unsafe-*'), robots.txt and sitemap.xml with hreflang (without draft legal pages)"
   );
 
   // APP_URL and SITE_URL are configuration
@@ -521,7 +521,7 @@ async function main(): Promise<void> {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
   step(
-    "APP_URL / SITE_URL por variable de entorno cambian CTAs, canonical y sitemap; una dirección que no es https:// se rechaza"
+    "APP_URL / SITE_URL from environment variables change CTAs, canonical and sitemap; an address that is not https:// is rejected"
   );
   console.log("\nTODO EN VERDE");
 }

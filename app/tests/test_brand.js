@@ -46,7 +46,7 @@ function context(op) {
   return ctx.LP;
 }
 
-prueba("La Popular existente: completarConfig deja la marca igual a lo que estaba escrito a mano", function () {
+prueba("Existing La Popular: completarConfig leaves the brand equal to what was written by hand", function () {
   var LP = context({ sinAsistente: true });
   return LP.datos.iniciar().then(function () {
     var m = LP.datos.config().marca;
@@ -58,12 +58,12 @@ prueba("La Popular existente: completarConfig deja la marca igual a lo que estab
       [m.telefono, m.email, m.ciudad, m.estado, m.logo, m.logoEnRecibo],
       ["555 010 0100", "ventas@distribuidora.example", "Philadelphia", "PA", "", false]
     );
-    cierto(LP.datos.productos().length > 100, "catálogo de La Popular intacto");
+    cierto(LP.datos.productos().length > 100, "La Popular's catalog untouched");
     cierto(!LP.datos.asistentePendiente(), "sin asistente");
     igual(LP.marca.titulo(LP.datos.config()), "Ejemplo · Ventas");
   });
 });
-prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con asistente pendiente", function () {
+prueba("New, empty install: no catalog or La Popular data, with the wizard pending", function () {
   var LP = context();
   return LP.datos.iniciar().then(function () {
     var c = LP.datos.config();
@@ -79,9 +79,9 @@ prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con a
       ["Mi empresa", "Mi empresa", "", 0, 0, 0]
     );
     cierto(LP.datos.asistentePendiente(), "asistente pendiente");
-    cierto(!/Popular|Phila/i.test(JSON.stringify(c)), "ninguna marca de La Popular en la config");
+    cierto(!/Popular|Phila/i.test(JSON.stringify(c)), "no La Popular brand in the config");
     var n = LP.datos.cargarCatalogoEjemplo();
-    cierto(n > 100 && LP.datos.productos().length === n, "catálogo de ejemplo");
+    cierto(n > 100 && LP.datos.productos().length === n, "sample catalog");
     LP.datos.finishWizard();
     cierto(!LP.datos.asistentePendiente());
   });
@@ -90,10 +90,10 @@ prueba("Contraste WCAG", function () {
   var M = context({ sinAsistente: true }).marca;
   cierto(Math.abs(M.contraste("#000000", "#FFFFFF") - 21) < 0.01);
   igual(M.contraste("#FFFFFF", "#FFFFFF"), 1);
-  cierto(M.contraste("#12263F", "#FFFFFF") > 13, "la barra de La Popular se lee");
-  cierto(M.contraste("#F0761E", "#FFFFFF") < 3, "el naranja de fábrica queda por debajo de 3");
+  cierto(M.contraste("#12263F", "#FFFFFF") > 13, "La Popular's bar is readable");
+  cierto(M.contraste("#F0761E", "#FFFFFF") < 3, "the factory orange stays below 3");
 });
-prueba("Avisos: colores de fábrica no avisan; uno claro sí y la sugerencia cumple AA", function () {
+prueba("Notices: factory colors don't warn; a light one does and the suggestion meets AA", function () {
   var M = context({ sinAsistente: true }).marca;
   igual(M.avisos("#12263F", "#F0761E"), []);
   var a = M.avisos("#FFEE00", "#F0761E");
@@ -111,7 +111,7 @@ prueba("Avisos: colores de fábrica no avisan; uno claro sí y la sugerencia cum
   igual(M.avisos("azul", "#F0761E")[0].campo, "formato");
   igual(M.avisos("#003366", "#C2410C"), [], "colores buenos no avisan");
 });
-prueba("Colores derivados: texto de la barra legible y acento suave claro", function () {
+prueba("Derived colors: readable bar text and a light soft accent", function () {
   var M = context({ sinAsistente: true }).marca,
     d = M.derivados("#0B3D2E", "#C2410C");
   igual(d["--barra"], "#0B3D2E");
@@ -137,7 +137,7 @@ prueba("Colores derivados: texto de la barra legible y acento suave claro", func
   var dark = M.derivados("#FFFFFF", "#F0761E");
   igual(dark["--barra-texto"], "#FFFFFF", "si no hay contraste posible, blanco");
 });
-prueba("Nombre del impuesto: por defecto y editable", function () {
+prueba("Tax name: default and editable", function () {
   var LP = context({ sinAsistente: true });
   return LP.datos.iniciar().then(function () {
     var c = LP.datos.config();
@@ -146,7 +146,7 @@ prueba("Nombre del impuesto: por defecto y editable", function () {
     igual(LP.marca.taxName(c), "Impuesto a bebidas");
   });
 });
-prueba("El logo cabe en el bucket de Storage (60 KB) y ya no hay bytes en dataURL", function () {
+prueba("The logo fits in the Storage bucket (60 KB) and there are no longer bytes in a dataURL", function () {
   var M = context({ sinAsistente: true }).marca;
   igual(M.MAX_LOGO, 60 * 1024);
   igual(typeof M.bytesDataURL, "undefined");

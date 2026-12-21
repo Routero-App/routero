@@ -83,7 +83,7 @@ function generada(t) {
   return calculado.archivos["public/legal/" + t + ".html"]; // what the build publishes (the file on disk isn't in git)
 }
 
-prueba("lo que calcula el generador coincide con los archivos del repositorio", function () {
+prueba("what the generator computes matches the files in the repository", function () {
   var routes = Object.keys(calculado.archivos);
   igual(routes, PAGINAS.concat(["public/js/09-legal-documents.js", "legal/manifest.json"]), "archivos generados:");
   ["public/js/09-legal-documents.js", "legal/manifest.json"].forEach(function (rel) {
@@ -94,7 +94,7 @@ prueba("lo que calcula el generador coincide con los archivos del repositorio", 
   });
 });
 
-prueba("las páginas .html no están en git: se generan desde TypeScript", function () {
+prueba(".html pages are not in git: they are generated from TypeScript", function () {
   var git = require("child_process").spawnSync("git", ["ls-files", "--", "public/legal"], {
     cwd: ROOT,
     encoding: "utf8",
@@ -105,19 +105,19 @@ prueba("las páginas .html no están en git: se generan desde TypeScript", funct
       return /\.html$/.test(f);
     }),
     [],
-    "páginas .html en git:"
+    ".html pages in git:"
   );
   var ignored = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
     cwd: ROOT,
     encoding: "utf8",
   });
-  igual(ignored.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
+  igual(ignored.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html must be in app/.gitignore:");
 });
 
-prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js", function () {
+prueba("the account deletion page keeps what eliminar-cuenta.js uses", function () {
   var p = generada("eliminar-cuenta");
-  cierto(/^<!doctype html>\n<html lang="es">/.test(p), "comienzo de la página");
-  cierto(p.indexOf("<title>Eliminar mi cuenta · Routero</title>") > 0, "título");
+  cierto(/^<!doctype html>\n<html lang="es">/.test(p), "start of the page");
+  cierto(p.indexOf("<title>Eliminar mi cuenta · Routero</title>") > 0, "title");
   ["borrado-form", "correo", "clave", "confirmacion", "solicitar", "resultado", "politica"].forEach(function (id) {
     cierto(p.indexOf(' id="' + id + '"') > 0, "falta #" + id);
   });
@@ -128,7 +128,7 @@ prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js",
     ["../js/vendor/supabase.js", "../js/routero-config.js", "eliminar-cuenta.js"],
     "scripts:"
   );
-  cierto(!/\son[a-z]+=/i.test(p), "manejador en línea");
+  cierto(!/\son[a-z]+=/i.test(p), "inline handler");
 });
 
 /* The expected markup of the blocks, written apart from render.tsx: if the page drew something else, the comparison would show it. */
@@ -171,19 +171,19 @@ function bloquesAHtml(blocks) {
     .join("");
 }
 
-prueba("la fuente tipada expone los cuatro documentos en el orden publicado", function () {
+prueba("the typed source exposes the four documents in published order", function () {
   igual(Array.from(font.TIPOS), TYPES, "TIPOS:");
   igual(font.NOMBRES, TITULOS, "NOMBRES:");
   igual(Object.keys(LEGALES.documentos), TYPES, "LP.LEGALES.documentos:");
   igual(
     Object.keys(LEGALES.documentos.terminos),
     ["id", "titulo", "sha256", "texto", "bloques"],
-    "campos de un documento:"
+    "fields of a document:"
   );
   igual(LEGALES.config, config, "LP.LEGALES.config no es legal/config.json:");
 });
 
-prueba("cada página es HTML estático: sin scripts, sin manejadores en línea y sin recursos externos", function () {
+prueba("each page is static HTML: no scripts, no inline handlers and no external resources", function () {
   TYPES.forEach(function (t) {
     var page = generada(t);
     cierto(!/<script/i.test(page), t + ": lleva un <script>");
@@ -203,7 +203,7 @@ prueba("cada página es HTML estático: sin scripts, sin manejadores en línea y
   });
 });
 
-prueba("cada página conserva su comienzo, su título, la navegación y el pie con la huella", function () {
+prueba("each page keeps its start, its title, the navigation and the footer with the fingerprint", function () {
   TYPES.forEach(function (t) {
     var page = generada(t),
       doc = LEGALES.documentos[t];
@@ -226,7 +226,7 @@ prueba("cada página conserva su comienzo, su título, la navegación y el pie c
   });
 });
 
-prueba("la huella publicada es la del texto fuente con los marcadores de legal/config.json", function () {
+prueba("the published fingerprint is the source text's with the placeholders from legal/config.json", function () {
   var manifest = JSON.parse(read("legal/manifest.json"));
   igual(
     manifest.map(function (m) {
@@ -251,19 +251,19 @@ prueba("la huella publicada es la del texto fuente con los marcadores de legal/c
   });
 });
 
-prueba("un borrador lleva noindex y una versión publicada no", function () {
+prueba("a draft carries noindex and a published version does not", function () {
   var doc = LEGALES.documentos.terminos;
   var draft = font.paginaLegal(doc, false),
     published = font.paginaLegal(doc, true);
-  cierto(draft.indexOf(COMIENZO_HTML + NOINDEX + "<title>") === 0, "el borrador no lleva noindex antes del título");
-  cierto(published.indexOf("noindex") < 0, "la versión publicada lleva noindex");
-  igual(draft.replace(NOINDEX, ""), published, "el borrador y la versión publicada difieren en algo más que noindex:");
+  cierto(draft.indexOf(COMIENZO_HTML + NOINDEX + "<title>") === 0, "the draft has no noindex before the title");
+  cierto(published.indexOf("noindex") < 0, "the published version carries noindex");
+  igual(draft.replace(NOINDEX, ""), published, "the draft and the published version differ in more than noindex:");
   TYPES.forEach(function (t) {
     igual(generada(t).indexOf(NOINDEX) >= 0, !config.publicado, t + ": noindex en la página del repositorio:");
   });
 });
 
-prueba("el texto se convierte en títulos, párrafos, listas y negritas, sin que nada llegue como marcado", function () {
+prueba("text becomes headings, paragraphs, lists and bold, with nothing arriving as markup", function () {
   var N = function (t) {
     return { texto: t, formato: "normal" };
   };
@@ -303,13 +303,13 @@ prueba("el texto se convierte en títulos, párrafos, listas y negritas, sin que
     bloques: font.bloques("Dato **x**\n- <b>uno</b>\n- *dos*\n<img src=x onerror=alert(1)>"),
   };
   var page = font.paginaLegal(doc, true);
-  cierto(page.indexOf("<title>Routero · A &amp; B</title>") > 0, "el título no se escapa");
-  cierto(page.indexOf("<small>Documento x-&lt;1&gt;&amp;&quot; · SHA-256 00</small>") > 0, "el pie no se escapa");
-  cierto(page.indexOf("<img") < 0 && page.indexOf("<b>") < 0, "el texto llega sin escapar");
+  cierto(page.indexOf("<title>Routero · A &amp; B</title>") > 0, "the title is not escaped");
+  cierto(page.indexOf("<small>Documento x-&lt;1&gt;&amp;&quot; · SHA-256 00</small>") > 0, "the footer is not escaped");
+  cierto(page.indexOf("<img") < 0 && page.indexOf("<b>") < 0, "the text arrives unescaped");
   cierto(
     page.indexOf("<main><p>Dato <strong>x</strong></p><ul><li>&lt;b&gt;uno&lt;/b&gt;</li><li><em>dos</em></li></ul>") >
       0,
-    "la negrita, la cursiva o la lista no se dibujan como elementos"
+    "bold, italics or the list are not drawn as elements"
   );
   cierto(page.indexOf("**") < 0, "quedan asteriscos a la vista");
   // the real documents: bold and lists are elements, no literal "**" is left, and every bullet of the source is a list item
@@ -324,7 +324,7 @@ prueba("el texto se convierte en títulos, párrafos, listas y negritas, sin que
   });
 });
 
-prueba("un marcador sin valor queda a la vista en un borrador e impide publicar", function () {
+prueba("a placeholder without a value stays visible in a draft and blocks publishing", function () {
   var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-legal-"));
   try {
     fs.mkdirSync(path.join(tmp, "legal"));
@@ -354,14 +354,14 @@ prueba("un marcador sin valor queda a la vista en un borrador e impide publicar"
     }
     cierto(
       error && /Documento sin finalizar: cookies/.test(error.message),
-      "una versión publicada aceptó un marcador sin valor"
+      "a published version accepted a placeholder without a value"
     );
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 
-prueba("el service worker precarga las páginas legales", function () {
+prueba("the service worker precaches the legal pages", function () {
   var sw = read("public/sw.js");
   TYPES.concat(["eliminar-cuenta"]).forEach(function (t) {
     cierto(sw.indexOf('"legal/' + t + '.html"') > 0, "public/sw.js no precarga legal/" + t + ".html");

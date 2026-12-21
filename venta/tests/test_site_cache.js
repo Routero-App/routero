@@ -39,7 +39,7 @@ try {
   assert.match(oldUrl, /^\/css\/sitio\.[a-f0-9]{16}\.css$/);
   const oldCss = fs.readFileSync(path.join(out, oldUrl.slice(1)));
   build();
-  assert.equal(stylesheet("index.html"), oldUrl, "el mismo contenido conserva su URL");
+  assert.equal(stylesheet("index.html"), oldUrl, "the same content keeps its URL");
   // (a real rule, not a comment: the published CSS is minified, so a comment alone no longer changes the served bytes)
   fs.appendFileSync(
     path.join(site, "public", "css", "sitio.css"),
@@ -47,7 +47,7 @@ try {
   );
   build();
   const newUrl = stylesheet("index.html");
-  assert.notEqual(newUrl, oldUrl, "el navegador no reutiliza la URL de estilos obsoletos");
+  assert.notEqual(newUrl, oldUrl, "the browser does not reuse the URL of stale styles");
   assert.notDeepEqual(fs.readFileSync(path.join(out, newUrl.slice(1))), oldCss);
   // the served file is the minified source (minify.js), byte for byte
   assert.equal(

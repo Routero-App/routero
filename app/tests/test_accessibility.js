@@ -118,7 +118,7 @@ function tic() {
   });
 }
 
-prueba("De fábrica todo está apagado y el texto en 100 %", function () {
+prueba("By default everything is off and the text at 100 %", function () {
   var A = context({ almacen: {} });
   igual(A.actual(), {
     v: 1,
@@ -133,7 +133,7 @@ prueba("De fábrica todo está apagado y el texto en 100 %", function () {
   });
 });
 
-prueba("normalizar: descarta lo desconocido, lo dañado y los tipos equivocados", function () {
+prueba("normalize: discards what is unknown, damaged and of the wrong type", function () {
   var A = context({ almacen: {} });
   igual(A.normalizar(null), A.fabrica());
   igual(A.normalizar("hola"), A.fabrica());
@@ -141,39 +141,42 @@ prueba("normalizar: descarta lo desconocido, lo dañado y los tipos equivocados"
   igual(
     A.normalizar({ texto: 120, contraste: "si", toques: 1, otro: true }),
     A.fabrica(),
-    "120 no es un paso; 'si' y 1 no son true"
+    "120 is not a step; 'si' and 1 are not true"
   );
   igual(A.normalizar({ texto: "130", contraste: true, estados: true }).texto, 130, "el texto puede venir como cadena");
   var n = A.normalizar({ texto: 150, contraste: true, estados: true, inventado: 1 });
   igual([n.texto, n.contraste, n.estados, n.inventado], [150, true, true, undefined]);
 });
 
-prueba("guardar y leer sin sesión: se escribe en sessionStorage (routero:anon:a11y) y vuelve igual", function () {
-  var onEvent = {},
-    A = context({ almacen: onEvent });
-  var g = A.guardar({ texto: 115, negrita: true, fuente: true });
-  igual(g.texto, 115);
-  cierto(onEvent[ANON], "usa la clave de la pestaña sin sesión");
-  igual(JSON.parse(onEvent[ANON]), g);
-  igual(A.leer(), g);
-});
+prueba(
+  "save and read without a session: it is written to sessionStorage (routero:anon:a11y) and comes back the same",
+  function () {
+    var onEvent = {},
+      A = context({ almacen: onEvent });
+    var g = A.guardar({ texto: 115, negrita: true, fuente: true });
+    igual(g.texto, 115);
+    cierto(onEvent[ANON], "uses the tab's key without a session");
+    igual(JSON.parse(onEvent[ANON]), g);
+    igual(A.leer(), g);
+  }
+);
 
-prueba("al arrancar aplica lo guardado (antes de pintar) y tolera JSON dañado", function () {
+prueba("on start it applies what was saved (before painting) and tolerates damaged JSON", function () {
   var A = context({ almacen: { "routero:anon:a11y": "{no es json" } });
   igual(A.leer(), A.fabrica());
   var A2 = context({ almacen: { "routero:anon:a11y": JSON.stringify({ texto: 150, contraste: true }) } });
   igual([A2.actual().texto, A2.actual().contraste], [150, true]);
 });
 
-prueba("sin sessionStorage (o sin espacio) no falla y se aplica igual", function () {
+prueba("without sessionStorage (or without space) it doesn't fail and applies anyway", function () {
   var A = context({});
   igual(A.actual().texto, 100);
-  igual(A.poner({ texto: 130 }).texto, 130, "sin almacén");
+  igual(A.poner({ texto: 130 }).texto, 130, "no storage");
   var B = context({ almacen: {}, fallaEscritura: true });
-  igual(B.poner({ contraste: true }).contraste, true, "con el almacén lleno");
+  igual(B.poner({ contraste: true }).contraste, true, "with the storage full");
 });
 
-prueba("aplicar: pone y quita los atributos data-a11y-* (el texto 100 % no pone nada)", function () {
+prueba("apply: sets and removes the data-a11y-* attributes (text at 100 % sets nothing)", function () {
   var A = context({ almacen: {} }),
     r = raizFalsa();
   A.aplicar(A.fabrica(), r);
@@ -202,43 +205,46 @@ prueba("aplicar: pone y quita los atributos data-a11y-* (el texto 100 % no pone 
     "data-a11y-estados": "1",
   });
   A.aplicar({ texto: 100, contraste: false }, r);
-  igual(r.attrs, {}, "al apagar todo se quitan");
+  igual(r.attrs, {}, "turning everything off removes them");
   A.aplicar({ texto: 999, contraste: "x" }, r);
-  igual(r.attrs, {}, "valores inválidos no se aplican");
+  igual(r.attrs, {}, "invalid values are not applied");
 });
 
-prueba("poner combina con lo anterior, guarda y avisa a los oyentes; reiniciar vuelve a fábrica", function () {
-  var onEvent = {},
-    A = context({ almacen: onEvent }),
-    seen = [];
-  A.alCambiar(function (v) {
-    seen.push(v.texto + "/" + v.contraste);
-  });
-  A.poner({ texto: 150 });
-  A.poner({ contraste: true });
-  igual(A.actual().texto, 150, "el segundo cambio no pisa el primero");
-  igual(seen, ["150/false", "150/true"]);
-  igual(JSON.parse(onEvent[ANON]).contraste, true);
-  A.reiniciar();
-  igual(A.actual(), A.fabrica());
-  igual(seen[2], "100/false");
-  A.alCambiar(function () {
-    throw new Error("oyente roto");
-  });
-  A.poner({ negrita: true }); // a failing listener doesn't prevent saving
-  igual(A.leer().negrita, true);
-});
+prueba(
+  "set merges with the previous values, saves and notifies the listeners; reset goes back to factory",
+  function () {
+    var onEvent = {},
+      A = context({ almacen: onEvent }),
+      seen = [];
+    A.alCambiar(function (v) {
+      seen.push(v.texto + "/" + v.contraste);
+    });
+    A.poner({ texto: 150 });
+    A.poner({ contraste: true });
+    igual(A.actual().texto, 150, "the second change doesn't overwrite the first");
+    igual(seen, ["150/false", "150/true"]);
+    igual(JSON.parse(onEvent[ANON]).contraste, true);
+    A.reiniciar();
+    igual(A.actual(), A.fabrica());
+    igual(seen[2], "100/false");
+    A.alCambiar(function () {
+      throw new Error("oyente roto");
+    });
+    A.poner({ negrita: true }); // a failing listener doesn't prevent saving
+    igual(A.leer().negrita, true);
+  }
+);
 
-prueba("movimientoReducido: la preferencia del dispositivo o el interruptor", function () {
+prueba("movimientoReducido: the device preference or the switch", function () {
   igual(context({ almacen: {}, reducido: false }).movimientoReducido(), false);
-  igual(context({ almacen: {}, reducido: true }).movimientoReducido(), true, "el dispositivo lo pide");
+  igual(context({ almacen: {}, reducido: true }).movimientoReducido(), true, "the device asks for it");
   var A = context({ almacen: {}, reducido: false });
   A.poner({ movimiento: true });
-  igual(A.movimientoReducido(), true, "forzado por la persona");
+  igual(A.movimientoReducido(), true, "forced by the person");
   igual(context({ almacen: {} }).movimientoReducido(), false, "sin matchMedia");
 });
 
-prueba("tiempoAviso: el doble de tiempo si hay alguna ayuda encendida", function () {
+prueba("tiempoAviso: twice the time if any aid is on", function () {
   var A = context({ almacen: {} });
   igual(A.tiempoAviso(3000), 3000);
   A.poner({ texto: 115 });
@@ -248,7 +254,7 @@ prueba("tiempoAviso: el doble de tiempo si hay alguna ayuda encendida", function
   igual(A.tiempoAviso(6000), 12000);
 });
 
-prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra", async function () {
+prueba("per account: what one account changes goes to the server and another doesn't inherit it", async function () {
   var onEvent = {},
     srv = servidorPrefs(),
     A = context({ almacen: onEvent });
@@ -261,40 +267,40 @@ prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra"
     "guardado como preferencia de Ana"
   );
   exit(A); // signs out
-  igual(A.actual(), A.fabrica(), "la pantalla de login no queda con los ajustes de Ana");
+  igual(A.actual(), A.fabrica(), "the login screen isn't left with Ana's settings");
   await enter(A, srv, "u-beto");
-  igual(A.actual(), A.fabrica(), "Beto entra con los suyos (de fábrica), no con los de Ana");
+  igual(A.actual(), A.fabrica(), "Beto signs in with his own (factory), not Ana's");
   A.poner({ negrita: true });
   await tic();
   exit(A);
   await enter(A, srv, "u-ana");
   igual([A.actual().texto, A.actual().contraste, A.actual().negrita], [150, true, false], "Ana recupera los suyos");
-  cierto(srv.filas["u-ana"] && srv.filas["u-beto"], "una fila por persona en el servidor");
-  igual(onEvent[ANON], undefined, "nada de las cuentas se escribe en la pestaña");
+  cierto(srv.filas["u-ana"] && srv.filas["u-beto"], "one row per person on the server");
+  igual(onEvent[ANON], undefined, "nothing from the accounts is written to the tab");
 });
 
 prueba(
-  "por cuenta: la primera vez parte de los ajustes de la pantalla de login y los guarda como suyos",
+  "per account: the first time it starts from the login screen's settings and saves them as its own",
   async function () {
     var onEvent = {},
       srv = servidorPrefs(),
       A = context({ almacen: onEvent });
     A.poner({ texto: 130 }); // they set them to be able to sign in
     await enter(A, srv, "u-carla");
-    igual(A.actual().texto, 130, "no los pierde al entrar");
+    igual(A.actual().texto, 130, "it doesn't lose them on signing in");
     await tic();
-    igual(srv.filas["u-carla"].a11y.texto, 130, "quedan guardados en el servidor como suyos");
+    igual(srv.filas["u-carla"].a11y.texto, 130, "they stay saved on the server as theirs");
     A.poner({ texto: 100 });
     await tic();
     exit(A);
-    igual(A.actual().texto, 130, "al salir vuelve lo de la pantalla de login, intacto");
+    igual(A.actual().texto, 130, "on signing out the login screen's settings come back, untouched");
     await enter(A, srv, "u-carla");
-    igual(A.actual().texto, 100, "con ajustes propios ya no copia los de la pantalla de login");
+    igual(A.actual().texto, 100, "with its own settings it no longer copies the login screen's");
   }
 );
 
 prueba(
-  "por cuenta: otra pestaña u otro dispositivo recibe los ajustes del servidor; al salir se olvidan",
+  "per account: another tab or device receives the settings from the server; on signing out they are forgotten",
   async function () {
     var srv = servidorPrefs(),
       A = context({ almacen: {} });
@@ -302,11 +308,11 @@ prueba(
     A.poner({ fuente: true });
     await tic();
     var B = context({ almacen: {} });
-    igual(B.actual().fuente, false, "antes de entrar, nada");
+    igual(B.actual().fuente, false, "before signing in, nothing");
     await enter(B, srv, "u-ana");
-    igual(B.actual().fuente, true, "al entrar en otro dispositivo llegan los de Ana");
+    igual(B.actual().fuente, true, "signing in on another device brings Ana's");
     exit(B);
-    igual(B.actual().fuente, false, "tras cerrar sesión: ajustes de la pantalla de login");
+    igual(B.actual().fuente, false, "after signing out: the login screen's settings");
     igual(B.currentUser(), null);
   }
 );
@@ -319,11 +325,11 @@ function diccionarios() {
   return c;
 }
 prueba(
-  "textos: inglés por defecto, español si el idioma lo pide, y las mismas claves a11y.* en los dos diccionarios",
+  "texts: English by default, Spanish if the language asks for it, and the same a11y.* keys in both dictionaries",
   function () {
     var A = context({ almacen: {} });
     igual(A.t("a11y.title"), "Accessibility");
-    igual(A.t("a11y.no-existe"), "a11y.no-existe", "una clave desconocida se devuelve tal cual");
+    igual(A.t("a11y.no-existe"), "a11y.no-existe", "an unknown key is returned as is");
     var c = diccionarios(),
       I = c.LP.i18n;
     var en = Object.keys(I.diccionario("en"))
@@ -337,7 +343,7 @@ prueba(
       })
       .sort();
     cierto(en.length > 20);
-    igual(en, es, "cada texto está en inglés y en español");
+    igual(en, es, "each text is in English and in Spanish");
     I.cambiar("es");
     igual(c.LP.t("a11y.title"), "Accesibilidad");
   }

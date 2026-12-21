@@ -301,7 +301,7 @@ async function main() {
       return r[0] === "routero_invitaciones_pendientes";
     }).length,
     1,
-    "una sola consulta al iniciar sesión, aunque tenga una empresa"
+    "a single query on sign-in, even with one company"
   );
   assert.equal(m.L.sesion().empresaId, "e1");
   console.log(
@@ -319,18 +319,15 @@ async function main() {
   };
   m.L.iniciar();
   await pause();
-  assert.equal(m.L.sesion().empresaId, "e1", "entra a su empresa aunque falle la consulta de invitaciones");
-  assert.equal(m.avisos, 1, "queda un aviso en la consola");
+  assert.equal(m.L.sesion().empresaId, "e1", "enters their company even if the invitations query fails");
+  assert.equal(m.avisos, 1, "a notice stays in the console");
   m = mundo();
   m.pendientesError = true;
   m.espera = Promise.resolve({ data: [] });
   m.ctx.console = { log: console.log, warn: function () {} };
   m.L.iniciar();
   await pause();
-  assert(
-    m.boton("#lg-empresa"),
-    "sin empresa y con la consulta fallida: pantalla de crear empresa, sin error bloqueante"
-  );
+  assert(m.boton("#lg-empresa"), "no company and the query failed: create-company screen, no blocking error");
   assert.equal(m.capa().querySelector("#lg-reint"), null);
   console.log("✓ Si falla routero_invitaciones_pendientes se entra igual (aviso en consola, sin invitaciones)");
 
@@ -341,10 +338,10 @@ async function main() {
   var pending = m.rpc.filter(function (r) {
     return r[0] === "routero_invitaciones_pendientes";
   });
-  assert.equal(pending.length, 1, "sin empresa se consultan las invitaciones del correo de la sesión");
-  assert.equal(pending[0][1], undefined, "sin argumentos: el servidor usa el correo de la sesión");
+  assert.equal(pending.length, 1, "with no company the invitations for the session's email are queried");
+  assert.equal(pending[0][1], undefined, "no arguments: the server uses the session's email");
   assert(m.boton("#lg-empresa"));
-  assert(!m.capa().querySelector("#lg-unir") && !m.capa().querySelector("#lg-codigo"), "sin campo de código");
+  assert(!m.capa().querySelector("#lg-unir") && !m.capa().querySelector("#lg-codigo"), "no code field");
   console.log("✓ Sin empresa: consulta routero_invitaciones_pendientes sin argumentos y no hay campo de código");
 
   /* "Create account" with the company name blank (someone invited the person): only the user is created, nothing is saved or created */
@@ -359,7 +356,7 @@ async function main() {
   m.boton("#lg-clave").value = "clave1234";
   m.boton("#lg-crear-ok").onclick();
   await pause();
-  assert.equal(m.registro.email, "invitado@x.com", "se registró sin pedir nombre de empresa");
+  assert.equal(m.registro.email, "invitado@x.com", "signed up without asking for a company name");
   assert(
     !m.rpc.some(function (r) {
       return r[0] === "routero_crear_empresa";
@@ -369,7 +366,7 @@ async function main() {
     ![...m.guardado.keys()].some(function (k) {
       return /empresa-pendiente/.test(k);
     }),
-    "no se guarda un nombre de empresa vacío"
+    "an empty company name is not saved"
   );
   console.log("✓ Crear cuenta con la empresa en blanco: solo se crea el usuario (sin empresa, sin prueba gratis)");
 
@@ -407,10 +404,7 @@ async function main() {
   assert.equal(m.registro.options.emailRedirectTo, "https://prueba.invalid/app");
   var font = fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8");
   assert(!font.includes("\ufffd"));
-  assert(
-    !/p_codigo|codigoPendiente|#\/invitacion|[?&]invitacion=/.test(font),
-    "ningún rastro del código en el cliente"
-  );
+  assert(!/p_codigo|codigoPendiente|#\/invitacion|[?&]invitacion=/.test(font), "no trace of the code on the client");
   console.log("✓ Alta: la confirmación vuelve a la app sin código; el cliente no conserva rastro del flujo por código");
 
   /* while the company's first read runs, the loading screen shows the app skeleton; it goes away once the company opens */

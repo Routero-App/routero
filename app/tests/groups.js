@@ -29,7 +29,7 @@ module.exports = [
     tipo: "node",
     humo: true,
     cmd: "node venta/tests/run.js",
-    cubre: "Pruebas de Node de la web de venta (contenido y caché del sitio)",
+    cubre: "Node tests of the sales website (content and site cache)",
   },
 
   /* ---- Browser: humo (every PR) ---- */
@@ -39,14 +39,14 @@ module.exports = [
     humo: true,
     arma: true,
     cmd: P + "test_build.mts",
-    cubre: "Empaquetado: build.js, dist/index.html, dist/sitio por http, service worker y uso sin internet",
+    cubre: "Bundling: build.js, dist/index.html, dist/sitio over http, service worker and use without internet",
   },
   {
     nombre: "recorrido-index",
     tipo: "navegador",
     humo: true,
     cmd: P + "e2e.mts index",
-    cubre: "Recorrido de extremo a extremo sobre la página que renderiza Next (app/out)",
+    cubre: "End-to-end walkthrough on the page Next renders (app/out)",
   },
   {
     nombre: "pos",
@@ -54,26 +54,25 @@ module.exports = [
     humo: true,
     cmd: P + "e2e_pos.mts index dist",
     cmdHumo: P + "e2e_pos.mts index",
-    cubre: "Punto de venta: menú y cajón, modos de captura, editor de renglones, cobro, pantalla angosta",
+    cubre: "Point of sale: menu and drawer, entry modes, line editor, collection, narrow screen",
   },
   {
     nombre: "guia",
     tipo: "navegador",
     cmd: P + "e2e_guide.mts index",
-    cubre:
-      "Primeros pasos en Inicio (tarjeta, ocultar, volver a mostrar) y recorridos guiados de Punto de Venta y Catálogo",
+    cubre: "First steps on Home (card, hide, show again) and guided tours of Point of Sale and Catalog",
   },
   {
     nombre: "ayuda-catalogo",
     tipo: "navegador",
     cmd: P + "e2e_catalog_help.mts",
-    cubre: 'Botones "?" del editor de producto y del margen en Configuración: qué es cada dato y con qué se conecta',
+    cubre: '"?" buttons in the product editor and the margin in Settings: what each field is and what it connects to',
   },
   {
     nombre: "vacios",
     tipo: "navegador",
     cmd: P + "e2e_empty_states.mts",
-    cubre: 'Pantallas vacías amables, botones "?" de ayuda y errores de campo junto al campo (sin aviso emergente)',
+    cubre: 'Friendly empty screens, "?" help buttons and field errors next to the field (no pop-up notice)',
   },
   {
     nombre: "avisos",
@@ -81,15 +80,14 @@ module.exports = [
     humo: true,
     cmd: P + "e2e_notices.mts",
     cubre:
-      "Avisos cuando una acción no hace nada: ticket vacío en el punto de venta, formularios de cliente y producto incompletos",
+      "Notices when an action does nothing: empty ticket in the point of sale, incomplete customer and product forms",
   },
   {
     nombre: "movimiento",
     tipo: "navegador",
     humo: true,
     cmd: P + "e2e_motion.mts",
-    cubre:
-      "Movimiento: diálogos que entran y salen, confirmaciones compactas, cambio de pantalla y 'reducir movimiento'",
+    cubre: "Motion: dialogs that come in and out, compact confirmations, screen change and 'reduce motion'",
   },
   {
     nombre: "login",
@@ -97,7 +95,7 @@ module.exports = [
     humo: true,
     cmd: P + "e2e_login.mts",
     cmdHumo: P + "e2e_login.mts index",
-    cubre: "Inicio de sesión, empresas y roles (Supabase simulado)",
+    cubre: "Sign-in, companies and roles (simulated Supabase)",
   },
   {
     nombre: "login-crear",
@@ -105,7 +103,7 @@ module.exports = [
     humo: true,
     cmd: P + "e2e_login_create.mts",
     cmdHumo: P + "e2e_login_create.mts index",
-    cubre: "El enlace de la web de venta que abre «Crear cuenta»",
+    cubre: "The sales website's link that opens «Create account»",
   },
   {
     nombre: "clave",
@@ -114,21 +112,21 @@ module.exports = [
     cmd: P + "e2e_password.mts",
     cmdHumo: P + "e2e_password.mts index",
     cubre:
-      "Contraseña nueva (crear cuenta y enlace de recuperación): fortaleza local, la línea tensa y el anillo, pegar, teclado, móvil, reducir movimiento, error del servidor",
+      "New password (create account and recovery link): local strength, the taut line and the ring, paste, keyboard, mobile, reduce motion, server error",
   },
   {
     nombre: "legal",
     tipo: "navegador",
     humo: true,
     cmd: P + "e2e_legal.mts",
-    cubre: "Aceptación legal (Supabase simulado)",
+    cubre: "Legal acceptance (simulated Supabase)",
   },
   {
     nombre: "eliminar-cuenta",
     tipo: "navegador",
     humo: true,
     cmd: P + "e2e_delete_account.mts",
-    cubre: "Eliminación de cuenta y empresa (Auth y Edge simulados)",
+    cubre: "Account and company deletion (simulated Auth and Edge)",
   },
   {
     nombre: "sync-compacto",
@@ -136,7 +134,7 @@ module.exports = [
     humo: true,
     cmd: P + "e2e_compact_sync.mts index dist",
     cmdHumo: P + "e2e_compact_sync.mts index",
-    cubre: "Primera sincronización compacta de un dispositivo nuevo",
+    cubre: "A new device's compact first sync",
   },
   {
     nombre: "accesibilidad",
@@ -152,7 +150,7 @@ module.exports = [
     humo: true,
     arma: true,
     cmd: P + "e2e_csp.mts",
-    cubre: "Sitio publicado servido con sus cabeceras: 0 violaciones de CSP",
+    cubre: "Published site served with its headers: 0 CSP violations",
   },
 
   /* ---- Browser: only in the completo group ---- */
@@ -160,26 +158,26 @@ module.exports = [
     nombre: "recorrido-dist",
     tipo: "navegador",
     cmd: P + "e2e.mts dist",
-    cubre: "El mismo recorrido sobre dist/index.html (archivo único)",
+    cubre: "The same walkthrough on dist/index.html (single file)",
   },
   {
     nombre: "impresion-sistema",
     tipo: "navegador",
     arma: true,
     cmd: P + "e2e_system_printing.mts",
-    cubre: "Impresión del sistema en el sitio publicado",
+    cubre: "System printing on the published site",
   },
   {
     nombre: "plantillas",
     tipo: "navegador",
     cmd: P + "e2e_templates.mts",
-    cubre: "Creación de empresa y asistente por plantilla",
+    cubre: "Company creation and the wizard by template",
   },
   {
     nombre: "campos",
     tipo: "navegador",
     cmd: P + "e2e_fields.mts index dist",
-    cubre: "Campos personalizados y búsqueda de clientes (en/es)",
+    cubre: "Custom fields and customer search (en/es)",
   },
   {
     nombre: "reportes",
@@ -191,68 +189,68 @@ module.exports = [
     nombre: "suscripciones",
     tipo: "navegador",
     cmd: P + "e2e_subscriptions.mts",
-    cubre: "Interfaz de suscripciones y operador",
+    cubre: "Subscriptions and operator interface",
   },
   {
     nombre: "facturacion",
     tipo: "navegador",
     cmd: P + "e2e_billing.mts",
-    cubre: "Vista previa de cobro (en/es, móvil y nativo)",
+    cubre: "Billing preview (en/es, mobile and native)",
   },
   {
     nombre: "extra",
     tipo: "navegador",
     cmd: P + "e2e_extra.mts",
-    cubre: "Recorrido complementario: cotización a venta, editar, duplicar, precio especial, importar CSV, entregas",
+    cubre: "Complementary walkthrough: quote to sale, edit, duplicate, special price, CSV import, deliveries",
   },
   {
     nombre: "iframe",
     tipo: "navegador",
     cmd: P + "e2e_iframe.mts",
-    cubre: "La app (dist/index.html) dentro de un iframe con sandbox",
+    cubre: "The app (dist/index.html) inside a sandboxed iframe",
   },
   {
     nombre: "marca",
     tipo: "navegador",
     cmd: P + "e2e_brand.mts",
-    cubre: "Asistente inicial, colores y logo por empresa",
+    cubre: "Initial wizard, colors and logo per company",
   },
   {
     nombre: "perfiles",
     tipo: "navegador",
     cmd: P + "e2e_profiles.mts",
-    cubre: "Perfiles editables y botones por permiso",
+    cubre: "Editable profiles and buttons per permission",
   },
   {
     nombre: "precio-sin-lista",
     tipo: "navegador",
     cmd: P + "e2e_price_without_list.mts",
-    cubre: "Aviso de precio para una presentación sin precio de lista",
+    cubre: "Price notice for a presentation without a list price",
   },
   {
     nombre: "personalizar",
     tipo: "navegador",
     cmd: P + "e2e_customize.mts",
-    cubre: "Personalización por empresa: vocabulario, módulos, POS en cuadrícula, tema",
+    cubre: "Customization per company: vocabulary, modules, grid POS, theme",
   },
   { nombre: "splash", tipo: "navegador", cmd: P + "e2e_splash.mts", cubre: "Pantalla de arranque animada" },
   {
     nombre: "empresa-vacia",
     tipo: "navegador",
     cmd: P + "e2e_empty_company.mts",
-    cubre: "Empresa nueva vacía, datos por empresa y material de prueba",
+    cubre: "A new empty company, data per company and test material",
   },
   {
     nombre: "bases",
     tipo: "navegador",
     cmd: P + "e2e_bases.mts",
-    cubre: "Bases de la empresa (salida y estacionamiento de los camiones)",
+    cubre: "The company's bases (trucks' departure and parking)",
   },
   {
     nombre: "idioma-index",
     tipo: "navegador",
     cmd: P + "e2e_language.mts index",
-    cubre: "Idiomas: inglés por defecto, español, formatos, recibo y pantalla de entrada",
+    cubre: "Languages: English by default, Spanish, formats, receipt and sign-in screen",
   },
   {
     nombre: "idioma-dist",
@@ -264,33 +262,33 @@ module.exports = [
     nombre: "importar",
     tipo: "navegador",
     cmd: P + "e2e_import.mts",
-    cubre: "Importar clientes y productos desde CSV",
+    cubre: "Import customers and products from CSV",
   },
   {
     nombre: "fotos",
     tipo: "navegador",
     arma: true,
     cmd: P + "e2e_photos.mts",
-    cubre: "Fotos de referencia: miniaturas, visor, subida y caché",
+    cubre: "Reference photos: thumbnails, viewer, upload and cache",
   },
   {
     nombre: "fotos-storage",
     tipo: "navegador",
     cmd: P + "e2e_photo_storage.mts",
-    cubre: "Fotos privadas en dos dispositivos: cola, visor y copia sin conexión",
+    cubre: "Private photos on two devices: queue, viewer and offline copy",
   },
   {
     nombre: "logo",
     tipo: "navegador",
     cmd: P + "e2e_logo.mts",
     cubre:
-      "Logo de la empresa en Storage privado: subir (≤ 60 KB), referencia en la marca, encabezado y recibo desde la copia en memoria, sin bytes",
+      "Company logo in private Storage: upload (≤ 60 KB), reference in the brand, header and receipt from the in-memory copy, no bytes",
   },
   {
     nombre: "venta-navegador",
     tipo: "navegador",
     cmd: "node venta/tests/e2e_sales_site.mts --capturas",
-    cubre: "Web de venta en Chrome: en/es, enlaces, CTAs, 0 peticiones externas, axe",
+    cubre: "Sales website in Chrome: en/es, links, CTAs, 0 external requests, axe",
   },
 
   /* ---- Visual: informativo ---- */
@@ -298,13 +296,13 @@ module.exports = [
     nombre: "revision-visual",
     tipo: "visual",
     cmd: P + "visual/visual_review.mts",
-    cubre: "Control visual de todas las pantallas y modales en cuatro tamaños",
+    cubre: "Visual check of every screen and modal at four sizes",
   },
   {
     nombre: "recibo-visual",
     tipo: "visual",
     cmd: P + "visual/receipt_visual.mts",
-    cubre: "Recibos dibujados en Chrome: nada se desborda a lo ancho",
+    cubre: "Receipts drawn in Chrome: nothing overflows sideways",
   },
 
   /* ---- SQL ---- */
@@ -312,6 +310,6 @@ module.exports = [
     nombre: "sql",
     tipo: "sql",
     cmd: "bash supabase/tests/sql.sh",
-    cubre: "Migraciones, RLS y funciones en PostgreSQL; cliente de sincronización contra el esquema real",
+    cubre: "Migrations, RLS and functions on PostgreSQL; the sync client against the real schema",
   },
 ];

@@ -366,9 +366,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       await audit(pg, route, "todo encendido");
     }
     await ctx.close();
-    step(
-      "axe con TODAS las ayudas encendidas (contraste alto + 130 % + estados + botones grandes…): sin violaciones serias"
-    );
+    step("axe with ALL the aids on (high contrast + 130 % + states + large buttons…): no serious violations");
   }
   {
     const { ctx, pg } = await openApp([1194, 834], { contraste: true });
@@ -380,7 +378,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       await audit(pg, route, "contraste alto oscuro");
     }
     await ctx.close();
-    step("axe en contraste alto con tema oscuro de la empresa");
+    step("axe in high contrast with the company's dark theme");
   }
 
   // ---------------------------------------------------------------- 2) text at 150 % without horizontal scroll
@@ -463,7 +461,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     );
     assert.ok(size[3][1] === "22.5px" && size[3][2] > size[0][2] * 1.4, JSON.stringify(size));
     await ctx.close();
-    step("Los 4 tamaños (100/115/130/150 %) escalan todo el texto con rem: 16, 18.4, 20.8 y 24 px de base");
+    step("The 4 sizes (100/115/130/150 %) scale all the text with rem: 16, 18.4, 20.8 and 24 px base");
   }
 
   // ---------------------------------------------------------------- 3) reduce motion
@@ -475,7 +473,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("#splash", { state: "attached" });
     assert.ok(
       (await pg.evaluate(ANIM)).every((a) => a !== "none"),
-      "por defecto el splash sí se anima"
+      "by default the splash does animate"
     );
     await ctx.close();
   }
@@ -487,9 +485,9 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-a11y-movimiento")), "1");
     assert.deepEqual(await pg.evaluate(ANIM), ["none", "none", "none"], JSON.stringify(await pg.evaluate(ANIM)));
     await pg.waitForSelector("#splash", { state: "detached", timeout: 5000 });
-    assert.ok((Date.now() - t0) / 1000 < 1.4, "con movimiento reducido el splash se va rápido");
+    assert.ok((Date.now() - t0) / 1000 < 1.4, "with reduced motion the splash leaves quickly");
     await pg.waitForSelector("body.listo");
-    step("Interruptor 'Reducir movimiento': el splash no se anima (animation: none) y se va en menos de 1.4 s");
+    step("'Reduce motion' switch: the splash doesn't animate (animation: none) and leaves in under 1.4 s");
     const movement = await pg.evaluate(() => {
       const d: string[] = [];
       for (const s of [".btn", ".barra", ".nav-item", ".toast"]) {
@@ -516,7 +514,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(await pg.evaluate(() => LP.a11y.actual().movimiento), false);
     await ctx.close();
     step(
-      "La preferencia del dispositivo (prefers-reduced-motion) también apaga animaciones y transiciones, sin tocar el interruptor"
+      "The device preference (prefers-reduced-motion) also turns off animations and transitions, without touching the switch"
     );
   }
 
@@ -561,7 +559,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await ctx.close();
   }
   step(
-    "Botones grandes: todo control visible mide ≥ 48×48 px en 10 pantallas, el POS con ticket, el selector de cantidad y el login (teléfono e iPad)"
+    "Large buttons: every visible control measures ≥ 48×48 px on 10 screens, the POS with a ticket, the quantity picker and the login (phone and iPad)"
   );
 
   // ---------------------------------------------------------------- 5) states that do not depend on color
@@ -605,7 +603,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const colAfter = await pg.evaluate(
       () => getComputedStyle(document.querySelector("#prueba-estados .insignia.ok")!).color
     );
-    assert.ok(colBefore !== colAfter, "los colores cambian a una paleta para daltonismo");
+    assert.ok(colBefore !== colAfter, "the colors change to a color-blind palette");
     // a screen reader does not read the symbol (the badge text already says the state)
     await ctx.close();
     step(
@@ -620,10 +618,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.keyboard.press("Enter");
     await pg.waitForSelector(".modal");
     await pg.waitForTimeout(200);
-    assert.ok(await pg.evaluate(() => !!document.activeElement!.closest(".modal")), "el foco entra al diálogo");
+    assert.ok(await pg.evaluate(() => !!document.activeElement!.closest(".modal")), "focus enters the dialog");
     assert.ok(
       await pg.evaluate(() => document.getElementById("app")!.hasAttribute("inert")),
-      "lo de atrás queda inerte"
+      "what is behind becomes inert"
     );
     assert.ok(
       await pg.evaluate(
@@ -633,13 +631,13 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     );
     for (let i = 0; i < 14; i++) {
       await pg.keyboard.press("Tab");
-      assert.ok(await pg.evaluate(() => !!document.activeElement!.closest(".modal")), "Tab no se escapa del diálogo");
+      assert.ok(await pg.evaluate(() => !!document.activeElement!.closest(".modal")), "Tab doesn't escape the dialog");
     }
     for (let i = 0; i < 14; i++) {
       await pg.keyboard.press("Shift+Tab");
       assert.ok(
         await pg.evaluate(() => !!document.activeElement!.closest(".modal")),
-        "Shift+Tab no se escapa del diálogo"
+        "Shift+Tab doesn't escape the dialog"
       );
     }
     await pg.keyboard.press("Escape");
@@ -657,7 +655,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForTimeout(120);
     assert.ok(
       await pg.evaluate(() => document.querySelectorAll(".modal-capa")[0].hasAttribute("inert")),
-      "el diálogo de abajo queda inerte"
+      "the dialog underneath becomes inert"
     );
     for (let i = 0; i < 8; i++) {
       await pg.keyboard.press("Tab");
@@ -676,7 +674,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector(".modal", { state: "detached" });
     await ctx.close();
     step(
-      "Diálogos: el foco entra, Tab y Shift+Tab dan la vuelta, lo de atrás es inerte, Escape cierra y el foco regresa; también con dos apilados"
+      "Dialogs: focus enters, Tab and Shift+Tab wrap around, what is behind is inert, Escape closes and focus returns; also with two stacked"
     );
   }
 
@@ -688,7 +686,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(
       await pg.evaluate(() => document.activeElement!.id),
       "a11y-saltar",
-      "el primer Tab llega al enlace de salto"
+      "the first Tab reaches the skip link"
     );
     const box = await pg.locator("#a11y-saltar").boundingBox();
     assert.ok(box && box.y >= 0 && box.height >= 40, JSON.stringify(box));
@@ -697,7 +695,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       (await pg.evaluate(() => document.activeElement!.id)) === "contenido" &&
         (await pg.evaluate(() => location.hash)) === hash0
     );
-    step("Enlace 'saltar al contenido': primer Tab, visible, lleva el foco al contenido sin cambiar la ruta");
+    step("'Skip to content' link: first Tab, visible, moves focus to the content without changing the route");
     assert.ok(
       (await pg.evaluate(() => document.querySelectorAll("main").length)) === 1 &&
         (await pg.evaluate(() => document.querySelectorAll("nav[aria-label]").length)) >= 2
@@ -706,7 +704,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(
       await pg.evaluate(() => document.activeElement!.id),
       "titulo",
-      "al cambiar de pantalla el foco va al título"
+      "when the screen changes focus goes to the title"
     );
     assert.equal(
       await pg.evaluate(() => {
@@ -745,7 +743,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(await pg.evaluate(() => document.documentElement.lang), "es");
     await ctx.close();
     step(
-      "Foco al título al cambiar de pantalla, avisos aria-live (status/alert), regiones del lector y <html lang> que sigue al idioma"
+      "Focus to the title on screen change, aria-live notices (status/alert), reader regions and <html lang> that follows the language"
     );
     ({ ctx, pg } = await fakeLogin());
     assert.ok(
@@ -757,7 +755,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
         () => [...document.querySelectorAll("main, [role=main]")].filter((e) => !e.closest("[inert]")).length
       ),
       1,
-      "una sola región main fuera de lo inerte"
+      "a single main region outside the inert part"
     );
     await pg.click("#a11y-login-boton");
     await pg.waitForSelector(".a11y-panel");
@@ -777,9 +775,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("#lg-correo");
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-a11y-contraste")), "1");
     await ctx.close();
-    step(
-      "Pantalla de inicio de sesión: botón de accesibilidad, ajustes que se aplican al instante y se recuerdan al recargar"
-    );
+    step("Sign-in screen: accessibility button, settings that apply at once and are remembered on reload");
   }
 
   // ---------------------------------------------------------------- 8) settings: Settings, persistence, brand, no flicker
@@ -821,13 +817,13 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(
       await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
       "rgb(0, 0, 0)",
-      "contraste alto reemplaza el color de la barra de la marca"
+      "high contrast replaces the brand's bar color"
     );
     await pg.evaluate(() => LP.a11y.poner({ contraste: false }));
     assert.equal(
       await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
       "rgb(122, 16, 32)",
-      "sin contraste alto vuelve la marca"
+      "without high contrast the brand comes back"
     );
     await pg.evaluate(() => LP.a11y.poner({ contraste: true }));
     sec = pg.locator("#sec-accesibilidad");
@@ -843,7 +839,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     );
     await ctx.close();
     step(
-      "Configuración → Accesibilidad: las 4 tallas y los 7 interruptores aplican, se guardan en routero:a11y, sobreviven a recargar, pisan la marca y se pueden restablecer"
+      "Settings → Accessibility: the 4 sizes and the 7 switches apply, are saved in routero:a11y, survive a reload, override the brand and can be reset"
     );
     // no flicker: before any other script runs the <html> already carries the attributes
     ({ ctx, pg } = await page(undefined, { texto: 130, contraste: true }));
@@ -865,10 +861,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
         const i = s.findIndex((x) => /18-accessibility|cabecera\./.test(x.src) || /LP\.a11y\s*=/.test(x.textContent!));
         return p >= 0 && p <= 1 && i >= 0 && i <= 2 && (p < i || p === i);
       }),
-      "los scripts de preferencias y accesibilidad van en el <head>, antes de todo lo demás"
+      "the preferences and accessibility scripts go in the <head>, before everything else"
     );
     await ctx.close();
-    step("Los ajustes se aplican desde el <head>, antes de pintar (sin parpadeo)");
+    step("The settings apply from the <head>, before painting (no flicker)");
   }
 
   // ---------------------------------------------------------------- 9) no console errors
@@ -878,7 +874,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await ctx.close();
     if (errors.length)
       throw new assert.AssertionError({ message: `errores de consola: ${pyList(errors.slice(0, 5))}` });
-    step("Sin errores ni avisos en la consola");
+    step("No errors or warnings in the console");
   }
 }
 

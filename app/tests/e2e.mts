@@ -123,7 +123,7 @@ class Test {
     await pg.goto(this.url);
     await pg.waitForSelector("body.listo", { timeout: 15000 });
     this.paso("App abierta (modo local: solo memoria)");
-    assert.equal(await this.ev(() => LP.datos.ventas().length), 0, "Al empezar no debe haber ventas");
+    assert.equal(await this.ev(() => LP.datos.ventas().length), 0, "There must be no sales at the start");
     await this.captura("01-inicio-vacio");
 
     // 1) New customer
@@ -210,7 +210,7 @@ class Test {
       (await this.existencias(vMango)) === 40 && (await this.existencias(coca)) === 100,
       "existencias tras la entrada"
     );
-    this.paso("Mercancía recibida: 40 + 100 cajas");
+    this.paso("Goods received: 40 + 100 boxes");
 
     // 4) Sale of 3 lines with a partial cash payment
     await this.ir("pos/nueva");
@@ -254,14 +254,14 @@ class Test {
       }
       return null;
     });
-    assert.ok(unpriced, "hay algún producto sin precio en el catálogo");
+    assert.ok(unpriced, "some product in the catalog has no price");
     await pg.fill("#pos-q", unpriced);
     await pg.waitForTimeout(300);
     await pg.locator(".renglon-var", { hasText: unpriced }).first().click();
     await expect(this.modal()).toContainText("no tiene precio");
     await this.captura("07-pos-sin-precio");
     await this.botonModal("Agregar al ticket"); // no price: it must not add
-    assert.ok(await this.modal().isVisible(), "no se puede agregar sin precio");
+    assert.ok(await this.modal().isVisible(), "it can't be added without a price");
     await this.modal().locator("#sv-precio").fill("9.99");
     await this.botonModal("Agregar al ticket");
     await pg.waitForTimeout(200);
@@ -278,7 +278,7 @@ class Test {
     await this.ir("clientes");
     await this.ir("pos");
     await expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).toHaveCount(3);
-    this.paso("Ticket con 3 líneas (una sin precio obligó a escribirlo); el borrador sobrevivió a recargar");
+    this.paso("Ticket with 3 lines (one without a price forced typing it); the draft survived a reload");
     await elegirMetodo(pg, "Efectivo");
     await pg.fill("#pos-recibido", "100.00");
     await expect(pg.locator("#pos-cambio")).toContainText("Pago parcial");
@@ -302,7 +302,7 @@ class Test {
     await this.modal().locator("[data-papel='4']").click();
     assert.ok((await pg.locator("#vp-papel").getAttribute("data-cols")) === "60");
     await this.captura("10-recibo-4pulgadas");
-    this.paso("Vista previa del recibo en 3″ (42 col.) y 4″ (60 col.)");
+    this.paso("Receipt preview at 3″ (42 col.) and 4″ (60 col.)");
     // Signature
     await this.botonModal("Firma");
     const cv = pg.locator("#fi-lienzo");
@@ -319,7 +319,7 @@ class Test {
     assert.ok(await this.ev((id: string) => !!LP.datos.venta(id).firma, sale["id"]), "firma guardada");
     await expect(pg.locator("#vp-papel img")).toHaveCount(1);
     await this.captura("11-recibo-con-firma");
-    this.paso("Firma capturada y visible en el recibo");
+    this.paso("Signature captured and visible on the receipt");
     await this.botonModal("Cerrar");
 
     // 5) Register the balance payment → payment receipt
@@ -359,7 +359,7 @@ class Test {
     await this.modal().locator("[data-papel='4']").click();
     await this.captura("16-lista-de-carga-4pulgadas");
     await this.botonModal("Cerrar");
-    this.paso("Asignada al Camión 1, En camino → Entregado; hoja de ruta y lista de carga");
+    this.paso("Assigned to Truck 1, On the way → Delivered; route sheet and load list");
 
     // 7) Another sale and void it → inventory comes back
     const before = await this.existencias(coca);
@@ -406,7 +406,7 @@ class Test {
       await pg2.waitForTimeout(100);
     }
     const urlsPrnt = navs.filter((u) => u.startsWith("starpassprnt://"));
-    assert.ok(urlsPrnt.length, "Imprimir no navegó a starpassprnt://");
+    assert.ok(urlsPrnt.length, "Print did not navigate to starpassprnt://");
     const u = new URL(urlsPrnt[0]);
     const q = u.searchParams;
     assert.ok(
@@ -426,7 +426,7 @@ class Test {
     await pg2.screenshot({ path: path.join(SCREENSHOTS, `${this.nombre}-12b-passprnt-no-instalada.png`) });
     await pg2.close();
     this.paso(
-      "Botón Imprimir → starpassprnt://v1/print/nopreview?html=…&size=576&cut=partial&back=… (sin la app, ofrece el navegador)"
+      "Print button → starpassprnt://v1/print/nopreview?html=…&size=576&cut=partial&back=… (without the app, it offers the browser)"
     );
 
     // 8) PassPRNT: well-formed URL and return with error / success
@@ -464,7 +464,7 @@ class Test {
     await this.botonModal("Cerrar");
     await returnTo(`?lp_doc=venta~${sale["id"]}~~&lp_volver=/inicio&passprnt_code=0&passprnt_message=SUCCESS`);
     await expect(pg.locator(".toast")).toContainText("Impreso");
-    this.paso("Star PassPRNT: URL correcta; regreso con error (Reintentar) y con éxito (Impreso ✓)");
+    this.paso("Star PassPRNT: correct URL; return with an error (Retry) and with success (Printed ✓)");
 
     // 9) System printer (test page): the receipt is inserted into the page and window.print() is called
     await this.ev(() => LP.systemPrinting.guardar({ metodo: "sistema", papel: "80" }));
@@ -483,7 +483,7 @@ class Test {
     await pg.waitForFunction(() => (window as any).__impresiones > 0, undefined, { timeout: 5000 });
     await this.ev(() => window.dispatchEvent(new Event("afterprint")));
     await this.ev(() => LP.systemPrinting.guardar({ metodo: "passprnt" }));
-    this.paso("Impresora del sistema: la página de prueba se inserta en la página y se llama a window.print()");
+    this.paso("System printer: the test page is inserted into the page and window.print() is called");
     await this.botonModal("Cerrar");
 
     // 10) Backup: export, restore (replace)
@@ -523,7 +523,7 @@ class Test {
     assert.ok((await this.existencias(vMango)) === 35 && (await this.existencias(coca)) === 90);
     assert.ok((await this.ev((id: string) => LP.datos.venta(id).entrega.estado, sale["id"])) === "entregado");
     assert.ok((await this.ev(() => LP.datos.config().numeracion.proximoTicket)) === 25372);
-    this.paso("Al final: cliente, producto, ventas, pagos, existencias, entrega y numeración coherentes en memoria");
+    this.paso("At the end: customer, product, sales, payments, stock, delivery and numbering consistent in memory");
 
     // 12) Demo so the screenshots have data
     await this.ir("config/demo");
@@ -577,7 +577,7 @@ class Test {
     await pg.waitForSelector("body.listo");
     assert.equal(await this.ev(() => LP.datos.ventas().length), 0, "after a reload the local mode starts empty again");
     assert.equal(await this.ev((id: string) => LP.datos.cliente(id), customerId), null);
-    this.paso("Nada en el dispositivo: sin IndexedDB ni localStorage; al recargar el modo local vuelve a empezar");
+    this.paso("Nothing on the device: no IndexedDB or localStorage; on reload local mode starts over");
     await this.ctx.close();
   }
 }

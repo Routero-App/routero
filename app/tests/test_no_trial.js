@@ -69,7 +69,7 @@ var assert = require("assert"),
   );
   response = { solo_lectura: true, estado: "vencida", prueba_negada: "<img src=x onerror=alert(1)>" };
   await S.actualizar();
-  assert(!/free trial|network/.test(notice.textContent), "un valor desconocido no se muestra");
+  assert(!/free trial|network/.test(notice.textContent), "an unknown value is not shown");
   LP.i18n.cambiar("es");
   response = { solo_lectura: true, estado: "vencida", prueba_negada: "cuenta" };
   await S.actualizar();

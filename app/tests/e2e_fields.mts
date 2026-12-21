@@ -39,7 +39,7 @@ async function add(pg: Page, group: string, name: string, type: string | null = 
   // the new field receives focus to type its name right away
   assert.ok(
     await pg.evaluate(() => document.activeElement!.matches("input[data-e=etiqueta]")),
-    "el campo nuevo debe recibir el foco"
+    "the new field must get focus"
   );
   await pg.keyboard.type(name);
   const n = (await pg.locator(`[data-grupo="${group}"] li.campo-fila`).count()) - 1;
@@ -98,10 +98,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     "una empresa nueva no trae campos"
   );
   await go(pg, "#/clientes/nuevo", "#cf-nombre");
-  assert.equal(await pg.locator(".campos-personalizados").count(), 0, "sin campos el formulario es el de siempre");
+  assert.equal(await pg.locator(".campos-personalizados").count(), 0, "without fields the form is the usual one");
   await go(pg, "#/catalogo/" + pid, "#pf-nombre");
   assert.equal(await pg.locator(".campos-personalizados").count(), 0);
-  step("Empresa nueva: ni listas ni secciones de campos personalizados en los formularios");
+  step("New company: no custom field lists or sections in the forms");
 
   // ---- 2) configure ----
   await go(pg, "#/config/campos", "#campos-guardar");
@@ -133,7 +133,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(
     await pg.evaluate(() => document.activeElement!.getAttribute("data-a")),
     "subir",
-    "el foco se queda en el botón que se usó"
+    "focus stays on the button that was used"
   );
   await pg.keyboard.press("Enter");
   assert.deepEqual(
@@ -171,7 +171,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       (await row(pg, "clientes", 0).locator("select[data-e=tipo]").inputValue()) === "numero"
   );
   const upload = fake.llamadas.filter((c) => c[1].endsWith("routero_guardar_personalizacion"));
-  assert.ok(upload.length, "se sube a la empresa");
+  assert.ok(upload.length, "it is uploaded to the company");
   const field = upload.at(-1)![2].p_personalizacion.campos;
   assert.ok(
     JSON.stringify(field.clientes.map((x: L.Json) => x.etiqueta)) ===
@@ -189,7 +189,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     [...field.clientes, ...field.productos].map((x: L.Json) => [x.etiqueta, x.id])
   );
   step(
-    "Settings → Custom fields: agregar, quitar un campo sin guardar, orden, avisos de vacío/repetido, etiquetas atadas, teclado; se guarda y se sube a la empresa"
+    "Settings → Custom fields: add, remove a field without saving, order, empty/repeated notices, bound labels, keyboard; it is saved and uploaded to the company"
   );
 
   // ---- 3) customer form and detail ----
@@ -231,7 +231,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok(/Credit limit\s*1250\.5/.test(t0) && /Birthday\s*May 3/.test(t0) && /Tax exempt\s*No/.test(t0), t0);
   void (await pg.evaluate(() => LP.datos.cola().ops)).filter((o: L.Json) => o.entidad === "clientes");
   step(
-    "Cliente: obligatorio, número y sí/no se validan en el formulario; los valores quedan por id del campo y se ven en el detalle"
+    "Customer: required, number and yes/no are validated in the form; the values stay by field id and show in the detail"
   );
   await pg.click(`a[href="#/clientes/${cid}/editar"]`);
   await pg.waitForSelector("#cf-nombre");
@@ -271,7 +271,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.waitForFunction((id) => LP.datos.producto(id).campos, pid);
   assert.deepEqual(await pg.evaluate((id) => LP.datos.producto(id).campos, pid), { [ids["Shelf life (days)"]]: 30 });
   await pg.screenshot({ path: path.join(CAP, `${name}-campos-producto.png`) });
-  step("Producto: el número se valida y se guarda por id");
+  step("Product: the number is validated and saved by id");
 
   // ---- 5) CSV: one column per active field ----
   async function csv(type: string): Promise<string[]> {
@@ -289,7 +289,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     f[0].replace(/^﻿+/, "").split(",").at(-1) === "Shelf life (days)" && f[1].endsWith(",30"),
     JSON.stringify([f[0], f[1]])
   );
-  step("CSV de clientes y productos: columnas extra (encabezado = etiqueta, valor sí/no en el idioma de la interfaz)");
+  step("Customer and product CSV: extra columns (header = label, yes/no value in the interface language)");
 
   // ---- 6) deactivating and renaming keep the values ----
   await go(pg, "#/config/campos", "#campos-guardar");
@@ -303,7 +303,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(
     (await pg.evaluate((id) => LP.datos.cliente(id).campos, cid))[ids["Tax exempt"]],
     false,
-    "el valor del campo desactivado sigue guardado"
+    "the disabled field's value is still saved"
   );
   await go(pg, `#/clientes/${cid}/editar`, "#cf-nombre");
   assert.equal(await pg.locator("#cpv-clientes-" + ids["Tax exempt"]).count(), 0);
@@ -312,12 +312,12 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(
     (await pg.evaluate((id) => LP.datos.cliente(id).campos, cid))[ids["Tax exempt"]],
     false,
-    "guardar el formulario no pierde el valor oculto"
+    "saving the form doesn't lose the hidden value"
   );
   f = await csv("clientes");
   assert.deepEqual(f[0].replace(/^﻿+/, "").split(",").slice(-2), ["Limit", "Birthday"], f[0]);
   step(
-    "Desactivar oculta el campo del formulario, el detalle y el CSV sin perder el valor; renombrar conserva los valores"
+    "Disabling hides the field from the form, the detail and the CSV without losing the value; renaming keeps the values"
   );
 
   // ---- 6b) a deactivated field is no longer searchable (main's search test covers active fields) ----
@@ -362,7 +362,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   const imp = await pg.evaluate(() => LP.datos.clientes().filter((c: L.Json) => c.nombre === "Importada SA")[0].campos);
   assert.deepEqual(imp, { [ids["Credit limit"]]: 2000, [ids["Birthday"]]: "Jan 9" }, JSON.stringify(imp));
   assert.equal(await pg.evaluate(() => LP.datos.clientes().filter((c: L.Json) => c.nombre === "Mala SA").length), 0);
-  step("Importar CSV: columnas mapeadas por etiqueta, número validado y la fila mala queda fuera con su motivo");
+  step("CSV import: columns mapped by label, number validated and the bad row left out with its reason");
 
   // ---- 8) Spanish ----
   await pg.evaluate(() => LP.i18n.cambiar("es"));
@@ -376,7 +376,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.evaluate(() => LP.i18n.cambiar("en"));
   errors = errors.concat(errs);
   await ctx.close();
-  step("Español: sección, leyenda y mensajes traducidos");
+  step("Spanish: section, legend and messages translated");
 
   // ---- 9) other devices: they receive the fields; permissions ----
   ({ ctx, pg, errores: errs } = await L.nuevo(nav, fake, ENGLISH));
@@ -386,7 +386,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.deepEqual(
     await pg.evaluate(() => LP.campos.lista("clientes").map((c: L.Json) => c.etiqueta)),
     ["Limit", "Birthday"],
-    "el vendedor recibe los campos de la empresa"
+    "the salesperson receives the company's fields"
   );
   assert.deepEqual(
     await pg.evaluate(() => [
@@ -400,7 +400,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(
     await pg.locator(".campos-personalizados input:disabled, .campos-personalizados select:disabled").count(),
     0,
-    "con clientes:editar se editan"
+    "with clientes:editar they are edited"
   );
   await pg.evaluate(() => {
     location.hash = "#/config/campos";
@@ -416,7 +416,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(
     await pg.evaluate(() => LP.permisos.puede("catalogo:editar")),
     false,
-    "el despacho no edita el catálogo"
+    "dispatch doesn't edit the catalog"
   );
   await pg.evaluate(() => {
     location.hash = "#/catalogo/algun-producto";
@@ -425,7 +425,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok(
     (await pg.locator(".campos-personalizados").count()) === 0 &&
       (await pg.locator('[data-a="guardar"]').count()) === 0,
-    "sin permiso no hay editor de producto"
+    "without permission there is no product editor"
   );
   await go(pg, "#/clientes/nuevo", "#cf-nombre");
   assert.equal(await pg.locator(".campos-personalizados").count(), 1);
@@ -435,12 +435,12 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       .flat()
       .filter((m) => m.empresa_id === "e-1")[0].personalizacion.campos;
   const productsBefore = saved().productos;
-  assert.ok(productsBefore && productsBefore.length, "el dueño dejó campos de productos guardados");
+  assert.ok(productsBefore && productsBefore.length, "the owner left product fields saved");
   await go(pg, "#/config/campos", "#campos-guardar");
   assert.equal(
     await pg.locator('[data-grupo="productos"][data-solo-lectura] [role=note]').count(),
     1,
-    "aviso de que falta el permiso del catálogo"
+    "notice that the catalog permission is missing"
   );
   assert.equal(await pg.locator('[data-grupo="productos"] li.campo-fila').count(), productsBefore.length);
   assert.equal(
@@ -450,12 +450,12 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       )
       .count(),
     0,
-    "todo el grupo de productos está deshabilitado"
+    "the whole products group is disabled"
   );
   assert.equal(
     await pg.locator('[data-grupo="clientes"] [data-a="agregar"]:not([disabled])').count(),
     1,
-    "los clientes se siguen editando"
+    "customers can still be edited"
   );
   assert.equal(
     await pg.locator('[data-grupo="clientes"] input[data-e=etiqueta]:not([disabled])').count(),
@@ -470,7 +470,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     productsBefore,
     "guardar no cambia los campos de productos: " + JSON.stringify(g.productos)
   );
-  assert.ok(g.clientes.at(-1).etiqueta === "Nickname" && g.clientes.length >= 3, "el campo de clientes sí se guardó");
+  assert.ok(g.clientes.at(-1).etiqueta === "Nickname" && g.clientes.length >= 3, "the customer field was saved");
   assert.equal(
     await pg.locator('[data-grupo="productos"] input:not([disabled])').count(),
     0,
@@ -479,12 +479,12 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   errors = errors.concat(errs);
   await ctx.close();
   step(
-    "Vendedor y despacho: reciben los campos; solo con clientes:editar editan valores de clientes; no configuran; el despacho no edita el catálogo y ve los campos de productos solo de lectura (sus campos de clientes sí se guardan)"
+    "Salesperson and dispatch: they receive the fields; only with clientes:editar do they edit customer values; they don't configure; dispatch doesn't edit the catalog and sees the product fields read-only (its customer fields are saved)"
   );
 
   assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
   assert.ok(!errors.length, "Errores de consola: " + JSON.stringify(errors.slice(0, 5)));
-  step("0 peticiones a otros servidores y 0 errores de consola");
+  step("0 requests to other servers and 0 console errors");
 }
 
 async function main(): Promise<void> {

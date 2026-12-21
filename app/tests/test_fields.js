@@ -132,7 +132,7 @@ function formulario(ctx, ent, values, disabled) {
 }
 
 prueba(
-  "Una empresa nueva no trae campos: listas vacías, formulario vacío, ninguna columna de CSV y lo de fábrica no cambia",
+  "A new company brings no fields: empty lists, empty form, no CSV column, and the defaults do not change",
   function () {
     var C = load(undefined, "dueno");
     igual(C.LP.campos.lista("clientes"), []);
@@ -146,18 +146,18 @@ prueba(
     igual(
       "campos" in C.LP.pers.paraServidor(undefined),
       false,
-      "sin campos no se manda la clave (el servidor de antes sigue aceptando lo mismo)"
+      "with no fields the key is not sent (the older server still accepts the same thing)"
     );
     igual(
       C.LP.pers.esDeFabrica({ campos: { clientes: [field("fabcd1", "X", "texto")] } }),
       false,
-      "una empresa con campos ya personalizó algo"
+      "a company with fields has already customized something"
     );
   }
 );
 
 prueba(
-  "normalizar: ids únicos y válidos, tipo conocido, etiqueta limpia (≤40, sin < >), máximo 20, el orden se conserva y lo dañado se descarta",
+  "normalize: unique valid ids, known type, clean label (≤40, no < >), at most 20, order is kept and damaged ones are dropped",
   function () {
     var L = load(undefined).LP.pers,
       longOnes = [];
@@ -183,57 +183,54 @@ prueba(
         return c.id;
       }),
       ["fbbbb", "faaaa", "feeee"],
-      "orden de entrada, sin repetidos ni inválidos"
+      "input order, no duplicates or invalid ones"
     );
     igual(n.campos.clientes[0].etiqueta, "B b x /b", "limpia etiquetas (sin < >, espacios colapsados)");
     igual(n.campos.clientes[1], { id: "faaaa", etiqueta: "A", tipo: "numero", requerido: true, activo: false });
     igual(n.campos.clientes[2].etiqueta.length, 40);
-    igual(n.campos.productos.length, 20, "tope de 20 por lista");
+    igual(n.campos.productos.length, 20, "cap of 20 per list");
     igual(L.normalizar({ campos: "x" }).campos, { clientes: [], productos: [] });
     var f = L.fusionar({ campos: { clientes: [field("fabcd1", "Uno", "texto")] } }, { aspecto: { tema: "oscuro" } });
     igual(f.campos.clientes.length, 1, "fusionar otra cosa conserva los campos");
     igual(
       L.paraServidor({ campos: { clientes: [field("fabcd1", "Uno", "texto")] } }).campos.clientes[0].id,
       "fabcd1",
-      "con campos sí se mandan"
+      "with fields they are sent"
     );
   }
 );
 
-prueba(
-  "Solo los campos activos se muestran, en el orden de la lista; renombrar no pierde valores (se guardan por id)",
-  function () {
-    var C = load({ clientes: CLIENTES }, "dueno"),
-      K = C.LP.campos;
-    igual(
-      K.lista("clientes").map(function (c) {
-        return c.etiqueta;
-      }),
-      ["Birthday", "Credit limit", "Tax exempt"],
-      "el desactivado se oculta"
-    );
-    igual(K.todos("clientes").length, 4);
-    var vals = { fabcd1: "May 3", fabcd2: 1500, fabcd3: false, fabcd4: "viejo" };
-    igual(K.columnas("clientes"), ["Birthday", "Credit limit", "Tax exempt"]);
-    igual(K.celdas("clientes", vals), ["May 3", "1500", "No"]);
-    igual(
-      K.dataHtml("clientes", vals),
-      "<dt>Birthday</dt><dd>May 3</dd><dt>Credit limit</dt><dd>1500</dd><dt>Tax exempt</dt><dd>No</dd>"
-    );
-    igual(K.dataHtml("clientes", { fabcd1: "", fabcd4: "viejo" }), "", "vacíos y desactivados no se ven");
-    var C2 = load({ clientes: [field("fabcd1", "Date of birth", "texto"), CLIENTES[1], CLIENTES[2]] });
-    igual(C2.LP.campos.celdas("clientes", vals)[0], "May 3", "mismo id, otra etiqueta, mismo valor");
-    igual(C2.LP.campos.columnas("clientes")[0], "Date of birth", "el encabezado del CSV es la etiqueta");
-    var esc = load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos.dataHtml("clientes", {
-      fabcd1: "<i>y</i>",
-    });
-    igual(esc.indexOf("<i>"), -1, "el valor se escapa");
-    igual(esc.indexOf("<b>"), -1, "la etiqueta se escapa");
-  }
-);
+prueba("Only active fields are shown, in list order; renaming does not lose values (stored by id)", function () {
+  var C = load({ clientes: CLIENTES }, "dueno"),
+    K = C.LP.campos;
+  igual(
+    K.lista("clientes").map(function (c) {
+      return c.etiqueta;
+    }),
+    ["Birthday", "Credit limit", "Tax exempt"],
+    "the disabled one is hidden"
+  );
+  igual(K.todos("clientes").length, 4);
+  var vals = { fabcd1: "May 3", fabcd2: 1500, fabcd3: false, fabcd4: "viejo" };
+  igual(K.columnas("clientes"), ["Birthday", "Credit limit", "Tax exempt"]);
+  igual(K.celdas("clientes", vals), ["May 3", "1500", "No"]);
+  igual(
+    K.dataHtml("clientes", vals),
+    "<dt>Birthday</dt><dd>May 3</dd><dt>Credit limit</dt><dd>1500</dd><dt>Tax exempt</dt><dd>No</dd>"
+  );
+  igual(K.dataHtml("clientes", { fabcd1: "", fabcd4: "viejo" }), "", "empty and disabled ones are not shown");
+  var C2 = load({ clientes: [field("fabcd1", "Date of birth", "texto"), CLIENTES[1], CLIENTES[2]] });
+  igual(C2.LP.campos.celdas("clientes", vals)[0], "May 3", "mismo id, otra etiqueta, mismo valor");
+  igual(C2.LP.campos.columnas("clientes")[0], "Date of birth", "the CSV header is the label");
+  var esc = load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos.dataHtml("clientes", {
+    fabcd1: "<i>y</i>",
+  });
+  igual(esc.indexOf("<i>"), -1, "the value is escaped");
+  igual(esc.indexOf("<b>"), -1, "the label is escaped");
+});
 
 prueba(
-  "Formulario: una entrada por campo activo, etiqueta atada al control (for/id), obligatorio marcado, valores precargados",
+  "Form: one input per active field, label tied to the control (for/id), required marked, values prefilled",
   function () {
     var K = load({ clientes: CLIENTES }).LP.campos,
       h = K.formHtml("clientes", { fabcd1: "May 3", fabcd2: 10, fabcd3: true });
@@ -241,14 +238,14 @@ prueba(
     ["fabcd1", "fabcd2", "fabcd3"].forEach(function (id) {
       igual(h.indexOf('id="cpv-clientes-' + id + '"') > 0 && h.indexOf('for="cpv-clientes-' + id + '"') > 0, true, id);
     });
-    igual(h.indexOf("fabcd4"), -1, "el desactivado no está");
+    igual(h.indexOf("fabcd4"), -1, "the disabled one is not there");
     igual(/for="cpv-clientes-fabcd2" class="obligatorio"/.test(h), true, "obligatorio");
     igual(/id="cpv-clientes-fabcd2"[^>]*aria-required="true"/.test(h), true, "aria-required");
-    igual(/id="cpv-clientes-fabcd2"[^>]*inputmode="decimal"/.test(h), true, "teclado numérico");
+    igual(/id="cpv-clientes-fabcd2"[^>]*inputmode="decimal"/.test(h), true, "numeric keypad");
     igual(
       /<select id="cpv-clientes-fabcd3"/.test(h) && /<option value="1" selected>/.test(h),
       true,
-      "sí/no es una lista con el valor elegido"
+      "yes/no is a select with the chosen value"
     );
     igual(
       K.formHtml("clientes", {}, { deshabilitado: true }).split(" disabled").length - 1,
@@ -260,7 +257,7 @@ prueba(
 );
 
 prueba(
-  "leer: obligatorio, número y sí/no se validan; opcional vacío se quita; lo de campos desactivados se conserva; el primer error enfoca su campo",
+  "read: required, number and yes/no are validated; empty optional is dropped; values of disabled fields are kept; the first error focuses its field",
   function () {
     var C = load({ clientes: CLIENTES }),
       K = C.LP.campos,
@@ -271,20 +268,20 @@ prueba(
       JSON.stringify(r.valores, Object.keys(r.valores).sort()),
       JSON.stringify({ fabcd1: "May 3", fabcd2: 1250.5, fabcd3: true, fabcd4: "viejo" })
     );
-    igual(previous.fabcd1, "antes", "no altera los valores de entrada");
+    igual(previous.fabcd1, "antes", "does not change the input values");
     r = K.leer(formulario(C, "clientes", { fabcd1: "", fabcd2: "12,5", fabcd3: "0" }), "clientes", previous);
     igual(
       ord(r.valores),
       { fabcd2: 12.5, fabcd3: false, fabcd4: "viejo" },
-      "texto vacío se quita; coma decimal; No = false"
+      "empty text is dropped; decimal comma; No = false"
     );
     r = K.leer(formulario(C, "clientes", { fabcd1: "x", fabcd2: "  ", fabcd3: "" }), "clientes", {});
-    igual(r.error && r.error.id, "fabcd2", "obligatorio vacío");
+    igual(r.error && r.error.id, "fabcd2", "required empty");
     igual(r.error.mensaje, "Credit limit es obligatorio.");
     f = formulario(C, "clientes", { fabcd1: "x", fabcd2: "abc", fabcd3: "" });
     r = K.leer(f, "clientes", {});
     igual(r.error.mensaje, "Credit limit debe ser un número.");
-    igual(f.marcados, ["fabcd2"], "enfoca el campo con error");
+    igual(f.marcados, ["fabcd2"], "focuses the field with the error");
     ["1e5", "12abc", "--3", "1.2.3", "Infinity", "$5"].forEach(function (t) {
       igual(!!K.leer(formulario(C, "clientes", { fabcd2: t }), "clientes", {}).error, true, t);
     });
@@ -295,7 +292,7 @@ prueba(
       K.leer(formulario(C, "clientes", { fabcd1: new Array(300).join("a"), fabcd2: "1" }), "clientes", {}).valores
         .fabcd1.length,
       200,
-      "el texto se recorta a 200"
+      "text is trimmed to 200"
     );
     // without permission the form comes out disabled: the previous values are returned untouched
     r = K.leer(
@@ -315,13 +312,13 @@ prueba(
         { fabcd1: "ok" }
       ).valores,
       { fabcd1: "ok" },
-      "un formulario sin campos conserva lo que había"
+      "a form with no fields keeps what was there"
     );
   }
 );
 
 prueba(
-  'leerNumero: "1,234" depende del idioma (inglés → 1234, español → 1.234); lo inequívoco vale igual en los dos',
+  'leerNumero: "1,234" depends on the language (English → 1234, Spanish → 1.234); unambiguous values are the same in both',
   function () {
     var en = load(undefined, null, "en").LP.campos.leerNumero,
       es = load(undefined, null, "es").LP.campos.leerNumero;
@@ -346,23 +343,20 @@ prueba(
   }
 );
 
-prueba(
-  "Idioma: etiquetas del formulario y mensajes salen en inglés cuando el idioma es inglés (sin español)",
-  function () {
-    var C = load({ clientes: CLIENTES }, null, "en"),
-      K = C.LP.campos;
-    var r = K.leer(formulario(C, "clientes", { fabcd2: "" }), "clientes", {});
-    igual(r.error.mensaje, "Credit limit is required.");
-    igual(K.celdas("clientes", { fabcd3: true })[2], "Yes");
-    igual(
-      K.formHtml("clientes", {}).indexOf("Custom fields") > 0 && K.formHtml("clientes", {}).indexOf("Choose") > 0,
-      true
-    );
-  }
-);
+prueba("Language: form labels and messages come out in English when the language is English (no Spanish)", function () {
+  var C = load({ clientes: CLIENTES }, null, "en"),
+    K = C.LP.campos;
+  var r = K.leer(formulario(C, "clientes", { fabcd2: "" }), "clientes", {});
+  igual(r.error.mensaje, "Credit limit is required.");
+  igual(K.celdas("clientes", { fabcd3: true })[2], "Yes");
+  igual(
+    K.formHtml("clientes", {}).indexOf("Custom fields") > 0 && K.formHtml("clientes", {}).indexOf("Choose") > 0,
+    true
+  );
+});
 
 prueba(
-  "Importación: los campos se mapean por el encabezado (etiqueta), el número y el sí/no se interpretan en ambos idiomas y un valor malo marca la fila",
+  "Import: fields are mapped by header (label), number and yes/no are parsed in both languages, and a bad value flags the row",
   function () {
     var K = load({ clientes: CLIENTES, productos: [field("fprod1", "Shelf life", "numero")] }).LP.campos;
     igual(K.importFields("clientes"), [
@@ -382,7 +376,7 @@ prueba(
     igual(
       K.fromText("clientes", {}),
       { valores: {}, error: "", faltantes: ["Credit limit"] },
-      "columnas ausentes: sin valores y sin error; el obligatorio se informa en faltantes"
+      "missing columns: no values and no error; the required one is reported in missing"
     );
     igual(K.fromText("productos", { "cp:fprod1": "30" }).valores, { fprod1: 30 });
     // the importer uses these functions and leaves the generic mapping intact
@@ -397,7 +391,7 @@ prueba(
 );
 
 prueba(
-  "Permisos: la configuración de campos es de quien configura la empresa; el valor lo editan clientes:editar / catalogo:editar (el despacho no edita el catálogo)",
+  "Permissions: field settings belong to whoever configures the company; the value is edited with clientes:editar / catalogo:editar (dispatch does not edit the catalog)",
   function () {
     var by = {};
     ["dueno", "despacho", "vendedor", "chofer"].forEach(function (role) {
@@ -412,19 +406,19 @@ prueba(
       igual(by[role][0], by[role][1], role + ": config:campos sigue a config:empresa");
     });
     igual(by.dueno, [true, true, true, true, true]);
-    igual(by.despacho[3], false, "el despacho no edita el catálogo");
+    igual(by.despacho[3], false, "dispatch does not edit the catalog");
     igual(by.vendedor, [false, false, true, false, false]);
     igual(by.chofer[0] || by.chofer[2] || by.chofer[3], false);
     igual(
       load(undefined, null).LP.permisos.puede("config:campos"),
       true,
-      "sin inicio de sesión (modo de siempre) se puede todo"
+      "without sign-in (classic mode) everything is allowed"
     );
   }
 );
 
 prueba(
-  "Editor de Configuración: sin permiso solo muestra el aviso; con permiso muestra los dos grupos y el botón de guardar (el guardado se prueba en e2e_fields.mts)",
+  "Settings editor: without permission it only shows the notice; with permission it shows both groups and the save button (saving is tested in e2e_fields.mts)",
   function () {
     var el = {
       innerHTML: "",
@@ -436,7 +430,7 @@ prueba(
     var V = load(undefined, "vendedor");
     V.LP.campos.pintar(el);
     igual(/Only the person who configures|Solo quien configura/.test(el.innerHTML), true);
-    igual(el.innerHTML.indexOf("campos-guardar"), -1, "sin botón de guardar");
+    igual(el.innerHTML.indexOf("campos-guardar"), -1, "no save button");
     var D = load(undefined, "dueno"),
       el2 = {
         innerHTML: "",
@@ -452,12 +446,12 @@ prueba(
         el2.innerHTML.indexOf('data-grupo="productos"') > 0,
       true
     );
-    igual(/<label for="cpe-clientes/.test(el2.innerHTML), false, "sin campos aún no hay filas");
+    igual(/<label for="cpe-clientes/.test(el2.innerHTML), false, "with no fields yet there are no rows");
   }
 );
 
 prueba(
-  "Editor con despacho (config:empresa sin catalogo:editar): el grupo de productos es de solo lectura con su aviso; el de clientes se edita; guardar no toca la lista de productos guardada",
+  "Editor as dispatch (config:empresa without catalogo:editar): the products group is read-only with its notice; the customers one is editable; saving does not touch the saved product list",
   function () {
     var PROD = [field("fprod1", "Shelf life", "numero"), { id: "fprod2", etiqueta: "Legacy", tipo: "texto" }]; // the second one, without requerido/activo: kept AS IS
     function mount(role) {
@@ -492,18 +486,14 @@ prueba(
       true,
       "despacho: config:empresa sin catalogo:editar"
     );
-    igual(groups.length, 2, "hay grupo de productos");
+    igual(groups.length, 2, "there is a products group");
     var prod = groups[1].split("</fieldset>")[0],
       cli = groups[0].split('data-grupo="clientes"')[1];
     igual(/data-solo-lectura="1"/.test(html), true);
-    igual(prod.indexOf('role="note"') > 0, true, "con su aviso");
+    igual(prod.indexOf('role="note"') > 0, true, "with its notice");
     igual(/permission to edit the catalog|permiso para editar el cat/.test(prod), true);
-    igual(
-      /<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(prod),
-      false,
-      "ningún control de productos queda habilitado"
-    );
-    igual(/<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(cli), true, "los de clientes siguen habilitados");
+    igual(/<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(prod), false, "no product control is left enabled");
+    igual(/<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(cli), true, "the customer ones stay enabled");
     igual(
       /data-a="agregar" disabled/.test(prod) || /data-a="agregar"[^>]*disabled/.test(prod),
       true,
@@ -548,7 +538,7 @@ prueba(
       },
     });
     var newOne = D.el.innerHTML.match(/cpe-clientes-(f[a-z0-9]{8})-name/);
-    igual(!!newOne, true, "se dibujó la fila nueva");
+    igual(!!newOne, true, "the new row was drawn");
     var row = {
       getAttribute: function () {
         return newOne[1];
@@ -575,7 +565,7 @@ prueba(
     var c = D.cfg().personalizacion.campos;
     igual(c.clientes.length, before + 1);
     igual(c.clientes[c.clientes.length - 1].etiqueta, "Nickname");
-    igual(c.productos, PROD, "la lista de productos guardada no cambió (ni normalizada)");
+    igual(c.productos, PROD, "the saved product list did not change (not even normalized)");
     // an attempt to change products through the draft doesn't get through either: what's saved wins
     var D2 = mount("despacho"),
       g2 = {

@@ -106,7 +106,7 @@ async function main() {
   ctx.LP.LEGALES.config.publicado = false; // the draft is tested even if legal/config.json is already published
   assert.equal(F.validar(el), false);
   t.checked = p.checked = true;
-  assert.equal(F.validar(el), false, "un borrador nunca se acepta");
+  assert.equal(F.validar(el), false, "a draft is never accepted");
   ctx.LP.LEGALES.config.publicado = true;
   t.checked = false;
   assert.equal(F.validar(el), false);
@@ -122,7 +122,7 @@ async function main() {
   assert.equal(m.ip, undefined);
   assert.equal(m.userAgent, undefined);
   await F.registerCurrent("cliente_guardar");
-  assert.equal(meta.legalPendientes.length, 1, "sin red queda la evidencia persistida");
+  assert.equal(meta.legalPendientes.length, 1, "without network the evidence stays persisted");
   var id = meta.legalPendientes[0].id;
   fail = false;
   await F.syncPending();
@@ -133,7 +133,7 @@ async function main() {
   assert.equal(F.validar(el), true);
   session = { empresaId: "e1", usuarioId: "u2" };
   await assert.rejects(F.registerCurrent("cliente_guardar"), /sesión cambió/);
-  assert.equal(meta.legalPendientes.length, 0, "no se atribuye al nuevo usuario");
+  assert.equal(meta.legalPendientes.length, 0, "it is not attributed to the new user");
   session = { empresaId: "e1", usuarioId: "u1" };
   assert.equal(F.validar(el), true);
   var a = JSON.parse(JSON.stringify(F.recordMetadata().routero_legal)),
@@ -144,7 +144,7 @@ async function main() {
   a.usuarioId = b.usuarioId = "u1";
   meta.legalPendientes = [a, b];
   await F.syncPending();
-  assert.equal(meta.legalPendientes.length, 1, "un rechazo no impide enviar la evidencia independiente");
+  assert.equal(meta.legalPendientes.length, 1, "a rejection does not prevent sending the independent evidence");
   assert.equal(meta.legalPendientes[0].id, "rechazo");
   assert.equal(F.cuentas().rechazadas, 1);
   b.id = "cambio-token";
@@ -153,7 +153,7 @@ async function main() {
   await assert.rejects(F.syncPending(), function (e) {
     return e.code === "PT401";
   });
-  assert.equal(meta.legalPendientes[0].estado, undefined, "un cambio temporal de token no rechaza la evidencia");
+  assert.equal(meta.legalPendientes[0].estado, undefined, "a temporary token change does not reject the evidence");
   changeToken = false;
   await F.syncPending();
   assert.equal(meta.legalPendientes.length, 0);
@@ -186,7 +186,7 @@ async function main() {
   }
   assert(
     ver.pendientes(Object.assign({}, cfgReal, { publicado: false })).includes("publicado"),
-    "sin publicar debe bloquear"
+    "unpublished must block"
   );
   var inv = JSON.parse(fs.readFileSync(path.join(root, "audit/images.json"), "utf8"));
   assert(
@@ -196,7 +196,7 @@ async function main() {
   );
   for (var im of inv.imagenes) {
     if (im.archivo.indexOf("datos-empresas/") === 0)
-      assert.equal(im.licenciaComercialVerificada, false, "las fotos de una empresa no se verifican aquí");
+      assert.equal(im.licenciaComercialVerificada, false, "a company's photos are not verified here");
     else if (im.licenciaComercialVerificada)
       assert(String(im.pruebaLicencia || "").trim().length > 20, "imagen verificada sin prueba: " + im.archivo);
     assert.equal(

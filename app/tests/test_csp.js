@@ -39,7 +39,7 @@ assert.equal(
 );
 assert.deepEqual(d["connect-src"], ["'self'", "https://" + C.SUPABASE_HOST, "wss://" + C.SUPABASE_HOST]);
 assert.deepEqual(d["img-src"], ["'self'", "data:", "blob:", "https://" + C.SUPABASE_HOST]);
-assert.equal(/\*\.supabase/.test(C.CABECERAS["Content-Security-Policy"]), false, "sin comodín *.supabase.co");
+assert.equal(/\*\.supabase/.test(C.CABECERAS["Content-Security-Policy"]), false, "no *.supabase.co wildcard");
 assert.deepEqual(d["script-src"], ["'self'"]);
 assert.deepEqual(d["frame-ancestors"], ["'none'"]);
 assert.equal(C.CARPETA, "dist/sitio");
@@ -55,33 +55,36 @@ assert(
       return l.length <= 2000;
     })
 );
-assert(C.leerHeaders("/*\nX-Sin-Sangria: 1\n").errores.length > 0, "cabecera sin sangría = ruta inválida");
+assert(C.leerHeaders("/*\nX-Sin-Sangria: 1\n").errores.length > 0, "a header without indentation = an invalid route");
 assert(C.leerHeaders("  X-A: 1\n").errores.length > 0, "cabecera sin ruta");
-assert(C.leerHeaders("/*\n  X-A: " + "a".repeat(2000) + "\n").errores.length > 0, "cabecera de más de 2000 caracteres");
+assert(
+  C.leerHeaders("/*\n  X-A: " + "a".repeat(2000) + "\n").errores.length > 0,
+  "a header longer than 2000 characters"
+);
 assert(
   C.leerHeaders(
     Array.from({ length: 101 }, function (_, i) {
       return "/r" + i + "\n  X-A: 1\n";
     }).join("")
   ).errores.length > 0,
-  "más de 100 reglas"
+  "more than 100 rules"
 );
 
 // 1c) Netlify was removed from the repository (Nov 25 2026): the only publishing configuration is Cloudflare Pages' (_headers)
 assert.equal(
   fs.existsSync(path.join(ROOT, "netlify.toml")),
   false,
-  "netlify.toml se quitó: Cloudflare Pages usa dist/sitio/_headers"
+  "netlify.toml was removed: Cloudflare Pages uses dist/sitio/_headers"
 );
 assert.equal(
   fs.existsSync(path.join(ROOT, "..", "netlify.toml")),
   false,
-  "netlify.toml se quitó de la raíz del repositorio"
+  "netlify.toml was removed from the repository root"
 );
 assert.equal(
   fs.existsSync(path.join(ROOT, "..", "venta", "netlify.toml")),
   false,
-  "venta/netlify.toml se quitó: ver docs/DEPLOYMENT.md"
+  "venta/netlify.toml was removed: see docs/DEPLOYMENT.md"
 );
 assert.equal(fs.readFileSync(path.join(ROOT, ".node-version"), "utf8").trim(), "22");
 var B = require("../herramientas/build-pages.js");
@@ -99,7 +102,11 @@ assert(
     encoding: "utf8",
   });
   assert.equal(pub.status, 0, pub.stderr);
-  assert.equal(fs.existsSync(path.join(dist, "datos-empresas")), false, "build público: dist/sitio sin datos-empresas");
+  assert.equal(
+    fs.existsSync(path.join(dist, "datos-empresas")),
+    false,
+    "public build: dist/sitio without datos-empresas"
+  );
   // build.js never reads privado/: no build (local or public) carries company photos
   var loc = cp.spawnSync(process.execPath, [path.join(ROOT, "build.js")], {
     cwd: ROOT,
@@ -142,7 +149,7 @@ assert(
       process.platform === "win32" ? "junction" : "dir"
     );
     var sin = cp.spawnSync(process.execPath, ["build.js"], { cwd: tmp, env: withoutEnv, encoding: "utf8" });
-    assert.notEqual(sin.status, 0, "build público sin ROUTERO_SUPABASE_URL/KEY debe fallar");
+    assert.notEqual(sin.status, 0, "a public build without ROUTERO_SUPABASE_URL/KEY must fail");
     assert(/ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required/.test(sin.stderr), sin.stderr);
     var sec = cp.spawnSync(process.execPath, ["build.js"], {
       cwd: tmp,
@@ -165,14 +172,11 @@ assert.deepEqual(
     })
     .slice(-2),
   ["herramientas/write-headers.js", "herramientas/verify-published-site.js"],
-  "el build de la app escribe _headers y verifica lo publicado"
+  "the app's build writes _headers and checks what is published"
 );
 // Cloudflare Pages compatibility shim at the repository root (old project settings): app → dist/sitio, venta → sitio-venta/dist
 var shim = fs.readFileSync(path.join(ROOT, "..", "herramientas", "build-pages.js"), "utf8");
-assert(
-  /"sitio-venta", "dist"/.test(shim) && /"dist", "sitio"/.test(shim),
-  "el shim copia a las carpetas de salida antiguas"
-);
+assert(/"sitio-venta", "dist"/.test(shim) && /"dist", "sitio"/.test(shim), "the shim copies to the old output folders");
 
 // 1d) The sales website's _headers is also valid for Cloudflare Pages
 (function () {
@@ -187,7 +191,7 @@ assert(
       /script-src 'none'/.test(v.reglas["/*"]["Content-Security-Policy"]) &&
         v.reglas["/*"]["X-Frame-Options"] === "DENY"
     );
-    assert(fs.existsSync(path.join(dir, "404.html")), "Cloudflare Pages sirve 404.html para lo que no existe");
+    assert(fs.existsSync(path.join(dir, "404.html")), "Cloudflare Pages serves 404.html for what doesn't exist");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -306,7 +310,7 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   assert.deepEqual(r.problemas, []);
   assert.deepEqual(r.d["script-src"], ["'self'", C.TURNSTILE]);
   assert.deepEqual(r.d["frame-src"], [C.TURNSTILE]);
-  assert(/captchaSiteKey: "1x00000000000000000000AA"/.test(r.texto), "window.ROUTERO lleva la clave del sitio");
+  assert(/captchaSiteKey: "1x00000000000000000000AA"/.test(r.texto), "window.ROUTERO carries the site key");
   // the widget's SECRET key (same prefix, ~35 characters; here Cloudflare's test secret) or garbage don't get into the build
   ["1x0000000000000000000000000000000AA", "0x4AAAAAAA:secreta", "secreto", "sk_live_123"].forEach(function (bad) {
     assert.throws(function () {
@@ -317,8 +321,8 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
       });
     }, "ROUTERO_TURNSTILE_SITEKEY inválida: " + bad);
   });
-  assert.equal(C.CAPTCHA, false, "sin la variable no hay CAPTCHA");
-  assert.equal(d["frame-src"], undefined, "sin CAPTCHA no hay frame-src (default-src 'self')");
+  assert.equal(C.CAPTCHA, false, "without the variable there is no CAPTCHA");
+  assert.equal(d["frame-src"], undefined, "without CAPTCHA there is no frame-src (default-src 'self')");
 })();
 
 // 3) The source code doesn't need inline scripts or handlers
@@ -326,12 +330,12 @@ var index = leerIndex();
 assert.equal(
   /<script\b(?![^>]*\bsrc=)/i.test(index),
   false,
-  "index.html no debe tener <script> en línea (la CSP no los permite)"
+  "index.html must not have inline <script> (the CSP doesn't allow them)"
 );
 assert.equal(
   /<[a-z][^>]*\son[a-z]+\s*=\s*["']/i.test(index.replace(/<(style)\b[\s\S]*?<\/\1>/gi, "")),
   false,
-  "index.html sin manejadores en línea"
+  "index.html without inline handlers"
 );
 fs.readdirSync(path.join(PUB, "js"))
   .filter(function (f) {
@@ -356,7 +360,7 @@ fs.readdirSync(path.join(PUB, "js"))
   });
 assert(
   /js\/00-splash\.js/.test(fs.readFileSync(path.join(ROOT, "public", "sw.js"), "utf8")),
-  "el service worker debe precargar js/00-splash.js"
+  "the service worker must precache js/00-splash.js"
 );
 
 // 4) The published-site verifier catches each problem in sites built on purpose (compiled site: build.js)
@@ -380,7 +384,7 @@ function sitio(extra) {
   if (extra) extra(w, dir);
   return dir;
 }
-assert.deepEqual(V.revisarSitio(sitio()), [], "el sitio mínimo correcto debe pasar");
+assert.deepEqual(V.revisarSitio(sitio()), [], "the correct minimal site must pass");
 assert.deepEqual(
   V.revisarSitio(
     sitio(function (w, dir) {
@@ -397,7 +401,7 @@ assert.deepEqual(
     })
   ),
   [],
-  "_redirects es un archivo permitido"
+  "_redirects is an allowed file"
 );
 assert.deepEqual(
   V.revisarSitio(
@@ -407,7 +411,7 @@ assert.deepEqual(
     })
   ),
   [],
-  "licencia y otra página compilada con la misma configuración"
+  "license and another page compiled with the same configuration"
 );
 assert.deepEqual(
   V.revisarSitio(
@@ -419,7 +423,7 @@ assert.deepEqual(
     })
   ),
   [],
-  "las tipografías propias (fonts/*.woff2) y sus licencias se publican"
+  "our own fonts (fonts/*.woff2) and their licenses are published"
 );
 [
   [

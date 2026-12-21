@@ -89,7 +89,7 @@ prueba("dinero() formatea centavos en USD", function () {
   igual(U.dinero(-100), "-$1.00");
   igual(U.dinero(123456789), "$1,234,567.89");
 });
-prueba("aCentavos() sin errores de coma flotante", function () {
+prueba("aCentavos() without floating point errors", function () {
   var U = nuevoContexto().util;
   igual(U.aCentavos("1.005"), 101);
   igual(U.aCentavos("$1,234.5"), 123450);
@@ -114,7 +114,7 @@ prueba(
     igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   }
 );
-prueba("proximoDiaHabil(): días de reparto configurables y salvaguarda", function () {
+prueba("proximoDiaHabil(): configurable delivery days and safeguard", function () {
   var U = nuevoContexto().util;
   U.setDeliveryDays([1, 2, 3, 4, 5]); // solo lunes a viernes
   igual(U.proximoDiaHabil("2026-11-13"), "2026-11-16"); // viernes → lunes
@@ -134,14 +134,14 @@ prueba("proximoDiaHabil(): días de reparto configurables y salvaguarda", functi
   igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   igual(U.proximoDiaHabil("2026-11-14", []), "2026-11-15");
 });
-prueba("formatoTelefono() y búsqueda sin acentos", function () {
+prueba("formatoTelefono() and accent-insensitive search", function () {
   var U = nuevoContexto().util;
   igual(U.formatoTelefono("(215) 555 0142"), "215-555-0142");
   igual(U.formatoTelefono("+1 555 010 0100"), "555-010-0100");
   cierto(U.coincide("Público en general", "publico GENERAL"));
   cierto(!U.coincide("Café del Sur", "pizza"));
 });
-prueba("CSV: escribir y leer con comas, comillas y saltos", function () {
+prueba("CSV: write and read with commas, quotes and newlines", function () {
   var U = nuevoContexto().util;
   var rows = [
     ["Nombre", "Dirección"],
@@ -156,7 +156,7 @@ prueba("CSV: escribir y leer con comas, comillas y saltos", function () {
   ]);
 });
 
-prueba("CSV: una celda que empieza con = + - @ no se ejecuta como fórmula (seguridad, 23 nov)", function () {
+prueba("CSV: a cell starting with = + - @ is not run as a formula (security, Nov 23)", function () {
   var U = nuevoContexto().util;
   function cell(v) {
     return U.readCSV(U.escribirCSV([["x"], [v]]))[1][0];
@@ -179,7 +179,7 @@ prueba("CSV: una celda que empieza con = + - @ no se ejecuta como fórmula (segu
 });
 
 /* ---------------- Sale calculation ---------------- */
-prueba("calcularVenta(): subtotal, descuento %, IVA y Soda Tax en centavos", function () {
+prueba("calcularVenta(): subtotal, % discount, tax and Soda Tax in cents", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -215,7 +215,7 @@ prueba("config.diasReparto: Monday to Sunday by default, saved, and drives the d
     D = LP.datos,
     U = LP.util;
   return D.iniciar().then(function () {
-    igual(JSON.stringify(D.config().diasReparto), "[1,2,3,4,5,6,7]", "empresa nueva / config existente sin el campo");
+    igual(JSON.stringify(D.config().diasReparto), "[1,2,3,4,5,6,7]", "new company / existing config without the field");
     igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14");
     igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");
     var c = JSON.parse(JSON.stringify(D.config()));
@@ -230,8 +230,8 @@ prueba("config.diasReparto: Monday to Sunday by default, saved, and drives the d
     c.zonas = ["Norte"];
     D.guardarConfig(c);
     igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");
-    cierto(D.zoneLeavesThatDay("Norte", "2026-11-15"), "la zona sale el domingo");
-    cierto(!D.zoneLeavesThatDay("Norte", "2026-11-14"), "y no el sábado");
+    cierto(D.zoneLeavesThatDay("Norte", "2026-11-15"), "the zone goes out on Sunday");
+    cierto(!D.zoneLeavesThatDay("Norte", "2026-11-14"), "and not on Saturday");
   });
 });
 
@@ -269,7 +269,7 @@ prueba("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", func
     igual(D.config().numeracion.proximoTicket, 25372);
   });
 });
-prueba("Efectivo de más: pago = total, guarda recibido y cambio", function () {
+prueba("Overpaid cash: payment = total, stores received and change", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -284,7 +284,7 @@ prueba("Efectivo de más: pago = total, guarda recibido y cambio", function () {
     igual(D.paymentState(r.venta), "Pagado");
   });
 });
-prueba("Cotización: COT-0001, sin ticket, sin inventario ni saldo", function () {
+prueba("Quote: COT-0001, no ticket, no inventory or balance", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -303,7 +303,7 @@ prueba("Cotización: COT-0001, sin ticket, sin inventario ni saldo", function ()
     igual(D.venta(r.venta.id).convertidaA, v.venta.id);
   });
 });
-prueba("Anular: devuelve inventario, el número no se reutiliza", function () {
+prueba("Void: returns inventory, the number is not reused", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -332,7 +332,7 @@ prueba("Anular: devuelve inventario, el número no se reutiliza", function () {
     igual(r3.venta.ticket, 25372);
   });
 });
-prueba("Pagos: se aplican a los tickets más viejos primero; no excede sin 'a favor'", function () {
+prueba("Payments: applied to the oldest tickets first; does not exceed without 'a favor'", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -374,7 +374,7 @@ prueba("Pagos: se aplican a los tickets más viejos primero; no excede sin 'a fa
     igual(D.saldoCliente("CL-1002"), 15000);
   });
 });
-prueba("Edición de venta: mantiene número, corrige inventario", function () {
+prueba("Sale edit: keeps the number, corrects inventory", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -393,10 +393,10 @@ prueba("Edición de venta: mantiene número, corrige inventario", function () {
     igual(coca.v.existencias, 26);
     igual(D.ventas().length, 1);
     D.registrarPago({ clienteId: "CL-1000", monto: 100, metodo: "Efectivo" });
-    cierto(!D.canBeEdited(D.venta(r.venta.id)), "con pagos ya no se edita");
+    cierto(!D.canBeEdited(D.venta(r.venta.id)), "with payments it can no longer be edited");
   });
 });
-prueba("Ajuste por conteo fija la existencia y guarda la diferencia; faltantes", function () {
+prueba("Count adjustment sets the stock and stores the difference; shortages", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -415,7 +415,7 @@ prueba("Ajuste por conteo fija la existencia y guarda la diferencia; faltantes",
     igual(coca.v.existencias, 9);
   });
 });
-prueba("Entregas: camión sugerido, orden de paradas, zona que no sale", function () {
+prueba("Deliveries: suggested truck, stop order, zone that does not go out", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -457,7 +457,7 @@ prueba("Entregas: camión sugerido, orden de paradas, zona que no sale", functio
 });
 
 /* ---------------- Respaldo ---------------- */
-prueba("Exportar → importar (reemplazar y combinar) conserva todo", function () {
+prueba("Export → import (replace and merge) keeps everything", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -492,7 +492,7 @@ prueba("Exportar → importar (reemplazar y combinar) conserva todo", function (
   });
 });
 prueba(
-  "Exportar no incluye la contabilidad de sincronización (remoto / remota) y no toca los objetos vivos; importar sigue aceptando el archivo",
+  "Export does not include the sync bookkeeping (remoto / remota) and does not touch the live objects; import still accepts the file",
   function () {
     var LP = nuevoContexto(),
       D = LP.datos;
@@ -511,14 +511,14 @@ prueba(
         unidades: 1,
       });
       var text = JSON.stringify(D.exportAll());
-      cierto(!/"remot[oa]"/.test(text), "ni remoto ni remota en el archivo");
+      cierto(!/"remot[oa]"/.test(text), "neither remoto nor remota in the file");
       cierto(
         cli.remoto && prod.remoto && prod.variantes[0].remota && prod.variantes[0].remoto,
-        "los objetos vivos conservan lo suyo"
+        "the live objects keep their own"
       );
       var json = JSON.parse(text);
       igual(json.datos.clientes.length, D.clientes().length);
-      igual(json.datos.clientes[0].nombre, cli.nombre, "el resto de los campos sigue igual");
+      igual(json.datos.clientes[0].nombre, cli.nombre, "the rest of the fields stay the same");
       var LP2 = nuevoContexto(),
         D2 = LP2.datos;
       return D2.iniciar().then(function () {
@@ -529,7 +529,7 @@ prueba(
     });
   }
 );
-prueba("Demo: cargar y borrar deja existencias y numeración como estaban", function () {
+prueba("Demo: loading and deleting leaves stock and numbering as they were", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -545,44 +545,41 @@ prueba("Demo: cargar y borrar deja existencias y numeración como estaban", func
 
 /* ---------------- Merging a new seed ---------------- */
 /* ---------------- Added by quality control ---------------- */
-prueba(
-  "calcularVenta(): descuento en $, otros cargos, Soda Tax solo en líneas marcadas y con oz×unidades",
-  function () {
-    var LP = nuevoContexto(),
-      D = LP.datos;
-    return D.iniciar().then(function () {
-      var cfg = JSON.parse(JSON.stringify(D.config()));
-      cfg.impuestos.sodaActivo = true;
-      cfg.impuestos.ivaActivo = false;
-      var v = {
-        lineas: [
-          { cajas: 2, precio: 2995, oz: 20, unidades: 24, aplicaSodaTax: true }, // 20×24×2×1.5 = 1440
-          { cajas: 4, precio: 899, oz: 16.9, unidades: 24, aplicaSodaTax: false }, // water: no Soda Tax
-          { cajas: 1, precio: 1000, oz: null, unidades: null, aplicaSodaTax: true }, // no oz: can't be computed → 0
-        ],
-        otrosCargos: 250,
-        descuentoModo: "$",
-        descuentoValor: 1000,
-      };
-      var t = D.calcularVenta(v, cfg);
-      igual(t.subtotal, 2 * 2995 + 4 * 899 + 1000);
-      igual(t.descuento, 1000);
-      igual(t.otrosCargos, 250);
-      igual(t.sodaTax, 1440);
-      igual(t.iva, 0);
-      igual(t.total, t.subtotal + 250 - 1000 + 1440);
-      igual(t.cajas, 7);
-      cfg.impuestos.sodaActivo = false;
-      igual(D.calcularVenta(v, cfg).sodaTax, 0, "apagado");
-      cfg.impuestos.ivaActivo = true;
-      igual(D.calcularVenta(v, cfg).iva, Math.round((t.subtotal + 250 - 1000) * 0.08), "IVA 8 % sobre base");
-      // default config: sales tax and Soda Tax off
-      igual(D.config().impuestos.ivaActivo, false);
-      igual(D.config().impuestos.sodaActivo, false);
-    });
-  }
-);
-prueba("Precio especial por cliente: precioPara() y la venta lo usa", function () {
+prueba("calcularVenta(): $ discount, other charges, Soda Tax only on flagged lines and with oz×units", function () {
+  var LP = nuevoContexto(),
+    D = LP.datos;
+  return D.iniciar().then(function () {
+    var cfg = JSON.parse(JSON.stringify(D.config()));
+    cfg.impuestos.sodaActivo = true;
+    cfg.impuestos.ivaActivo = false;
+    var v = {
+      lineas: [
+        { cajas: 2, precio: 2995, oz: 20, unidades: 24, aplicaSodaTax: true }, // 20×24×2×1.5 = 1440
+        { cajas: 4, precio: 899, oz: 16.9, unidades: 24, aplicaSodaTax: false }, // water: no Soda Tax
+        { cajas: 1, precio: 1000, oz: null, unidades: null, aplicaSodaTax: true }, // no oz: can't be computed → 0
+      ],
+      otrosCargos: 250,
+      descuentoModo: "$",
+      descuentoValor: 1000,
+    };
+    var t = D.calcularVenta(v, cfg);
+    igual(t.subtotal, 2 * 2995 + 4 * 899 + 1000);
+    igual(t.descuento, 1000);
+    igual(t.otrosCargos, 250);
+    igual(t.sodaTax, 1440);
+    igual(t.iva, 0);
+    igual(t.total, t.subtotal + 250 - 1000 + 1440);
+    igual(t.cajas, 7);
+    cfg.impuestos.sodaActivo = false;
+    igual(D.calcularVenta(v, cfg).sodaTax, 0, "apagado");
+    cfg.impuestos.ivaActivo = true;
+    igual(D.calcularVenta(v, cfg).iva, Math.round((t.subtotal + 250 - 1000) * 0.08), "IVA 8 % sobre base");
+    // default config: sales tax and Soda Tax off
+    igual(D.config().impuestos.ivaActivo, false);
+    igual(D.config().impuestos.sodaActivo, false);
+  });
+});
+prueba("Special price per customer: precioPara() and the sale uses it", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -601,7 +598,7 @@ prueba("Precio especial por cliente: precioPara() y la venta lo usa", function (
     igual(D.saldoCliente("CL-1003"), 3000);
   });
 });
-prueba("Numeración: recibos correlativos y no bajan del último usado", function () {
+prueba("Numbering: receipts are consecutive and never go below the last used", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -621,7 +618,7 @@ prueba("Numeración: recibos correlativos y no bajan del último usado", functio
   });
 });
 prueba(
-  "Estados de pago: Pendiente → Parcial → Pagado; anular pago vuelve atrás; venta anulada no suma saldo",
+  "Payment states: Pending → Partial → Paid; voiding a payment goes back; a voided sale does not add to the balance",
   function () {
     var LP = nuevoContexto(),
       D = LP.datos;
@@ -641,7 +638,7 @@ prueba(
       D.anularPago(b.id, "cheque rebotado");
       igual(D.paymentState(v), "Parcial");
       igual(D.saldoCliente("CL-1004"), 3000);
-      cierto(D.pago(b.id).anulado === true, "el pago queda marcado anulado, no se borra");
+      cierto(D.pago(b.id).anulado === true, "the payment is marked voided, not deleted");
       D.anularPago(a.id);
       igual(D.paymentState(v), "Pendiente");
       var w = D.registrarVenta(
@@ -691,7 +688,7 @@ prueba(
         { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, pepsi, 4)] },
         { metodo: "Crédito" }
       );
-      igual(r.avisos.length, 0, "sin aviso si nunca se cargó");
+      igual(r.avisos.length, 0, "no notice if it was never loaded");
       igual(D.faltantes().length, 0, "no cuenta como faltante");
       D.recibirMercancia([{ varianteId: pepsi.v.id, cajas: 4 }], "");
       igual(D.stockState(pepsi.v), "agotado");
@@ -710,13 +707,13 @@ prueba(
       igual(D.faltantes().length, 0);
       D.config().controlarInventario = true;
       D.anularVenta(r2.venta.id);
-      igual(pepsi.v.existencias, before, "no devuelve lo que no se descontó");
+      igual(pepsi.v.existencias, before, "does not return what was not deducted");
       D.anularVenta(r.venta.id);
-      igual(pepsi.v.existencias, before + 4, "sí devuelve lo descontado");
+      igual(pepsi.v.existencias, before + 4, "does return what was deducted");
     });
   }
 );
-prueba("aplicarAFavor(): el pago de un ticket anulado se aplica al ticket abierto", function () {
+prueba("aplicarAFavor(): the payment of a voided ticket is applied to the open ticket", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {

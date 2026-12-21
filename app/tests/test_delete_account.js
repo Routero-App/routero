@@ -153,7 +153,7 @@ async function main() {
   calls = [];
   var down = await handler(req({ accion: "procesar" }, "", "secreto-de-prueba"));
   assert.notStrictEqual(down.status, 200);
-  assert(!calls.includes("routero_borrado_tomar"), "sin validar el token no se procesa");
+  assert(!calls.includes("routero_borrado_tomar"), "without validating the token nothing is processed");
   vaultDown = false;
   calls = [];
   var resp = await handler(
@@ -169,7 +169,7 @@ async function main() {
   assert.deepStrictEqual(
     calls.map((l) => l[0]),
     ["routero_solicitar_borrado"],
-    "solicitar no debe procesar en línea"
+    "request must not process inline"
   );
   console.log(
     "✓ Endpoint: getUser real, worker protegido, identidad derivada del JWT y respuesta aceptada sin afirmar completado ni procesar en línea (lo despierta el trigger)"

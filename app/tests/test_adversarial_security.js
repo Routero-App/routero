@@ -98,7 +98,7 @@ function cargarUtil() {
     assert.strictEqual(U.claveSegura("precio_venta"), true);
   });
 
-  prueba("util: rutaHashSegura bloquea open redirects, javascript:, tokens y caracteres de control", function () {
+  prueba("util: rutaHashSegura blocks open redirects, javascript:, tokens and control characters", function () {
     assert.strictEqual(U.rutaHashSegura("//evil.example/x"), "/inicio");
     assert.strictEqual(U.rutaHashSegura("javascript:alert(1)"), "/inicio");
     assert.strictEqual(U.rutaHashSegura("#type=recovery&access_token=abc"), "/inicio");
@@ -121,7 +121,7 @@ function cargarUtil() {
     assert.strictEqual(U.urlHttpsPermitida("https://checkout.stripe.com/c/pay/cs_123", ["checkout.stripe.com"]), true);
   });
 
-  prueba("util: leerJsonSeguro rechaza __proto__, constructor y prototype en cualquier profundidad", function () {
+  prueba("util: leerJsonSeguro refuses __proto__, constructor and prototype at any depth", function () {
     assert.throws(function () {
       U.leerJsonSeguro('{"__proto__":{"admin":true}}');
     });
@@ -136,7 +136,7 @@ function cargarUtil() {
     assert.strictEqual(clean.items.length, 2);
   });
 
-  prueba("util: celdaSegura neutraliza fórmulas CSV/DDE incluso con espacios previos", function () {
+  prueba("util: celdaSegura neutralizes CSV/DDE formulas even with leading spaces", function () {
     assert.strictEqual(U.celdaSegura("=CMD|' /C calc'!A0"), "'=CMD|' /C calc'!A0");
     assert.strictEqual(U.celdaSegura("   =1+1"), "'   =1+1");
     assert.strictEqual(U.celdaSegura("+SUM(A1:A2)"), "'+SUM(A1:A2)");
@@ -150,74 +150,71 @@ function cargarUtil() {
   });
 
   // ==================== 2. Stripe Edge Function Hardening ====================
-  prueba(
-    "stripe persona: 405+Allow, CORS estricto, 413 bytes, allowlist de claves, __proto__ y cabeceras",
-    async function () {
-      var h = S.crearHandlerPersona({
-        tipo: "checkout",
-        usuario: fakeSb({}).usuario,
-        fetcher: async function () {
-          throw new Error("no debe llamar a Stripe");
-        },
-        stripeClave: "sk_test_1",
-        appUrl: APP,
-      });
+  prueba("stripe person: 405+Allow, strict CORS, 413 bytes, key allowlist, __proto__ and headers", async function () {
+    var h = S.crearHandlerPersona({
+      tipo: "checkout",
+      usuario: fakeSb({}).usuario,
+      fetcher: async function () {
+        throw new Error("no debe llamar a Stripe");
+      },
+      stripeClave: "sk_test_1",
+      appUrl: APP,
+    });
 
-      var rGet = await h(new Request("https://x.supabase.co/functions/v1/f", { method: "GET" }));
-      assert.strictEqual(rGet.status, 405);
-      assert.strictEqual(rGet.headers.get("allow"), "POST, OPTIONS");
-      assert.strictEqual(rGet.headers.get("x-content-type-options"), "nosniff");
-      assert.strictEqual(rGet.headers.get("cache-control"), "no-store");
+    var rGet = await h(new Request("https://x.supabase.co/functions/v1/f", { method: "GET" }));
+    assert.strictEqual(rGet.status, 405);
+    assert.strictEqual(rGet.headers.get("allow"), "POST, OPTIONS");
+    assert.strictEqual(rGet.headers.get("x-content-type-options"), "nosniff");
+    assert.strictEqual(rGet.headers.get("cache-control"), "no-store");
 
-      var rOpt = await h(
-        new Request("https://x.supabase.co/functions/v1/f", {
-          method: "OPTIONS",
-          headers: { origin: "https://evil.example" },
-        })
-      );
-      assert.strictEqual(rOpt.status, 204);
-      assert.strictEqual(rOpt.headers.get("access-control-allow-origin"), null);
+    var rOpt = await h(
+      new Request("https://x.supabase.co/functions/v1/f", {
+        method: "OPTIONS",
+        headers: { origin: "https://evil.example" },
+      })
+    );
+    assert.strictEqual(rOpt.status, 204);
+    assert.strictEqual(rOpt.headers.get("access-control-allow-origin"), null);
 
-      var rEvilPost = await h(
-        new Request("https://x.supabase.co/functions/v1/f", {
-          method: "POST",
-          headers: { origin: "https://evil.example", authorization: "Bearer tok", "content-type": "application/json" },
-          body: "{}",
-        })
-      );
-      assert.strictEqual(rEvilPost.status, 403);
+    var rEvilPost = await h(
+      new Request("https://x.supabase.co/functions/v1/f", {
+        method: "POST",
+        headers: { origin: "https://evil.example", authorization: "Bearer tok", "content-type": "application/json" },
+        body: "{}",
+      })
+    );
+    assert.strictEqual(rEvilPost.status, 403);
 
-      var large = '{"x":"' + "a".repeat(20000) + '"}';
-      var rBig = await h(
-        new Request("https://x.supabase.co/functions/v1/f", {
-          method: "POST",
-          headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: large,
-        })
-      );
-      assert.strictEqual(rBig.status, 413);
+    var large = '{"x":"' + "a".repeat(20000) + '"}';
+    var rBig = await h(
+      new Request("https://x.supabase.co/functions/v1/f", {
+        method: "POST",
+        headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
+        body: large,
+      })
+    );
+    assert.strictEqual(rBig.status, 413);
 
-      var rExtra = await h(
-        new Request("https://x.supabase.co/functions/v1/f", {
-          method: "POST",
-          headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: JSON.stringify({ empresa_id: COMPANY, plan_id: "distribucion", ciclo: "mensual", admin: true }),
-        })
-      );
-      assert.strictEqual(rExtra.status, 400);
+    var rExtra = await h(
+      new Request("https://x.supabase.co/functions/v1/f", {
+        method: "POST",
+        headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
+        body: JSON.stringify({ empresa_id: COMPANY, plan_id: "distribucion", ciclo: "mensual", admin: true }),
+      })
+    );
+    assert.strictEqual(rExtra.status, 400);
 
-      var rProto = await h(
-        new Request("https://x.supabase.co/functions/v1/f", {
-          method: "POST",
-          headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: '{"empresa_id":"' + COMPANY + '","__proto__":{"x":1}}',
-        })
-      );
-      assert.strictEqual(rProto.status, 400);
-    }
-  );
+    var rProto = await h(
+      new Request("https://x.supabase.co/functions/v1/f", {
+        method: "POST",
+        headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
+        body: '{"empresa_id":"' + COMPANY + '","__proto__":{"x":1}}',
+      })
+    );
+    assert.strictEqual(rProto.status, 400);
+  });
 
-  prueba("stripe persona: TimeoutError en fetch hacia Stripe responde 504 (checkout y portal)", async function () {
+  prueba("stripe person: a TimeoutError in the fetch to Stripe answers 504 (checkout and portal)", async function () {
     var timeoutFetch = async function () {
       var err = new Error("timeout");
       err.name = "TimeoutError";
@@ -282,7 +279,7 @@ function cargarUtil() {
     assert.strictEqual(rPortal.status, 504);
   });
 
-  prueba("stripe webhook: 405+Allow, 413 antes de HMAC y nosniff/no-store", async function () {
+  prueba("stripe webhook: 405+Allow, 413 before HMAC and nosniff/no-store", async function () {
     var h = S.crearHandlerWebhook({
       admin: fakeSb({}).usuario(),
       secreto: "whsec_1",
@@ -309,7 +306,7 @@ function cargarUtil() {
 
   // ==================== 3. Account Deletion Edge Function Hardening ====================
   prueba(
-    "borrado: sin wildcard CORS, 405+Allow, 403 origin ajeno, 413, claves extra, __proto__ y UUID inválido",
+    "deletion: no CORS wildcard, 405+Allow, 403 for a foreign origin, 413, extra keys, __proto__ and an invalid UUID",
     async function () {
       var h = B.crearHandler({
         admin: fakeSb({}),

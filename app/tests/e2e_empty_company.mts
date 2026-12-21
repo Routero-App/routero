@@ -116,7 +116,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.deepEqual(await customer_rows(pg), ["Público en general"]);
   assert.ok((await pg.evaluate(() => LP.datos.cola().ops.length)) === 0 && !sent(fake).length);
   step(
-    "Crear mi empresa: nombre propio, Inicio/Catálogo/Clientes vacíos (solo Público en general), configuración neutra, nada para el servidor"
+    "Create my company: its own name, empty Home/Catalog/Customers (only the general public), neutral settings, nothing for the server"
   );
 
   // ---- 2) demo material: appears labelled and does not go out ----
@@ -153,13 +153,13 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     1001
   );
   step(
-    "Cargar material de prueba: 6-8 productos y 5-7 negocios inventados al azar, ventas y cobros marcados Prueba; 0 operaciones y 0 llamadas de escritura al servidor; no usa la numeración"
+    "Load test material: 6-8 products and 5-7 random made-up businesses, sales and payments marked Test; 0 operations and 0 write calls to the server; doesn't use the numbering"
   );
   // Settings also offers it
   await go(pg, "#/config/demo", "#sec-demo [data-a]");
   await expect(pg.locator("#sec-demo [data-a=borrar]")).toBeEnabled();
   await expect(pg.locator("#sec-demo [data-a=cargar]")).toBeDisabled();
-  step("Configuración → Material de prueba: Cargar queda deshabilitado y Borrar disponible");
+  step("Settings → Test material: Load is disabled and Delete available");
 
   // ---- 3) delete: empty again; the real data survives ----
   await pg.click("#sec-demo [data-a=borrar]");
@@ -176,7 +176,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     [0, 0, 0, 0, 1]
   );
   await go(pg, "#/inicio", "#mp-vacia");
-  step("Borrar material de prueba: todo vuelve a vacío (productos, clientes, ventas, cobros e inventario)");
+  step("Delete test material: everything goes back to empty (products, customers, sales, payments and inventory)");
   await pg.evaluate(
     () => LP.datos.guardarCliente({ nombre: "Cliente Real", direccion: "Calle 1 #2", telefono: "215-555-0100" }).id
   );
@@ -198,7 +198,9 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     JSON.stringify(await customer_rows(pg)) === JSON.stringify(["Público en general", "Cliente Real"]) &&
       sent(fake).length === before
   );
-  step("Lo real creado antes sobrevive al cargar y borrar el material de prueba (que no manda nada al servidor)");
+  step(
+    "The real things created before survive loading and deleting the test material (which sends nothing to the server)"
+  );
   assert.deepEqual(await pg.evaluate(ON_DISK), { bases: [], local: 0 }, "nothing is written to the device");
 
   // ---- 4) another company on the same device ----
@@ -223,7 +225,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.screenshot({ path: path.join(CAP, `${name}-vacia-segunda.png`) });
   assert.deepEqual(await pg.evaluate(ON_DISK), { bases: [], local: 0 });
   step(
-    "Cerrar sesión y crear otra empresa en el mismo dispositivo: vacía, con su nombre, sin nada de la primera (y nada en el dispositivo)"
+    "Sign out and create another company on the same device: empty, with its name, nothing from the first one (and nothing on the device)"
   );
 
   // ---- 5) back to the first ----
@@ -232,10 +234,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await enter_and_wait(pg, url, "luna@x.com");
   assert.equal(await pg.evaluate(() => LP.datos.config().marca.nombre), "Panadería Luna");
   assert.deepEqual(await customer_rows(pg), ["Público en general", "Cliente Real"]);
-  step("Volver a la primera empresa: lo suyo (Cliente Real) vuelve del servidor y nada de la segunda");
+  step("Back to the first company: its own data (Cliente Real) comes back from the server and nothing from the second");
   assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
   assert.ok(!errors.length, `Errores de consola: ${JSON.stringify(errors.slice(0, 5))}`);
-  step("0 peticiones a otros servidores y 0 errores de consola");
+  step("0 requests to other servers and 0 console errors");
   await ctx.close();
 }
 

@@ -186,7 +186,7 @@ async function run(url: string, nav: Browser): Promise<number> {
       D.guardarConfig(c);
       return ok;
     });
-    assert.ok(ok, "cargarDemo no cargó el material de prueba");
+    assert.ok(ok, "cargarDemo did not load the test material");
     await pg.waitForTimeout(600);
     fs.mkdirSync(path.join(OUTPUT, folder), { recursive: true });
     for (const [name, route] of SCREENS) {

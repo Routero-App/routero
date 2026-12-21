@@ -116,7 +116,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       assert.ok(t.toLowerCase().includes(s.toLowerCase()), JSON.stringify([s, t.slice(0, 400)]));
     }
     step(
-      "Inicio → Reports (inglés): hoy, cifras, por día / vendedor / producto / cliente y margen para el dueño; aviso de material de prueba"
+      "Home → Reports (English): today, figures, by day / salesperson / product / customer and margin for the owner; test material notice"
     );
 
     // accessible tables: caption, headers with scope, keyboard-focusable region
@@ -145,7 +145,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       await pg.evaluate(() => document.activeElement!.outerHTML.slice(0, 120))
     );
     assert.ok([0, 1].includes(await pg.locator("#rep-cuerpo svg.rep-grafica[role=img]").count()));
-    step("Tablas accesibles: caption, th scope=col/row y cada tabla en una región que se alcanza con Tab");
+    step("Accessible tables: caption, th scope=col/row and each table in a region reachable with Tab");
 
     // change period
     await period(pg, "mes");
@@ -165,9 +165,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await period(pg, "mesPasado");
     await expect(pg.locator("#rep-desde")).toBeHidden();
     await period(pg, "mes");
-    step(
-      "Cambiar periodo: este mes (con gráfica), rango personalizado (todas las ventas), mes pasado; las cifras cambian"
-    );
+    step("Change period: this month (with a chart), custom range (all sales), last month; the figures change");
 
     // export CSV
     const [d] = await Promise.all([pg.waitForEvent("download"), pg.click('[data-csv="dias"]')]);
@@ -179,7 +177,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const [d2] = await Promise.all([pg.waitForEvent("download"), pg.click('[data-csv="productos"]')]);
     const prod = await read(d2);
     assert.ok(prod.startsWith("﻿Product,") && prod.split("\r\n")[0].includes("Gross margin"), prod.slice(0, 120));
-    step("Exportar CSV: por día y por producto (con costo y margen para el dueño), con BOM y nombre con el periodo");
+    step("Export CSV: by day and by product (with cost and margin for the owner), with BOM and a name with the period");
 
     // receivables, below list, payments
     await view(pg, "cartera");
@@ -204,7 +202,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const [d3] = await Promise.all([pg.waitForEvent("download"), pg.click('[data-csv="cobros"]')]);
     assert.ok((await read(d3)).startsWith("﻿Method,Payments,Total"));
     step(
-      "Receivables (4 tramos y por cliente), Below list price (con motivo) y Payments por forma de pago (valores traducidos) + CSV"
+      "Receivables (4 brackets and per customer), Below list price (with reason) and Payments by payment method (translated values) + CSV"
     );
 
     // screenshots (English, invented material)
@@ -218,12 +216,12 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       await pg.waitForTimeout(250);
       assert.ok(
         await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
-        "la pantalla se ensancha en el teléfono"
+        "the screen widens on the phone"
       );
       await pg.screenshot({ path: path.join(CAP, "reportes-telefono.png"), fullPage: false });
       await pg.setViewportSize({ width: 1194, height: 834 });
       step(
-        "Capturas: tests/screenshots/reportes-escritorio.png y reportes-telefono.png (sin desbordar el ancho del teléfono)"
+        "Screenshots: tests/screenshots/reportes-escritorio.png and reportes-telefono.png (without overflowing the phone's width)"
       );
     }
 
@@ -242,16 +240,16 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await view(pg, "cobros");
     assert.ok((await text(pg)).includes("Cobros por forma de pago"));
     await pg.evaluate(() => LP.i18n.cambiar("en"));
-    step("En español: Reportes, Ventas por día, Cartera por antigüedad, Cobros por forma de pago");
+    step("In Spanish: Reportes, Ventas por día, Cartera por antigüedad, Cobros por forma de pago");
 
     // Settings also leads to Reports
     await go(pg, "#/config/respaldo", "#cfg-reportes");
     await pg.click("#cfg-reportes");
     await pg.waitForSelector("#rep-periodo");
-    step("Configuración → Data backup → Open reports");
+    step("Settings → Data backup → Open reports");
     assert.ok(
       !fake.llamadas.filter((c) => /routero_(venta_confirmar|abono_registrar|aplicar)$/.test(c[1])).length,
-      "el material de prueba no sale al servidor"
+      "the test material doesn't go out to the server"
     );
     errors.push(...errs);
     await ctx.close();
@@ -307,7 +305,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await expect(pg.locator(".rep-cifras .valor").nth(1)).toHaveText("1");
     await expect(pg.locator(".rep-cifras .valor").nth(2)).toHaveText("1");
     assert.ok(!t.includes("Other Person") && !t.includes("Gross margin") && !t.includes("Cost"), t.slice(0, 500));
-    assert.equal(await pg.locator('[data-vista="cartera"]').count(), 0, "sin ver:pagos no hay cartera");
+    assert.equal(await pg.locator('[data-vista="cartera"]').count(), 0, "without ver:pagos there are no receivables");
     assert.equal(await pg.locator('[data-vista="cobros"]').count(), 1);
     await view(pg, "bajo");
     t = await text(pg);
@@ -324,7 +322,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await go(pg, "#/ventas", "#v-tabla");
     assert.ok(!(await text(pg)).includes("Other Person"));
     step(
-      "Vendedor (propias del día, sin costos ni ver:pagos): 1 venta (la suya de hoy), sin ajenas ni con su mismo nombre, sin costo/margen, sin cartera; CSV sin columnas de costo"
+      "Salesperson (own sales of the day, no costs or ver:pagos): 1 sale (theirs from today), none from others or with the same name, no cost/margin, no receivables; CSV without cost columns"
     );
     errors.push(...errs);
     await ctx.close();
@@ -332,7 +330,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
   assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
   assert.ok(!errors.length, `Errores de consola: ${JSON.stringify(errors.slice(0, 5))}`);
-  step("0 peticiones a otros servidores y 0 errores de consola");
+  step("0 requests to other servers and 0 console errors");
 }
 
 async function main(): Promise<void> {

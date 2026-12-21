@@ -150,7 +150,7 @@ function ops(m, entity) {
 
 /* ------------------------------------------------------------------ parser ------------------------------------------------------------------ */
 prueba(
-  "Parser: BOM, CRLF y retorno suelto; separador ; o tabulador por el encabezado; coma y salto entre comillas",
+  "Parser: BOM, CRLF and lone CR; ; or tab separator from the header; comma and newline inside quotes",
   async function () {
     var m = await mundo(),
       U = m.U;
@@ -179,14 +179,14 @@ prueba(
     ]);
     assert.equal(U.readCSVDetailed("a;b\n1;2").separador, ";");
     // the separator comes ONLY from the header and outside quotes
-    assert.equal(U.csvSeparator('"a;b;c",d\n1,2'), ",", "los ; dentro de comillas del encabezado no cuentan");
+    assert.equal(U.csvSeparator('"a;b;c",d\n1,2'), ",", "; inside quotes in the header do not count");
     assert.equal(U.csvSeparator("a,b\n1;2;3;4;5"), ",", "los datos no deciden");
-    assert.equal(U.csvSeparator('\n\n"x, y";z\n'), ";", "salta líneas en blanco antes del encabezado");
+    assert.equal(U.csvSeparator('\n\n"x, y";z\n'), ";", "skips blank lines before the header");
     assert.equal(U.csvSeparator("solo"), ",");
   }
 );
 prueba(
-  'Parser: una comilla en MEDIO de una celda es texto literal (Plate 12"); solo abre comillas al inicio del campo',
+  'Parser: a quote in the MIDDLE of a cell is literal text (Plate 12"); quotes only open at the start of a field',
   async function () {
     var m = await mundo(),
       U = m.U;
@@ -219,7 +219,7 @@ prueba(
   }
 );
 
-prueba("Parser: número de línea FÍSICA de cada registro (líneas en blanco y comillas multilínea)", async function () {
+prueba("Parser: PHYSICAL line number of each record (blank lines and multiline quotes)", async function () {
   var m = await mundo(),
     U = m.U;
   var t = 'a,b\n\n1,2\n\n\n"x\ny",3\n4,5\n';
@@ -230,14 +230,14 @@ prueba("Parser: número de línea FÍSICA de cada registro (líneas en blanco y 
     ["x\ny", "3"],
     ["4", "5"],
   ]);
-  eq(r.lineas, [1, 3, 6, 8], "el registro 3 empieza en la línea 6 y ocupa 2; el siguiente es la línea 8");
+  eq(r.lineas, [1, 3, 6, 8], "record 3 starts on line 6 and spans 2; the next one is line 8");
   eq(U.readCSVDetailed("a,b\r\n\r\n1,2\r\n").lineas, [1, 3], "CRLF");
   eq(U.readCSVDetailed("a,b\r1,2\r\r3,4").lineas, [1, 2, 4], "retorno suelto");
-  eq(U.readCSVDetailed("\n\na,b\n1,2").lineas, [3, 4], "líneas en blanco antes del encabezado");
+  eq(U.readCSVDetailed("\n\na,b\n1,2").lineas, [3, 4], "blank lines before the header");
   assert.equal(r.error, null);
 });
 prueba(
-  "Parser: una comilla sin cerrar es un error explícito con su línea; lo anterior se conserva y no se traga el resto en silencio",
+  "Parser: an unclosed quote is an explicit error with its line; what came before is kept and the rest is not silently swallowed",
   async function () {
     var m = await mundo(),
       U = m.U;
@@ -247,14 +247,14 @@ prueba(
       ["a", "b"],
       ["1", "2"],
     ]);
-    assert.equal(U.readCSVDetailed('a,b\n"x""y",2').error, null, "comillas dobles escapadas están bien");
+    assert.equal(U.readCSVDetailed('a,b\n"x""y",2').error, null, "escaped double quotes are fine");
     assert.equal(U.readCSVDetailed('a,b\n1,"2"').error, null);
   }
 );
 
 /* ------------------------------------------------------------------ plantillas ------------------------------------------------------------------ */
 prueba(
-  "Plantilla: encabezados de cada entidad, con los campos personalizados activos, hecha con escribirCSV y reconocida al importarla",
+  "Template: headers for each entity, with the active custom fields, made with escribirCSV and recognized on import",
   async function () {
     var m = await mundo({
       clientes: [field("fabc01", "Credit limit", "numero"), field("fabc02", "Old", "texto", { activo: false })],
@@ -272,7 +272,7 @@ prueba(
       Object.keys(map).every(function (k) {
         return map[k] >= 0;
       }),
-      "cada encabezado de la plantilla se mapea solo"
+      "each template header maps by itself"
     );
     var mp = m.I.mapColumns(dp, tp);
     assert.ok(
@@ -286,7 +286,7 @@ prueba(
 /* ------------------------------------------------------------------ clientes ------------------------------------------------------------------ */
 var CAB_C = "Name,Address,Phone,ZIP,Zone,Status,Contact,Notes\n";
 prueba(
-  "Clientes: omitir deja lo existente; actualizar cambia solo las columnas con dato; repetidos del archivo se omiten",
+  "Customers: skip keeps what exists; update changes only columns with data; duplicates in the file are skipped",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers();
@@ -312,8 +312,8 @@ prueba(
     var ap = await m.I.ejecutar(def, entry(m, def, csv, "actualizar"), true);
     eq(ap.cuenta, { nuevo: 1, actualizar: 1, omitir: 1, error: 0 });
     var c = m.D.cliente(ex.id);
-    assert.equal(c.telefono, "215-555-0002", "el teléfono se actualizó");
-    assert.equal(c.contacto, "Ana", "la columna vacía no borra");
+    assert.equal(c.telefono, "215-555-0002", "the phone was updated");
+    assert.equal(c.contacto, "Ana", "the empty column does not erase");
     assert.equal(c.notas, "vieja");
     assert.equal(
       m.D.clientes().filter(function (x) {
@@ -344,7 +344,7 @@ prueba(
   }
 );
 prueba(
-  "Clientes: errores por fila con el número de línea del archivo y el motivo; el CSV de errores trae la fila original + línea + motivo",
+  "Customers: errors per row with the file's line number and the reason; the errors CSV has the original row + line + reason",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers();
@@ -358,7 +358,7 @@ prueba(
         return x.n;
       }),
       [2, 4, 5, 7],
-      "líneas físicas: la fila en blanco y el salto dentro de comillas cuentan"
+      "physical lines: the blank row and the newline inside quotes count"
     );
     var bad = r.filas.filter(function (x) {
       return x.accion === "error";
@@ -384,8 +384,8 @@ prueba(
       }),
       ["4", "5"]
     );
-    assert.equal(out[2][0], "Multi\nlinea", "la celda con salto de línea sale entera");
-    assert.ok(out[1][out[1].length - 1].length > 3, "el motivo viaja en la última columna");
+    assert.equal(out[2][0], "Multi\nlinea", "the cell with a newline comes out whole");
+    assert.ok(out[1][out[1].length - 1].length > 3, "the reason goes in the last column");
     var ap = await m.I.ejecutar(def, e, true);
     eq(ap.cuenta, { nuevo: 2, actualizar: 0, omitir: 0, error: 2 });
     assert.equal(
@@ -397,7 +397,7 @@ prueba(
   }
 );
 prueba(
-  "Campos personalizados: el número se valida y los obligatorios solo pesan al crear (al actualizar, vacío no toca)",
+  "Custom fields: the number is validated and required ones only matter on create (on update, empty does not touch)",
   async function () {
     var m = await mundo({
       clientes: [field("fabc01", "Credit limit", "numero", { requerido: true }), field("fabc02", "Tax exempt", "sino")],
@@ -429,7 +429,7 @@ prueba(
     eq(
       m.D.cliente(a.id).campos,
       { fabc01: 1500, fabc02: false },
-      "el obligatorio vacío no se toca al actualizar; el sí/no se actualiza"
+      "the empty required one is not touched on update; the yes/no is updated"
     );
   }
 );
@@ -466,7 +466,7 @@ function product(m, name, cat, vars) {
   });
 }
 prueba(
-  "Productos: coincidencia por sku primero (aunque el nombre cambie), si no por nombre+categoría y tamaño+sabor; omitir vs actualizar",
+  "Products: match by sku first (even if the name changed), otherwise by name+category and size+flavor; skip vs update",
   async function () {
     var m = await mundo(),
       def = m.I.defaultProducts();
@@ -483,7 +483,7 @@ prueba(
     eq(
       u.cuenta,
       { nuevo: 1, actualizar: 2, omitir: 1, error: 0 },
-      "la fila 3 es la misma presentación que la 2 (por sku) → repetida"
+      "row 3 is the same variant as row 2 (by sku) → duplicate"
     );
     assert.match(u.filas[1].dup, /repeated|repetid/);
     var ap = await m.I.ejecutar(def, entry(m, def, csv, "actualizar"), true);
@@ -494,8 +494,8 @@ prueba(
           return x.sabor === s;
         })[0];
       };
-    assert.equal(q.variantes.length, 3, "Cherry (por sku) y Lima actualizadas, Uva nueva");
-    assert.equal(q.nombre, "Cola", "el nombre del producto no cambia al encontrarlo por sku");
+    assert.equal(q.variantes.length, 3, "Cherry (by sku) and Lima updated, Uva new");
+    assert.equal(q.nombre, "Cola", "the product name does not change when found by sku");
     var other = v("Otro"),
       lime = v("Lima"),
       grape = v("Uva");
@@ -506,7 +506,7 @@ prueba(
     assert.equal(lime.precio, 999);
     assert.equal(grape.sku, "SKU-9");
     assert.equal(grape.precio, 800);
-    assert.ok(/^[0-9a-f]{8}-/.test(grape.id), "la presentación nueva lleva UUID (si no, no sincroniza)");
+    assert.ok(/^[0-9a-f]{8}-/.test(grape.id), "the new variant gets a UUID (otherwise it does not sync)");
     var vo = ops(m, "variantes").filter(function (x) {
       return x.id === grape.id;
     });
@@ -526,7 +526,7 @@ prueba(
     );
   }
 );
-prueba("Productos: unidades inválidas y precio inválido son errores por fila con su línea", async function () {
+prueba("Products: invalid units and invalid price are per-row errors with their line", async function () {
   var m = await mundo(),
     def = m.I.defaultProducts();
   var r = await m.I.ejecutar(
@@ -548,7 +548,7 @@ prueba("Productos: unidades inválidas y precio inválido son errores por fila c
   );
   assert.equal(r.filas[2].obj.unidades, 24);
 });
-prueba("Productos: campos personalizados (número y obligatorio) por fila", async function () {
+prueba("Products: custom fields (number and required) per row", async function () {
   var m = await mundo({ clientes: [], productos: [field("fprd01", "Shelf life", "numero", { requerido: true })] });
   var def = m.I.defaultProducts();
   var r = await m.I.ejecutar(
@@ -567,7 +567,7 @@ prueba("Productos: campos personalizados (número y obligatorio) por fila", asyn
 
 /* ------------------------------------------------------------------ deshacer ------------------------------------------------------------------ */
 prueba(
-  "Deshacer clientes: borra lo creado (baja por la cola), restaura lo actualizado, solo la última importación, y respeta lo editado después",
+  "Undo customers: deletes what was created (removal through the queue), restores what was updated, only the last import, and respects later edits",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers();
@@ -605,7 +605,7 @@ prueba(
     await A.asentar(m);
     var res = await m.I.deshacer();
     eq(res, { borrados: 2, desactivados: 0, restaurados: 1, omitidos: 1 });
-    assert.equal(m.D.cliente(newId), null, "lo creado se borró");
+    assert.equal(m.D.cliente(newId), null, "the created ones were deleted");
     assert.equal(
       m.D.clientes().filter(function (x) {
         return /^Nueva/.test(x.nombre);
@@ -615,8 +615,8 @@ prueba(
     var va = m.D.cliente(a.id);
     assert.equal(va.telefono, "215-555-0009");
     assert.equal(va.contacto, "Zoe");
-    assert.equal(m.D.cliente(b.id).telefono, "215-555-2222", "lo editado después queda como está");
-    assert.equal(m.I.ultima(), null, "ya no hay nada que deshacer");
+    assert.equal(m.D.cliente(b.id).telefono, "215-555-2222", "what was edited later stays as is");
+    assert.equal(m.I.ultima(), null, "there is nothing left to undo");
     await assert.rejects(function () {
       return m.I.deshacer();
     });
@@ -626,19 +626,19 @@ prueba(
       o.filter(function (x) {
         return x.cambios.activo === false;
       }).length === 2,
-      "dos bajas (activo=false) por la cola normal"
+      "two removals (activo=false) through the normal queue"
     );
     assert.ok(
       o.some(function (x) {
         return x.id === a.id && x.cambios.telefono === "215-555-0009";
       }),
-      "el teléfono restaurado viaja al servidor"
+      "the restored phone goes to the server"
     );
     assert.equal(JSON.stringify(Object.assign({}, va, { actualizado: 0, remoto: 0, version: 0 })).length > 10, true);
   }
 );
 prueba(
-  "Deshacer: un cliente creado que ya tiene ventas no se borra, se deja Inactivo; solo la última importación se puede deshacer",
+  "Undo: a created customer that already has sales is not deleted, it is set Inactive; only the last import can be undone",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers();
@@ -673,12 +673,12 @@ prueba(
         return x.nombre === "Uno";
       }).length,
       1,
-      "la anterior ya no se deshace"
+      "the previous one can no longer be undone"
     );
   }
 );
 prueba(
-  "Deshacer productos: borra los creados y desactiva sus presentaciones por la cola, desactiva presentaciones nuevas de productos existentes y restaura precios/sku",
+  "Undo products: deletes the created ones and deactivates their variants through the queue, deactivates new variants of existing products and restores prices/sku",
   async function () {
     var m = await mundo(),
       def = m.I.defaultProducts();
@@ -700,7 +700,7 @@ prueba(
     var q = m.D.producto(p.id);
     assert.equal(q.variantes[0].precio, 1000, "precio restaurado");
     assert.equal(q.variantes[0].sinPrecio, false);
-    assert.equal(q.variantes[1].activo, false, "la presentación nueva se desactivó");
+    assert.equal(q.variantes[1].activo, false, "the new variant was deactivated");
     var vo = ops(m, "variantes"),
       po = ops(m, "productos");
     assert.ok(
@@ -713,24 +713,24 @@ prueba(
       vo.some(function (x) {
         return x.id === q.variantes[1].id && x.cambios.activo === false;
       }),
-      "presentación desactivada viaja"
+      "deactivated variant is sent"
     );
     assert.ok(
       po.some(function (x) {
         return x.id === water.id && x.accion === "producto.borrar";
       }),
-      "producto creado: borrado por la cola"
+      "created product: deleted through the queue"
     );
     assert.ok(
       !po.some(function (x) {
         return x.id === water.id && x.cambios.activo === false;
       }),
-      "no se desactiva: se borra"
+      "not deactivated: deleted"
     );
-    assert.ok(!m.D.producto(water.id), "el producto ya no está aquí");
+    assert.ok(!m.D.producto(water.id), "the product is no longer here");
   }
 );
-prueba("Deshacer: solo quien tiene el permiso de importar (y de editar esa entidad) puede", async function () {
+prueba("Undo: only someone with the import permission (and edit permission for that entity) can", async function () {
   var m = await mundo(),
     def = m.I.defaultCustomers();
   await m.I.ejecutar(def, entry(m, def, CAB_C + "Uno,Calle 1,215-555-0001,,,,,\n"), true);
@@ -739,17 +739,17 @@ prueba("Deshacer: solo quien tiene el permiso de importar (y de editar esa entid
   await assert.rejects(function () {
     return m.I.deshacer();
   });
-  assert.ok(m.I.ultima(), "sigue ahí");
+  assert.ok(m.I.ultima(), "still there");
   m.LP.permisos.poner({ rol: "despacho", empresaId: COMPANY, usuarioId: "u", nombre: "D" });
   assert.equal(m.I.canUndo("clientes"), true);
-  assert.equal(m.I.canUndo("productos"), false, "el despacho no edita el catálogo");
+  assert.equal(m.I.canUndo("productos"), false, "dispatch does not edit the catalog");
   m.LP.permisos.poner({ rol: "dueno", empresaId: COMPANY, usuarioId: "u", nombre: "A" });
   assert.equal(m.I.canUndo("productos"), true);
 });
 
 /* ------------------------------------------------------------------ lotes ------------------------------------------------------------------ */
 prueba(
-  "Lotes: cancelar entre lotes deja lo ya aplicado deshacible; cada lote es UN envío a la cola y no uno por fila",
+  "Batches: cancelling between batches leaves what was applied undoable; each batch is ONE send to the queue, not one per row",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers(),
@@ -784,7 +784,7 @@ prueba(
   }
 );
 prueba(
-  "5 000 filas: se importan por lotes de 500 cediendo el control al bucle de eventos (la pantalla no se congela) y la clasificación hace un índice, no un recorrido por fila",
+  "5,000 rows: imported in batches of 500 yielding to the event loop (the screen does not freeze) and matching builds an index, not a scan per row",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers(),
@@ -841,7 +841,7 @@ prueba(
     var highs = ops(m, "clientes").filter(function (x) {
       return x.version_base === 0;
     });
-    assert.equal(highs.length, N, "una operación de alta por cliente por la cola normal");
+    assert.equal(highs.length, N, "one create operation per customer through the normal queue");
     console.log(
       "    5000 filas: " + (Date.now() - t0) + " ms, mayor pausa del bucle " + maxMs + " ms, " + turns + " turnos"
     );
@@ -858,50 +858,47 @@ prueba(
         return /^Negocio \d+$/.test(x.nombre);
       }).length,
       0,
-      "deshacer 5 000 de una vez"
+      "undo 5,000 at once"
     );
   }
 );
-prueba(
-  "Lotes de productos: 5 000 filas (1 000 productos × 5 presentaciones), con las presentaciones nuevas en UUID",
-  async function () {
-    var m = await mundo(),
-      def = m.I.defaultProducts(),
-      t = [CAB_P.trim()];
-    for (var i = 0; i < 5000; i++)
-      t.push(
-        "Sodas,Producto " + (i % 1000) + ",T" + Math.floor(i / 1000) + ",,24," + (10 + (i % 7)) + ".00,S-" + i + ","
-      );
-    var e = entry(m, def, t.join("\n") + "\n");
-    var ap = await m.I.ejecutar(def, e, true);
-    eq(ap.cuenta, { nuevo: 5000, actualizar: 0, omitir: 0, error: 0 });
-    var ps = m.D.productos().filter(function (p) {
+prueba("Product batches: 5,000 rows (1,000 products × 5 variants), with the new variants as UUIDs", async function () {
+  var m = await mundo(),
+    def = m.I.defaultProducts(),
+    t = [CAB_P.trim()];
+  for (var i = 0; i < 5000; i++)
+    t.push(
+      "Sodas,Producto " + (i % 1000) + ",T" + Math.floor(i / 1000) + ",,24," + (10 + (i % 7)) + ".00,S-" + i + ","
+    );
+  var e = entry(m, def, t.join("\n") + "\n");
+  var ap = await m.I.ejecutar(def, e, true);
+  eq(ap.cuenta, { nuevo: 5000, actualizar: 0, omitir: 0, error: 0 });
+  var ps = m.D.productos().filter(function (p) {
+    return /^Producto \d+$/.test(p.nombre);
+  });
+  assert.equal(ps.length, 1000);
+  assert.ok(
+    ps.every(function (p) {
+      return p.variantes.length === 5;
+    })
+  );
+  var r2 = await m.I.ejecutar(def, entry(m, def, t.join("\n") + "\n", "actualizar"), false);
+  eq(r2.cuenta, { nuevo: 0, actualizar: 5000, omitir: 0, error: 0 }, "por sku");
+  var r = await m.I.deshacer();
+  assert.equal(r.borrados, 1000);
+  assert.equal(
+    m.D.productos().filter(function (p) {
       return /^Producto \d+$/.test(p.nombre);
-    });
-    assert.equal(ps.length, 1000);
-    assert.ok(
-      ps.every(function (p) {
-        return p.variantes.length === 5;
-      })
-    );
-    var r2 = await m.I.ejecutar(def, entry(m, def, t.join("\n") + "\n", "actualizar"), false);
-    eq(r2.cuenta, { nuevo: 0, actualizar: 5000, omitir: 0, error: 0 }, "por sku");
-    var r = await m.I.deshacer();
-    assert.equal(r.borrados, 1000);
-    assert.equal(
-      m.D.productos().filter(function (p) {
-        return /^Producto \d+$/.test(p.nombre);
-      }).length,
-      0
-    );
-  }
-);
+    }).length,
+    0
+  );
+});
 
 /* ------------------------------------------------------------------ deshacer sin conexión / con rechazo del servidor ------------------------------------------------------------------
    Nov 23 review: "undo import clears the local data before the server confirms". In Routero mode the removal is NOT a direct server call: the
    removal and its removal operation (activo=false) are written to the device in ONE transaction and travel through the normal outbox. */
 prueba(
-  "Deshacer sin conexión: la baja queda en la cola (misma escritura que el borrado local) y viaja con el MISMO op_id al volver la red",
+  "Undo offline: the removal stays in the queue (same write as the local delete) and goes out with the SAME op_id when the network returns",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers();
@@ -947,7 +944,7 @@ prueba(
   }
 );
 prueba(
-  "Deshacer con rechazo del servidor (42501): la baja queda 'rechazada' y visible en el panel de sincronización; el dispositivo recupera las filas del servidor",
+  "Undo rejected by the server (42501): the removal stays 'rechazada' and visible in the sync panel; the device recovers the rows from the server",
   async function () {
     var m = await mundo(),
       def = m.I.defaultCustomers();

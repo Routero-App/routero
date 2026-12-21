@@ -31,7 +31,7 @@ function permissions(role) {
   return ctx.LP.permisos;
 }
 
-prueba("Despacho vende: entra al POS y a Ventas, y ve todas las ventas", function () {
+prueba("Dispatch sells: enters the POS and Sales, and sees all sales", function () {
   var P = permissions("despacho");
   igual(
     [P.puede("ver:pos"), P.puede("ver:ventas"), P.puede("ventas:todas"), P.puedeRuta({ nombre: "pos", args: [] })],
@@ -39,18 +39,18 @@ prueba("Despacho vende: entra al POS y a Ventas, y ve todas las ventas", functio
   );
 });
 prueba(
-  "Despacho no edita el catálogo: sin 'catalogo:editar', sin alta, sin ficha de producto y sin importar productos",
+  "Dispatch does not edit the catalog: no 'catalogo:editar', no create, no product sheet and no product import",
   function () {
     var P = permissions("despacho");
     igual(P.puede("catalogo:editar"), false);
-    igual(P.puede("ver:catalogo"), true, "sí puede mirarlo");
+    igual(P.puede("ver:catalogo"), true, "but can look at it");
     igual(P.puedeRuta({ nombre: "catalogo", args: [] }), true);
     igual(P.puedeRuta({ nombre: "catalogo", args: ["nuevo"] }), false);
     igual(P.puedeRuta({ nombre: "catalogo", args: ["un-producto"] }), false);
     igual(P.puedeRuta({ nombre: "config", args: ["importar-productos"] }), false);
   }
 );
-prueba("Despacho entra a cobros y ve ventas de cualquier vendedor, igual que el dueno", function () {
+prueba("Dispatch enters collections and sees any seller's sales, same as the owner", function () {
   ["despacho", "dueno"].forEach(function (role) {
     var P = permissions(role);
     igual(
@@ -59,7 +59,7 @@ prueba("Despacho entra a cobros y ve ventas de cualquier vendedor, igual que el 
     );
   });
 });
-prueba("El dueño sí edita el catálogo, importa productos y ve costos", function () {
+prueba("The owner does edit the catalog, imports products and sees costs", function () {
   var P = permissions("dueno");
   igual(
     [
@@ -71,7 +71,7 @@ prueba("El dueño sí edita el catálogo, importa productos y ve costos", functi
     [true, true, true, true]
   );
 });
-prueba("Vendedor: vende y mira el catálogo; no lo edita; chofer no vende", function () {
+prueba("Seller: sells and views the catalog; does not edit it; driver does not sell", function () {
   var V = permissions("vendedor"),
     C = permissions("chofer");
   igual(
@@ -81,7 +81,7 @@ prueba("Vendedor: vende y mira el catálogo; no lo edita; chofer no vende", func
   igual([C.puede("ver:pos"), C.puede("catalogo:editar")], [false, false]);
 });
 prueba(
-  "Importar CSV y Deshacer la última importación: clientes con config:importar + clientes:editar, productos además con catalogo:editar",
+  "Import CSV and Undo the last import: customers with config:importar + clientes:editar, products also with catalogo:editar",
   function () {
     var D = permissions("despacho"),
       O = permissions("dueno"),
@@ -92,7 +92,7 @@ prueba(
         D.puedeRuta({ nombre: "config", args: ["importar-productos"] }),
       ],
       [true, false],
-      "despacho: clientes sí, productos no"
+      "dispatch: customers yes, products no"
     );
     igual(
       [
@@ -118,11 +118,11 @@ prueba(
     igual(
       /config:importar/.test(src) && /clientes:editar/.test(src) && /catalogo:editar/.test(src),
       true,
-      "el código usa esos permisos"
+      "the code uses those permissions"
     );
   }
 );
-prueba("Sin sesión (modo de siempre) se puede todo", function () {
+prueba("Without a session (classic mode) everything is allowed", function () {
   var P = permissions(null);
   igual([P.puede("catalogo:editar"), P.puedeRuta({ nombre: "catalogo", args: ["nuevo"] })], [true, true]);
 });

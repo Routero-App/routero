@@ -68,14 +68,14 @@ function prueba(n, f) {
   };
   var CONS = { terminos: true, privacidad: true, recurrente: true };
 
-  prueba("formulario: claves anidadas como las pide Stripe, sin null", function () {
+  prueba("form: nested keys the way Stripe expects them, no null", function () {
     assert.strictEqual(
       S.formulario({ a: 1, b: { c: [{ d: "x y" }, { d: 2 }] }, n: null }),
       "a=1&b%5Bc%5D%5B0%5D%5Bd%5D=x%20y&b%5Bc%5D%5B1%5D%5Bd%5D=2"
     );
   });
 
-  prueba("firma: válida, alterada, otra clave, vieja, sin v1 y varias v1", async function () {
+  prueba("signature: valid, altered, another key, old, without v1 and several v1", async function () {
     var body = '{"id":"evt_1"}',
       t = 1700000000,
       header = await S.firmar(body, SEC, t);
@@ -86,146 +86,155 @@ function prueba(n, f) {
     assert.strictEqual(await S.verificarFirma(body, "t=" + t, SEC, t), false, "sin firma");
     assert.strictEqual(await S.verificarFirma(body, header, "", t), false, "sin secreto");
     var pad2 = "t=" + t + ",v1=" + "0".repeat(64) + "," + header.split(",")[1];
-    assert.strictEqual(await S.verificarFirma(body, pad2, SEC, t), true, "rotación: vale si alguna coincide");
-  });
-
-  prueba("resumirEvento: checkout, invoice, suscripción (y su fin programado), y lo demás se ignora", function () {
-    var c = S.resumirEvento({
-      id: "evt_c",
-      type: "checkout.session.completed",
-      data: {
-        object: {
-          mode: "subscription",
-          client_reference_id: COMPANY,
-          customer: "cus_A",
-          subscription: "sub_A",
-          metadata: { plan_id: "distribucion", ciclo: "anual" },
-        },
-      },
-    });
-    assert.deepStrictEqual(c, {
-      id: "evt_c",
-      tipo: "checkout.session.completed",
-      empresa_id: COMPANY,
-      cliente: "cus_A",
-      suscripcion: "sub_A",
-      plan_id: "distribucion",
-      ciclo: "anual",
-      oferta: null,
-      usuario_id: null,
-    });
-    assert.strictEqual(
-      S.resumirEvento({ id: "evt_p", type: "checkout.session.completed", data: { object: { mode: "payment" } } }),
-      null,
-      "pago único no es suscripción"
-    );
-    var md = { empresa_id: COMPANY, plan_id: "distribucion", ciclo: "mensual" };
-    var lines = {
-      data: [{ period: { start: 1700000000, end: 1702592000 } }, { period: { start: 1700000000, end: 1700000000 } }],
-    };
-    var newOne = S.resumirEvento({
-      id: "evt_n",
-      type: "invoice.paid",
-      data: {
-        object: {
-          id: "in_1",
-          customer: "cus_A",
-          amount_paid: 9900,
-          currency: "usd",
-          lines: lines,
-          parent: { subscription_details: { subscription: "sub_A", metadata: md } },
-        },
-      },
-    });
-    assert.deepStrictEqual(
-      [
-        newOne.suscripcion,
-        newOne.plan_id,
-        newOne.periodo_fin,
-        newOne.monto_centavos,
-        newOne.moneda,
-        newOne.factura,
-        newOne.empresa_id,
-      ],
-      ["sub_A", "distribucion", 1702592000, 9900, "USD", "in_1", COMPANY]
-    );
-    var s = S.resumirEvento({
-      id: "evt_s",
-      type: "customer.subscription.deleted",
-      data: {
-        object: { id: "sub_A", customer: "cus_A", metadata: md, items: { data: [{ current_period_end: 1702592000 }] } },
-      },
-    });
-    assert.deepStrictEqual(
-      [s.suscripcion, s.periodo_fin, s.plan_id, s.cancela_en],
-      ["sub_A", 1702592000, "distribucion", null]
-    );
-    function sub(extra) {
-      return S.resumirEvento({
-        id: "evt_u",
-        type: "customer.subscription.updated",
-        data: {
-          object: Object.assign(
-            { id: "sub_A", customer: "cus_A", metadata: md, items: { data: [{ current_period_end: 1702592000 }] } },
-            extra
-          ),
-        },
-      }).cancela_en;
-    }
-    assert.strictEqual(
-      sub({ cancel_at_period_end: true, cancel_at: null }),
-      1702592000,
-      "portal cancel: ends with the paid period"
-    );
-    assert.strictEqual(sub({ cancel_at_period_end: false, cancel_at: 1701000000 }), 1701000000, "cancel_at: that date");
-    assert.strictEqual(sub({ cancel_at_period_end: false, cancel_at: null }), null, "renews: nothing scheduled");
-    assert.strictEqual(S.resumirEvento({ id: "evt_r", type: "payment_intent.created", data: { object: {} } }), null);
-    assert.strictEqual(S.resumirEvento({ type: "invoice.paid" }), null);
-    assert.strictEqual(
-      S.resumirEvento({ id: "evt_x", type: "invoice.paid", data: { object: { customer: "acct_X", lines: {} } } })
-        .cliente,
-      null,
-      "ids con prefijo equivocado no pasan"
-    );
+    assert.strictEqual(await S.verificarFirma(body, pad2, SEC, t), true, "rotation: valid if any one matches");
   });
 
   prueba(
-    "sesionCheckout: suscripción, personas adicionales, puesta en marcha, metadatos y cliente existente",
+    "resumirEvento: checkout, invoice, subscription (and its scheduled end), and the rest is ignored",
     function () {
-      var p = S.sesionCheckout(
-        Object.assign({}, DATA, { extras: 2, precio_extra: "price_extraM", asistencia: "price_setup" }),
-        APP,
-        "terminos-v3"
-      );
-      assert.strictEqual(p.mode, "subscription");
-      assert.deepStrictEqual(p.line_items, [
-        { price: "price_distM", quantity: 1 },
-        { price: "price_extraM", quantity: 2 },
-        { price: "price_setup", quantity: 1 },
-      ]);
-      assert.strictEqual(p.client_reference_id, COMPANY);
-      assert.deepStrictEqual(p.subscription_data.metadata, {
-        empresa_id: COMPANY,
-        plan_id: "distribucion",
-        ciclo: "mensual",
-        usuario_id: "u1",
-        terminos: "terminos-v3",
+      var c = S.resumirEvento({
+        id: "evt_c",
+        type: "checkout.session.completed",
+        data: {
+          object: {
+            mode: "subscription",
+            client_reference_id: COMPANY,
+            customer: "cus_A",
+            subscription: "sub_A",
+            metadata: { plan_id: "distribucion", ciclo: "anual" },
+          },
+        },
       });
-      assert.strictEqual(p.customer_email, "owner@x.test");
-      assert.strictEqual(p.customer, undefined);
-      assert.ok(p.success_url.indexOf(APP + "/#/plan") === 0 && p.cancel_url.indexOf(APP + "/#/plan/billing") === 0);
-      var q = S.sesionCheckout(Object.assign({}, DATA, { cliente: "cus_A" }), APP);
-      assert.strictEqual(q.customer, "cus_A");
-      assert.strictEqual(q.customer_email, undefined, "no se mezclan cliente y correo");
-      assert.strictEqual(q.line_items.length, 1);
-      assert.deepStrictEqual(
-        q.customer_update,
-        { address: "auto", name: "auto" },
-        "existing customer: Checkout saves the address, or Stripe rejects automatic tax"
+      assert.deepStrictEqual(c, {
+        id: "evt_c",
+        tipo: "checkout.session.completed",
+        empresa_id: COMPANY,
+        cliente: "cus_A",
+        suscripcion: "sub_A",
+        plan_id: "distribucion",
+        ciclo: "anual",
+        oferta: null,
+        usuario_id: null,
+      });
+      assert.strictEqual(
+        S.resumirEvento({ id: "evt_p", type: "checkout.session.completed", data: { object: { mode: "payment" } } }),
+        null,
+        "a one-time payment is not a subscription"
       );
-      assert.strictEqual(p.customer_update, undefined, "new customer: nothing to update");
+      var md = { empresa_id: COMPANY, plan_id: "distribucion", ciclo: "mensual" };
+      var lines = {
+        data: [{ period: { start: 1700000000, end: 1702592000 } }, { period: { start: 1700000000, end: 1700000000 } }],
+      };
+      var newOne = S.resumirEvento({
+        id: "evt_n",
+        type: "invoice.paid",
+        data: {
+          object: {
+            id: "in_1",
+            customer: "cus_A",
+            amount_paid: 9900,
+            currency: "usd",
+            lines: lines,
+            parent: { subscription_details: { subscription: "sub_A", metadata: md } },
+          },
+        },
+      });
+      assert.deepStrictEqual(
+        [
+          newOne.suscripcion,
+          newOne.plan_id,
+          newOne.periodo_fin,
+          newOne.monto_centavos,
+          newOne.moneda,
+          newOne.factura,
+          newOne.empresa_id,
+        ],
+        ["sub_A", "distribucion", 1702592000, 9900, "USD", "in_1", COMPANY]
+      );
+      var s = S.resumirEvento({
+        id: "evt_s",
+        type: "customer.subscription.deleted",
+        data: {
+          object: {
+            id: "sub_A",
+            customer: "cus_A",
+            metadata: md,
+            items: { data: [{ current_period_end: 1702592000 }] },
+          },
+        },
+      });
+      assert.deepStrictEqual(
+        [s.suscripcion, s.periodo_fin, s.plan_id, s.cancela_en],
+        ["sub_A", 1702592000, "distribucion", null]
+      );
+      function sub(extra) {
+        return S.resumirEvento({
+          id: "evt_u",
+          type: "customer.subscription.updated",
+          data: {
+            object: Object.assign(
+              { id: "sub_A", customer: "cus_A", metadata: md, items: { data: [{ current_period_end: 1702592000 }] } },
+              extra
+            ),
+          },
+        }).cancela_en;
+      }
+      assert.strictEqual(
+        sub({ cancel_at_period_end: true, cancel_at: null }),
+        1702592000,
+        "portal cancel: ends with the paid period"
+      );
+      assert.strictEqual(
+        sub({ cancel_at_period_end: false, cancel_at: 1701000000 }),
+        1701000000,
+        "cancel_at: that date"
+      );
+      assert.strictEqual(sub({ cancel_at_period_end: false, cancel_at: null }), null, "renews: nothing scheduled");
+      assert.strictEqual(S.resumirEvento({ id: "evt_r", type: "payment_intent.created", data: { object: {} } }), null);
+      assert.strictEqual(S.resumirEvento({ type: "invoice.paid" }), null);
+      assert.strictEqual(
+        S.resumirEvento({ id: "evt_x", type: "invoice.paid", data: { object: { customer: "acct_X", lines: {} } } })
+          .cliente,
+        null,
+        "ids con prefijo equivocado no pasan"
+      );
     }
   );
+
+  prueba("sesionCheckout: subscription, additional people, setup, metadata and existing customer", function () {
+    var p = S.sesionCheckout(
+      Object.assign({}, DATA, { extras: 2, precio_extra: "price_extraM", asistencia: "price_setup" }),
+      APP,
+      "terminos-v3"
+    );
+    assert.strictEqual(p.mode, "subscription");
+    assert.deepStrictEqual(p.line_items, [
+      { price: "price_distM", quantity: 1 },
+      { price: "price_extraM", quantity: 2 },
+      { price: "price_setup", quantity: 1 },
+    ]);
+    assert.strictEqual(p.client_reference_id, COMPANY);
+    assert.deepStrictEqual(p.subscription_data.metadata, {
+      empresa_id: COMPANY,
+      plan_id: "distribucion",
+      ciclo: "mensual",
+      usuario_id: "u1",
+      terminos: "terminos-v3",
+    });
+    assert.strictEqual(p.customer_email, "owner@x.test");
+    assert.strictEqual(p.customer, undefined);
+    assert.ok(p.success_url.indexOf(APP + "/#/plan") === 0 && p.cancel_url.indexOf(APP + "/#/plan/billing") === 0);
+    var q = S.sesionCheckout(Object.assign({}, DATA, { cliente: "cus_A" }), APP);
+    assert.strictEqual(q.customer, "cus_A");
+    assert.strictEqual(q.customer_email, undefined, "customer and email are not mixed");
+    assert.strictEqual(q.line_items.length, 1);
+    assert.deepStrictEqual(
+      q.customer_update,
+      { address: "auto", name: "auto" },
+      "existing customer: Checkout saves the address, or Stripe rejects automatic tax"
+    );
+    assert.strictEqual(p.customer_update, undefined, "new customer: nothing to update");
+  });
 
   prueba(
     "sesionCheckout: Stripe Tax on, full billing address, tax ID, business name, flow label (checked against a real sandbox on Dec 1 and Dec 4, 2026)",
@@ -304,7 +313,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba("crear-checkout: CORS, método, JWT, cuerpo, permiso del servidor y la sesión creada", async function () {
+  prueba("crear-checkout: CORS, method, JWT, body, server permission and the created session", async function () {
     var sb = fakeSb({ routero_checkout_datos: { data: DATA, error: null } }),
       st = fakeStripe({ url: "https://checkout.stripe.com/c/pay/cs_test_1" });
     var h = S.crearHandlerPersona({
@@ -347,7 +356,7 @@ function prueba(n, f) {
       ).status,
       400
     );
-    assert.strictEqual(sb.llamadas.length, 0, "nothing reaches the server si la petición está mal");
+    assert.strictEqual(sb.llamadas.length, 0, "nothing reaches the server if the request is wrong");
     var r = await h(
       req(
         "POST",
@@ -363,7 +372,7 @@ function prueba(n, f) {
     );
     assert.strictEqual(r.status, 200);
     assert.deepStrictEqual(await r.json(), { url: "https://checkout.stripe.com/c/pay/cs_test_1" });
-    assert.strictEqual(sb.cliente.jwt, "jwt-1", "usa el JWT de la persona");
+    assert.strictEqual(sb.cliente.jwt, "jwt-1", "uses the person's JWT");
     assert.deepStrictEqual(
       sb.llamadas[0].a,
       {
@@ -559,7 +568,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba("crear-checkout: errores del servidor y de Stripe sin filtrar detalles", async function () {
+  prueba("crear-checkout: server and Stripe errors without leaking details", async function () {
     var cases = [
       [{ code: "42501", message: "x" }, 403],
       [{ code: "55000", message: "Online payments are not enabled yet" }, 409],
@@ -582,7 +591,7 @@ function prueba(n, f) {
         )
       );
       assert.strictEqual(r.status, cases[i][1]);
-      assert.strictEqual(st.llamadas.length, 0, "sin permiso no se llama a Stripe");
+      assert.strictEqual(st.llamadas.length, 0, "without permission Stripe is not called");
     }
     var j = await (
       await S.crearHandlerPersona({
@@ -623,7 +632,7 @@ function prueba(n, f) {
         )
       );
     assert.strictEqual(r2.status, 502);
-    assert.ok(!/price_|sk_/.test(JSON.stringify(await r2.json())), "el detalle de Stripe no llega al navegador");
+    assert.ok(!/price_|sk_/.test(JSON.stringify(await r2.json())), "Stripe's detail does not reach the browser");
     assert.ok(messages.length === 1);
     var r3 = await S.crearHandlerPersona({
       tipo: "checkout",
@@ -635,7 +644,7 @@ function prueba(n, f) {
     assert.strictEqual(r3.status, 503, "sin clave configurada");
   });
 
-  prueba("portal-facturacion: pide el cliente al servidor y abre el portal", async function () {
+  prueba("portal-facturacion: asks the server for the customer and opens the portal", async function () {
     var sb = fakeSb({ routero_portal_datos: { data: { cliente: "cus_A" }, error: null } }),
       st = fakeStripe({ url: "https://billing.stripe.com/p/session/x" });
     var r = await S.crearHandlerPersona({
@@ -662,91 +671,85 @@ function prueba(n, f) {
     assert.strictEqual(sin.status, 409);
   });
 
-  prueba(
-    "stripe-webhook: firma obligatoria, resumen al servidor, ignorados, inválidos y reintentos",
-    async function () {
-      var now = 1700000000000,
-        calls = [],
-        resp = { data: { accion: "stripe_payment" }, error: null };
-      var admin = {
-        rpc: async function (n, a) {
-          calls.push({ n: n, a: a });
-          return resp;
+  prueba("stripe-webhook: signature required, summary to the server, ignored, invalid and retries", async function () {
+    var now = 1700000000000,
+      calls = [],
+      resp = { data: { accion: "stripe_payment" }, error: null };
+    var admin = {
+      rpc: async function (n, a) {
+        calls.push({ n: n, a: a });
+        return resp;
+      },
+    };
+    var st = fakeStripe({});
+    var h = S.crearHandlerWebhook({
+      admin: admin,
+      secreto: SEC,
+      stripeClave: "rk_test_1",
+      fetcher: st,
+      ahora: function () {
+        return now;
+      },
+    });
+    var ev = {
+      id: "evt_1",
+      type: "invoice.paid",
+      data: {
+        object: {
+          id: "in_1",
+          customer: "cus_A",
+          parent: { subscription_details: { subscription: "sub_A", metadata: { plan_id: "distribucion" } } },
+          amount_paid: 9900,
+          currency: "usd",
+          lines: { data: [{ period: { start: 1, end: 1702592000 } }] },
         },
-      };
-      var st = fakeStripe({});
-      var h = S.crearHandlerWebhook({
-        admin: admin,
-        secreto: SEC,
-        stripeClave: "rk_test_1",
-        fetcher: st,
-        ahora: function () {
-          return now;
-        },
-      });
-      var ev = {
-        id: "evt_1",
-        type: "invoice.paid",
-        data: {
-          object: {
-            id: "in_1",
-            customer: "cus_A",
-            parent: { subscription_details: { subscription: "sub_A", metadata: { plan_id: "distribucion" } } },
-            amount_paid: 9900,
-            currency: "usd",
-            lines: { data: [{ period: { start: 1, end: 1702592000 } }] },
-          },
-        },
-      };
-      var body = JSON.stringify(ev),
-        signature = await S.firmar(body, SEC, now / 1000);
-      function post(b, f) {
-        return new Request("https://x/f", { method: "POST", headers: f ? { "stripe-signature": f } : {}, body: b });
-      }
-      assert.strictEqual((await h(post(body))).status, 400, "sin firma");
-      assert.strictEqual((await h(post(body.replace("9900", "1"), signature))).status, 400, "cuerpo alterado");
-      assert.strictEqual(calls.length, 0);
-      var r = await h(post(body, signature));
-      assert.strictEqual(r.status, 200);
-      assert.deepStrictEqual(await r.json(), { recibido: true, accion: "stripe_payment" });
-      assert.strictEqual(calls[0].n, "routero_stripe_evento");
-      assert.strictEqual(calls[0].a.p.factura, "in_1");
-      assert.strictEqual(calls[0].a.p.monto_centavos, 9900);
-      var other = JSON.stringify({ id: "evt_2", type: "payment_intent.created", data: { object: {} } });
-      assert.deepStrictEqual(await (await h(post(other, await S.firmar(other, SEC, now / 1000)))).json(), {
-        recibido: true,
-        accion: "ignorado",
-      });
-      assert.strictEqual(calls.length, 1, "lo ignorado no llega a la base");
-      assert.strictEqual(st.llamadas.length, 0, "a payment needs nothing from Stripe");
-      resp = { data: null, error: { code: "22023", message: "Invalid Stripe event" } };
-      assert.strictEqual(
-        (await h(post(body, signature))).status,
-        200,
-        "dato inválido: 200 para que Stripe no reintente sin fin"
-      );
-      resp = { data: null, error: { code: "57P01", message: "db down" } };
-      assert.strictEqual((await h(post(body, signature))).status, 500, "falla temporal: Stripe reintenta");
-      assert.strictEqual(
-        (
-          await S.crearHandlerWebhook({ admin: admin, secreto: "", stripeClave: "rk_test_1", fetcher: st })(
-            post(body, signature)
-          )
-        ).status,
-        503
-      );
-      assert.strictEqual(
-        (
-          await S.crearHandlerWebhook({ admin: admin, secreto: SEC, stripeClave: "", fetcher: st })(
-            post(body, signature)
-          )
-        ).status,
-        503,
-        "the restricted key is required too"
-      );
-      assert.strictEqual((await h(new Request("https://x/f", { method: "GET" }))).status, 405);
+      },
+    };
+    var body = JSON.stringify(ev),
+      signature = await S.firmar(body, SEC, now / 1000);
+    function post(b, f) {
+      return new Request("https://x/f", { method: "POST", headers: f ? { "stripe-signature": f } : {}, body: b });
     }
-  );
+    assert.strictEqual((await h(post(body))).status, 400, "sin firma");
+    assert.strictEqual((await h(post(body.replace("9900", "1"), signature))).status, 400, "cuerpo alterado");
+    assert.strictEqual(calls.length, 0);
+    var r = await h(post(body, signature));
+    assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(await r.json(), { recibido: true, accion: "stripe_payment" });
+    assert.strictEqual(calls[0].n, "routero_stripe_evento");
+    assert.strictEqual(calls[0].a.p.factura, "in_1");
+    assert.strictEqual(calls[0].a.p.monto_centavos, 9900);
+    var other = JSON.stringify({ id: "evt_2", type: "payment_intent.created", data: { object: {} } });
+    assert.deepStrictEqual(await (await h(post(other, await S.firmar(other, SEC, now / 1000)))).json(), {
+      recibido: true,
+      accion: "ignorado",
+    });
+    assert.strictEqual(calls.length, 1, "what is ignored does not reach the database");
+    assert.strictEqual(st.llamadas.length, 0, "a payment needs nothing from Stripe");
+    resp = { data: null, error: { code: "22023", message: "Invalid Stripe event" } };
+    assert.strictEqual(
+      (await h(post(body, signature))).status,
+      200,
+      "invalid data: 200 so Stripe does not retry forever"
+    );
+    resp = { data: null, error: { code: "57P01", message: "db down" } };
+    assert.strictEqual((await h(post(body, signature))).status, 500, "falla temporal: Stripe reintenta");
+    assert.strictEqual(
+      (
+        await S.crearHandlerWebhook({ admin: admin, secreto: "", stripeClave: "rk_test_1", fetcher: st })(
+          post(body, signature)
+        )
+      ).status,
+      503
+    );
+    assert.strictEqual(
+      (await S.crearHandlerWebhook({ admin: admin, secreto: SEC, stripeClave: "", fetcher: st })(post(body, signature)))
+        .status,
+      503,
+      "the restricted key is required too"
+    );
+    assert.strictEqual((await h(new Request("https://x/f", { method: "GET" }))).status, 405);
+  });
 
   prueba(
     "stripe-webhook: dispute and fraud warning get the customer from the payment; a full refund finds its invoice; the server's cancellation is sent to Stripe and retried",

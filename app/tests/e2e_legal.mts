@@ -146,7 +146,7 @@ async function activate(pg: Page): Promise<void> {
 }
 
 async function enter(pg: Page, email = "dueno@x.com"): Promise<void> {
-  assert.ok((await pg.locator("#login .legal-casillas").count()) === 0, "iniciar sesión no pide casillas");
+  assert.ok((await pg.locator("#login .legal-casillas").count()) === 0, "signing in asks for no checkboxes");
   await pg.fill("#lg-correo", email);
   await pg.fill("#lg-clave", "clave1234");
   await pg.click("#lg-entrar");
@@ -284,7 +284,7 @@ async function testInvitationByManager(nav: Browser, url: string): Promise<void>
   await pg.waitForSelector("body.listo");
   assert.ok(
     (await pg.locator(".legal-capa").count()) === 0 && !fake.eventos_legales.length,
-    "con aceptación vigente no se pregunta de nuevo"
+    "with a current acceptance it is not asked again"
   );
   await pg.evaluate(() => {
     location.hash = "#/config/equipo";
@@ -339,7 +339,7 @@ async function testUnconditionalRecovery(nav: Browser, url: string): Promise<voi
   await pg.waitForSelector("#lg-olvide");
   await pg.click("#lg-olvide");
   await pg.waitForSelector("#lg-enviar");
-  assert.ok((await pg.locator(".legal-casillas").count()) === 0, "recuperar la contraseña no pide casillas");
+  assert.ok((await pg.locator(".legal-casillas").count()) === 0, "recovering the password asks for no checkboxes");
   await pg.fill("#lg-correo", "dueno@x.com");
   await pg.click("#lg-enviar");
   await pg.waitForSelector("text=Revise su correo");
@@ -366,7 +366,7 @@ async function testCustomerCardIsNotThirdPartyConsent(nav: Browser, url: string)
   await pg.fill("#cf-direccion", "Calle 8");
   await pg.click("#cf-guardar");
   await pg.waitForFunction(() => location.hash.startsWith("#/clientes/") && location.hash !== "#/clientes/nuevo");
-  assert.ok(!fake.eventos_legales.length, "la ficha de un cliente no genera evidencia legal");
+  assert.ok(!fake.eventos_legales.length, "a customer's record generates no legal evidence");
   assert.ok(!errors.length, JSON.stringify(errors));
   await ctx.close();
 }

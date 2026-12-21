@@ -85,7 +85,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await go("#/entregas/chofer");
   await pg.waitForSelector("[data-ruta-vista]");
   assert.equal(await pg.locator("[data-base-ruta]").count(), 0);
-  step("Sin bases la ruta del chofer no muestra tarjetas extra");
+  step("Without bases the driver's route shows no extra cards");
 
   // 1) create bases
   await go("#/config/bases");
@@ -94,7 +94,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.click("[data-bs-agregar]");
   await pg.waitForSelector("#bs-n0");
   await pg.click("[data-bs-guardar]");
-  assert.notEqual(await pg.locator("[data-base='0'] [data-error]").innerText(), "", "una base vacía no se guarda");
+  assert.notEqual(await pg.locator("[data-base='0'] [data-error]").innerText(), "", "an empty base is not saved");
   assert.equal(await pg.evaluate(() => LP.datos.config().bases.length), 0);
   await pg.fill("#bs-n0", "Main Warehouse");
   await pg.fill("#bs-d0", "100 Main St, Camden NJ");
@@ -121,7 +121,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.fill("#bs-la1", "39.925946");
   await pg.fill("#bs-lo1", "-75.11962");
   await pg.check("#bs-de1");
-  assert.ok(!(await pg.locator("#bs-de0").isChecked()), "una sola predeterminada de estacionamiento en pantalla");
+  assert.ok(!(await pg.locator("#bs-de0").isChecked()), "a single default parking base on screen");
   await pg.click("[data-bs-guardar]");
   await pg.waitForTimeout(200);
   const b = await pg.evaluate(() =>
@@ -133,7 +133,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     ["Main Warehouse", "salida+estacionamiento", true, false, null],
     ["Night Lot", "estacionamiento", false, true, 39.925946],
   ]);
-  step("Configuración → Bases: valida, guarda dos bases y deja una predeterminada por tipo");
+  step("Settings → Bases: validates, saves two bases and leaves one default per type");
   await pg.screenshot({ path: path.join(CAP, `${name}-bases-config.png`) });
   await go("#/inicio");
   await go("#/config/bases");
@@ -143,7 +143,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       (await pg.isChecked("#bs-de1")) &&
       (await pg.inputValue("#bs-la1")) === "39.925946"
   );
-  step("Sobreviven a recargar la página");
+  step("They survive a page reload");
 
   // 2) trucks
   await pg.evaluate(() => {
@@ -162,7 +162,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok(opts.includes("Night Lot") && opts.includes("Main Warehouse"), JSON.stringify(opts));
   assert.ok(
     !(await pg.locator('[data-bsal="0"] option').allInnerTexts()).includes("Night Lot"),
-    "Night Lot no es base de salida"
+    "Night Lot is not a departure base"
   );
   await pg.selectOption('[data-bpar="0"]', { label: "Main Warehouse" });
   await pg.click("#sec-camiones [data-g]");
@@ -175,7 +175,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     cam0[0] === "" && cam0[1] === (await pg.evaluate(() => LP.datos.config().bases[0].id)),
     JSON.stringify(cam0)
   );
-  step("Camiones: eligen su base de salida y de estacionamiento (vacío = la predeterminada de la empresa)");
+  step("Trucks: they choose their departure and parking base (empty = the company's default)");
 
   // 3) driver's route
   for (const mode of ["lista", "zona"]) {
@@ -242,7 +242,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       (await par.locator("a").getAttribute("href"))!.includes("query=39.925946%2C-75.11962"),
     (await par.locator("a").getAttribute("href")) ?? ""
   );
-  step("Con coordenadas escritas por la empresa el enlace abre ese punto");
+  step("With coordinates typed by the company the link opens that point");
 
   // Delivery evidence: real canvas capture, offline save and reload.
   const stop = pg.locator(".parada[data-v]").first();
@@ -288,13 +288,15 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok((await pg.locator(".modal-capa").last().innerText()).includes("Demo Receiver"));
   await pg.locator(".modal-capa").last().locator('[data-boton="0"]').click();
   await ctx.setOffline(false);
-  step("Firma y receptor de entrega sobreviven offline y a recarga; visor disponible sin alterar firma de venta");
+  step(
+    "Delivery signature and receiver survive offline and a reload; viewer available without altering the sale signature"
+  );
 
   // truck without stops
   await pg.selectOption("#en-camion-chofer", { index: 1 });
   await pg.waitForTimeout(200);
-  assert.equal(await pg.locator("[data-base-ruta]").count(), 0, "un camión sin paradas no tiene ruta");
-  step("Un camión sin paradas no muestra tarjetas");
+  assert.equal(await pg.locator("[data-base-ruta]").count(), 0, "a truck without stops has no route");
+  step("A truck without stops shows no cards");
 
   // 4) permissions and GPS
   await pg.evaluate(() => {
@@ -306,8 +308,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     LP.permisos.poner({ rol: "despacho", empresaId: "e", usuarioId: "u", nombre: "D" });
   });
   assert.equal(await pg.evaluate(() => LP.permisos.puede("config:bases")), true);
-  assert.equal(await pg.evaluate(() => (window as any).__geo), 0, "nada pidió la ubicación del aparato");
-  step("Solo config:empresa / camiones:editar ven Bases; nada pidió el GPS del aparato");
+  assert.equal(await pg.evaluate(() => (window as any).__geo), 0, "nothing asked for the device's location");
+  step("Only config:empresa / camiones:editar see Bases; nothing asked for the device's GPS");
   const bad = errors.filter((e) => !e.includes("favicon"));
   assert.ok(!bad.length, JSON.stringify(bad));
   await ctx.close();

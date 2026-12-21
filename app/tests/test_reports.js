@@ -155,7 +155,7 @@ function payment(day, amount, method, apps, o) {
 }
 
 prueba(
-  "Periodos: hoy, semana desde el lunes, este mes, mes pasado (también en enero), rango invertido y rango inválido",
+  "Periods: today, week from Monday, this month, last month (also in January), reversed range and invalid range",
   function () {
     eq(JSON.parse(JSON.stringify(R.rango("hoy", HOY))), { desde: HOY, hasta: HOY });
     eq(JSON.parse(JSON.stringify(R.rango("semana", "2026-11-26"))), { desde: "2026-11-23", hasta: "2026-11-26" });
@@ -173,7 +173,7 @@ prueba(
   }
 );
 
-prueba("Tramos de antigüedad en los bordes: 7→0–7, 8→8–30, 30→8–30, 31→31–60, 60→31–60, 61→más de 60", function () {
+prueba("Aging buckets at the edges: 7→0–7, 8→8–30, 30→8–30, 31→31–60, 60→31–60, 61→over 60", function () {
   [
     [0, 0],
     [7, 0],
@@ -215,7 +215,7 @@ prueba("Tramos de antigüedad en los bordes: 7→0–7, 8→8–30, 30→8–30,
 });
 
 prueba(
-  "Zona horaria local: 03:30 y 04:59 UTC del 10 nov cuentan el 9 nov (Nueva York); 05:00 UTC ya es el 10",
+  "Local time zone: 03:30 and 04:59 UTC on Nov 10 count as Nov 9 (New York); 05:00 UTC is already the 10th",
   function () {
     nuevoCaso();
     sale(null, { iso: "2026-11-10T03:30:00.000Z", total: 100 });
@@ -236,7 +236,7 @@ prueba(
 );
 
 prueba(
-  "Totales por día, vendedor, producto (top 10 y resto) y cliente; anuladas y cotizaciones fuera; días sin ventas en la gráfica",
+  "Totals by day, seller, product (top 10 and rest) and customer; voided sales and quotes excluded; days without sales in the chart",
   function () {
     nuevoCaso();
     data.variantes = {};
@@ -317,49 +317,46 @@ prueba(
   }
 );
 
-prueba(
-  "Bajo precio de lista: precio guardado vs. usado, respaldo del catálogo (marcado), origen y diferencia",
-  function () {
-    nuevoCaso();
-    data.variantes = { A: { precio: 1000 }, B: { precio: 2000 }, C: { precio: 500, sinPrecio: true } };
-    sale(HOY, {
-      vend: "Ana",
-      cli: "C1",
-      lineas: [
-        ["A", 3, 900, 1000, "manual"],
-        ["A", 1, 1000, 1000],
-        ["B", 2, 1900, 2000, "especial"],
-      ],
-    });
-    sale(HOY, {
-      vend: "Beto",
-      cli: "C2",
-      lineas: [
-        ["B", 1, 1500],
-        ["A", 1, 1200],
-        ["C", 1, 100],
-      ],
-    }); // without precioLista (not synced yet): catalog
-    sale(HOY, { vend: "Beto", estado: "anulada", lineas: [["A", 5, 1, 1000]] });
-    var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
-    var b = r.bajo.filas.map(function (x) {
-      return [x.vendedor, x.producto, x.cajas, x.lista, x.precio, x.diferencia, x.origen, x.estimada];
-    });
-    eq(
-      b.sort(),
-      [
-        ["Ana", "Prod A", 3, 1000, 900, 300, "manual", false],
-        ["Ana", "Prod B", 2, 2000, 1900, 200, "especial", false],
-        ["Beto", "Prod B", 1, 2000, 1500, 500, "manual", true],
-      ].sort()
-    );
-    assert.strictEqual(r.bajo.total, 1000);
-    assert.strictEqual(r.bajo.estimadas, 1);
-  }
-);
+prueba("Below list price: stored vs used price, catalog fallback (flagged), origin and difference", function () {
+  nuevoCaso();
+  data.variantes = { A: { precio: 1000 }, B: { precio: 2000 }, C: { precio: 500, sinPrecio: true } };
+  sale(HOY, {
+    vend: "Ana",
+    cli: "C1",
+    lineas: [
+      ["A", 3, 900, 1000, "manual"],
+      ["A", 1, 1000, 1000],
+      ["B", 2, 1900, 2000, "especial"],
+    ],
+  });
+  sale(HOY, {
+    vend: "Beto",
+    cli: "C2",
+    lineas: [
+      ["B", 1, 1500],
+      ["A", 1, 1200],
+      ["C", 1, 100],
+    ],
+  }); // without precioLista (not synced yet): catalog
+  sale(HOY, { vend: "Beto", estado: "anulada", lineas: [["A", 5, 1, 1000]] });
+  var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
+  var b = r.bajo.filas.map(function (x) {
+    return [x.vendedor, x.producto, x.cajas, x.lista, x.precio, x.diferencia, x.origen, x.estimada];
+  });
+  eq(
+    b.sort(),
+    [
+      ["Ana", "Prod A", 3, 1000, 900, 300, "manual", false],
+      ["Ana", "Prod B", 2, 2000, 1900, 200, "especial", false],
+      ["Beto", "Prod B", 1, 2000, 1500, 500, "manual", true],
+    ].sort()
+  );
+  assert.strictEqual(r.bajo.total, 1000);
+  assert.strictEqual(r.bajo.estimadas, 1);
+});
 
 prueba(
-  "Bajo precio de lista: una línea 'sin_lista' (precio fijado por quien vende) no se confunde con un cambio manual ni con un especial",
+  "Below list price: a 'sin_lista' line (price set by the seller) is not confused with a manual change or a special",
   function () {
     nuevoCaso();
     data.variantes = { A: { precio: 1000 }, C: { precio: 500, sinPrecio: true } };
@@ -378,7 +375,7 @@ prueba(
     eq(
       b.sort(),
       [["Prod A", "manual"]],
-      "una presentación sin precio de lista no cuenta como 'bajo lista': no hay con qué comparar"
+      "a variant without a list price does not count as 'below list': there is nothing to compare with"
     );
     data.variantes.C = { precio: 500 }; // the owner set a list price afterwards: now it's compared with the catalog, and the origin is still 'sin_lista'
     r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
@@ -396,7 +393,7 @@ prueba(
   }
 );
 
-prueba("Cobros por forma de pago: periodo, anulados fuera, orden por importe", function () {
+prueba("Collections by payment method: period, voided excluded, sorted by amount", function () {
   nuevoCaso();
   var v = sale(HOY, { total: 10000 });
   payment(HOY, 3000, "Efectivo", [{ ventaId: v.id, monto: 3000 }]);
@@ -424,7 +421,7 @@ prueba("Cobros por forma de pago: periodo, anulados fuera, orden por importe", f
 });
 
 prueba(
-  "Permisos: alcance propias / propias_dia (por creadaPor, nunca por nombre), costos, saldos, cobros y módulo reportes",
+  "Permissions: propias / propias_dia scope (by creadaPor, never by name), costs, balances, collections and reports module",
   function () {
     nuevoCaso();
     data.variantes = { A: { precio: 1000, costo: 400 } };
@@ -461,7 +458,7 @@ prueba(
     assert.strictEqual(r.verCostos, false);
     assert.strictEqual(r.resumen.costo, null);
     assert.strictEqual(r.resumen.margen, null);
-    assert.strictEqual(r.cartera, null, "sin ver:pagos no hay cartera");
+    assert.strictEqual(r.cartera, null, "without ver:pagos there is no receivables");
     eq(
       r.cobros.metodos
         .map(function (m) {
@@ -472,7 +469,7 @@ prueba(
         ["Cheque", 100],
         ["Efectivo", 500],
       ],
-      "solo lo aplicado a sus ventas"
+      "only what was applied to their sales"
     );
     var header = R.csvRows("productos", r)[0];
     assert.strictEqual(header.length, 3);
@@ -513,24 +510,21 @@ prueba(
   }
 );
 
-prueba(
-  "CSV: encabezados traducidos, centavos a texto y celdas con fórmulas neutralizadas (LP.util.escribirCSV)",
-  function () {
-    nuevoCaso();
-    data.variantes = {};
-    sale(HOY, { cli: "X", cliNombre: '=HYPERLINK("http://x")', vend: "@Ana", lineas: [["Z", 2, 1234]] });
-    var r = R.calcular({ hoy: HOY, verCostos: false });
-    var csv = U.escribirCSV(R.csvRows("clientes", r));
-    assert(csv.indexOf("'=HYPERLINK") > 0 && csv.indexOf(",=HYPERLINK") < 0, csv);
-    assert(U.escribirCSV(R.csvRows("vendedores", r)).indexOf("'@Ana") > 0);
-    eq(R.csvRows("dias", r)[0], ["Day", "Tickets", "Cajas", "Total"]);
-    eq(R.csvRows("dias", r)[1], [HOY, 1, 2, "24.68"]);
-    assert.strictEqual(R.csvName("dias", r), "mi-empresa-report-dias-" + HOY + "_" + HOY + ".csv");
-    eq(R.csvRows("cartera", Object.assign({}, r, { cartera: null })), []);
-  }
-);
+prueba("CSV: translated headers, cents to text and formula cells neutralized (LP.util.escribirCSV)", function () {
+  nuevoCaso();
+  data.variantes = {};
+  sale(HOY, { cli: "X", cliNombre: '=HYPERLINK("http://x")', vend: "@Ana", lineas: [["Z", 2, 1234]] });
+  var r = R.calcular({ hoy: HOY, verCostos: false });
+  var csv = U.escribirCSV(R.csvRows("clientes", r));
+  assert(csv.indexOf("'=HYPERLINK") > 0 && csv.indexOf(",=HYPERLINK") < 0, csv);
+  assert(U.escribirCSV(R.csvRows("vendedores", r)).indexOf("'@Ana") > 0);
+  eq(R.csvRows("dias", r)[0], ["Day", "Tickets", "Cajas", "Total"]);
+  eq(R.csvRows("dias", r)[1], [HOY, 1, 2, "24.68"]);
+  assert.strictEqual(R.csvName("dias", r), "mi-empresa-report-dias-" + HOY + "_" + HOY + ".csv");
+  eq(R.csvRows("cartera", Object.assign({}, r, { cartera: null })), []);
+});
 
-prueba("Rendimiento: 5.000 ventas (3 líneas) y 2.000 cobros en una sola pasada, < 300 ms", function () {
+prueba("Performance: 5,000 sales (3 lines) and 2,000 collections in a single pass, < 300 ms", function () {
   nuevoCaso();
   data.variantes = {};
   for (var k = 0; k < 40; k++) data.variantes["S" + k] = { precio: 1500 + k * 10, costo: 900 };

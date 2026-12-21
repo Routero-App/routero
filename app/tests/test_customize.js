@@ -66,7 +66,7 @@ function load(pers, role) {
 }
 
 prueba(
-  "Punto de venta: al tocar un producto, 'nuevo' por defecto; 'tradicional' solo desde config.modoToquePos (en el dispositivo), y nunca viaja al servidor",
+  "Point of sale: on tapping a product, 'nuevo' by default; 'tradicional' only from config.modoToquePos (on the device), and it never travels to the server",
   function () {
     var c = load(null);
     igual(c.LP.pers.modoToque(), "nuevo", "por defecto");
@@ -78,94 +78,85 @@ prueba(
     igual(
       JSON.stringify(c.LP.pers.paraServidor(c.cfg.personalizacion)).indexOf("modoToque"),
       -1,
-      "no se manda al servidor"
+      "it is not sent to the server"
     );
   }
 );
+prueba("Without customization everything is factory: the usual names, every module on, the POS as a list", function () {
+  var L = load(undefined).LP;
+  igual(
+    [
+      L.pers.voc("cliente"),
+      L.pers.voc("vehiculo"),
+      L.pers.voc("unidad", { plural: true }),
+      L.pers.voc("pedido", { mayus: true }),
+      L.pers.voc("ruta", { plural: true, mayus: true }),
+    ],
+    ["cliente", "camión", "cajas", "Pedido", "Rutas"]
+  );
+  L.pers.MODULES.forEach(function (m) {
+    igual(L.pers.modulo(m[0]), true, m[0]);
+  });
+  igual(L.pers.blocksWithoutStock(), false);
+  igual(L.pers.posView().vista, "lista");
+  igual(L.pers.esDeFabrica(undefined), true);
+  igual(L.pers.esDeFabrica({}), true);
+});
+prueba("normalize fills in what is missing, discards unknown keys and values and trims long words", function () {
+  var n = load().LP.pers.normalizar({
+    vocabulario: { cliente: { s: "Tienda", p: "Tiendas", g: "f" }, inventado: { s: "x" } },
+    modulos: { inventario: false, raro: false, fotos: "no" },
+    vistas: { pos: { vista: "galaxia", orden: "az" } },
+    aspecto: { tema: "morado", fuente: "grande" },
+    hackeo: 1,
+  });
+  igual(n.vocabulario.cliente, { s: "Tienda", p: "Tiendas", g: "f" });
+  igual(n.vocabulario.inventado, undefined);
+  igual(n.hackeo, undefined);
+  igual(n.modulos.inventario, false);
+  igual(n.modulos.raro, undefined);
+  igual(n.modulos.fotos, true, "a value that isn't a boolean goes back to the factory one");
+  igual(n.vistas.pos.vista, "lista");
+  igual(n.vistas.pos.orden, "az");
+  igual(n.aspecto.tema, "claro");
+  igual(n.aspecto.fuente, "grande");
+  igual(n.vocabulario.producto.s, "Producto", "what wasn't touched keeps the factory value");
+  var length = load().LP.pers.normalizar({ vocabulario: { cliente: { s: new Array(80).join("a") } } });
+  igual(length.vocabulario.cliente.s.length <= 30, true);
+});
+prueba("The result of normalize only carries the keys the server accepts (the same as the SQL validator)", function () {
+  var n = load().LP.pers.normalizar({});
+  igual(Object.keys(n).sort(), ["aspecto", "campos", "modulos", "recibo", "v", "vistas", "vocabulario"]); // "campos": see 20261123000500 and tests/test_fields.js
+  igual(Object.keys(n.vistas).sort(), ["inicio", "pos", "ruta"]);
+  igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
+  igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);
+  igual(Object.keys(n.vistas.pos).sort(), ["existencias", "foto", "orden", "precio", "sku", "vista"]);
+  // The consolidated schema carries the current validator (the one from 20261121000100, which extended 20261120000100's; 20261120000300 only wraps it for the template)
+  var sql = fs.readFileSync(path.join(ROOT, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
+  Object.keys(n.vistas.pos).forEach(function (k) {
+    igual(sql.indexOf("'" + k + "'") >= 0, true, "vista del POS " + k + " en el validador");
+  });
+  Object.keys(n.vistas.ruta.campos)
+    .concat(["lista", "zona", "ruta", "modo", "campos"])
+    .forEach(function (k) {
+      igual(sql.indexOf("'" + k + "'") >= 0, true, "ruta " + k + " en el validador");
+    });
+  var routeModes = load().LP.pers.ROUTE_MODES.map(function (x) {
+    return x[0];
+  });
+  igual(routeModes, ["lista", "zona"]);
+  Object.keys(n.modulos).forEach(function (k) {
+    igual(sql.indexOf("'" + k + "'") >= 0, true, "módulo " + k + " en el validador");
+  });
+  Object.keys(n.recibo).forEach(function (k) {
+    igual(sql.indexOf("'" + k + "'") >= 0, true, "recibo " + k + " en el validador");
+  });
+  n.vistas.inicio.forEach(function (k) {
+    igual(sql.indexOf("'" + k + "'") >= 0, true, "tarjeta " + k + " en el validador");
+  });
+});
 prueba(
-  "Sin personalización todo es de fábrica: mismos nombres de siempre, todos los módulos encendidos, POS en lista",
-  function () {
-    var L = load(undefined).LP;
-    igual(
-      [
-        L.pers.voc("cliente"),
-        L.pers.voc("vehiculo"),
-        L.pers.voc("unidad", { plural: true }),
-        L.pers.voc("pedido", { mayus: true }),
-        L.pers.voc("ruta", { plural: true, mayus: true }),
-      ],
-      ["cliente", "camión", "cajas", "Pedido", "Rutas"]
-    );
-    L.pers.MODULES.forEach(function (m) {
-      igual(L.pers.modulo(m[0]), true, m[0]);
-    });
-    igual(L.pers.blocksWithoutStock(), false);
-    igual(L.pers.posView().vista, "lista");
-    igual(L.pers.esDeFabrica(undefined), true);
-    igual(L.pers.esDeFabrica({}), true);
-  }
-);
-prueba(
-  "normalizar completa lo que falte, descarta claves y valores desconocidos y recorta palabras largas",
-  function () {
-    var n = load().LP.pers.normalizar({
-      vocabulario: { cliente: { s: "Tienda", p: "Tiendas", g: "f" }, inventado: { s: "x" } },
-      modulos: { inventario: false, raro: false, fotos: "no" },
-      vistas: { pos: { vista: "galaxia", orden: "az" } },
-      aspecto: { tema: "morado", fuente: "grande" },
-      hackeo: 1,
-    });
-    igual(n.vocabulario.cliente, { s: "Tienda", p: "Tiendas", g: "f" });
-    igual(n.vocabulario.inventado, undefined);
-    igual(n.hackeo, undefined);
-    igual(n.modulos.inventario, false);
-    igual(n.modulos.raro, undefined);
-    igual(n.modulos.fotos, true, "un valor que no es booleano vuelve al de fábrica");
-    igual(n.vistas.pos.vista, "lista");
-    igual(n.vistas.pos.orden, "az");
-    igual(n.aspecto.tema, "claro");
-    igual(n.aspecto.fuente, "grande");
-    igual(n.vocabulario.producto.s, "Producto", "lo que no se tocó conserva el valor de fábrica");
-    var length = load().LP.pers.normalizar({ vocabulario: { cliente: { s: new Array(80).join("a") } } });
-    igual(length.vocabulario.cliente.s.length <= 30, true);
-  }
-);
-prueba(
-  "El resultado de normalizar solo trae las claves que el servidor acepta (mismas del validador SQL)",
-  function () {
-    var n = load().LP.pers.normalizar({});
-    igual(Object.keys(n).sort(), ["aspecto", "campos", "modulos", "recibo", "v", "vistas", "vocabulario"]); // "campos": see 20261123000500 and tests/test_fields.js
-    igual(Object.keys(n.vistas).sort(), ["inicio", "pos", "ruta"]);
-    igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
-    igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);
-    igual(Object.keys(n.vistas.pos).sort(), ["existencias", "foto", "orden", "precio", "sku", "vista"]);
-    // The consolidated schema carries the current validator (the one from 20261121000100, which extended 20261120000100's; 20261120000300 only wraps it for the template)
-    var sql = fs.readFileSync(path.join(ROOT, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
-    Object.keys(n.vistas.pos).forEach(function (k) {
-      igual(sql.indexOf("'" + k + "'") >= 0, true, "vista del POS " + k + " en el validador");
-    });
-    Object.keys(n.vistas.ruta.campos)
-      .concat(["lista", "zona", "ruta", "modo", "campos"])
-      .forEach(function (k) {
-        igual(sql.indexOf("'" + k + "'") >= 0, true, "ruta " + k + " en el validador");
-      });
-    var routeModes = load().LP.pers.ROUTE_MODES.map(function (x) {
-      return x[0];
-    });
-    igual(routeModes, ["lista", "zona"]);
-    Object.keys(n.modulos).forEach(function (k) {
-      igual(sql.indexOf("'" + k + "'") >= 0, true, "módulo " + k + " en el validador");
-    });
-    Object.keys(n.recibo).forEach(function (k) {
-      igual(sql.indexOf("'" + k + "'") >= 0, true, "recibo " + k + " en el validador");
-    });
-    n.vistas.inicio.forEach(function (k) {
-      igual(sql.indexOf("'" + k + "'") >= 0, true, "tarjeta " + k + " en el validador");
-    });
-  }
-);
-prueba(
-  "Ruta del chofer: de fábrica igual que antes (lista; todo menos productos) y se normaliza lo dañado",
+  "Driver's route: by default the same as before (list; everything but products) and damaged values are normalized",
   function () {
     var P = load().LP.pers;
     igual(P.routeView(), {
@@ -197,7 +188,7 @@ prueba(
   }
 );
 prueba(
-  "Ruta del chofer: manda la personalización; el config.vistas.ruta de antes solo vale si no hay otra",
+  "Driver's route: the customization rules; the old config.vistas.ruta only counts if there is no other",
   function () {
     var c = load({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } });
     igual(c.LP.pers.routeView().modo, "zona");
@@ -213,10 +204,10 @@ prueba(
     });
     var copy = v.LP.pers.routeView();
     copy.modo = "lista";
-    igual(v.LP.pers.routeView().modo, "zona", "es una copia");
+    igual(v.LP.pers.routeView().modo, "zona", "it is a copy");
   }
 );
-prueba("voc: plural, mayúscula, todo en mayúsculas y artículo con el género y número correctos", function () {
+prueba("voc: plural, capitalized, all caps and the article with the right gender and number", function () {
   var P = load({
     vocabulario: { cliente: { s: "Tienda", p: "Tiendas", g: "f" }, vehiculo: { s: "Moto", p: "Motos", g: "f" } },
   }).LP.pers;
@@ -244,7 +235,7 @@ prueba("voc: plural, mayúscula, todo en mayúsculas y artículo con el género 
   igual(P.nuevo("pedido"), "Nuevo pedido");
   igual(P.voc("noexiste"), "noexiste");
 });
-prueba("Si solo se escribe el singular, el plural se arma en español (-s, -es, z→ces)", function () {
+prueba("If only the singular is typed, the plural is built in Spanish (-s, -es, z→ces)", function () {
   var P = load({
     vocabulario: {
       cliente: { s: "Comprador" },
@@ -258,37 +249,40 @@ prueba("Si solo se escribe el singular, el plural se arma en español (-s, -es, 
     ["compradores", "lápices", "bultos"]
   );
 });
-prueba("Módulos: apagar uno lo oculta del menú y del catálogo de permisos; encender otra vez lo devuelve", function () {
-  var c = load({ modulos: { inventario: false, entregas: false } }, "dueno");
-  var P = c.LP.permisos;
-  igual(P.puede("ver:inventario"), false);
-  igual(P.puede("inventario:registrar"), false);
-  igual(P.puede("ver:entregas"), false);
-  igual(P.puedeRuta({ nombre: "inventario", args: [] }), false);
-  igual(P.puede("ver:pos"), true, "lo demás sigue igual");
-  igual(
-    P.visibleCatalog().some(function (x) {
-      return x[0] === "ver:inventario";
-    }),
-    false
-  );
-  igual(
-    P.CATALOGO.some(function (x) {
-      return x[0] === "ver:inventario";
-    }),
-    true,
-    "el catálogo completo no pierde el permiso"
-  );
-  c.cfg.personalizacion = { modulos: { inventario: true } };
-  c.LP.pers.refrescar();
-  igual(P.puede("ver:inventario"), true);
-});
-prueba("Módulos: nunca conceden permisos (un vendedor con inventario encendido sigue sin verlo)", function () {
+prueba(
+  "Modules: turning one off hides it from the menu and the permission catalog; turning it on again brings it back",
+  function () {
+    var c = load({ modulos: { inventario: false, entregas: false } }, "dueno");
+    var P = c.LP.permisos;
+    igual(P.puede("ver:inventario"), false);
+    igual(P.puede("inventario:registrar"), false);
+    igual(P.puede("ver:entregas"), false);
+    igual(P.puedeRuta({ nombre: "inventario", args: [] }), false);
+    igual(P.puede("ver:pos"), true, "everything else stays the same");
+    igual(
+      P.visibleCatalog().some(function (x) {
+        return x[0] === "ver:inventario";
+      }),
+      false
+    );
+    igual(
+      P.CATALOGO.some(function (x) {
+        return x[0] === "ver:inventario";
+      }),
+      true,
+      "the full catalog doesn't lose the permission"
+    );
+    c.cfg.personalizacion = { modulos: { inventario: true } };
+    c.LP.pers.refrescar();
+    igual(P.puede("ver:inventario"), true);
+  }
+);
+prueba("Modules: they never grant permissions (a salesperson with inventory on still doesn't see it)", function () {
   var P = load({ modulos: { inventario: true } }, "vendedor").LP.permisos;
   igual(P.puede("ver:inventario"), false);
   igual(P.puede("config:empresa"), false);
 });
-prueba("Módulos: sin LP.pers cargado (otras pruebas, otras páginas) los permisos funcionan como siempre", function () {
+prueba("Modules: without LP.pers loaded (other tests, other pages) permissions work as always", function () {
   var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -297,25 +291,25 @@ prueba("Módulos: sin LP.pers cargado (otras pruebas, otras páginas) los permis
   ctx.LP.permisos.poner({ rol: "dueno", empresaId: "e", usuarioId: "u", nombre: "N" });
   igual(ctx.LP.permisos.puede("ver:inventario"), true);
 });
-prueba("Módulos: 'bloquear venta sin existencias' es aparte de inventario y empieza apagado", function () {
+prueba("Modules: 'block sales without stock' is separate from inventory and starts off", function () {
   var P = load({ modulos: { bloquearSinExistencias: true } }).LP.pers;
   igual(P.blocksWithoutStock(), true);
   igual(P.modulo("inventario"), true);
 });
-prueba("Aspecto: oscuro y tipografía se escriben en <html> y claro/estándar los quitan", function () {
+prueba("Look: dark and typography are written on <html> and light/standard remove them", function () {
   var c = load({ aspecto: { tema: "oscuro", fuente: "clasica" } });
   igual([c.attrs["data-tema"], c.attrs["data-fuente"]], ["oscuro", "clasica"]);
   c.cfg.personalizacion = {};
   c.LP.pers.refrescar();
   igual([c.attrs["data-tema"], c.attrs["data-fuente"]], [undefined, undefined]);
 });
-prueba("refrescar es barato: sin cambios devuelve false; con cambios true", function () {
+prueba("refresh is cheap: without changes it returns false; with changes true", function () {
   var c = load({ modulos: { fotos: false } });
   igual(c.LP.pers.refrescar(), false);
   c.cfg.personalizacion = { modulos: { fotos: true } };
   igual(c.LP.pers.refrescar(), true);
 });
-prueba("Inicio: las tarjetas por defecto son todas y se pueden quitar y reordenar", function () {
+prueba("Home: the default cards are all of them and they can be removed and reordered", function () {
   var P = load({ vistas: { inicio: ["cartera", "ventasHoy"] } }).LP.pers;
   igual(P.tarjetasInicio(), ["cartera", "ventasHoy"]);
   igual(load().LP.pers.tarjetasInicio().length, load().LP.pers.CARDS.length);

@@ -201,9 +201,9 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(
       await pg.locator('#pf-lista [data-a="eliminar"][disabled]').count(),
       3,
-      "los perfiles en uso no se pueden eliminar"
+      "profiles in use can't be deleted"
     );
-    step("Equipo → Perfiles: lista los perfiles de la empresa; los que están en uso no se pueden eliminar");
+    step("Team → Profiles: lists the company's profiles; those in use can't be deleted");
     // new profile
     await pg.click("#pf-nuevo");
     await pg.waitForSelector("#pf-matriz");
@@ -225,7 +225,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     assert.ok(note.includes("subconjunto") && note.includes("dueño"), note);
     assert.equal(await pg.locator("#pf-nota-editar").count(), 1);
     step(
-      "S-14: el permiso perfiles:editar lleva una nota (solo se dan permisos que ya se tienen; solo el dueño da más)"
+      "S-14: the perfiles:editar permission carries a note (only permissions one already has are given; only the owner gives more)"
     );
     await pg.fill("#pf-nombre", "Vendedor de ruta");
     for (const p of ["ver:pos", "ver:ventas", "venta:crear", "cobro:registrar"]) await pg.check(`[data-p="${p}"]`);
@@ -255,7 +255,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
       assert.ok(equal || includes, JSON.stringify(g["permisos"]));
     }
     await pg.waitForFunction(() => document.querySelectorAll("#pf-lista .fila-lista").length === 4);
-    step("Crear perfil: se guarda en el servidor con permisos, alcance y pantalla inicial; aparece en la lista");
+    step("Create profile: saved on the server with permissions, scope and start screen; appears in the list");
     // repeated name
     await pg.click("#pf-nuevo");
     await pg.waitForSelector("#pf-matriz");
@@ -264,7 +264,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForFunction(() => document.querySelector("#pf-error-m")!.textContent!.length > 0);
     assert.ok((await pg.innerText("#pf-error-m")).includes("Ya hay un perfil con ese nombre"));
     await pg.locator(".modal .modal-pie button", { hasText: "Cancelar" }).click();
-    step("Un nombre repetido se rechaza con un mensaje en español");
+    step("A repeated name is refused with a message in Spanish");
     // duplicate
     await pg.locator("#pf-lista .fila-lista", { hasText: "Vende sin extras" }).locator('[data-a="duplicar"]').click();
     await pg.waitForSelector("#pf-matriz");
@@ -273,7 +273,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     await pg.fill("#pf-nombre", "Copia de básico");
     await pg.click("#pf-guardar");
     await pg.waitForFunction(() => document.querySelectorAll("#pf-lista .fila-lista").length === 5);
-    step("Duplicar: abre una copia con los mismos permisos y la guarda como perfil nuevo");
+    step("Duplicate: opens a copy with the same permissions and saves it as a new profile");
     // rename
     await pg.locator("#pf-lista .fila-lista", { hasText: "Copia de básico" }).locator('[data-a="editar"]').click();
     await pg.waitForSelector("#pf-matriz");
@@ -282,13 +282,13 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForFunction(() => document.querySelector("#pf-lista")!.textContent!.includes("Básico renombrado"));
     g = calls(fake, "routero_perfil_guardar").at(-1)![2]["p_perfil"];
     assert.ok(g["id"] && g["version"] === 1 && g["nombre"] === "Básico renombrado", JSON.stringify(g));
-    step("Renombrar: edita el perfil existente enviando su id y su versión");
+    step("Rename: edits the existing profile sending its id and its version");
     // delete one not in use and check that one in use does not allow it
     await pg.locator("#pf-lista .fila-lista", { hasText: "Básico renombrado" }).locator('[data-a="eliminar"]').click();
     await pg.locator(".modal .modal-pie button", { hasText: "Eliminar" }).click();
     await pg.waitForFunction(() => !document.querySelector("#pf-lista")!.textContent!.includes("Básico renombrado"));
     assert.ok(calls(fake, "routero_perfil_eliminar").length);
-    step("Eliminar: un perfil sin personas se elimina; los que están en uso tienen el botón deshabilitado");
+    step("Delete: a profile without people is deleted; those in use have the button disabled");
     // invite choosing a profile
     await pg.waitForFunction(() => document.querySelectorAll("#eq-perfil option").length >= 4);
     const opts = await pg.$$eval("#eq-perfil option", (els) => els.map((e) => e.textContent));
@@ -303,7 +303,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
         inv["p_perfil"] === fake.perfiles.filter((p) => p["nombre"] === "Vendedor de ruta")[0]["id"],
       JSON.stringify(inv)
     );
-    step("Invitar: la invitación se crea eligiendo el perfil (routero_invitar_perfil con p_perfil)");
+    step("Invite: the invitation is created choosing the profile (routero_invitar_perfil with p_perfil)");
     errors.push(...errs);
     await ctx.close();
   }
@@ -396,7 +396,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     JSON.stringify(b)
   );
   step(
-    "Punto de venta: precio editable y descuento solo con venta:cambiar_precio; sin él el precio es el de lista y no hay descuento"
+    "Point of sale: editable price and discount only with venta:cambiar_precio; without it the price is the list one and there is no discount"
   );
   assert.ok(a["nuevo_cli"] === 1 && b["nuevo_cli"] === 0, ab);
   step("Clientes: 'Nuevo cliente' aparece solo con clientes:editar");
@@ -406,7 +406,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
   // ---------- 3) no external traffic or errors ----------
   assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
   assert.ok(!errors.length, `Errores de consola: ${JSON.stringify(errors.slice(0, 5))}`);
-  step("0 peticiones a otros servidores y 0 errores de consola");
+  step("0 requests to other servers and 0 console errors");
 }
 
 async function main(): Promise<void> {

@@ -192,7 +192,7 @@ console.log(
 
 m = mundo();
 m.entregas[0].firma = "firma-de-venta";
-assert(!m.render().includes('data-a="ver-firma"'), "una firma de venta no se presenta como entrega");
+assert(!m.render().includes('data-a="ver-firma"'), "a sale signature is not presented as a delivery");
 m.entregas[0].entrega.firma =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==";
-assert(m.render().includes('data-a="ver-firma"'), "la firma de entrega recibida puede abrirse");
+assert(m.render().includes('data-a="ver-firma"'), "the received delivery signature can be opened");

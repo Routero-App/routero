@@ -199,15 +199,15 @@ async function main() {
   var m = mundo();
   await nuevaEmpresaSinSesion(m, "Nueva@Correo.com");
   assert.equal(m.registro.email, "nueva@correo.com");
-  assert(m.hay("#lg-reenviar"), "la pantalla de revisar el correo ofrece reenviar");
+  assert(m.hay("#lg-reenviar"), "the check-your-email screen offers to resend");
   assert.match(
     m.capa().innerHTML,
     /<button type="button" class="lg-enlace" id="lg-reenviar"/,
-    "es un botón real con el estilo de las acciones secundarias"
+    "it is a real button with the secondary action style"
   );
   assert.equal(m.nodo("#lg-reenviar").textContent, m.t_("login.reenviar"));
-  assert.match(m.capa().innerHTML, /id="lg-reenvio-msg"[^>]*role="status"/, "el resultado se anuncia (role=status)");
-  assert.equal(m.reenvios.length, 0, "abrir la pantalla no envía nada");
+  assert.match(m.capa().innerHTML, /id="lg-reenvio-msg"[^>]*role="status"/, "the result is announced (role=status)");
+  assert.equal(m.reenvios.length, 0, "opening the screen sends nothing");
   m.nodo("#lg-reenviar").onclick();
   await pause();
   assert.equal(m.reenvios.length, 1);
@@ -221,14 +221,14 @@ async function main() {
   assert.equal(m.error(), "");
   assert(
     !/existe|already|confirmad/i.test(m.aviso()),
-    "el mensaje no revela si la dirección existe o ya está confirmada"
+    "the message does not reveal whether the address exists or is already confirmed"
   );
   assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "true");
   assert.match(m.nodo("#lg-reenviar").textContent, /60/);
   m.nodo("#lg-reenviar").onclick();
   m.nodo("#lg-reenviar").onclick();
   await pause();
-  assert.equal(m.reenvios.length, 1, "dentro de los 60 s no se envía nada");
+  assert.equal(m.reenvios.length, 1, "within 60 s nothing is sent");
   console.log(
     "✓ Nueva empresa sin sesión: pantalla de revisar el correo, reenvío con tipo signup, correo escrito y el mismo redirect; segundo toque sin envío"
   );
@@ -242,7 +242,7 @@ async function main() {
     "tras redibujar sigue la espera"
   );
   assert.match(m.nodo("#lg-reenviar").textContent, /40/);
-  assert.equal(m.aviso(), m.t_("login.reenvioOk"), "el resultado anterior se conserva al redibujar");
+  assert.equal(m.aviso(), m.t_("login.reenvioOk"), "the previous result is kept on redraw");
   m.nodo("#lg-reenviar").onclick();
   await pause();
   assert.equal(m.reenvios.length, 1);
@@ -284,7 +284,7 @@ async function main() {
   await pause();
   assert.equal(m.error(), m.t_("login.reenvioLimite"));
   assert(!/security purposes|once every/i.test(m.error()) && m.aviso() === "");
-  assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "true", "tras el límite sigue la espera");
+  assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "true", "after the limit the wait continues");
   console.log("✓ Límite de envíos del servidor: mensaje propio, sin texto del servidor");
 
   /* 4) network failure (returned or thrown): message, and retry allowed right away */
@@ -296,7 +296,11 @@ async function main() {
     await pause();
     assert.equal(m.error(), m.t_("login.k"), mode);
     assert(!/fetch/i.test(m.error()));
-    assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "false", "sin red no se gasta la espera");
+    assert.equal(
+      m.nodo("#lg-reenviar").getAttribute("aria-disabled"),
+      "false",
+      "without network the wait is not spent"
+    );
     m.resend = "ok";
     m.nodo("#lg-reenviar").onclick();
     await pause();
@@ -321,7 +325,7 @@ async function main() {
   m.entradaError = { message: "Email not confirmed", code: "email_not_confirmed", status: 400 };
   m.L.iniciar();
   await pause();
-  assert(!m.hay("#lg-reenviar"), "antes del error no se ofrece reenviar");
+  assert(!m.hay("#lg-reenviar"), "before the error, resend is not offered");
   m.nodo("#lg-correo").value = "Pendiente@X.com";
   m.nodo("#lg-clave").value = "clave1234";
   m.nodo("#lg-entrar").onclick();
@@ -338,7 +342,7 @@ async function main() {
   await pause();
   assert(
     m.hay("#lg-reenviar") && m.nodo("#lg-reenviar").getAttribute("aria-disabled") === "true",
-    "tras redibujar sigue ofreciéndose, con su espera"
+    "after redraw it is still offered, with its wait"
   );
   assert(!/pendiente@x/i.test(m.todoLoGuardado()));
   console.log("✓ Entrar sin confirmar el correo (login.3): ofrece reenviar a la dirección escrita");

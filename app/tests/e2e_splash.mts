@@ -66,13 +66,13 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   let t0 = now();
   await pg.goto(url, { waitUntil: "commit" });
   await pg.waitForSelector("#splash", { state: "attached", timeout: 3000 });
-  assert.ok(await pg.evaluate(SPLASH_IS_CENTER), "el splash debe estar encima al cargar");
+  assert.ok(await pg.evaluate(SPLASH_IS_CENTER), "the splash must be on top on load");
   assert.equal(await pg.evaluate(() => getComputedStyle(document.getElementById("splash")!).position), "fixed");
   assert.ok(
     (await pg.locator("#splash svg.sp-logo").count()) === 1 &&
       (await pg.locator("#splash .sp-nombre").innerText()) === "Routero"
   );
-  step("El splash está en el HTML inicial (logo + 'Routero') y cubre la pantalla");
+  step("The splash is in the initial HTML (logo + 'Routero') and covers the screen");
   await pg.waitForSelector("body.listo", { timeout: 15000 });
   const tReady = now() - t0;
   await pg.waitForSelector("#splash", { state: "detached", timeout: 8000 });
@@ -85,11 +85,11 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.locator("#nav-lateral .nav-item").nth(1).click();
   await pg.waitForTimeout(200);
   assert.equal(await pg.locator("#splash").count(), 0);
-  step("La app responde y el splash no vuelve al cambiar de pantalla");
+  step("The app responds and the splash doesn't come back on screen change");
   await pg.reload();
   await pg.waitForSelector("#splash", { state: "attached" });
   await pg.waitForSelector("#splash", { state: "detached", timeout: 8000 });
-  step("En cada arranque en frío (recarga) vuelve a salir");
+  step("On each cold start (reload) it shows again");
   await ctx.close();
 
   // 2) screenshots mid-animation
@@ -108,7 +108,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.screenshot({ path: path.join(CAP, `${name}-splash-${label}.png`) });
     await ctx.close();
   }
-  step("Capturas del splash (iPad horizontal y vertical, celular) a ~0.8 s");
+  step("Splash screenshots (landscape and portrait iPad, phone) at ~0.8 s");
 
   // 3) start-up error: it leaves at once so as not to cover it
   ({ ctx, pg } = await page(
@@ -119,7 +119,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.waitForSelector("#splash", { state: "attached" });
   await pg.evaluate(() => document.body.classList.add("error-arranque"));
   await pg.waitForSelector("#splash", { state: "detached", timeout: 1500 });
-  step("Con error de arranque (body.error-arranque) se quita al instante");
+  step("With a boot error (body.error-arranque) it is removed at once");
   await ctx.close();
 
   // 4) reduced motion
@@ -131,7 +131,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(await pg.evaluate(() => getComputedStyle(document.querySelector(".sp-c")!).animationName), "none");
   await pg.waitForSelector("#splash", { state: "detached", timeout: 5000 });
   assert.ok(now() - t0 < 1.4);
-  step("prefers-reduced-motion: sin movimiento y se va rápido");
+  step("prefers-reduced-motion: no motion and it leaves quickly");
   await ctx.close();
 
   // 5) LP_SIN_SPLASH
@@ -142,7 +142,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.goto(url);
   await pg.waitForSelector("body.listo");
   assert.equal(await pg.locator("#splash").count(), 0);
-  step("window.LP_SIN_SPLASH lo quita (para las otras pruebas)");
+  step("window.LP_SIN_SPLASH removes it (for the other tests)");
   await ctx.close();
 
   // 6) Routero mode with sign-in: splash → login, without staying on top
@@ -160,7 +160,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.waitForSelector("#lg-correo", { state: "attached", timeout: 10000 });
   await pg.waitForSelector("#splash", { state: "detached", timeout: 8000 });
   assert.ok(now() - t0 >= 1.4);
-  assert.ok(await pg.evaluate(LOGIN_IS_CENTER), "el login debe quedar visible, sin splash encima");
+  assert.ok(await pg.evaluate(LOGIN_IS_CENTER), "the login must stay visible, with no splash on top");
   assert.ok(await pg.evaluate(() => !document.body.classList.contains("listo")));
   await pg.screenshot({ path: path.join(CAP, `${name}-splash-a-login.png`) });
   await pg.fill("#lg-correo", "dueno@x.com");
@@ -168,7 +168,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.click("#lg-entrar");
   await pg.waitForSelector("body.listo", { timeout: 10000 });
   assert.ok((await pg.locator("#splash").count()) === 0 && !(await pg.evaluate(SPLASH_IS_CENTER)));
-  step("Con inicio de sesión: splash → login (visible, sin splash encima) → app");
+  step("With sign-in: splash → login (visible, no splash on top) → app");
   await ctx.close();
 
   if (errors.length)

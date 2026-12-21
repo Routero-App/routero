@@ -36,7 +36,7 @@ function archivosDe(cmd) {
   });
 }
 
-prueba("cada entrada tiene nombre único, tipo conocido y un comando cuyo archivo existe", function () {
+prueba("each entry has a unique name, a known type and a command whose file exists", function () {
   var seen = {};
   map.forEach(function (e) {
     cierto(e.nombre && !seen[e.nombre], "nombre repetido o vacío: " + e.nombre);
@@ -53,7 +53,7 @@ prueba("cada entrada tiene nombre único, tipo conocido y un comando cuyo archiv
   });
 });
 
-prueba("ningún recorrido de navegador queda fuera del mapa", function () {
+prueba("no browser walkthrough is left out of the map", function () {
   var inMap = {};
   map.forEach(function (e) {
     inMap[archivosDe(e.cmd)[0]] = true;
@@ -71,7 +71,7 @@ prueba("ningún recorrido de navegador queda fuera del mapa", function () {
   cierto(!missingOnes.length, "sin clasificar en tests/groups.js: " + missingOnes.join(", "));
 });
 
-prueba("las pruebas que vuelven a armar out/ o dist/ están marcadas para correr solas", function () {
+prueba("tests that rebuild out/ or dist/ are marked to run alone", function () {
   map
     .filter(function (e) {
       return e.tipo === "navegador" && /^app\/tests\//.test(archivosDe(e.cmd)[0]);
@@ -86,7 +86,7 @@ prueba("las pruebas que vuelven a armar out/ o dist/ están marcadas para correr
     });
 });
 
-prueba("el grupo de humo cubre lo que debe correr en cada pull request", function () {
+prueba("the smoke group covers what must run on every pull request", function () {
   var smoke = map
     .filter(function (e) {
       return e.humo;
@@ -99,7 +99,7 @@ prueba("el grupo de humo cubre lo que debe correr en cada pull request", functio
   });
 });
 
-prueba("CI corre los grupos con el corredor", function () {
+prueba("CI runs the groups with the runner", function () {
   var yml = fs.readFileSync(path.join(REPO, ".github/workflows/pruebas.yml"), "utf8");
   [
     "--grupo humo --solo navegador",

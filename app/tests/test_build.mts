@@ -90,7 +90,7 @@ async function tryHttpSite(): Promise<void> {
       } catch {
         offline = false;
       }
-      check("dist/sitio: sin internet la app vuelve a abrir (copia del service worker)", offline);
+      check("dist/sitio: without internet the app opens again (the service worker's copy)", offline);
       check("dist/sitio: 0 errores de consola", !errors.length, errors.slice(0, 10).join("\n    "));
     } finally {
       await nav.close();
@@ -124,14 +124,14 @@ async function main(): Promise<void> {
   const size = fs.statSync(DIST).size;
   check(`dist/index.html pesa ${(size / 1024).toFixed(0)} KB (< 2 MB)`, size < 2 * 1024 * 1024);
   check(
-    "empieza con <!DOCTYPE html> y trae cabecera con versión y fecha de build",
+    "starts with <!DOCTYPE html> and carries a header with the version and build date",
     html.startsWith("<!DOCTYPE html>") && /<!-- La Popular · Ventas — versión [^ ]+ — build \d{4}-\d\d-\d\d/.test(html)
   );
   const [leftovers, marked] = resourceAttributes(html);
-  check("ninguna referencia a archivos locales o de internet en src/href", !leftovers.length, leftovers.slice(0, 5));
+  check("no reference to local or internet files in src/href", !leftovers.length, leftovers.slice(0, 5));
   check('sin <link rel="manifest">', !/<link[^>]+rel=["']?manifest/i.test(marked));
   check(
-    "service worker desactivado (window.LP_SIN_SW = true antes de los scripts)",
+    "service worker disabled (window.LP_SIN_SW = true before the scripts)",
     marked.indexOf("<script>") >= 0 && html.indexOf("window.LP_SIN_SW = true") < html.indexOf("/* js/")
   );
   const remoteCss = [...html.matchAll(/url\(\s*["']?(?!data:|#)([^"')]+)/g)].map((m) => m[1]);
@@ -230,7 +230,7 @@ async function main(): Promise<void> {
           return 0;
         }
       });
-      check("ningún service worker registrado", sw === 0, sw);
+      check("no service worker registered", sw === 0, sw);
 
       const external = orders.filter(
         (u) =>
@@ -260,7 +260,7 @@ async function main(): Promise<void> {
     if (!/^[a-z]+:|^\/\//.test(ref) && !fs.existsSync(path.join(SITE, ref))) missingOnes.push(ref);
   }
   check(
-    "dist/sitio/ tiene index.html, sw.js, manifest y todo lo que pide su index.html",
+    "dist/sitio/ has index.html, sw.js, manifest and everything its index.html asks for",
     !missingOnes.length,
     missingOnes
   );
@@ -289,7 +289,7 @@ async function main(): Promise<void> {
     )
     .map(([d, f]) => path.relative(SITE, path.join(d, f)));
   check(
-    "dist/sitio sin archivos fuente sueltos en js/ ni css/ (ni source maps)",
+    "dist/sitio without loose source files in js/ or css/ (or source maps)",
     !looseOnes.length && !all.some(([, f]) => f.endsWith(".map")),
     looseOnes.slice(0, 5)
   );

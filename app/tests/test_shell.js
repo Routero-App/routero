@@ -137,15 +137,15 @@ var list = leerLista();
 var all = [list.SCRIPT_PREFERENCIAS, list.SCRIPT_ACCESIBILIDAD, list.SCRIPT_SPLASH].concat(list.SCRIPTS);
 var page = leerIndex();
 
-prueba("la lista del esqueleto tiene los 54 scripts esperados, en el orden esperado", function () {
-  igual(list.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "primer script de la cabecera:");
-  igual(list.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "script de la cabecera:");
+prueba("the shell list has the 54 expected scripts, in the expected order", function () {
+  igual(list.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "first head script:");
+  igual(list.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "head script:");
   igual(list.SCRIPT_SPLASH, TRAS_SPLASH, "script del splash:");
   igual(Array.from(list.SCRIPTS), ORDEN, "orden de carga:");
   igual(all.length, 54);
 });
 
-prueba("ningún script se repite", function () {
+prueba("no script is repeated", function () {
   igual(
     all.filter(function (s, i) {
       return all.indexOf(s) !== i;
@@ -154,7 +154,7 @@ prueba("ningún script se repite", function () {
   );
 });
 
-prueba("todos los scripts existen en public/", function () {
+prueba("all scripts exist in public/", function () {
   igual(
     all.filter(function (s) {
       return !fs.existsSync(path.join(PUB, s));
@@ -163,7 +163,7 @@ prueba("todos los scripts existen en public/", function () {
   );
 });
 
-prueba("la página exportada carga exactamente esa lista, en ese orden", function () {
+prueba("the exported page loads exactly that list, in that order", function () {
   var inPage = [];
   page.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g, function (_, src) {
     inPage.push(src);
@@ -187,7 +187,7 @@ prueba("la página exportada carga exactamente esa lista, en ese orden", functio
   );
 });
 
-prueba("la página exportada no lleva scripts ni manejadores en línea (CSP: script-src 'self')", function () {
+prueba("the exported page carries no inline scripts or handlers (CSP: script-src 'self')", function () {
   igual((page.match(/<script\b(?![^>]*\bsrc=)/gi) || []).length, 0, "<script> sin src:");
   igual(
     (page.match(/<script\b[^>]*\bsrc="[^"]+"[^>]*>(?!<\/script>)/gi) || []).length,
@@ -197,7 +197,7 @@ prueba("la página exportada no lleva scripts ni manejadores en línea (CSP: scr
   igual(
     /<script\b[^>]*\b(type|async|defer)\b/i.test(page),
     false,
-    "type/async/defer cambiarían el orden de ejecución:"
+    "type/async/defer would change the execution order:"
   );
   igual(
     /<[a-z][^>]*\son[a-z]+\s*=\s*["']/i.test(page.replace(/<style\b[\s\S]*?<\/style>/gi, "")),
@@ -205,38 +205,38 @@ prueba("la página exportada no lleva scripts ni manejadores en línea (CSP: scr
     "manejadores on…=:"
   );
   igual(/<script\b[^>]*\bsrc="(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(page), false, "scripts de otro servidor:");
-  igual(/_next\//.test(page), false, "la página no debe pedir nada de Next:");
+  igual(/_next\//.test(page), false, "the page must not request anything from Next:");
 });
 
-prueba('una ruta desconocida (p. ej. /login) abre la misma app que "/", sin la página 404 de Next', function () {
+prueba('an unknown route (e.g. /login) opens the same app as "/", without Next\'s 404 page', function () {
   var index = leerIndex(); // also builds out/ if needed
   var p404 = fs.readFileSync(path.join(ROOT, "out", "404.html"), "utf8");
-  cierto(!/could not be found|prefers-color-scheme/i.test(p404), "out/404.html lleva la página 404 de Next");
-  cierto(p404 === index, "out/404.html debe ser idéntica a out/index.html (src/pages/404.tsx)");
+  cierto(!/could not be found|prefers-color-scheme/i.test(p404), "out/404.html carries Next's 404 page");
+  cierto(p404 === index, "out/404.html must be identical to out/index.html (src/pages/404.tsx)");
 });
 
-prueba("npm run dev no dibuja la insignia N de Next.js sobre la app (devIndicators: false)", function () {
+prueba("npm run dev does not draw the Next.js N badge over the app (devIndicators: false)", function () {
   var conf = fs.readFileSync(path.join(ROOT, "next.config.mjs"), "utf8").replace(/\/\/.*$/gm, "");
   cierto(/\bdevIndicators:\s*false\b/.test(conf), "next.config.mjs debe tener devIndicators: false");
 });
 
-prueba("el service worker precarga todos los scripts y hojas de estilo de la página", function () {
+prueba("the service worker precaches all of the page's scripts and stylesheets", function () {
   var sw = fs.readFileSync(path.join(PUB, "sw.js"), "utf8");
   var block = /var ARCHIVOS = (\[[\s\S]*?\]);/.exec(sw);
-  cierto(block, "sw.js: no se encontró ARCHIVOS");
+  cierto(block, "sw.js: ARCHIVOS not found");
   var preload = vm.runInNewContext("(" + block[1] + ")");
   var sheets = [];
   page.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g, function (_, href) {
     sheets.push(href);
     return _;
   });
-  igual(sheets.length, 5, "hojas de estilo en la página:");
+  igual(sheets.length, 5, "stylesheets in the page:");
   igual(
     all.concat(sheets).filter(function (f) {
       return preload.indexOf(f) < 0;
     }),
     [],
-    "faltan en ARCHIVOS de sw.js:"
+    "missing from ARCHIVOS in sw.js:"
   );
   igual(
     preload.filter(function (f) {
@@ -254,9 +254,9 @@ prueba("el service worker precarga todos los scripts y hojas de estilo de la pá
   );
 });
 
-prueba("el service worker no conserva la ruta de fotos de antes de Routero (una sola vía de cache)", function () {
+prueba("the service worker does not keep the pre-Routero photo route (a single cache path)", function () {
   var sw = fs.readFileSync(path.join(PUB, "sw.js"), "utf8");
-  cierto(!/fotos-referencia|datos-empresas|CACHE_FOTOS|RUTA_FOTO/.test(sw), "sw.js aún tiene la ruta de fotos antigua");
+  cierto(!/fotos-referencia|datos-empresas|CACHE_FOTOS|RUTA_FOTO/.test(sw), "sw.js still has the old photo route");
 });
 
 console.log("\n" + ok + " ✓, " + bad + " ✗");

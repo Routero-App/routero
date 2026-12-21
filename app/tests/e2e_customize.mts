@@ -77,7 +77,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(
       await pg.inputValue("#pz-voc-cliente-p"),
       "Tiendas",
-      "el plural sigue al singular mientras no se escriba a mano"
+      "the plural follows the singular as long as it isn't typed by hand"
     );
     await pg.fill("#pz-voc-cliente-p", "Tiendas");
     await pg.press("#pz-voc-cliente-p", "Tab");
@@ -94,7 +94,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.ok(text.includes("tienda"), text.slice(0, 300));
     const i = text.indexOf("cliente");
     assert.ok(i < 0, "quedó la palabra cliente: " + text.slice(Math.max(0, i - 60), i + 60));
-    step("Vocabulario: cliente → tienda (femenino): el menú y la pantalla dicen Tiendas; ya no dicen Clientes");
+    step("Vocabulary: cliente → tienda (feminine): the menu and the screen say Tiendas; they no longer say Clientes");
     await pg.screenshot({ path: path.join(CAP, `${name}-pers-vocabulario.png`) });
 
     await open_editor(pg, "modulos");
@@ -112,21 +112,18 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     );
     assert.ok(
       !(await pg.evaluate(() => LP.permisos.visibleCatalog())).some((c: any) => c[0] === "ver:inventario"),
-      "la matriz de permisos no debe ofrecer lo de un módulo apagado"
+      "the permission matrix must not offer what belongs to a switched-off module"
     );
     assert.ok(
       (await pg.evaluate(() => LP.permisos.CATALOGO)).some((c: any) => c[0] === "ver:inventario"),
-      "el catálogo completo conserva el permiso"
+      "the full catalog keeps the permission"
     );
     assert.equal(await pg.evaluate(() => LP.datos.movimientos().length >= 0), true);
     await hash(pg, "#/inicio");
     await pg.waitForTimeout(300);
-    assert.ok(
-      !(await pg.locator("body").innerText()).includes("Stock bajo"),
-      "Inicio no debe mostrar tarjetas de inventario"
-    );
+    assert.ok(!(await pg.locator("body").innerText()).includes("Stock bajo"), "Home must not show inventory cards");
     step(
-      "Módulo Inventario apagado: sin menú, #/inventario lo devuelve, sin permisos de inventario en la matriz y sin tarjetas de stock en Inicio (los datos siguen)"
+      "Inventory module off: no menu, #/inventario sends it back, no inventory permissions in the matrix and no stock cards on Home (the data stays)"
     );
 
     await open_editor(pg, "vistas");
@@ -191,7 +188,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     );
     assert.ok(
       (await pg.locator("body").innerText()).split("2155550").length - 1 >= 2,
-      "de fábrica el chofer ve los teléfonos"
+      "by default the driver sees the phone numbers"
     );
     await open_editor(pg, "vistas");
     assert.ok(
@@ -210,8 +207,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const header = await pg.locator("[data-ruta-zona]").allInnerTexts();
     assert.deepEqual(header, [zones[0], zones.at(-1)], JSON.stringify(header));
     const body = await pg.locator("body").innerText();
-    assert.ok(!body.includes("2155550"), "el teléfono debe estar oculto");
-    assert.ok(body.includes("Refresco de prueba"), "los productos se activaron");
+    assert.ok(!body.includes("2155550"), "the phone number must be hidden");
+    assert.ok(body.includes("Refresco de prueba"), "the products were switched on");
     assert.equal(await pg.evaluate(() => LP.datos.config().personalizacion.vistas.ruta.modo), "zona");
     step(
       `Ruta del chofer: Por zona + sin teléfono + con productos desde Personalizar; el chofer ve las zonas agrupadas ${pyList(header)}, sin teléfono y con productos`
@@ -223,7 +220,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(
       await pg.locator("#pz-ruta-modo").count(),
       0,
-      "sin el módulo Entregas no se ofrece la ruta del chofer"
+      "without the Deliveries module the driver's route is not offered"
     );
     await pg.click('[data-pz-tab="modulos"]');
     await pg.check("#pz-mod-entregas");
@@ -232,7 +229,9 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       (await pg.locator("#pz-ruta-modo").inputValue()) === "zona" &&
         !(await pg.locator("#pz-ruta-telefono").isChecked())
     );
-    step("Sin el módulo Entregas el editor no ofrece la ruta del chofer; al volver a encenderlo conserva lo elegido");
+    step(
+      "Without the Deliveries module the editor doesn't offer the driver's route; turning it back on keeps what was chosen"
+    );
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(300);
 
@@ -243,7 +242,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForTimeout(300);
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), "oscuro");
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-fuente")), "grande");
-    step("Aspecto: tema oscuro y letra grande puestos en la página");
+    step("Look: dark theme and large type set on the page");
 
     await pg.waitForTimeout(400);
     await hash(pg, "#/ventas");
@@ -253,7 +252,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.ok(m.includes("Tiendas") && !m.includes("Inventario"), JSON.stringify(m));
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), "oscuro");
     assert.equal(await pg.evaluate(() => LP.pers.posView().vista), "cuadricula");
-    step("Todo se mantiene al cambiar de pantalla (en modo Routero lo guarda el servidor: ver más abajo)");
+    step("Everything holds on screen change (in Routero mode the server saves it: see below)");
 
     await open_editor(pg, "vocabulario");
     await pg.click("#pz-fabrica");
@@ -273,7 +272,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.ok(
       (await pg.locator("[data-ruta-zona]").count()) === 0 && (await pg.locator("body").innerText()).includes("2155550")
     );
-    step("Volver a lo de fábrica: el menú, el tema y el POS son otra vez los de siempre");
+    step("Back to factory settings: the menu, the theme and the POS are the usual ones again");
     await ctx.close();
   }
 
@@ -302,7 +301,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(
       await pg.inputValue("#pz-voc-cliente-p"),
       "Tiendas",
-      "el plural sigue al singular mientras no se escriba a mano"
+      "the plural follows the singular as long as it isn't typed by hand"
     );
     await pg.fill("#pz-voc-cliente-p", "Tiendas");
     await pg.press("#pz-voc-cliente-p", "Tab");
@@ -319,7 +318,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       JSON.stringify(obj)
     );
     assert.equal(fake.membresias["vende@x.com"][0]["personalizacion_version"], 1);
-    step("El dueño guarda: se sube la personalización completa a la empresa (routero_guardar_personalizacion)");
+    step("The owner saves: the full customization is uploaded to the company (routero_guardar_personalizacion)");
     await ctx.close();
   }
 
@@ -341,7 +340,9 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       !fake.llamadas.filter((c) => c[1].endsWith("routero_guardar_personalizacion") && c[0] === "POST").slice(1).length,
       "el vendedor no sube nada"
     );
-    step("Otro dispositivo (vendedor) entra y ve el vocabulario y los módulos de la empresa; no puede abrir el editor");
+    step(
+      "Another device (salesperson) signs in and sees the company's vocabulary and modules; it can't open the editor"
+    );
     // a later change by the owner arrives on returning to the app, without signing in again
     for (const m_ of [...fake.membresias["vende@x.com"], ...fake.membresias["dueno@x.com"]]) {
       m_["personalizacion"] = {
@@ -353,7 +354,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.evaluate(() => LP.login.fetchCustomization());
     await pg.waitForTimeout(500);
     assert.ok((await ev_menu(pg)).includes("Comercios"), JSON.stringify(await ev_menu(pg)));
-    step("Un cambio hecho después por el dueño llega a este dispositivo al volver a la app (versión 2)");
+    step("A change made later by the owner reaches this device on returning to the app (version 2)");
     await pg.screenshot({ path: path.join(CAP, `${name}-pers-sync.png`) });
     await ctx.close();
   }

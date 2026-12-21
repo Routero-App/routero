@@ -166,7 +166,7 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
     c[0] === 48 && c[1] === 48 && (await pg.locator(".renglon-var .foto-mini.sin-foto svg").count()) >= 1,
     JSON.stringify(c)
   );
-  step("Producto sin foto: marcador neutro del mismo tamaño (el diseño no salta)");
+  step("Product without a photo: a neutral placeholder of the same size (the layout doesn't jump)");
   await pg.screenshot({ path: path.join(CAP, "fotos-pos-sin-foto.png") });
 
   // 2) viewer: tapping the thumbnail does not add to the order ----------------------------------------
@@ -179,7 +179,7 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
   );
   await pg.locator(".renglon-var .foto-mini[data-ver-foto]").first().click();
   await pg.waitForSelector(".modal .foto-visor img");
-  assert.equal(await pg.locator(".modal .teclado").count(), 0, "tocar la foto no debe abrir el diálogo de cantidad");
+  assert.equal(await pg.locator(".modal .teclado").count(), 0, "tapping the photo must not open the quantity dialog");
   const src = (await pg.locator(".modal .foto-visor img").getAttribute("src"))!;
   assert.ok(
     src.startsWith("datos-empresas/") &&
@@ -191,14 +191,14 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
   assert.equal(
     (await pg.locator("#pos-cuenta").innerText()).toLowerCase(),
     "productos en ticket (0)",
-    "el producto no debe haberse agregado"
+    "the product must not have been added"
   );
-  step("Tocar la miniatura abre el visor (foto grande) y no agrega nada al pedido");
+  step("Tapping the thumbnail opens the viewer (large photo) and adds nothing to the order");
   await pg.locator(".renglon-var").first().click();
   await pg.waitForSelector(".modal .teclado");
   await pg.locator(".modal .modal-x").click();
   await pg.waitForSelector(".modal", { state: "detached" });
-  step("Tocar el renglón sigue abriendo la cantidad como siempre");
+  step("Tapping the row still opens the quantity as always");
 
   // 3) service worker: neither precaches photos nor stores them on the fly -------------------------------
   const r = await pg.evaluate(async () => {
@@ -215,7 +215,7 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
     !r.claves.includes("fotos-referencia-v1"),
     "ya no existe la copia al vuelo de fotos: " + r.claves.join(", ")
   );
-  step("Service worker: 0 fotos precargadas y ninguna guardada al verlas (sin copia al vuelo ni caché de fotos)");
+  step("Service worker: 0 photos precached and none saved when viewed (no on-the-fly copy or photo cache)");
 
   // 4) upload an own photo ---------------------------------------------------------------------
   const large = path.join(tmp, "foto.png");
@@ -259,12 +259,12 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
   );
   assert.ok(srcs.length >= 1 && srcs.every((s) => s.startsWith("data:image/")), JSON.stringify(srcs));
   await pg.screenshot({ path: path.join(CAP, "fotos-pos-propia.png") });
-  step("Guardada como data URL en el producto y la presentación; se ve en el POS");
+  step("Saved as a data URL on the product and the presentation; shows in the POS");
 
   // remove photo: it does not come back with the seed merge
   await pg.screenshot({ path: path.join(CAP, "fotos-ficha.png") });
   const sid: string = await pg.evaluate(() => LP.datos.productos().filter((p: any) => p.nombre === "7 Up")[0].id);
-  assert.ok(await pg.evaluate((id) => !!LP.datos.producto(id).foto, sid), "7 Up trae foto de la semilla");
+  assert.ok(await pg.evaluate((id) => !!LP.datos.producto(id).foto, sid), "7 Up carries a photo from the seed");
   await go(pg, "catalogo/" + sid);
   await pg.waitForSelector("button[data-a=quitar-foto-producto]");
   await pg.click("button[data-a=quitar-foto-producto]");
@@ -274,9 +274,9 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
   assert.equal(await pg.evaluate((id) => LP.datos.producto(id).foto, sid), "");
   assert.ok(
     await pg.evaluate((id) => !!LP.datos.producto(id).variantes[0].foto, sid),
-    "las fotos de las presentaciones no se tocan"
+    "the presentations' photos are not touched"
   );
-  step("Quitar foto: se guarda vacía y las fotos de las presentaciones no se tocan");
+  step("Remove photo: saved empty and the presentations' photos are not touched");
 
   // 5) permissions --------------------------------------------------------------------------------
   const put = (role: string) =>
@@ -292,7 +292,9 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
   await go(pg, "catalogo");
   await pg.waitForSelector(".renglon-var .foto-mini");
   assert.equal(await pg.locator("button[data-a=foto-producto]").count(), 0);
-  step("Solo el dueño (catalogo:editar) cambia fotos; vendedor y despacho no, pero sí ven las miniaturas");
+  step(
+    "Only the owner (catalogo:editar) changes photos; salesperson and dispatch don't, but they do see the thumbnails"
+  );
   await ctx.close();
   assert.ok(!errors.length, "Errores de consola: " + JSON.stringify(errors));
   step("0 errores de consola");
@@ -313,11 +315,11 @@ async function partB(nav: Browser, _tmp: string): Promise<void> {
   assert.equal(
     await pg.locator(".renglon-var .foto-mini img").count(),
     0,
-    "el archivo único no trae las fotos del paquete"
+    "the single file doesn't carry the package's photos"
   );
   assert.ok((await pg.locator(".renglon-var .foto-mini.sin-foto").count()) >= 5);
   assert.ok(!requested.length, JSON.stringify(requested.slice(0, 3)));
-  step("Archivo único: marcador neutro en lugar de las fotos del paquete, sin pedir archivos");
+  step("Single file: a neutral placeholder instead of the package's photos, without requesting files");
   await pg.screenshot({ path: path.join(CAP, "fotos-archivo-unico.png") });
   const pid: string = await pg.evaluate(() => LP.datos.productos().filter((p: any) => p.nombre === "Aloevine")[0].id);
   await pg.evaluate((id) => {
@@ -328,7 +330,7 @@ async function partB(nav: Browser, _tmp: string): Promise<void> {
   }, pid);
   await searchPos(pg, "aloevine");
   await pg.waitForSelector(".renglon-var .foto-mini img");
-  step("…pero una foto propia (data URL) sí se ve");
+  step("…but one's own photo (data URL) does show");
   await ctx.close();
   assert.ok(!errors.length, "Errores de consola: " + JSON.stringify(errors));
   step("0 errores de consola");

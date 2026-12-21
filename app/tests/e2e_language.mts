@@ -533,7 +533,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(await pg.evaluate(() => LP.i18n.idioma()), "en");
   assert.equal(await pg.evaluate(() => document.documentElement.lang), "en");
   assert.ok((await pg.title()).endsWith("· Sales"), await pg.title());
-  step("Sin haber elegido nada, la app arranca en inglés (idioma 'en', <html lang>, título)");
+  step("Without choosing anything, the app starts in English (language 'en', <html lang>, title)");
 
   const withoutSpanish = async (screen: string): Promise<string> => {
     await pg.evaluate((r) => {
@@ -618,7 +618,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok(paper.includes("$") && paper.includes("Cash"), paper);
   await pg.screenshot({ path: path.join(CAP, `${name}-idioma-en-recibo.png`) });
   step(
-    "POS y recibo de la venta en inglés: etiquetas Customer signature, Cash, fecha Nov 12, 2026  5:35 PM, sin español"
+    "POS and the sale's receipt in English: labels Customer signature, Cash, date Nov 12, 2026  5:35 PM, no Spanish"
   );
   await pg.keyboard.press("Escape");
 
@@ -692,7 +692,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       )
     ).indexOf('"Efectivo"') >= 0
   );
-  step("El dato guardado sigue en español (metodo 'Efectivo') y se ve traducido según el idioma");
+  step("The stored data stays in Spanish (metodo 'Efectivo') and shows translated by language");
 
   // it persists on reload and can go back to English
   await pg.reload();
@@ -705,7 +705,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.selectOption("#ci-idioma", "en");
   await pg.waitForTimeout(400);
   assert.ok((await pg.evaluate(() => LP.i18n.idioma())) === "en" && (await pg.title()).endsWith("· Sales"));
-  step("La elección persiste al recargar en la misma pestaña (sessionStorage) y se puede volver a inglés");
+  step("The choice persists on reload in the same tab (sessionStorage) and can go back to English");
   await ctx.close();
 
   // ---------------- A2) full tour in English: no Spanish (iPad and phone) ----------------
@@ -748,7 +748,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg2.waitForSelector("#lg-correo");
   assert.equal(await pg2.evaluate(() => document.querySelector(".login-titulo")!.textContent), "Entrar");
   await pg2.screenshot({ path: path.join(CAP, `${name}-idioma-login-es.png`) });
-  step("Pantalla de entrada: selector EN/ES (arranca en 'Sign in'; elegir Español → 'Entrar', persiste al recargar)");
+  step("Sign-in screen: EN/ES selector (starts at 'Sign in'; choosing Español → 'Entrar', persists on reload)");
   await ctx.close();
   assert.ok(!errors.length, JSON.stringify(errors.slice(0, 5)));
   step("0 errores de consola");

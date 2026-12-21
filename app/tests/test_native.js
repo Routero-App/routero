@@ -103,21 +103,21 @@ var tick = function () {
   });
 };
 
-prueba("en la web LP.nativo no está activo y no cambia nada", function () {
+prueba("on the web LP.nativo is not active and changes nothing", function () {
   var n = cargarNativo(null);
   igual(n.LP.nativo.activo, false);
   igual(n.LP.nativo.backUrl("auth"), null);
 });
 
-prueba("destinoDeUrl: correo de Supabase (recuperación) y regreso de PassPRNT", function () {
+prueba("destinoDeUrl: Supabase email (recovery) and PassPRNT return", function () {
   var f = cargarNativo(null).LP.nativo.destinoDeUrl;
   igual(f("app.routero://auth#access_token=abc&type=recovery", "app.routero"), {
     search: "",
     hash: "#access_token=abc&type=recovery",
   });
   // invitations are matched by the signed-in email: no deep link carries a code any more
-  igual(f("app.routero://auth/?invitacion=ABC-123", "app.routero"), null, "sin código de invitación");
-  igual(f("app.routero://invitacion/ABC-123", "app.routero"), null, "sin ruta de invitación");
+  igual(f("app.routero://auth/?invitacion=ABC-123", "app.routero"), null, "no invitation code");
+  igual(f("app.routero://invitacion/ABC-123", "app.routero"), null, "no invitation route");
   igual(f("app.routero://imprimir?lp_doc=venta~V1&lp_papel=3&passprnt_code=0", "app.routero"), {
     search: "?lp_doc=venta~V1&lp_papel=3&passprnt_code=0",
     hash: "",
@@ -127,49 +127,46 @@ prueba("destinoDeUrl: correo de Supabase (recuperación) y regreso de PassPRNT",
   igual(f("https://evil.example/auth#type=recovery", "app.routero"), null);
 });
 
-prueba(
-  "en la app: aprende el esquema, abre desde appUrlOpen y no entra en ciclo con la dirección de arranque",
-  async function () {
-    var n = cargarNativo(capFalso, { lanzamiento: "app.routero://auth#access_token=a&type=recovery" });
-    await tick();
-    await tick();
-    igual(n.LP.nativo.activo, true);
-    igual(n.LP.nativo.esquema, "app.routero");
-    igual(n.LP.nativo.backUrl("imprimir"), "app.routero://imprimir");
-    cierto(n.recargas[0] === "https://localhost/#access_token=a&type=recovery", "navegó a " + n.recargas[0]);
-    var before = n.recargas.length;
-    n.listeners.appUrlOpen({ url: "app.routero://auth#access_token=a&type=recovery" }); // same address again
-    igual(n.recargas.length, before, "no repite la misma dirección");
-    n.listeners.appUrlOpen({ url: "app.routero://imprimir?lp_doc=pago~P1&passprnt_code=0" });
-    cierto(n.recargas.indexOf("https://localhost/?lp_doc=pago~P1&passprnt_code=0") >= 0, "regreso de impresión");
-  }
-);
+prueba("in the app: learns the scheme, opens from appUrlOpen and does not loop with the launch URL", async function () {
+  var n = cargarNativo(capFalso, { lanzamiento: "app.routero://auth#access_token=a&type=recovery" });
+  await tick();
+  await tick();
+  igual(n.LP.nativo.activo, true);
+  igual(n.LP.nativo.esquema, "app.routero");
+  igual(n.LP.nativo.backUrl("imprimir"), "app.routero://imprimir");
+  cierto(n.recargas[0] === "https://localhost/#access_token=a&type=recovery", "navegó a " + n.recargas[0]);
+  var before = n.recargas.length;
+  n.listeners.appUrlOpen({ url: "app.routero://auth#access_token=a&type=recovery" }); // same address again
+  igual(n.recargas.length, before, "does not repeat the same URL");
+  n.listeners.appUrlOpen({ url: "app.routero://imprimir?lp_doc=pago~P1&passprnt_code=0" });
+  cierto(n.recargas.indexOf("https://localhost/?lp_doc=pago~P1&passprnt_code=0") >= 0, "print return");
+});
 
-prueba("la web usa el puente solo con guarda (login, impresión, arranque, índice y service worker)", function () {
+prueba("the web uses the bridge only with a guard (login, printing, launch, index and service worker)", function () {
   cierto(/LP\.nativo && LP\.nativo\.backUrl\("auth"\)/.test(read("public/js/15-login.js")), "login");
-  cierto(/LP\.nativo && LP\.nativo\.backUrl\("imprimir"\)/.test(read("public/js/12-printing.js")), "impresión");
+  cierto(/LP\.nativo && LP\.nativo\.backUrl\("imprimir"\)/.test(read("public/js/12-printing.js")), "printing");
   cierto(/LP\.nativo && LP\.nativo\.activo\) return/.test(read("public/js/99-boot.js")), "arranque sin SW");
   cierto(
     leerIndex().indexOf("js/17-native.js") > 0 &&
       leerIndex().indexOf("17-native.js") < leerIndex().indexOf("15-login.js"),
-    "index carga 17-nativo antes del login"
+    "index loads 17-native before login"
   );
   cierto(/"js\/17-native\.js"/.test(read("public/sw.js")), "sw.js lo lista");
 });
 
-prueba("el URL de PassPRNT de regreso usa el esquema propio en la app", function () {
+prueba("the PassPRNT return URL uses the app's own scheme in the app", function () {
   var R = require(path.join(ROOT, "public/js/receipt.js"));
   var u = R.urlPassPRNT("<b>x</b>", { puntos: 576, back: "app.routero://imprimir?lp_doc=venta~V1" });
   cierto(u.indexOf("starpassprnt://v1/print/nopreview?") === 0, "esquema starpassprnt");
   cierto(u.indexOf("back=" + encodeURIComponent("app.routero://imprimir?lp_doc=venta~V1")) > 0, "back codificado");
 });
 
-prueba("native-app: identidad, capacitor.config, versiones fijas y sin secretos", function () {
+prueba("native-app: identity, capacitor.config, pinned versions and no secrets", function () {
   var p = require(path.join(ROOT, "native-app/scripts/verify.js")).verificar({});
   igual(p, []);
 });
 
-prueba("native-app: esquema = appId también en el Info.plist/Manifest generados (si existen)", function () {
+prueba("native-app: scheme = appId also in the generated Info.plist/Manifest (if they exist)", function () {
   var has = fs.existsSync(path.join(ROOT, "native-app/android")) || fs.existsSync(path.join(ROOT, "native-app/ios"));
   if (!has) {
     console.log("  (sin android/ ni ios/ generados: se omite)");
@@ -179,7 +176,7 @@ prueba("native-app: esquema = appId también en el Info.plist/Manifest generados
 });
 
 prueba(
-  "S-16: la app nativa lleva la CSP de la web como <meta> (sin frame-ancestors, antes de cualquier script) y sin datos-empresas",
+  "S-16: the native app carries the web CSP as <meta> (without frame-ancestors, before any script) and without datos-empresas",
   function () {
     var M = require(path.join(ROOT, "native-app/scripts/csp-meta.js")),
       C = require(path.join(ROOT, "herramientas/headers.js"));
@@ -202,25 +199,25 @@ prueba(
     var h = M.conCSP('<!DOCTYPE html><html><head>\n<meta charset="utf-8"><script src="a.js"></script></head></html>');
     cierto(
       h.indexOf("Content-Security-Policy") > 0 && h.indexOf("Content-Security-Policy") < h.indexOf("<script"),
-      "la CSP va antes del primer script"
+      "the CSP goes before the first script"
     );
     igual(M.conCSP(h), h, "idempotente");
     cierto(
       /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.test(
         M.conCSP('<!doctype html><html lang="es"><meta charset="utf-8"><title>x</title>')
       ),
-      "páginas sin <head> (legal/)"
+      "pages without <head> (legal/)"
     );
     var pw = read("native-app/scripts/prepare-web.js");
     cierto(
       /ROUTERO_PUBLICO: "1"/.test(pw) && /withCSP\(/.test(pw) && /datos-empresas/.test(pw),
-      "prepare-web.js: build público, CSP en cada .html y sin datos-empresas"
+      "prepare-web.js: public build, CSP in every .html and without datos-empresas"
     );
-    cierto(/Content-Security-Policy/.test(read("native-app/scripts/verify.js")), "verify.js comprueba la CSP del www");
+    cierto(/Content-Security-Policy/.test(read("native-app/scripts/verify.js")), "verify.js checks the www CSP");
   }
 );
 
-prueba("native-app/www copiado desde dist/sitio (si ya se armó)", function () {
+prueba("native-app/www copied from dist/sitio (if already built)", function () {
   if (!fs.existsSync(path.join(ROOT, "native-app/www/index.html"))) {
     console.log("  (www/ no existe: corra npm run web en native-app; se omite)");
     return;

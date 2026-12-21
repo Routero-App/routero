@@ -292,7 +292,7 @@ var existenciasServidor = function () {
 var D1, D2, D3, vtA, vtB, pagoA; // devices: owner, seller, driver
 
 prueba(
-  "Dueño: baja el catálogo, el cliente y las existencias con cambios_desde paginado (páginas de 2)",
+  "Owner: downloads the catalog, the customer and the stock with paginated cambios_desde (pages of 2)",
   async function () {
     D1 = await A.arrancar(dispositivo(USR, "dueno", { pagina: 2, sinCompacto: true })); // this test is about cambios_desde paging
     assert.equal(D1.D.productos().length, 1);
@@ -316,7 +316,7 @@ prueba(
 );
 
 prueba(
-  "Sin conexión: cliente nuevo, venta con cobro, abono y ruta se encolan y al volver se aplican en orden con números del servidor",
+  "Offline: new customer, sale with a payment, a later payment and route are queued and applied in order on return with the server's numbers",
   async function () {
     D1.srv.desconectado = true;
     var cli = D1.D.guardarCliente({
@@ -368,7 +368,7 @@ prueba(
   }
 );
 
-prueba("Reintento tras un tiempo agotado: mismo op_id, una sola venta y ticket consecutivo", async function () {
+prueba("A retry after a timeout: the same op_id, a single sale and a consecutive ticket", async function () {
   D1.srv.perderRespuesta = 1;
   D1.srv.llamadas.length = 0;
   var r = A.ventaDe(D1, 1, { clienteId: C1 });
@@ -397,16 +397,16 @@ prueba("Reintento tras un tiempo agotado: mismo op_id, una sola venta y ticket c
 });
 
 prueba(
-  "Vendedor (otro dispositivo): recibe lo del dueño una sola vez, vende y los números siguen sin repetirse",
+  "Salesperson (another device): receives the owner's data only once, sells and the numbers still don't repeat",
   async function () {
     D2 = await A.arrancar(dispositivo(VEND, "vendedor"));
     // the seller (propias_dia) does NOT receive other people's sales: they're filtered on the server by who created them
-    assert.equal(D2.D.ventas().length, 0, "el vendedor no baja las ventas del dueño");
+    assert.equal(D2.D.ventas().length, 0, "the salesperson doesn't download the owner's sales");
     assert.ok(!D2.D.venta(vtA.id));
     assert.equal(
       D2.D.variante(V1).variante.existencias,
       await existenciasServidor(),
-      "inventario igual al del servidor"
+      "inventory equal to the server's"
     );
     var r = A.ventaDe(D2, 2, { clienteId: C1, pago: { metodo: "Efectivo", recibido: 500 } });
     vtB = r.venta;
@@ -417,7 +417,7 @@ prueba(
     assert.equal(
       D2.D.variante(V1).variante.existencias,
       await existenciasServidor(),
-      "su propia venta no se cuenta dos veces"
+      "their own sale isn't counted twice"
     );
     await D1.S.sincronizar();
     assert.equal(D1.D.venta(vtB.id).ticket, 3);
@@ -426,7 +426,7 @@ prueba(
 );
 
 prueba(
-  "Anular (dueño): el servidor revierte inventario y cobros; el vendedor lo ve al leer; el vendedor no puede anular",
+  "Void (owner): the server reverts inventory and payments; the salesperson sees it on reading; the salesperson can't void",
   async function () {
     assert.throws(function () {
       D2.D.anularVenta(vtB.id, "no");
@@ -435,14 +435,14 @@ prueba(
     D2.D.anularVenta(vtB.id, "Anulada por el vendedor");
     await A.asentar(D2);
     // finding 5: Routero rejected the void, so here it is NOT left voided or with too much inventory returned
-    assert.equal(D2.D.venta(vtB.id).estado, "abierta", "la anulación rechazada se revierte en este dispositivo");
-    assert.equal(D2.D.variante(V1).variante.existencias, beforeInv, "el inventario quedó como estaba");
+    assert.equal(D2.D.venta(vtB.id).estado, "abierta", "the refused void is reverted on this device");
+    assert.equal(D2.D.variante(V1).variante.existencias, beforeInv, "the inventory stayed as it was");
     assert.ok(!D2.D.venta(vtB.id).anuladaAqui);
     var op = null;
     assert.equal(
       await number("select count(*) from public.ventas where id='" + vtB.id + "' and estado='anulada'"),
       0,
-      "sin permiso de dueño no se anula"
+      "without the owner's permission nothing is voided"
     );
     var rejected = ops(D2).filter(function (o) {
       return o.accion === "venta.anular";
@@ -467,7 +467,7 @@ prueba(
     assert.equal(
       D1.D.variante(V1).variante.existencias,
       await existenciasServidor(),
-      "el dueño no cuenta dos veces la reversión"
+      "the owner doesn't count the reversal twice"
     );
     await D2.S.sincronizar();
     assert.equal(D2.D.venta(vtB.id).estado, "anulada");
@@ -478,7 +478,7 @@ prueba(
 );
 
 prueba(
-  "Conflicto real: dos dispositivos editan la misma ficha; el que llega tarde queda en conflicto y puede reenviar",
+  "A real conflict: two devices edit the same record; the late one ends up in conflict and can resend",
   async function () {
     var c2 = D2.D.cliente(C1);
     c2.telefono = "215-555-2222";
@@ -497,11 +497,11 @@ prueba(
     })[0];
     assert.equal(op.estado, "conflicto");
     assert.match(D1.S.texto(), /conflicto/);
-    assert.equal(D1.D.cliente(C1).telefono, "215-555-1111", "lo local se conserva");
+    assert.equal(D1.D.cliente(C1).telefono, "215-555-1111", "what is local is kept");
     assert.equal(
       await query("select datos->>'telefono' from public.clientes where id='" + C1 + "'"),
       "215-555-2222",
-      "el servidor no se pisa"
+      "the server isn't overwritten"
     );
     var old = op.op_id;
     await D1.S.resolver(old, "mio");
@@ -512,7 +512,7 @@ prueba(
 );
 
 prueba(
-  "Variante: el dueño edita precio y atributos; el vendedor lo recibe; el servidor no deja editar a quien no es dueño",
+  "Variant: the owner edits price and attributes; the salesperson receives it; the server doesn't let someone who isn't the owner edit",
   async function () {
     var p = D1.LP.util.clonar(D1.D.producto(P1)),
       v = p.variantes.filter(function (x) {
@@ -547,7 +547,7 @@ prueba(
     assert.equal(vv.precio, 1250);
     assert.equal(vv.minimo, 6);
     assert.equal(vv.sabor, "Clásica");
-    assert.ok(vv.costo === undefined, "el vendedor no recibe el costo");
+    assert.ok(vv.costo === undefined, "the salesperson doesn't receive the cost");
     // the owner reading from scratch also receives the cost
     assert.equal(D1.D.variante(V1).variante.costo, 700);
     // new presentation with a new product: both created and a sale that uses it
@@ -604,7 +604,7 @@ prueba(
 );
 
 prueba(
-  "Inventario: la entrada y el conteo físico del despacho se aplican en el servidor y llegan al dueño y al vendedor sin contarse dos veces",
+  "Inventory: dispatch's receipt and physical count are applied on the server and reach the owner and the salesperson without being counted twice",
   async function () {
     var DD = await A.arrancar(dispositivo(DESP, "despacho"));
     assert.equal(DD.D.variante(V1).variante.existencias, await existenciasServidor());
@@ -630,7 +630,7 @@ prueba(
       ),
       1
     );
-    assert.equal(DD.D.variante(V1).variante.existencias, before, "su existencia local coincide con la del servidor");
+    assert.equal(DD.D.variante(V1).variante.existencias, before, "its local stock matches the server's");
     var count = before - 7;
     DD.D.ajustarExistencia(V1, count, "Conteo de la tarde");
     await A.asentar(DD);
@@ -649,7 +649,7 @@ prueba(
       ),
       1
     );
-    assert.equal(DD.D.variante(V1).variante.existencias, count, "el eco del servidor no cuenta el ajuste dos veces");
+    assert.equal(DD.D.variante(V1).variante.existencias, count, "the server's echo doesn't count the adjustment twice");
     await D1.S.sincronizar();
     await D2.S.sincronizar();
     assert.equal(D1.D.variante(V1).variante.existencias, count);
@@ -671,7 +671,7 @@ prueba(
 );
 
 prueba(
-  "Chofer: recibe las ventas (líneas y cobros) y los clientes de las paradas de SU ruta y nada de inventario; las lápidas llegan al quitarle una parada",
+  "Driver: receives the sales (lines and payments) and the customers of the stops on THEIR route and no inventory; the tombstones arrive when a stop is taken away",
   async function () {
     D3 = await A.arrancar(dispositivo(CHOF, "chofer"));
     var c = D3.D.cola();
@@ -683,7 +683,7 @@ prueba(
     assert.equal(D3.D.salePaid(vtA.id), 3000, "sus cobros llegaron");
     assert.equal(D3.D.venta(vtA.id).ticket, D1.D.venta(vtA.id).ticket);
     assert.equal(D3.D.movimientos().length, 0, "nada de inventario");
-    assert.ok(!D3.D.cliente(C1), "no recibe fichas de clientes que no están en su ruta");
+    assert.ok(!D3.D.cliente(C1), "doesn't receive records of customers that aren't on their route");
     assert.equal(
       D3.D.clientes().filter(function (x) {
         return x.nombre === "Bodega Dos";
@@ -694,7 +694,7 @@ prueba(
       !D3.D.ventas().some(function (v) {
         return v.id === vtB.id;
       }),
-      "ni las ventas de otras rutas"
+      "nor the sales of other routes"
     );
     // what they see through the table API (RLS) is the same: their sale, their collections and their customer; no movements or catalog
     var rls = async function (t) {
@@ -757,8 +757,8 @@ prueba(
     await D1.S.sincronizar();
     assert.equal(await number("select count(*) from public.paradas where venta_id='" + rc.venta.id + "'"), 0);
     await D3.S.sincronizar();
-    assert.equal(Object.keys(D3.D.cola().paradas).length, 1, "la baja de la parada llegó al chofer");
-    assert.equal(D3.D.ventas().length, 1, "la venta que ya no es de su ruta desapareció de su teléfono");
+    assert.equal(Object.keys(D3.D.cola().paradas).length, 1, "the stop's removal reached the driver");
+    assert.equal(D3.D.ventas().length, 1, "the sale that is no longer on their route disappeared from their phone");
     assert.equal(D3.D.ventas()[0].id, vtA.id);
     assert.deepEqual(
       D3.D.clientes()
@@ -769,7 +769,7 @@ prueba(
           return n !== "Público en general";
         }),
       ["Bodega Dos"],
-      "el cliente sigue: la otra parada lo necesita"
+      "the customer stays: the other stop needs them"
     );
     assert.equal(
       D3.D.cola().cursores[COMPANY + "|" + CHOF],
@@ -778,13 +778,13 @@ prueba(
     assert.equal(
       await number("select count(*) from public.ventas where id='" + rc.venta.id + "'"),
       1,
-      "la venta sigue en el servidor para el dueño"
+      "the sale stays on the server for the owner"
     );
   }
 );
 
 prueba(
-  "Camión: el dueño asigna un chofer de la lista del equipo; la ruta futura pasa al chofer nuevo; el anterior recibe las lápidas y el nuevo las ventas",
+  "Truck: the owner assigns a driver from the team list; the future route goes to the new driver; the previous one receives the tombstones and the new one the sales",
   async function () {
     var list = await D1.S.choferes();
     assert.deepEqual(
@@ -826,7 +826,7 @@ prueba(
     assert.equal(route, CHOF);
     var D4 = await A.arrancar(dispositivo(CHOF2, "chofer")),
       D5 = await A.arrancar(dispositivo(CHOF, "chofer"));
-    assert.equal(D5.D.ventas().length, 2, "el chofer 1 tiene la venta de su ruta (y la de la ruta de mañana)");
+    assert.equal(D5.D.ventas().length, 2, "driver 1 has the sale on their route (and the one on tomorrow's route)");
     assert.equal(D4.D.ventas().length, 0);
     var cfg = D1.D.config(),
       cam = cfg.camiones.filter(function (x) {
@@ -849,20 +849,20 @@ prueba(
     assert.equal(
       await query("select chofer_id from public.rutas where fecha='" + date + "'"),
       CHOF2,
-      "la ruta de esa fecha pasó al chofer nuevo"
+      "that date's route went to the new driver"
     );
     await D4.S.sincronizar();
     await D5.S.sincronizar();
     assert.equal(
       D4.D.ventas().length,
       2,
-      "(la ruta de mañana también pasó a él) el chofer nuevo recibe la venta, su cobro y su cliente aunque esas filas sean más viejas que su cursor"
+      "(tomorrow's route went to them too) the new driver receives the sale, its payment and its customer even though those rows are older than their cursor"
     );
     assert.equal(D4.D.venta(r.venta.id).lineas.length, 1);
     assert.equal(D4.D.salePaid(r.venta.id), D1.D.salePaid(r.venta.id));
     assert.ok(D4.D.cliente(cli.id));
     assert.equal(D4.D.paradas(date, CAM).length, 1);
-    assert.equal(D5.D.ventas().length, 0, "el chofer anterior ya no la tiene");
+    assert.equal(D5.D.ventas().length, 0, "the previous driver no longer has it");
     assert.equal(
       D5.D.clientes().filter(function (x) {
         return x.nombre !== "Público en general";
@@ -872,7 +872,7 @@ prueba(
     assert.equal(Object.keys(D5.D.cola().paradas).length, 0);
     // the owner (scope todas) still sees everything; the seller (propias_dia) doesn't see other people's sales
     await D2.S.sincronizar();
-    assert.ok(!D2.D.venta(r.venta.id), "el vendedor no ve la venta del dueño");
+    assert.ok(!D2.D.venta(r.venta.id), "the salesperson doesn't see the owner's sale");
     assert.ok(D1.D.venta(r.venta.id));
     // dispatch can assign; the seller generates no truck operations; a driver who isn't on the team isn't accepted
     var rpc = function (user, name, args) {
@@ -902,48 +902,51 @@ prueba(
   }
 );
 
-prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni recibo", async function () {
-  var cli = D2.D.guardarCliente({ nombre: "Abono de despacho", direccion: "Prueba", telefono: "" });
-  var sale = A.ventaDe(D2, 2, { clienteId: cli.id }).venta;
-  await A.asentar(D2);
-  await D2.S.sincronizar();
-  assert.equal(ops(D2).length, 0);
-  var DD = await A.arrancar(dispositivo(DESP, "despacho"));
-  assert.ok(DD.D.venta(sale.id), "despacho recibe la venta del vendedor");
-  var before = await number("select coalesce(max(recibo),0) from public.pagos");
-  DD.srv.desconectado = true;
-  var payment = DD.D.registrarPago({ clienteId: cli.id, monto: 500, metodo: "Efectivo" });
-  await A.asentar(DD);
-  assert.equal(ops(DD).length, 1);
-  assert.equal(ops(DD)[0].accion, "abono.registrar");
-  DD.srv.desconectado = false;
-  DD.srv.perderRespuesta = 1;
-  await DD.S.sincronizar();
-  var now = Date.now; // the lost response (timeout) starts the backoff: let the wait pass
-  Date.now = function () {
-    return now() + 400000;
-  };
-  try {
+prueba(
+  "Dispatch collects someone else's sale offline and retries without duplicating the payment or the receipt",
+  async function () {
+    var cli = D2.D.guardarCliente({ nombre: "Abono de despacho", direccion: "Prueba", telefono: "" });
+    var sale = A.ventaDe(D2, 2, { clienteId: cli.id }).venta;
+    await A.asentar(D2);
+    await D2.S.sincronizar();
+    assert.equal(ops(D2).length, 0);
+    var DD = await A.arrancar(dispositivo(DESP, "despacho"));
+    assert.ok(DD.D.venta(sale.id), "dispatch receives the salesperson's sale");
+    var before = await number("select coalesce(max(recibo),0) from public.pagos");
+    DD.srv.desconectado = true;
+    var payment = DD.D.registrarPago({ clienteId: cli.id, monto: 500, metodo: "Efectivo" });
+    await A.asentar(DD);
+    assert.equal(ops(DD).length, 1);
+    assert.equal(ops(DD)[0].accion, "abono.registrar");
+    DD.srv.desconectado = false;
+    DD.srv.perderRespuesta = 1;
     await DD.S.sincronizar();
-  } finally {
-    Date.now = now;
+    var now = Date.now; // the lost response (timeout) starts the backoff: let the wait pass
+    Date.now = function () {
+      return now() + 400000;
+    };
+    try {
+      await DD.S.sincronizar();
+    } finally {
+      Date.now = now;
+    }
+    await A.asentar(DD);
+    assert.equal(ops(DD).length, 0, JSON.stringify(ops(DD)));
+    assert.equal(await number("select count(*) from public.pagos where venta_id='" + sale.id + "'"), 1);
+    assert.equal(await query("select usuario_id from public.pagos where venta_id='" + sale.id + "'"), DESP);
+    assert.equal(await number("select recibo from public.pagos where venta_id='" + sale.id + "'"), before + 1);
+    assert.equal(await number("select pagado_centavos from public.ventas where id='" + sale.id + "'"), 500);
+    await D1.S.sincronizar();
+    await D2.S.sincronizar();
+    assert.equal(DD.D.salePaid(sale.id), 500);
+    assert.equal(D1.D.salePaid(sale.id), 500);
+    assert.equal(D2.D.salePaid(sale.id), 500);
+    assert.equal(DD.D.pago(payment.id).recibo, "REC-" + String(before + 1).padStart(5, "0"));
   }
-  await A.asentar(DD);
-  assert.equal(ops(DD).length, 0, JSON.stringify(ops(DD)));
-  assert.equal(await number("select count(*) from public.pagos where venta_id='" + sale.id + "'"), 1);
-  assert.equal(await query("select usuario_id from public.pagos where venta_id='" + sale.id + "'"), DESP);
-  assert.equal(await number("select recibo from public.pagos where venta_id='" + sale.id + "'"), before + 1);
-  assert.equal(await number("select pagado_centavos from public.ventas where id='" + sale.id + "'"), 500);
-  await D1.S.sincronizar();
-  await D2.S.sincronizar();
-  assert.equal(DD.D.salePaid(sale.id), 500);
-  assert.equal(D1.D.salePaid(sale.id), 500);
-  assert.equal(D2.D.salePaid(sale.id), 500);
-  assert.equal(DD.D.pago(payment.id).recibo, "REC-" + String(before + 1).padStart(5, "0"));
-});
+);
 
 prueba(
-  "Precio sin lista (20261126000200): el despacho (sin venta:cambiar_precio) vende una presentación sin precio de lista; el servidor real la marca 'sin_lista' y el cliente queda igual; el dueño la recibe; 0 y descuento se rechazan",
+  "Price without a list (20261126000200): dispatch (without venta:cambiar_precio) sells a presentation without a list price; the real server marks it 'sin_lista' and the client matches; the owner receives it; 0 and a discount are refused",
   async function () {
     var np = D1.D.guardarProducto({
       nombre: "Sin lista",
@@ -995,7 +998,7 @@ prueba(
       );
     };
     var r = sale(777);
-    assert.equal(r.venta.precioSinLista, true, "alerta local antes de que el servidor responda");
+    assert.equal(r.venta.precioSinLista, true, "local alert before the server answers");
     await A.asentar(DD);
     await DD.S.sincronizar();
     await A.reposo(DD);
@@ -1022,11 +1025,14 @@ prueba(
     assert.ok(!vl.ticketProvisional);
     await D1.S.sincronizar();
     var vd = D1.D.venta(r.venta.id);
-    assert.ok(vd, "el dueño recibe la venta");
+    assert.ok(vd, "the owner receives the sale");
     assert.equal(vd.precioSinLista, true);
     assert.equal(vd.lineas[0].origenPrecio, "sin_lista");
     await D2.S.sincronizar();
-    assert.ok(!D2.D.venta(r.venta.id), "un vendedor que solo ve lo suyo no recibe la venta marcada de otra persona");
+    assert.ok(
+      !D2.D.venta(r.venta.id),
+      "a seller who only sees their own does not receive another person's flagged sale"
+    );
     // what's still rejected on the real server: price 0 and discount
     var rpc = function (user, name, args) {
       return server(user).cliente().rpc(name, args).abortSignal();
@@ -1063,7 +1069,7 @@ prueba(
 );
 
 prueba(
-  "Bug #30: presentación editada DESPUÉS de sus movimientos; un dispositivo nuevo (lectura completa paginada) queda con la existencia del servidor",
+  "Bug #30: variant edited AFTER its movements; a new device (full paginated read) ends up with the server's stock",
   async function () {
     var V9 = "d0000000-0000-4000-8000-000000000009",
       u = "'" + V9 + "'";
@@ -1097,7 +1103,7 @@ prueba(
           ") then 1 else 0 end"
       ),
       1,
-      "la presentación tiene la revisión más nueva"
+      "the variant has the newest revision"
     );
     var expected = await number("select coalesce(sum(unidades),0) from public.movimientos where variante_id=" + u);
     assert.equal(expected, 99396);
@@ -1111,7 +1117,7 @@ prueba(
   }
 );
 
-prueba("Al final los tres dispositivos y el servidor coinciden", async function () {
+prueba("In the end the three devices and the server agree", async function () {
   await D1.S.sincronizar();
   await D2.S.sincronizar();
   var tot = await number("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa'");
@@ -1128,7 +1134,7 @@ prueba("Al final los tres dispositivos y el servidor coinciden", async function 
     "select coalesce(sum(total_centavos),0) from public.ventas where estado='activa' and creada_por='" + VEND + "'"
   );
   assert.equal(live(D1), tot);
-  assert.equal(live(D2), totV, "el vendedor solo tiene sus propias ventas");
+  assert.equal(live(D2), totV, "the seller only has their own sales");
   var collected = await number("select coalesce(sum(monto_centavos),0) from public.pagos where estado='vigente'");
   var local = function (m) {
     return m.D.pagos()

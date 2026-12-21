@@ -102,7 +102,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   [d] = await Promise.all([pg.waitForEvent("download"), pg.click("#im-plantilla")]);
   const headerP2 = (await readDownload(d)).replace(/^﻿+/, "").split("\r\n")[0].split(",");
   assert.ok(headerP2.includes("Category") && headerP2.includes("SKU"), JSON.stringify(headerP2));
-  step("Plantilla de clientes (con el campo personalizado «Credit limit») y de productos (con SKU)");
+  step("Customer template (with the custom field «Credit limit») and product template (with SKU)");
 
   // ---- 2) unclosed quote ----
   await go(pg, "#/config/importar-clientes", "#im-archivo");
@@ -111,9 +111,9 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await expect(pg.locator("#im-aviso")).toContainText("Line 3: a quotation mark is opened and never closed");
   assert.ok(
     (await pg.locator("#im-importar").count()) === 0 && (await pg.locator("#im-paso2 select").count()) === 0,
-    "no se ofrece importar un archivo roto"
+    "importing a broken file is not offered"
   );
-  step("Una comilla sin cerrar se avisa con su línea y no importa nada (no se traga el resto en silencio)");
+  step("An unclosed quote is reported with its line and nothing is imported (it doesn't silently swallow the rest)");
 
   // ---- 3) BOM + CRLF + ';' + line break between quotes + blank line + errors ----
   const txt =
@@ -150,7 +150,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   );
   await pg.screenshot({ path: path.join(CAP, `${name}-importar-vista.png`) });
   step(
-    "BOM, CRLF, separador ;, comillas con salto de línea y línea en blanco: filas 2, 5, 6, 7 (números físicos del archivo) con su motivo"
+    "BOM, CRLF, ; separator, quotes with a line break and a blank line: rows 2, 5, 6, 7 (physical numbers in the file) with their reason"
   );
 
   // ---- 4) errors file ----
@@ -159,7 +159,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(err[0], "Name,Address,Phone,Credit limit,Row,Reason", err[0]);
   assert.ok(err[1].startsWith("Beta,2 Main St,215-555-0002,mucho,5,") && err[1].includes("Credit limit"), err[1]);
   assert.ok(err[2].startsWith(",4 Main St,,,7,") && err[2].includes("No name"), err[2]);
-  step("«Download errors»: CSV con las filas malas tal como venían + Row + Reason");
+  step("«Download errors»: a CSV with the bad rows as they came + Row + Reason");
 
   // ---- 5) import: with errors the screen keeps the result ----
   await pg.click("#im-importar");
@@ -177,9 +177,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     JSON.stringify(cs)
   );
   await expect(pg.locator("#im-ultima")).toContainText("Last import");
-  step(
-    "Importar: 2 nuevos, 2 con error; el resultado queda en pantalla con «Download errors» y la tarjeta «Last import»"
-  );
+  step("Import: 2 new, 2 with an error; the result stays on screen with «Download errors» and the «Last import» card");
 
   // ---- 6) update mode + undo from the notice ----
   await go(pg, "#/config/importar-clientes", "#im-archivo");
@@ -214,15 +212,15 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(alfa.telefono, "215-555-0001", JSON.stringify(alfa));
   assert.ok(
     (await customers_by(pg, "^Delta$")).length === 0 && (await customers_by(pg, "^Gamma$")).length === 1,
-    "solo se deshace la última importación"
+    "only the last import is undone"
   );
   step(
-    "Modo «Update»: 1 nuevo + 2 actualizados; «Undo» del aviso restaura el teléfono y quita lo creado, sin tocar la importación anterior"
+    "«Update» mode: 1 new + 2 updated; the notice's «Undo» restores the phone number and removes what was created, without touching the earlier import"
   );
 
   // ---- 7) undo from the screen + permissions ----
   await go(pg, "#/config/importar-clientes", "#im-archivo");
-  assert.equal(await pg.locator("#im-deshacer").count(), 0, "ya no hay nada que deshacer");
+  assert.equal(await pg.locator("#im-deshacer").count(), 0, "there is nothing left to undo");
   await upload(pg, "tres.csv", "Name,Address,Phone\nEpsilon,6 Main St,215-555-0006\n");
   await pg.waitForSelector("#im-importar");
   await pg.click("#im-importar");
@@ -235,7 +233,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     location.hash = "#/config/importar-clientes";
   });
   await pg.waitForTimeout(400);
-  assert.equal(await pg.locator("#im-archivo").count(), 0, "el vendedor no llega a la pantalla de importar");
+  assert.equal(await pg.locator("#im-archivo").count(), 0, "the salesperson doesn't reach the import screen");
   const rejected: string = await pg.evaluate(() =>
     LP.importar.deshacer().then(
       () => "ok",
@@ -250,12 +248,12 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(
     await pg.locator("#im-deshacer").count(),
     1,
-    "el despacho (config:importar + clientes:editar) puede deshacer una importación de clientes"
+    "dispatch (config:importar + clientes:editar) can undo a customer import"
   );
   assert.equal(
     await pg.evaluate(() => LP.importar.canUndo("productos")),
     false,
-    "pero no la de productos (no edita el catálogo)"
+    "but not the product one (it doesn't edit the catalog)"
   );
   await pg.evaluate(() => LP.permisos.poner({ rol: "dueno", empresaId: "e-1", usuarioId: "u", nombre: "D" }));
   await go(pg, "#/config/importar-productos", "#im-archivo");
@@ -266,7 +264,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.deepEqual(await customers_by(pg, "^Epsilon$"), []);
   await pg.waitForTimeout(300);
   assert.equal(await pg.locator("#im-deshacer").count(), 0, await pg.innerText("#im-ultima"));
-  step("Deshacer desde la pantalla: oculto y rechazado sin permiso; con permiso quita lo importado");
+  step("Undo from the screen: hidden and refused without permission; with permission it removes what was imported");
 
   // ---- 8) products: sku, update and undo ----
   await go(pg, "#/config/importar-productos", "#im-archivo");
@@ -323,9 +321,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.deepEqual(q[0], [1999, "2 oz"], JSON.stringify(q));
   await go(pg, "#/config/importar-productos", "#im-archivo"); // the previous one (Chips creation) can no longer be undone: only the last
   assert.equal(await pg.locator("#im-deshacer").count(), 0);
-  step(
-    "Productos: el sku encuentra la presentación aunque el nombre cambie; actualizar y Undo restauran precio y tamaño"
-  );
+  step("Products: the sku finds the presentation even if the name changes; update and Undo restore price and size");
 
   // ---- 9) many rows: progress, cancel, no freezing ----
   const bigRows = ["Name,Address,Phone"];
@@ -369,7 +365,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(
     await pg.locator("#im-resultado").count(),
     0,
-    "tras Undo, la tarjeta de resultado de la importación cancelada ya no se muestra"
+    "after Undo, the result card of the cancelled import no longer shows"
   );
   step(`Cancelar a media importación: queda lo de los lotes ya guardados (${done} de ${BIG}) y se deshace completo`);
   await upload(pg, "grande.csv", csv_big);
@@ -396,7 +392,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await ctx.close();
   assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
   assert.ok(!errors.length, `Errores de consola: ${JSON.stringify(errors.slice(0, 5))}`);
-  step("0 peticiones a otros servidores y 0 errores de consola");
+  step("0 requests to other servers and 0 console errors");
 }
 
 async function main(): Promise<void> {

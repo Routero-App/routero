@@ -263,7 +263,7 @@ function byId(l, id) {
 
 var srv, a, b, c;
 prueba(
-  "Dueño: crea dos bases y asigna una a su camión; el alta de la base va ANTES que el camión que la usa",
+  "Owner: creates two bases and assigns one to their truck; the base's creation goes BEFORE the truck that uses it",
   async function () {
     srv = crearServidor();
     a = await avail(srv, "dueno", USR);
@@ -324,7 +324,7 @@ prueba(
   }
 );
 
-prueba("Otro dispositivo (despacho) recibe las bases y la asignación del camión", async function () {
+prueba("Another device (dispatch) receives the bases and the truck's assignment", async function () {
   b = await avail(srv, "despacho", DESP);
   await reposo(b);
   var l = b.D.config().bases;
@@ -341,13 +341,13 @@ prueba("Otro dispositivo (despacho) recibe las bases y la asignación del camió
 });
 
 prueba(
-  "Chofer: recibe las bases y SOLO su camión con sus bases (la tarjeta de ruta puede mostrarlas)",
+  "Driver: receives the bases and ONLY their truck with its bases (the route card can show them)",
   async function () {
     c = await avail(srv, "chofer", CHO);
     await reposo(c);
     assert.equal(c.D.config().bases.length, 2);
     var cam = byId(c.D.config().camiones, CAM);
-    assert.ok(cam, "recibe el camión de su ruta");
+    assert.ok(cam, "receives the truck on their route");
     assert.equal(cam.baseSalidaId, BODEGA);
     srv.poner("camiones", "f0000000-0000-4000-8000-0000000000ff", {
       version: 1,
@@ -373,13 +373,13 @@ prueba(
 );
 
 prueba(
-  "Cambiar la predeterminada: la que la suelta va primero y el servidor deja una sola; el otro dispositivo converge",
+  "Change the default: the one that gives it up goes first and the server leaves only one; the other device converges",
   async function () {
     var cfg = a.D.config();
     cfg.bases.push(base(PATIO, "North Yard", ["salida"], { defectoSalida: true }));
     byId(cfg.bases, BODEGA).defectoSalida = false;
     a.D.guardarConfig(cfg);
-    assert.equal(ops(a)[0].id, BODEGA, "primero la que suelta la marca");
+    assert.equal(ops(a)[0].id, BODEGA, "first the one that gives up the mark");
     await asentar(a);
     assert.equal(
       ops(a).length,
@@ -410,7 +410,7 @@ prueba(
 );
 
 prueba(
-  "Desactivar una base (no hay borrado) y quitar la elección del camión (vuelve a la predeterminada) se sincronizan",
+  "Deactivating a base (there is no deletion) and removing the truck's choice (back to the default) are synced",
   async function () {
     var cfg = a.D.config();
     byId(cfg.bases, LOTE).activo = false;
@@ -436,7 +436,7 @@ prueba(
 );
 
 prueba(
-  "Conflicto: dos personas cambian la misma base; la segunda queda por revisar sin pisar a la primera",
+  "Conflict: two people change the same base; the second one is left for review without overwriting the first",
   async function () {
     var cb = b.D.config();
     byId(cb.bases, PATIO).nombre = "Yard (despacho)";
@@ -460,7 +460,7 @@ prueba(
 );
 
 prueba(
-  "Base de antes del inicio de sesión (id local): recibe un UUID y el camión que la usa la sigue",
+  "A base from before signing in (local id): receives a UUID and the truck that uses it follows",
   async function () {
     var s2 = crearServidor();
     var m = await avail(s2, "dueno", USR);
@@ -479,7 +479,7 @@ prueba(
 );
 
 prueba(
-  "Rechazo del servidor (nombre inválido) deja la operación visible y no bloquea otras entidades",
+  "A server refusal (invalid name) leaves the operation visible and doesn't block other entities",
   async function () {
     var s2 = crearServidor();
     var m = await avail(s2, "dueno", USR);

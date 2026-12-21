@@ -55,7 +55,7 @@ function context(op) {
 var PNG1 =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-prueba("validar(): acepta rutas del paquete de datos y data: de imagen pequeña", function () {
+prueba("validar(): accepts data package paths and small image data: URLs", function () {
   var F = context().fotos;
   igual(
     F.validar("datos-empresas/la-popular/fotos/V-soda-7-up.webp"),
@@ -104,20 +104,20 @@ prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualqui
   var large = "data:image/png;base64," + new Array(100000).join("A");
   igual(F.validar(large), "", "data: demasiado grande");
   var almostLarge = "data:image/webp;base64," + new Array(85000).join("A"); // ~63 KB decoded: goes over the 60 KB cap
-  igual(F.validar(almostLarge), "", "data: sobre el tope de 60 KB");
+  igual(F.validar(almostLarge), "", "data: over the 60 KB cap");
 });
-prueba("fuente(): presentación → producto; un enlace viejo (fotoUrl) no cuenta; sin foto = vacío", function () {
+prueba("fuente(): variant → product; an old link (fotoUrl) does not count; no photo = empty", function () {
   var F = context().fotos,
     R1 = "datos-empresas/x/fotos/p.webp",
     R2 = "datos-empresas/x/fotos/v.webp";
-  igual(F.fuente({ foto: R1 }, { foto: R2 }), R2, "la presentación usa la suya");
-  igual(F.fuente({ foto: R1 }, {}), R1, "si no tiene, la del producto");
-  igual(F.fuente({ foto: R1 }, { foto: "javascript:x" }), R1, "una foto inválida no cuenta");
+  igual(F.fuente({ foto: R1 }, { foto: R2 }), R2, "the variant uses its own");
+  igual(F.fuente({ foto: R1 }, {}), R1, "if it has none, the product's");
+  igual(F.fuente({ foto: R1 }, { foto: "javascript:x" }), R1, "an invalid photo does not count");
   igual(F.fuente({ fotoUrl: "https://a.com/p.png" }, {}), "", "no photo links: only the company's own photos");
   igual(F.fuente({ nombre: "x" }, {}), "");
   igual(F.fuente(null, null), "");
 });
-prueba("archivo único: las rutas del paquete no se piden (LP_SIN_FOTOS), pero las fotos propias sí", function () {
+prueba("single file: package paths are not requested (LP_SIN_FOTOS), but own photos are", function () {
   var F = context({ sinFotos: true }).fotos;
   igual(F.fuente({ foto: "datos-empresas/x/fotos/p.webp" }, {}), "");
   igual(F.fuente({ foto: "datos-empresas/x/fotos/p.webp" }, { foto: PNG1 }), PNG1);
@@ -127,7 +127,7 @@ prueba("archivo único: las rutas del paquete no se piden (LP_SIN_FOTOS), pero l
     "marcador neutro"
   );
 });
-prueba("miniaturaHtml(): lazy, async, tamaño fijo y escapa el nombre", function () {
+prueba("miniaturaHtml(): lazy, async, fixed size and escapes the name", function () {
   var F = context().fotos;
   var h = F.miniaturaHtml({ nombre: 'A"<b>', foto: "datos-empresas/x/fotos/p.webp" }, {}, 48);
   cierto(
@@ -146,7 +146,7 @@ var FIXTURE = path.join(ROOT, "tests", "test-data");
 function enFixture(route) {
   return path.join(FIXTURE, "datos-empresas", route.replace(/^datos-empresas\/la-popular\//, ""));
 }
-prueba("paquete de fotos: manifiesto, archivos, pesos y semilla coinciden", function () {
+prueba("photo package: manifest, files, sizes and seed match", function () {
   var base = path.join(FIXTURE, "datos-empresas");
   var mf = JSON.parse(fs.readFileSync(path.join(base, "fotos.json"), "utf8"));
   var LP = context(),
@@ -186,11 +186,11 @@ prueba("paquete de fotos: manifiesto, archivos, pesos y semilla coinciden", func
   Object.keys(ids).forEach(function (id) {
     if (ids[id].foto) inSeed++;
   });
-  igual(inSeed, Object.keys(mf.variantes).length + Object.keys(mf.productos).length, "la semilla no trae fotos de más");
+  igual(inSeed, Object.keys(mf.variantes).length + Object.keys(mf.productos).length, "the seed brings no extra photos");
   var onDisk = fs.readdirSync(path.join(base, "fotos")).filter(function (f) {
     return /\.webp$/.test(f);
   });
-  igual(onDisk.length, n, "archivos sin usar o faltantes en fotos/");
+  igual(onDisk.length, n, "unused or missing files in fotos/");
   cierto(total < 1024 * 1024, "el paquete pesa " + total + " B");
   console.log("  (" + n + " archivos, " + (total / 1024).toFixed(0) + " KB)");
 });

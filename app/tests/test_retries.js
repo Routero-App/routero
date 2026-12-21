@@ -24,7 +24,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-util.js"),
 });
 var U = ctxU.LP.util;
 
-prueba("Clasificación: 429/502/503/504/520-524, 57014, PGRST003 y tiempos agotados son sobrecarga", function () {
+prueba("Classification: 429/502/503/504/520-524, 57014, PGRST003 and timeouts are overload", function () {
   [429, 502, 503, 504, 520, 521, 522, 523, 524].forEach(function (s) {
     assert.ok(U.isOverload({ status: s, code: "" }), "HTTP " + s);
   });
@@ -35,7 +35,7 @@ prueba("Clasificación: 429/502/503/504/520-524, 57014, PGRST003 y tiempos agota
   assert.ok(U.isOverload({ name: "AbortError", message: "aborted" }));
   assert.ok(U.isOverload({ code: "", message: "TimeoutError: The operation was aborted due to timeout" }));
 });
-prueba("Clasificación: rechazos, sesión, conflictos y errores comunes NO son sobrecarga", function () {
+prueba("Classification: rejections, session, conflicts and common errors are NOT overload", function () {
   [
     null,
     undefined,
@@ -58,7 +58,7 @@ prueba("Clasificación: rechazos, sesión, conflictos y errores comunes NO son s
     assert.equal(U.isOverload(e), false, JSON.stringify(e));
   });
 });
-prueba("Crecimiento: 2×, desde la base, con tope de 5 min", function () {
+prueba("Growth: 2×, from the base, capped at 5 min", function () {
   var t = 0,
     r = U.createRetries({
       base: 20000,
@@ -73,7 +73,7 @@ prueba("Crecimiento: 2×, desde la base, con tope de 5 min", function () {
   });
   assert.equal(r.fallos(), 6);
 });
-prueba("Jitter: ±20 % exacto en los extremos del azar y siempre dentro de la banda", function () {
+prueba("Jitter: exactly ±20 % at the random extremes and always within the band", function () {
   var t = 0,
     az = 0,
     r = U.createRetries({
@@ -108,7 +108,7 @@ prueba("Jitter: ±20 % exacto en los extremos del azar y siempre dentro de la ba
     );
   }
 });
-prueba("Espera: enEspera/restante siguen al reloj y el primer éxito reinicia", function () {
+prueba("Backoff: enEspera/restante follow the clock and the first success resets", function () {
   var t = 1000,
     r = U.createRetries({
       base: 20000,
@@ -130,9 +130,9 @@ prueba("Espera: enEspera/restante siguen al reloj y el primer éxito reinicia", 
   r.exito();
   assert.equal(r.enEspera(), false);
   assert.equal(r.fallos(), 0);
-  assert.equal(r.fallo({ status: 504 }), 40000, "tras el éxito vuelve a empezar");
+  assert.equal(r.fallo({ status: 504 }), 40000, "after success it starts over");
 });
-prueba("Un error que no es de sobrecarga no programa espera ni cuenta", function () {
+prueba("An error that is not overload schedules no wait and does not count", function () {
   var r = U.createRetries({
     base: 20000,
     jitter: 0,
@@ -145,7 +145,7 @@ prueba("Un error que no es de sobrecarga no programa espera ni cuenta", function
   assert.equal(r.enEspera(), false);
   assert.equal(r.fallos(), 0);
 });
-prueba("Retry-After: segundos, fecha HTTP y objeto Headers; manda si es mayor, con tope de 10 min", function () {
+prueba("Retry-After: seconds, HTTP date and Headers object; it wins if larger, capped at 10 min", function () {
   assert.equal(U.indicatedWait({ retryAfter: "120" }), 120000);
   assert.equal(U.indicatedWait({ headers: { "retry-after": "7" } }), 7000);
   assert.equal(
@@ -309,7 +309,7 @@ CASOS.forEach(function (c) {
       var x = await conVenta(c[1]),
         m = x.m,
         ops = A.ops(m);
-      assert.equal(ops.length, 1, "la operación sigue en la cola");
+      assert.equal(ops.length, 1, "the operation stays in the queue");
       assert.equal(ops[0].estado, "pendiente");
       assert.ok(
         !ops.some(function (o) {
@@ -318,53 +318,56 @@ CASOS.forEach(function (c) {
       );
       var n = m.srv.llamadas.length;
       for (var i = 0; i < 5; i++) await m.S.sincronizar(); // ticks, realtime signals and writes go through here
-      assert.equal(m.srv.llamadas.length, n, "en espera no se llama al servidor");
+      assert.equal(m.srv.llamadas.length, n, "while waiting the server is not called");
       m.eventos && m.eventos.online && m.eventos.online();
       await A.reposo(m);
-      assert.equal(m.srv.llamadas.length, n, "tampoco con el evento online");
+      assert.equal(m.srv.llamadas.length, n, "not even with the online event");
       x.rel.avanzar(400000); // went past the maximum cap with jitter
       m.srv.falla = null;
       await m.S.sincronizar();
       await A.reposo(m);
-      assert.equal(A.ops(m).length, 0, "se envió y salió de la cola al volver el servidor");
+      assert.equal(A.ops(m).length, 0, "it was sent and left the queue when the server came back");
       assert.equal(m.srv.ventas, 1);
     }
   );
 });
-prueba("Fallos repetidos: la espera crece y la operación sigue pendiente; el primer éxito reinicia", async function () {
-  var x = await conVenta(CASOS[0][1]),
-    m = x.m,
-    calls = [];
-  for (var i = 0; i < 4; i++) {
+prueba(
+  "Repeated failures: the wait grows and the operation stays pending; the first success resets",
+  async function () {
+    var x = await conVenta(CASOS[0][1]),
+      m = x.m,
+      calls = [];
+    for (var i = 0; i < 4; i++) {
+      x.rel.avanzar(400000);
+      var n = m.srv.llamadas.length;
+      await m.S.sincronizar();
+      await A.reposo(m);
+      calls.push(m.srv.llamadas.length - n);
+      assert.equal(A.ops(m)[0].estado, "pendiente");
+    }
+    calls.forEach(function (k) {
+      assert.ok(k >= 1 && k <= 2, "un ciclo por vez: " + k);
+    });
+    m.srv.falla = null;
     x.rel.avanzar(400000);
-    var n = m.srv.llamadas.length;
     await m.S.sincronizar();
     await A.reposo(m);
-    calls.push(m.srv.llamadas.length - n);
-    assert.equal(A.ops(m)[0].estado, "pendiente");
+    assert.equal(A.ops(m).length, 0);
+    A.ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
+    await A.asentar(m);
+    await A.reposo(m);
+    assert.equal(A.ops(m).length, 0, "no leftover wait after success");
   }
-  calls.forEach(function (k) {
-    assert.ok(k >= 1 && k <= 2, "un ciclo por vez: " + k);
-  });
-  m.srv.falla = null;
-  x.rel.avanzar(400000);
-  await m.S.sincronizar();
-  await A.reposo(m);
-  assert.equal(A.ops(m).length, 0);
-  A.ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
-  await A.asentar(m);
-  await A.reposo(m);
-  assert.equal(A.ops(m).length, 0, "sin espera residual tras el éxito");
-});
-prueba("Un rechazo definitivo (22023) sigue siendo rechazo y NO frena los ciclos", async function () {
+);
+prueba("A final rejection (22023) is still a rejection and does NOT slow down the cycles", async function () {
   var x = await conVenta({ error: { message: "variante invalida", code: "22023" }, status: 400 }),
     m = x.m;
   assert.equal(A.ops(m)[0].estado, "rechazada");
   var n = m.srv.llamadas.length;
   await m.S.sincronizar();
-  assert.ok(m.srv.llamadas.length > n, "se sigue sincronizando (lectura de cambios)");
+  assert.ok(m.srv.llamadas.length > n, "syncing continues (reading changes)");
 });
-prueba("Un ciclo en marcha no se duplica: dos disparos seguidos comparten la misma ejecución", async function () {
+prueba("A running cycle is not duplicated: two triggers in a row share the same run", async function () {
   var m = await A.arrancar(A.nuevoMundo({ srv: server(), sinCompacto: true }));
   await m.S.sincronizar();
   await A.reposo(m);

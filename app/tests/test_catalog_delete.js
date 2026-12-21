@@ -385,15 +385,15 @@ function accionesCola(m) {
 
 /* ---------------- Pruebas ---------------- */
 prueba(
-  "Borrar un producto que ya está en el servidor: se va con sus movimientos y sale una sola operación producto.borrar",
+  "Deleting a product that is already on the server: it goes with its movements and a single producto.borrar operation goes out",
   async function () {
     var m = await mundoSembrado();
-    assert.ok(m.D.producto(P1), "el producto llegó del servidor");
+    assert.ok(m.D.producto(P1), "the product came from the server");
     assert.ok(movsDe(m, V1).length > 0 && movsDe(m, V2).length > 0, "tiene movimientos locales");
     m.srv.desconectado = true;
     assert.equal(m.D.borrarProducto(P1), true);
-    assert.ok(!m.D.producto(P1), "el producto ya no está");
-    assert.equal(movsDe(m, V1).length + movsDe(m, V2).length, 0, "sus movimientos se fueron");
+    assert.ok(!m.D.producto(P1), "the product is no longer there");
+    assert.equal(movsDe(m, V1).length + movsDe(m, V2).length, 0, "its movements went away");
     await asentar(m);
     assert.equal(ops(m).length, 1);
     var op = ops(m)[0];
@@ -402,7 +402,7 @@ prueba(
     assert.equal(op.id, P1);
     assert.equal(op.version_base, 1);
     assert.deepEqual(JSON.parse(JSON.stringify(op.cambios)), {});
-    assert.deepEqual(JSON.parse(JSON.stringify(op.depende_de)), [], "no hay nada pendiente del que dependa");
+    assert.deepEqual(JSON.parse(JSON.stringify(op.depende_de)), [], "there is nothing pending that it depends on");
     m.srv.desconectado = false;
     var n = m.srv.llamadas.length;
     await m.S.sincronizar();
@@ -410,8 +410,8 @@ prueba(
     assert.equal(sending.length, 1);
     assert.deepEqual(sending[0].args, { p_empresa: COMPANY, p_op: op.op_id, p_producto: P1 });
     assert.ok(m.srv.llamadas.length > n);
-    assert.equal(ops(m).length, 0, "la operación aplicada sale de la cola");
-    assert.equal(m.srv.t.productos[P1], undefined, "el servidor lo borró");
+    assert.equal(ops(m).length, 0, "the applied operation leaves the queue");
+    assert.equal(m.srv.t.productos[P1], undefined, "the server deleted it");
     // the tombstone coming back from our own server doesn't resurrect anything
     await m.S.sincronizar();
     assert.ok(!m.D.producto(P1));
@@ -420,7 +420,7 @@ prueba(
 );
 
 prueba(
-  "Producto creado aquí con el alta aún pendiente: producto.borrar depende de las altas y sale después de ellas",
+  "A product created here with its creation still pending: producto.borrar depends on the creations and goes out after them",
   async function () {
     var m = await mundoSembrado();
     m.srv.desconectado = true;
@@ -457,12 +457,12 @@ prueba(
       iDelete = order.indexOf("routero_producto_borrar");
     assert.ok(iHigh >= 0 && iVar > iHigh && iDelete > iVar, "orden de envío: " + order.join(", "));
     assert.equal(ops(m).length, 0);
-    assert.equal(m.srv.t.productos[p.id], undefined, "el servidor lo creó y luego lo borró");
+    assert.equal(m.srv.t.productos[p.id], undefined, "the server created it and then deleted it");
     assert.equal(m.srv.t.variantes[vid], undefined);
   }
 );
 
-prueba("Producto nunca enviado y sin nada en cola: borrarlo no encola nada", async function () {
+prueba("A product never sent and with nothing queued: deleting it queues nothing", async function () {
   var m = await mundoSembrado();
   m.srv.desconectado = true;
   var p = m.D.guardarProducto({
@@ -478,7 +478,7 @@ prueba("Producto nunca enviado y sin nada en cola: borrarlo no encola nada", asy
   assert.equal(ops(m).length, 0);
 });
 
-prueba("Producto con una venta: borrarProducto devuelve false y no encola nada", async function () {
+prueba("A product with a sale: borrarProducto returns false and queues nothing", async function () {
   var m = await mundoSembrado();
   m.srv.desconectado = true;
   ventaDe(m, 1);
@@ -491,7 +491,7 @@ prueba("Producto con una venta: borrarProducto devuelve false y no encola nada",
   assert.equal(m.D.borrarProducto(P1), false);
   await asentar(m);
   assert.ok(m.D.producto(P1), "el producto sigue");
-  assert.equal(ops(m).length, before, "no se encoló nada");
+  assert.equal(ops(m).length, before, "nothing was queued");
   assert.ok(
     !accionesCola(m).some(function (a) {
       return a === "producto.borrar";
@@ -500,7 +500,7 @@ prueba("Producto con una venta: borrarProducto devuelve false y no encola nada",
   assert.equal(m.D.movimientos().length, nMoves, "los movimientos siguen");
 });
 
-prueba("Un saldo de apertura cuenta como historial: la presentación no se puede borrar", async function () {
+prueba("An opening balance counts as history: the presentation can't be deleted", async function () {
   var m = await mundoSembrado();
   m.D.movimientos().push({
     id: "saldo-1",
@@ -515,7 +515,7 @@ prueba("Un saldo de apertura cuenta como historial: la presentación no se puede
 });
 
 prueba(
-  "El servidor rechaza producto.borrar (22023, tiene ventas): operación rechazada y se vuelve a leer solo el producto (con sus presentaciones y movimientos)",
+  "The server refuses producto.borrar (22023, it has sales): the operation is refused and only the product is read again (with its presentations and movements)",
   async function () {
     var m = await mundoSembrado();
     m.srv.rechazos.producto_borrar = "el producto tiene ventas";
@@ -527,11 +527,11 @@ prueba(
     var op = ops(m).filter(function (o) {
       return o.accion === "producto.borrar";
     })[0];
-    assert.ok(op, "la operación se conserva para revisarla");
+    assert.ok(op, "the operation is kept for review");
     assert.equal(op.estado, "rechazada");
     assert.equal(op.releer, true);
     // the same sync already did the re-read by id (the mark is consumed on reading) and the row came back
-    assert.ok(!(m.D.cola().releer || {})[COMPANY + "|" + A.USR], "la marca de releer se consumió en la lectura");
+    assert.ok(!(m.D.cola().releer || {})[COMPANY + "|" + A.USR], "the re-read mark was consumed by the read");
     var rows = calls(m, "routero_filas", n);
     assert.equal(rows.length, 1, "una sola lectura dirigida");
     assert.equal(rows[0].args.p_entidad, "productos");
@@ -540,15 +540,15 @@ prueba(
       calls(m, "routero_cambios_desde", n).every(function (l) {
         return l.args.p_revision > 0;
       }),
-      "ninguna lectura desde 0"
+      "no read from 0"
     );
-    assert.ok(m.D.producto(P1), "la fila del servidor volvió");
-    assert.ok(movsDe(m, V1).length > 0, "y sus movimientos");
+    assert.ok(m.D.producto(P1), "the server's row came back");
+    assert.ok(movsDe(m, V1).length > 0, "and its movements");
   }
 );
 
 prueba(
-  "Editar un producto guardado y quitar una presentación sin ventas: variante.borrar, y sus movimientos se van",
+  "Edit a saved product and remove a presentation without sales: variante.borrar, and its movements go away",
   async function () {
     var m = await mundoSembrado();
     m.srv.desconectado = true;
@@ -558,8 +558,8 @@ prueba(
     });
     m.D.guardarProducto(p);
     await asentar(m);
-    assert.equal(movsDe(m, V2).length, 0, "los movimientos del pack quitado se fueron");
-    assert.ok(movsDe(m, V1).length > 0, "los del otro pack siguen");
+    assert.equal(movsDe(m, V2).length, 0, "the removed pack's movements went away");
+    assert.ok(movsDe(m, V1).length > 0, "the other pack's remain");
     assert.ok(!m.D.variante(V2));
     var remove = ops(m).filter(function (o) {
       return o.accion === "variante.borrar";
@@ -572,7 +572,7 @@ prueba(
       !ops(m).some(function (o) {
         return o.accion === "variante.guardar" && o.id === V2;
       }),
-      "no se desactivó: se borró"
+      "it wasn't deactivated: it was deleted"
     );
     m.srv.desconectado = false;
     var n = m.srv.llamadas.length;
@@ -587,7 +587,7 @@ prueba(
 );
 
 prueba(
-  "Quitar una presentación con ventas: se desactiva (variante.guardar activo:false) y no se borra nada",
+  "Removing a presentation with sales: it is deactivated (variante.guardar activo:false) and nothing is deleted",
   async function () {
     var m = await mundoSembrado();
     m.srv.desconectado = true;
@@ -611,7 +611,7 @@ prueba(
     });
     assert.equal(des.length, 1);
     assert.deepEqual(JSON.parse(JSON.stringify(des[0].cambios)), { id: V2, activo: false });
-    assert.equal(movsDe(m, V2).length, moves, "sus movimientos se conservan");
+    assert.equal(movsDe(m, V2).length, moves, "its movements are kept");
     m.srv.desconectado = false;
     await m.S.sincronizar();
     assert.equal(calls(m, "routero_variante_borrar").length, 0);
@@ -619,21 +619,21 @@ prueba(
   }
 );
 
-prueba("Lápidas entrantes de variante y producto: se quitan con sus movimientos", async function () {
+prueba("Incoming variant and product tombstones: they are removed with their movements", async function () {
   var m = await mundoSembrado();
   // another device deletes V2 first and then the whole product
   tumba(m.srv, "movimientos", "m-entrada-2");
   tumba(m.srv, "variantes", V2);
   await m.S.sincronizar();
-  assert.ok(!m.D.variante(V2), "la presentación se fue");
-  assert.equal(movsDe(m, V2).length, 0, "con sus movimientos");
+  assert.ok(!m.D.variante(V2), "the presentation went away");
+  assert.equal(movsDe(m, V2).length, 0, "with its movements");
   assert.ok(m.D.variante(V1), "la otra sigue");
   assert.equal(m.D.producto(P1).variantes.length, 1);
   tumba(m.srv, "movimientos", "m-entrada");
   tumba(m.srv, "variantes", V1);
   tumba(m.srv, "productos", P1);
   await m.S.sincronizar();
-  assert.ok(!m.D.producto(P1), "el producto se fue");
+  assert.ok(!m.D.producto(P1), "the product went away");
   assert.equal(movsDe(m, V1).length, 0);
 });
 
@@ -664,7 +664,7 @@ function opDe(m, entity, id) {
   })[0];
 }
 
-prueba("Lápidas entrantes: no se quitan si hay una operación pendiente para ese id", async function () {
+prueba("Incoming tombstones: they are not removed if there is a pending operation for that id", async function () {
   var m = await escenarioConLapidas();
   [
     ["productos", P1],
@@ -673,22 +673,22 @@ prueba("Lápidas entrantes: no se quitan si hay una operación pendiente para es
     var o = opDe(m, e[0], e[1]);
     assert.ok(o, "la operación de " + e[0] + " sigue en la cola");
     assert.equal(o.estado, "conflicto");
-    assert.equal(o.servidor && o.servidor.baja, true, "la lápida quedó anotada en la operación");
+    assert.equal(o.servidor && o.servidor.baja, true, "the tombstone was noted on the operation");
   });
-  assert.ok(m.D.producto(P1), "el producto con operación pendiente se conserva");
-  assert.ok(m.D.variante(V1), "la presentación con operación pendiente se conserva");
+  assert.ok(m.D.producto(P1), "the product with a pending operation is kept");
+  assert.ok(m.D.variante(V1), "the presentation with a pending operation is kept");
   assert.equal(m.D.variante(V1).variante.precio, 1111);
-  assert.ok(movsDe(m, V1).length > 0, "y sus movimientos");
+  assert.ok(movsDe(m, V1).length > 0, "and its movements");
   // V2 has nothing pending: its tombstone is applied
-  assert.ok(!m.D.variante(V2), "la presentación sin operación se quitó");
+  assert.ok(!m.D.variante(V2), "the presentation without an operation was removed");
   assert.equal(movsDe(m, V2).length, 0);
 });
 
-prueba("Lápida anotada en la operación: 'usar lo de Routero' quita el producto y sus movimientos", async function () {
+prueba("Tombstone noted on the operation: 'use Routero's' removes the product and its movements", async function () {
   var m = await escenarioConLapidas();
   assert.equal(await m.S.resolver(opDe(m, "productos", P1).op_id, "servidor"), true);
-  assert.ok(!m.D.producto(P1), "el producto se fue");
-  assert.equal(movsDe(m, V1).length, 0, "y sus movimientos");
+  assert.ok(!m.D.producto(P1), "the product went away");
+  assert.equal(movsDe(m, V1).length, 0, "and its movements");
   assert.ok(!m.D.variante(V1));
   // the presentation's operation was left without a row: resolving it leaves nothing either
   var ov = opDe(m, "variantes", V1);
@@ -698,44 +698,41 @@ prueba("Lápida anotada en la operación: 'usar lo de Routero' quita el producto
   assert.equal(m.D.movimientos().length, 0);
 });
 
-prueba("Lápida anotada en la operación: 'conservar lo mío' deja el producto aquí", async function () {
+prueba("Tombstone noted on the operation: 'keep mine' leaves the product here", async function () {
   var m = await escenarioConLapidas();
   var o = opDe(m, "productos", P1);
   await m.S.resolver(o.op_id, "mio");
   assert.ok(m.D.producto(P1), "el producto sigue");
   assert.equal(m.D.producto(P1).nombre, "Coca-Cola Edit");
-  assert.ok(movsDe(m, V1).length > 0, "y sus movimientos");
+  assert.ok(movsDe(m, V1).length > 0, "and its movements");
 });
 
-prueba(
-  "en_camino: el cambio de estado de la parada sale como aplicar/paradas y el servidor lo guarda",
-  async function () {
-    var m = await mundoSembrado();
-    var r = ventaDe(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
-    await m.S.sincronizar();
-    var pid = m.D.venta(r.venta.id).entrega.paradaId;
-    assert.ok(pid, "la venta quedó con parada");
-    assert.equal(ops(m).length, 0);
-    m.srv.desconectado = true;
-    m.D.actualizarEntrega(r.venta.id, { estado: "en_camino" });
-    await asentar(m);
-    var op = ops(m).filter(function (o) {
-      return o.entidad === "paradas";
-    });
-    assert.equal(op.length, 1, "el estado en_camino ya no se descarta");
-    assert.equal(op[0].accion, "aplicar");
-    assert.equal(op[0].id, pid);
-    assert.equal(op[0].cambios.estado, "en_camino");
-    assert.equal(m.D.venta(r.venta.id).entrega.estado, "en_camino");
-    m.srv.desconectado = false;
-    await m.S.sincronizar();
-    assert.equal(ops(m).length, 0);
-    assert.equal(m.srv.t.paradas[pid].estado, "en_camino");
-    assert.equal(m.D.venta(r.venta.id).entrega.estado, "en_camino");
-  }
-);
+prueba("en_camino: the stop's status change goes out as aplicar/paradas and the server saves it", async function () {
+  var m = await mundoSembrado();
+  var r = ventaDe(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
+  await m.S.sincronizar();
+  var pid = m.D.venta(r.venta.id).entrega.paradaId;
+  assert.ok(pid, "the sale ended up with a stop");
+  assert.equal(ops(m).length, 0);
+  m.srv.desconectado = true;
+  m.D.actualizarEntrega(r.venta.id, { estado: "en_camino" });
+  await asentar(m);
+  var op = ops(m).filter(function (o) {
+    return o.entidad === "paradas";
+  });
+  assert.equal(op.length, 1, "the en_camino status is no longer discarded");
+  assert.equal(op[0].accion, "aplicar");
+  assert.equal(op[0].id, pid);
+  assert.equal(op[0].cambios.estado, "en_camino");
+  assert.equal(m.D.venta(r.venta.id).entrega.estado, "en_camino");
+  m.srv.desconectado = false;
+  await m.S.sincronizar();
+  assert.equal(ops(m).length, 0);
+  assert.equal(m.srv.t.paradas[pid].estado, "en_camino");
+  assert.equal(m.D.venta(r.venta.id).entrega.estado, "en_camino");
+});
 
-prueba("en_camino: una parada del servidor con ese estado se ve así en el otro dispositivo", async function () {
+prueba("en_camino: a server stop with that status shows that way on the other device", async function () {
   var a = await mundoSembrado();
   var r = ventaDe(a, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
   await a.S.sincronizar();
@@ -754,10 +751,10 @@ prueba("en_camino: una parada del servidor con ese estado se ve así en el otro 
 });
 
 prueba(
-  "Realtime: un eco de la propia escritura (revisión ya leída, cola vacía) no pide nada al servidor",
+  "Realtime: an echo of one's own write (revision already read, empty queue) asks nothing of the server",
   async function () {
     var m = await mundoSembrado();
-    assert.equal(typeof m.srv.alSenal, "function", "el mundo registró la función de la señal");
+    assert.equal(typeof m.srv.alSenal, "function", "the world registered the signal's function");
     var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
     assert.ok(cursor > 0);
     var n = m.srv.llamadas.length;
@@ -766,22 +763,22 @@ prueba(
     assert.equal(calls(m, "routero_cambios_desde", n).length, 0);
     m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor - 1 } });
     await reposo(m);
-    assert.equal(calls(m, "routero_cambios_desde", n).length, 0, "una revisión más vieja tampoco");
+    assert.equal(calls(m, "routero_cambios_desde", n).length, 0, "an older revision doesn't either");
   }
 );
 
-prueba("Realtime: una revisión nueva sincroniza", async function () {
+prueba("Realtime: a new revision syncs", async function () {
   var m = await mundoSembrado();
   var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
   m.srv.poner("clientes", C1, { version: 4, datos: { nombre: "Tienda Uno Nueva", direccion: "Calle 1" } });
   var n = m.srv.llamadas.length;
   m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor + 1 } });
   await reposo(m);
-  assert.ok(calls(m, "routero_cambios_desde", n).length > 0, "pidió los cambios");
+  assert.ok(calls(m, "routero_cambios_desde", n).length > 0, "it asked for the changes");
   assert.equal(m.D.cliente(C1).nombre, "Tienda Uno Nueva");
 });
 
-prueba("Realtime: revisión ya leída pero con una operación pendiente sincroniza", async function () {
+prueba("Realtime: a revision already read but with a pending operation syncs", async function () {
   var m = await mundoSembrado();
   var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
   m.srv.desconectado = true;
@@ -794,13 +791,13 @@ prueba("Realtime: revisión ya leída pero con una operación pendiente sincroni
   var n = m.srv.llamadas.length;
   m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor } });
   await reposo(m);
-  assert.ok(calls(m, "routero_cambios_desde", n).length > 0, "sincronizó");
-  assert.equal(ops(m).length, 0, "y la operación salió");
+  assert.ok(calls(m, "routero_cambios_desde", n).length > 0, "it synced");
+  assert.equal(ops(m).length, 0, "and the operation went out");
   assert.equal(m.srv.t.productos[P1].datos.nombre, "Pendiente");
 });
 
 prueba(
-  "Presentación creada aquí (alta en cola) y quitada antes de enviar: variante.borrar depende de su alta y sale después",
+  "A presentation created here (creation queued) and removed before sending: variante.borrar depends on its creation and goes out after it",
   async function () {
     var m = await mundoSembrado();
     m.srv.desconectado = true;
@@ -818,7 +815,7 @@ prueba(
     var high = ops(m).filter(function (o) {
       return o.accion === "variante.guardar" && o.id === removed;
     })[0];
-    assert.ok(high, "la alta de la presentación está en cola");
+    assert.ok(high, "the presentation's creation is queued");
     var p2 = m.LP.util.clonar(m.D.producto(p.id));
     p2.variantes = p2.variantes.filter(function (v) {
       return v.id !== removed;
@@ -829,7 +826,7 @@ prueba(
       return o.accion === "variante.borrar" && o.id === removed;
     });
     assert.equal(remove.length, 1);
-    assert.ok(remove[0].depende_de.indexOf(high.op_id) >= 0, "depende de su alta");
+    assert.ok(remove[0].depende_de.indexOf(high.op_id) >= 0, "it depends on its creation");
     assert.ok(!m.D.variante(removed));
     m.srv.desconectado = false;
     var n = m.srv.llamadas.length;
@@ -846,16 +843,16 @@ prueba(
         return l.nombre;
       }),
       ["routero_variante_guardar", "routero_variante_borrar"],
-      "primero la alta y después el borrado"
+      "first the creation and then the deletion"
     );
     assert.equal(ops(m).length, 0);
-    assert.equal(m.srv.t.variantes[removed], undefined, "el servidor no se queda con la presentación");
-    assert.ok(m.srv.t.variantes[remains], "la otra sí");
+    assert.equal(m.srv.t.variantes[removed], undefined, "the server doesn't keep the presentation");
+    assert.ok(m.srv.t.variantes[remains], "it keeps the other one");
   }
 );
 
 prueba(
-  "Dos dispositivos borran el mismo producto: el segundo recibe borrado:false y queda consistente",
+  "Two devices delete the same product: the second receives borrado:false and stays consistent",
   async function () {
     var a = await mundoSembrado();
     var b = await start(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
@@ -874,10 +871,10 @@ prueba(
     var n = b.srv.llamadas.length;
     await b.S.sincronizar();
     assert.equal(calls(b, "routero_producto_borrar", n).length, 1);
-    assert.equal(ops(b).length, 0, "la operación del segundo quedó aplicada");
+    assert.equal(ops(b).length, 0, "the second one's operation ended up applied");
     assert.ok(!b.D.producto(P1));
     assert.equal(b.D.movimientos().length, a.D.movimientos().length);
-    assert.equal(b.srv.ops[Object.keys(b.srv.ops).pop()].borrado, false, "el servidor contestó borrado:false");
+    assert.equal(b.srv.ops[Object.keys(b.srv.ops).pop()].borrado, false, "the server answered borrado:false");
   }
 );
 

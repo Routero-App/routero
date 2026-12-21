@@ -65,8 +65,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.waitForSelector("#as-nombre");
   assert.equal(await pg.evaluate(() => LP.datos.productos().length), 0);
   const text = await pg.locator("body").innerText();
-  assert.ok(!text.includes("Popular") && !text.includes("Philadelphia"), "no debe verse la marca de La Popular");
-  step("Instalación vacía: se abre el asistente y no aparece nada de La Popular");
+  assert.ok(!text.includes("Popular") && !text.includes("Philadelphia"), "La Popular's brand must not show");
+  step("Empty install: the wizard opens and nothing from La Popular appears");
   await pg.screenshot({ path: path.join(CAP, `${name}-marca-asistente-1.png`) });
 
   await pg.fill("#as-nombre", "Distribuidora Sol");
@@ -81,7 +81,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     "rgb(11, 61, 46)"
   );
   assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "DISTRIBUIDORA SOL");
-  step("Paso 1: nombre y colores con vista previa en vivo");
+  step("Step 1: name and colors with a live preview");
   // contrast: a light color warns and proposes one that does comply
   await pg.fill("#as-c1", "#FFEE00");
   await expect(pg.locator("#as-avisos")).toContainText("casi no se lee");
@@ -106,10 +106,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok(
     JSON.stringify(c.vendedores) === "[]" && JSON.stringify(c.zonas) === "[]" && JSON.stringify(c.camiones) === "[]"
   );
-  assert.ok(!c.marca.logo, "sin logo elegido, la marca no guarda ninguno");
+  assert.ok(!c.marca.logo, "with no logo chosen, the brand saves none");
   assert.equal(await pg.evaluate(() => LP.datos.asistentePendiente()), false);
   assert.equal(await pg.evaluate(() => document.title), "Distribuidora Sol · Ventas");
-  step("Cuatro pasos: marca, módulos y catálogo vacío; no se crean vendedores, zonas ni camiones");
+  step("Four steps: brand, modules and an empty catalog; no salespeople, zones or trucks are created");
   await pg.screenshot({ path: path.join(CAP, `${name}-marca-inicio.png`) });
 
   // it does not come back while moving around the app (local mode keeps nothing across a reload: see e2e_plantillas for the
@@ -126,7 +126,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
     "rgb(11, 61, 46)"
   );
-  step("Al cambiar de pantalla: sin asistente y con la marca aplicada");
+  step("On screen change: no wizard and the brand applied");
 
   // empty catalog → add 1 product → sell
   await go("catalogo");
@@ -153,7 +153,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok(!(await pg.locator("#vp-papel").innerText()).includes("Popular"));
   assert.equal(await pg.evaluate(() => LP.datos.ventas()[0].total), 3000);
   await pg.screenshot({ path: path.join(CAP, `${name}-marca-recibo.png`) });
-  step("Catálogo vacío → producto nuevo → venta de 4 cajas ($30.00); recibo con el nombre de la empresa");
+  step("Empty catalog → new product → sale of 4 boxes ($30.00); receipt with the company's name");
   await modal().locator(".modal-x").click();
 
   // ---------- 2) change colors in Settings ----------
@@ -179,7 +179,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await go("inicio");
   await pg.waitForTimeout(300);
   await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");
-  step("Configuración → Empresa: colores y nombre corto cambian la barra; lo no guardado se deshace");
+  step("Settings → Company: colors and short name change the bar; what isn't saved is undone");
 
   // tax with an editable name
   await go("config/impuestos");
@@ -189,11 +189,11 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.locator("#sec-impuestos [data-g]").click();
   await go("pos/nueva");
   await expect(pg.locator("#pos-totales")).toContainText("Impuesto Bebidas FL");
-  step("Impuesto a bebidas por onza: nombre editable, sin textos de Philadelphia");
+  step("Beverage tax per ounce: editable name, no Philadelphia texts");
   // a new customer takes city and state from the brand
   await go("clientes/nuevo");
   assert.ok((await pg.inputValue("#cf-ciudad")) === "Miami" && (await pg.inputValue("#cf-estado")) === "FL");
-  step("Cliente nuevo: ciudad y estado salen de la marca (Miami, FL)");
+  step("New customer: city and state come from the brand (Miami, FL)");
   await ctx.close();
 
   // ---------- 3) installation with a full company's data (the invented test fixture) ----------
@@ -220,9 +220,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(await pg.evaluate(() => LP.datos.config().empresa.nombre), "Ejemplo Distribuidora");
   assert.ok((await pg.evaluate(() => LP.datos.productos().length)) > 100);
   assert.equal(await pg.locator("#marca-logo").count(), 0);
-  step(
-    'Instalación con datos de una empresa: #12263F / #F0761E, "EJEMPLO", título y catálogo igual que antes, sin asistente'
-  );
+  step('Install with a company\'s data: #12263F / #F0761E, "EJEMPLO", title and catalog the same as before, no wizard');
   // second opening (data already saved): also the same
   await pg.waitForTimeout(800);
   await pg.reload();

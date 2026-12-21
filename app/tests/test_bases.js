@@ -166,7 +166,7 @@ var BASE = function (o) {
   );
 };
 
-prueba("Validación: nombre, dirección, notas, tipos y coordenadas (las dos o ninguna, en rango)", function () {
+prueba("Validation: name, address, notes, types and coordinates (both or neither, in range)", function () {
   var B = mundo().B;
   assert.deepEqual(Object.keys(B.validar(BASE())), []);
   assert.deepEqual(Object.keys(B.validar(BASE({ nombre: " " }))), ["nombre"]);
@@ -186,7 +186,7 @@ prueba("Validación: nombre, dirección, notas, tipos y coordenadas (las dos o n
 });
 
 prueba(
-  "Normalizar: recorta, deja tipos válidos sin repetir y no deja predeterminada en una base inactiva o de otro tipo",
+  "Normalize: trims, leaves valid types without repeats and leaves no default on an inactive base or one of another type",
   function () {
     var B = mundo().B;
     var n = B.normalizar({
@@ -216,7 +216,7 @@ prueba(
   }
 );
 
-prueba("Predeterminadas y base efectiva de un camión (elegida válida > predeterminada > ninguna)", function () {
+prueba("Defaults and a truck's effective base (a valid chosen one > the default > none)", function () {
   var m = mundo(),
     B = m.B;
   var a = BASE({ id: "A", nombre: "Warehouse", tipos: ["salida", "estacionamiento"], defectoSalida: true }),
@@ -243,12 +243,12 @@ prueba("Predeterminadas y base efectiva de un camión (elegida válida > predete
       return b.defectoSalida;
     }),
     [true, false],
-    "una sola predeterminada por tipo"
+    "a single default per type"
   );
 });
 
 prueba(
-  "Ruta del chofer (lista): 'Depart from' arriba, 'Park at' abajo, con dirección, notas y enlace a Maps",
+  "Driver's route (list): 'Depart from' on top, 'Park at' at the bottom, with address, notes and a Maps link",
   function () {
     var m = mundo();
     m.config.bases = [
@@ -271,7 +271,7 @@ prueba(
     assert(h.includes("100 Main St, Camden NJ") && h.includes("Gate code 1234") && h.includes("9 Lot Rd"));
     assert(
       h.includes('href="https://www.google.com/maps/search/?api=1&amp;query=100%20Main%20St%2C%20Camden%20NJ"'),
-      "enlace por dirección"
+      "link by address"
     );
     assert(!h.includes("Night <Lot>"), "HTML escapado");
     assert.equal((h.match(/data-base-ruta=/g) || []).length, 2);
@@ -280,7 +280,7 @@ prueba(
 );
 
 prueba(
-  "Ruta por zona: las mismas tarjetas, la de salida antes de la primera zona y la de estacionamiento al final",
+  "Route by zone: the same cards, the departure one before the first zone and the parking one at the end",
   function () {
     var m = mundo();
     m.config.vistas = { ruta: { modo: "zona" } };
@@ -298,7 +298,7 @@ prueba(
 );
 
 prueba(
-  "Con coordenadas escritas por la empresa el enlace usa ese punto; sin ellas, la dirección. Nunca se pide el GPS",
+  "With coordinates typed by the company the link uses that point; without them, the address. The GPS is never asked for",
   function () {
     var m = mundo();
     m.config.bases = [BASE({ id: "A", defectoSalida: true, lat: 39.925946, lng: -75.11962 })];
@@ -317,7 +317,7 @@ prueba(
 );
 
 prueba(
-  "Camión con base elegida usa la suya; otro camión la predeterminada; sin bases (o sin base para ese tipo) no sale nada extra; sin paradas tampoco",
+  "A truck with a chosen base uses its own; another truck the default; without bases (or without a base for that type) nothing extra shows; without stops neither",
   function () {
     var m = mundo();
     assert(!m.render().includes("data-base-ruta"), "sin bases: nada extra");
@@ -328,32 +328,35 @@ prueba(
     m.config.camiones[0].baseSalidaId = "S";
     var h = m.render();
     assert(h.includes("Depart from: Dock 2") && !h.includes("Depart from: Main"));
-    assert(!h.includes("Park at"), "sin base de estacionamiento no hay tarjeta de estacionamiento");
+    assert(!h.includes("Park at"), "without a parking base there is no parking card");
     m.config.camiones[0].baseSalidaId = "";
     assert(m.render().includes("Depart from: Main"));
     m.entregas = [];
-    assert(!m.render().includes("data-base-ruta"), "sin paradas no hay ruta");
+    assert(!m.render().includes("data-base-ruta"), "without stops there is no route");
   }
 );
 
-prueba("Selectores del camión: solo si hay bases; ofrecen solo las activas del tipo y la predeterminada", function () {
-  var m = mundo(),
-    B = m.B,
-    cam = m.config.camiones[0];
-  assert.equal(B.truckSelectors(m.config, cam, 0), "");
-  m.config.bases = [
-    BASE({ id: "A", nombre: "Main", defectoSalida: true }),
-    BASE({ id: "X", nombre: "Old", activo: false }),
-    BASE({ id: "P", nombre: "Lot", tipos: ["estacionamiento"] }),
-  ];
-  var h = B.truckSelectors(m.config, cam, 0);
-  assert(h.includes('data-bsal="0"') && h.includes('data-bpar="0"'));
-  assert(h.includes("Company default: Main") && h.includes(">Lot</option>") && !h.includes("Old"));
-  assert(B.truckSummary(m.config, cam).includes("Departs from: Main"));
-});
+prueba(
+  "Truck pickers: only if there are bases; they offer only the active ones of the type and the default",
+  function () {
+    var m = mundo(),
+      B = m.B,
+      cam = m.config.camiones[0];
+    assert.equal(B.truckSelectors(m.config, cam, 0), "");
+    m.config.bases = [
+      BASE({ id: "A", nombre: "Main", defectoSalida: true }),
+      BASE({ id: "X", nombre: "Old", activo: false }),
+      BASE({ id: "P", nombre: "Lot", tipos: ["estacionamiento"] }),
+    ];
+    var h = B.truckSelectors(m.config, cam, 0);
+    assert(h.includes('data-bsal="0"') && h.includes('data-bpar="0"'));
+    assert(h.includes("Company default: Main") && h.includes(">Lot</option>") && !h.includes("Old"));
+    assert(B.truckSummary(m.config, cam).includes("Departs from: Main"));
+  }
+);
 
 prueba(
-  "Permisos: la sección Bases la ve quien tiene config:empresa o camiones:editar (y solo con el módulo de camiones)",
+  "Permissions: whoever has config:empresa or camiones:editar sees the Bases section (and only with the trucks module)",
   function () {
     function P(role, mods) {
       var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } };
@@ -376,18 +379,18 @@ prueba(
     assert.equal(P("chofer").puede("config:bases"), false);
     assert.equal(P("dueno").puedeRuta({ nombre: "config", args: ["bases"] }), true);
     assert.equal(P("chofer").puedeRuta({ nombre: "config", args: ["bases"] }), false);
-    assert.equal(P("dueno", { camiones: false }).puede("config:bases"), false, "módulo de camiones apagado");
+    assert.equal(P("dueno", { camiones: false }).puede("config:bases"), false, "trucks module off");
     assert(
       !P("dueno").CATALOGO.some(function (c) {
         return c[0] === "config:bases";
       }),
-      "no es un permiso nuevo del servidor"
+      "it is not a new server permission"
     );
   }
 );
 
 prueba(
-  "Textos: inglés por defecto, español completo con las mismas claves, y se usa el vocabulario de la empresa",
+  "Texts: English by default, complete Spanish with the same keys, and the company's vocabulary is used",
   function () {
     var m = mundo(),
       B = m.B,

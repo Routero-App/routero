@@ -118,7 +118,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await expect(pg.locator("#pos-lineas")).toContainText("Precio especial");
   await pg.locator("#acciones-encabezado [data-a=vaciar]").click();
   await button("Sí, vaciar");
-  step("Precio especial del cliente aplicado y marcado en el Punto de Venta");
+  step("The customer's special price applied and marked in the Point of Sale");
 
   // 2) Quote → convert into a sale
   const quote = await sell("Café del Sur", "cotizacion");
@@ -158,7 +158,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).toHaveCount(1);
   await pg.locator("#acciones-encabezado [data-a=vaciar]").click();
   await button("Sí, vaciar");
-  step("Duplicar carga las mismas líneas en una venta nueva");
+  step("Duplicate loads the same lines into a new sale");
 
   // 5) Not delivered → reschedule another day
   const date: string = await ev((id: string) => LP.datos.venta(id).entrega.fecha, newOne);
@@ -195,7 +195,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       JSON.stringify(c["diasFijos"]) === "[2]" &&
       c["formaContacto"] === "WhatsApp"
   );
-  step("Importados clientes desde CSV (1 nuevo, 1 duplicado saltado, 1 con error)");
+  step("Customers imported from CSV (1 new, 1 duplicate skipped, 1 with an error)");
 
   // 6b) 600 customers with the EXACT columns of the sheet; "Día fijo" as "Lunes, Jueves" or "miercoles"
   const days = ["Lunes, Jueves", "miercoles", "Martes", "viernes", "Lunes y Miércoles", ""];
@@ -233,7 +233,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.waitForSelector("#c-tabla tr[data-id]");
   const tList = Date.now() / 1000 - t0;
   const paintedRows = await pg.locator("#c-tabla tr[data-id]").count();
-  assert.ok(paintedRows <= 50, "la lista se pinta por páginas");
+  assert.ok(paintedRows <= 50, "the list is painted in pages");
   t0 = Date.now() / 1000;
   await pg.fill("#c-q", "negocio 123");
   await pg.waitForFunction(() => {
@@ -260,7 +260,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok(
     p && p["variantes"].length === 2 && p["variantes"][1]["sinPrecio"] === true && p["variantes"][0]["precio"] === 1999
   );
-  step("Importado producto desde CSV con 2 variantes (una sin precio)");
+  step("Product imported from CSV with 2 variants (one without a price)");
 
   // 8) Catalog filters: "No price" works; the old "Suggested" and "From" chips are gone
   await go("catalogo");
@@ -268,7 +268,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.waitForTimeout(200);
   await expect(pg.locator("#li-res")).toContainText("Precio por definir");
   assert.equal(await pg.locator("[data-esp=sugeridos], [data-esp=desde]").count(), 0);
-  step("Filtros del catálogo: sin precio funciona; sin chips Sugeridos ni Desde");
+  step("Catalog filters: without-price works; no Suggested or From chips");
 
   // 9) Numbering: it does not allow a ticket lower than the last one used
   await go("config/numeracion");
@@ -276,7 +276,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.locator("#sec-numeracion [data-g]").click();
   await expect(pg.locator("#sec-numeracion .campo-error")).toContainText("último usado");
   assert.equal(await pg.locator(".modal-capa").count(), 0);
-  step("Numeración: no acepta un próximo ticket menor al último usado (error bajo el campo, sin modal)");
+  step("Numbering: doesn't accept a next ticket lower than the last one used (error under the field, no modal)");
 
   // 10) Change seller from the sidebar
   await pg.click("#vendedor-actual");
@@ -291,7 +291,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.goBack();
   await pg.waitForTimeout(200);
   assert.ok((await pg.evaluate(() => location.hash)) === "#/ventas");
-  step("Botón atrás funciona con la navegación por #");
+  step("The back button works with # navigation");
 
   // 12) Flat list of presentations (Part A)
   await go("pos/nueva");
@@ -329,13 +329,13 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   );
   const n2 = numbers(p2);
   assert.ok(JSON.stringify(n2) === JSON.stringify([...n2].sort((a, b) => b - a)) && n2[0] >= n2.at(-1)!);
-  step("Orden por precio ascendente y descendente");
+  step("Sort by price ascending and descending");
   await pg.selectOption("#li-orden", "vendidos");
   await pg.waitForTimeout(200);
   const first = pg.locator("#pos-resultados .renglon-var").first();
   await expect(first).toContainText("en 30 días");
   await expect(first).toContainText("Coca-Cola");
-  step("Orden por más vendidos: arriba lo vendido en los últimos 30 días");
+  step("Sort by best sellers: what sold in the last 30 days on top");
   await pg.selectOption("#li-orden", "categoria");
   if (await pg.locator("#li-cats [data-cat]", { hasText: "Snacks" }).count())
     await pg.locator("#li-cats [data-cat]", { hasText: "Snacks" }).first().click();
@@ -355,21 +355,21 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await go("pos/nueva");
   await pg.waitForSelector("#li-cats");
   assert.ok((await ev(() => document.querySelector("#li-cats .activo")!.textContent)) === catSelect);
-  step("El filtro se recuerda al recargar");
+  step("The filter is remembered on reload");
   await pg.locator("#li-cats [data-cat='']").click();
   await pg.locator("#li-agrupar").click();
   await pg.waitForTimeout(200);
   // grouped without a search shows every product, never an empty list (tester, Dec 18)
   assert.ok((await pg.locator("#pos-resultados .renglon-var").count()) === 0);
   assert.ok((await pg.locator("#pos-resultados .tarjeta-producto").count()) >= 1);
-  step("Agrupar por producto sin buscar: la lista muestra los productos");
+  step("Group by product without searching: the list shows the products");
   await pg.fill("#pos-q", "coca cola");
   await pg.waitForTimeout(300);
   assert.ok((await pg.locator("#pos-resultados .tarjeta-producto").count()) >= 1);
   await pg.locator("#pos-resultados .tarjeta-producto", { hasText: "Coca-Cola" }).first().click();
   await expect(modal()).toContainText("1. Tamaño");
   await button("Cancelar");
-  step("Agrupar por producto: vuelve la vista por producto (tamaño → sabor)");
+  step("Group by product: the per-product view comes back (size → flavor)");
   await pg.locator("#li-agrupar").click();
   await pg.fill("#pos-q", "");
   await pg.waitForTimeout(300);
@@ -384,7 +384,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.locator("#k-montaje .renglon-var").first().click();
   await pg.waitForTimeout(400);
   await expect(pg.locator(".var-tarjeta.resaltada")).toHaveCount(1);
-  step("Catálogo: tocar un renglón abre el editor con esa presentación resaltada");
+  step("Catalog: tapping a row opens the editor with that presentation highlighted");
   const tFilter: number = await ev(() => {
     LP.lista.invalidate();
     const t = performance.now();

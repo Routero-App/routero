@@ -116,14 +116,14 @@ function productoReal(D, name, price) {
 }
 
 prueba(
-  "Aislamiento: la empresa B nunca ve los datos de la A, ni A conserva nada al volver (nada en el dispositivo)",
+  "Isolation: company B never sees A's data, and A keeps nothing on return (nothing on the device)",
   async function () {
     var a = await abrirEmpresa(EA, "Distribuidora Alfa");
     a.D.guardarCliente({ nombre: "Cliente de Alfa", direccion: "Calle 1", telefono: "555-1" });
     var p = productoReal(a.D, "Producto de Alfa");
     a.D.recibirMercancia([{ varianteId: p.variantes[0].id, cajas: 7 }], "entrada");
     assert.equal(a.D.cola().empresaId, EA);
-    assert.ok(a.D.cola().ops.length >= 2, "las escrituras quedan en la cola en memoria");
+    assert.ok(a.D.cola().ops.length >= 2, "the writes stay in the in-memory queue");
     // Another tab/account on the same device enters company B
     var b = await abrirEmpresa(EB, "Comercial Beta");
     assert.equal(b.D.productos().length, 0);
@@ -132,10 +132,10 @@ prueba(
     assert.equal(b.D.movimientos().length, 0);
     assert.equal(b.D.config().empresa.nombre, "Comercial Beta");
     assert.equal(b.D.config().marca.nombre, "Comercial Beta");
-    assert.equal(b.D.cola().ops.length, 0, "la cola de A no llega a B");
-    assert.equal(b.D.cola().empresaId, null, "B tiene su propia cola, sin atar a A");
+    assert.equal(b.D.cola().ops.length, 0, "A's queue doesn't reach B");
+    assert.equal(b.D.cola().empresaId, null, "B has its own queue, not tied to A");
     b.D.guardarCliente({ nombre: "Cliente de Beta", direccion: "Calle 2", telefono: "555-2" });
-    assert.ok(b.S.activo(), "la sincronización de B está activa (no 'datos de otra empresa')");
+    assert.ok(b.S.activo(), "B's sync is active (not 'another company's data')");
     // A again: starts empty (the server is the only copy)
     var a2 = await abrirEmpresa(EA, "Distribuidora Alfa");
     assert.equal(clientesReales(a2.D).length, 0);
@@ -144,7 +144,7 @@ prueba(
   }
 );
 
-prueba("Cambiar de empresa en la misma página no mezcla nada y no conserva lo anterior", async function () {
+prueba("Changing companies on the same page mixes nothing and keeps nothing from before", async function () {
   var m = mundo({ empresaId: EA, nombre: "Alfa" });
   await m.D.iniciar({ empresaId: EA, nombre: "Alfa" });
   m.D.guardarCliente({ nombre: "Solo de Alfa", direccion: "x", telefono: "555" });
@@ -152,13 +152,13 @@ prueba("Cambiar de empresa en la misma página no mezcla nada y no conserva lo a
   assert.equal(clientesReales(m.D).length, 0);
   assert.equal(m.D.config().empresa.nombre, "Beta");
   await m.D.iniciar({ empresaId: EA, nombre: "Alfa" });
-  assert.deepEqual(json(clientesReales(m.D)), [], "al volver a Alfa la copia en memoria nace vacía");
+  assert.deepEqual(json(clientesReales(m.D)), [], "on returning to Alfa the in-memory copy starts empty");
 });
 
-prueba("Los datos del modo local (semilla de La Popular) no aparecen en ninguna empresa", async function () {
+prueba("The local mode's data (La Popular's seed) doesn't appear in any company", async function () {
   var pilot = mundo(null);
   await pilot.D.iniciar();
-  assert.ok(pilot.D.productos().length > 100, "el modo local trae el catálogo de La Popular");
+  assert.ok(pilot.D.productos().length > 100, "local mode carries La Popular's catalog");
   var e = await abrirEmpresa(EA, "Alfa");
   assert.equal(e.D.productos().length, 0);
   assert.equal(clientesReales(e.D).length, 0);
@@ -170,7 +170,7 @@ prueba("Los datos del modo local (semilla de La Popular) no aparecen en ninguna 
 });
 
 prueba(
-  "Empresa nueva: nombre propio, sin productos, sin clientes (solo Público en general), sin ventas ni inventario, configuración neutra",
+  "New company: its own name, no products, no customers (only the general public), no sales or inventory, neutral settings",
   async function () {
     var m = await abrirEmpresa(EA, "Distribuidora Sol");
     var D = m.D,
@@ -205,14 +205,14 @@ prueba(
     assert.equal(c.empresa.pie1, "");
     assert.deepEqual(json(c.categorias), ["General"]);
     assert.equal(c.numeracion.proximoTicket, 1001);
-    assert.equal(D.meta("firmaSemilla"), undefined, "no se sembró nada de La Popular");
+    assert.equal(D.meta("firmaSemilla"), undefined, "nothing from La Popular was seeded");
     assert.equal(D.asistentePendiente(), false);
-    assert.equal(D.cargarCatalogoEjemplo(), 0, "el catálogo de La Popular no se ofrece");
+    assert.equal(D.cargarCatalogoEjemplo(), 0, "La Popular's catalog is not offered");
     assert.equal(D.hayDemo(), false);
   }
 );
 
-prueba("Empresa reabierta: la semilla de La Popular no entra (aunque cambie)", async function () {
+prueba("Reopened company: La Popular's seed doesn't get in (even if it changes)", async function () {
   var m2 = mundo({ empresaId: EA, nombre: "Alfa" });
   m2.LP.semilla.productos.push({
     id: "P-nuevo",
@@ -224,7 +224,7 @@ prueba("Empresa reabierta: la semilla de La Popular no entra (aunque cambie)", a
   assert.equal(m2.D.productos().length, 0);
 });
 
-prueba("Antes de elegir empresa no hay nada cargado", async function () {
+prueba("Before choosing a company nothing is loaded", async function () {
   var m = mundo({ empresaId: EA, nombre: "Alfa" });
   await m.D.iniciarSinEmpresa();
   assert.equal(m.D.productos().length, 0);
@@ -233,7 +233,7 @@ prueba("Antes de elegir empresa no hay nada cargado", async function () {
   assert.equal(m.D.companySpace(), null);
 });
 
-prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni números del servidor", async function () {
+prueba("Test material: generic, local, marked demo, with no server operations or numbers", async function () {
   var m = await abrirEmpresa(EA, "Alfa"),
     D = m.D;
   assert.equal(D.cargarDemo(), true);
@@ -285,10 +285,10 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
       }),
     "entregas de ejemplo"
   );
-  assert.equal(D.cola().ops.length, 0, "ninguna operación para el servidor");
+  assert.equal(D.cola().ops.length, 0, "no operation for the server");
   assert.deepEqual(json(D.cola().soloLocal), {});
   assert.equal(m.S.texto(), "Al día");
-  assert.equal(D.config().numeracion.proximoTicket, 1001, "no consume la numeración real");
+  assert.equal(D.config().numeracion.proximoTicket, 1001, "it doesn't use the real numbering");
   assert.equal(D.config().numeracion.proximoRecibo, 1001);
   var names = D.productos()
     .map(function (p) {
@@ -300,10 +300,7 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
       })
     )
     .join("|");
-  assert.ok(
-    !/coca|pepsi|popular|takis|lay's|goya|sun wholesale/i.test(names),
-    "nada de marcas ni nombres de La Popular"
-  );
+  assert.ok(!/coca|pepsi|popular|takis|lay's|goya|sun wholesale/i.test(names), "no La Popular brands or names");
   // what's done with sample material is sample and local too
   var v1 = D.productos()[0].variantes[0],
     stockBefore = v1.existencias;
@@ -336,7 +333,7 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
   assert.equal(
     D.cola().ops.length,
     0,
-    "ni editando, cobrando, anulando ni moviendo inventario de prueba se encola algo"
+    "neither editing, collecting, voiding nor moving test inventory queues anything"
   );
   assert.deepEqual(json(D.cola().soloLocal), {});
   var real = D.guardarCliente({ nombre: "Real", direccion: "x", telefono: "555" }),
@@ -352,13 +349,13 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
       );
     },
     /prueba/i,
-    "un producto de prueba no se vende a un cliente real"
+    "a test product is not sold to a real customer"
   );
-  assert.equal(D.ventas().length, 7, "la venta rechazada no dejó nada");
+  assert.equal(D.ventas().length, 7, "the refused sale left nothing");
 });
 
 prueba(
-  "Material de prueba ALEATORIO: cambia en cada carga, precios inventados, la semilla lo repite y se inclina al tipo de negocio",
+  "RANDOM test material: it changes on each load, made-up prices, the seed repeats it and it leans to the business type",
   async function () {
     var m = await abrirEmpresa(EA, "Alfa"),
       E = m.LP.ejemplo;
@@ -387,7 +384,7 @@ prueba(
       });
       g.clientes.forEach(function (c) {
         names[c.nombre] = 1;
-        assert.ok(/^555-01\d\d$/.test(c.telefono), "teléfono de ficción");
+        assert.ok(/^555-01\d\d$/.test(c.telefono), "a fictional phone number");
       });
       assert.equal(
         new Set(
@@ -400,11 +397,11 @@ prueba(
       );
     }
     assert.ok(Object.keys(seen).length >= 10, "cada carga sale distinta");
-    assert.ok(Object.keys(names).length >= 12, "hay variedad de negocios");
+    assert.ok(Object.keys(names).length >= 12, "there is a variety of businesses");
     assert.deepEqual(
       json(E.generar({ semilla: 42 })),
       json(E.generar({ semilla: 42 })),
-      "la misma semilla da lo mismo"
+      "the same seed gives the same result"
     );
     var bakery = E.generar({ tipo: "panaderia", semilla: 5 }).productos.map(function (p) {
       return p.id.replace("P-demo-", "");
@@ -421,15 +418,12 @@ prueba(
       "una panadería ve productos de panadería: " + bakery
     );
     var all = JSON.stringify(json(E.generar({ semilla: 1 })));
-    assert.ok(
-      !/coca|pepsi|popular|takis|lay's|goya|deer park|sprite/i.test(all),
-      "nada de marcas ni datos de La Popular"
-    );
+    assert.ok(!/coca|pepsi|popular|takis|lay's|goya|deer park|sprite/i.test(all), "no La Popular brands or data");
   }
 );
 
 prueba(
-  'Material de prueba: lo real creado antes y después no se afecta, y "Borrar" lo deja todo limpio (inventario incluido)',
+  'Test material: the real things created before and after are not affected, and "Delete" leaves everything clean (inventory included)',
   async function () {
     var m = await abrirEmpresa(EA, "Alfa"),
       D = m.D;
@@ -471,7 +465,7 @@ prueba(
       },
       null
     );
-    assert.equal(real2.venta.ticket, 1002, "el material de prueba no consume números reales");
+    assert.equal(real2.venta.ticket, 1002, "the test material doesn't use real numbers");
     assert.ok(!real2.venta.demo);
     // a sample sale to a sample customer with a REAL product doesn't touch the real inventory
     var demoCli = clientesReales(D).filter(function (c) {
@@ -487,7 +481,11 @@ prueba(
       null
     );
     assert.equal(dv.venta.demo, true);
-    assert.equal(D.variante(vid).variante.existencias, exist, "el inventario real no cambia por una venta de prueba");
+    assert.equal(
+      D.variante(vid).variante.existencias,
+      exist,
+      "the real inventory doesn't change because of a test sale"
+    );
     var middleOps = D.cola().ops.length;
     D.deleteDemo();
     assert.equal(D.hayDemo(), false);
@@ -517,7 +515,7 @@ prueba(
       })
     );
     assert.equal(D.variante(vid).variante.existencias, 10 - 3 - 1);
-    assert.deepEqual(json(D.config().categorias), ["General"], "las categorías del material de prueba se van");
+    assert.deepEqual(json(D.config().categorias), ["General"], "the test material's categories go away");
     assert.equal(D.cola().ops.length, middleOps, "borrar tampoco encola nada");
     assert.equal(D.config().numeracion.proximoTicket, 1003);
     // without the extra sample sale, everything the same as before loading (except the real work done in between)
@@ -545,7 +543,7 @@ prueba(
   }
 );
 
-prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostración con su catálogo", async function () {
+prueba("Local mode (no session): La Popular's seed in memory and a demo with its catalog", async function () {
   var m = mundo(null),
     D = m.D;
   await D.iniciar();
@@ -573,7 +571,7 @@ prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostraci�
 });
 
 prueba(
-  'El indicador de sincronización no dice "Al día" si hay cambios que solo viven en el dispositivo',
+  'The sync indicator doesn\'t say "Up to date" if there are changes that only live on the device',
   async function () {
     var m = await abrirEmpresa(EA, "Alfa");
     assert.equal(m.S.texto(), "Al día");
@@ -582,7 +580,7 @@ prueba(
   }
 );
 
-prueba("Recibos: la venta y el cobro de prueba llevan el rótulo PRUEBA", function () {
+prueba("Receipts: the test sale and payment carry the PRUEBA label", function () {
   var R = require("../public/js/receipt.js");
   function text(ls) {
     return ls

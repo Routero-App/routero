@@ -1,159 +1,166 @@
-# Despliegue en Cloudflare Pages
+# Deployment on Cloudflare Pages
 
-Netlify pausó las publicaciones (créditos agotados). Ahora todo se publica en **Cloudflare Pages** (plan gratis), conectado a GitHub
-(`VBonsai7/routero`). Son **dos proyectos de Pages desde el mismo repositorio**. Netlify ya no se usa (sus `netlify.toml` se quitaron el 25 nov 2026).
+Netlify paused publishing (credits used up). Now everything is published on **Cloudflare Pages** (free plan), connected to GitHub
+(`VBonsai7/routero`). There are **two Pages projects from the same repository**. Netlify is no longer used (its `netlify.toml`
+files were removed on Nov 25 2026).
 
-## 1. Proyecto `routero` (la app) → `app.routerodispatch.com`
+## 1. Project `routero` (the app) → `app.routerodispatch.com`
 
 > **Reorganization (Nov 2026):** the app now lives in `app/` and the sales site in `venta/`. The settings below keep working through
 > the compatibility shim `herramientas/build-pages.js`; the new settings to switch to (root directory `app` / `venta`) and the
 > required variables `ROUTERO_SUPABASE_URL` / `ROUTERO_SUPABASE_KEY` (project `routero`) are in the root `README.md`, "Cloudflare Pages".
 
-Workers & Pages → Create → Pages → Connect to Git → este repositorio:
+Workers & Pages → Create → Pages → Connect to Git → this repository:
 
-| Campo                     | Valor                                                                                                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project name              | `routero`                                                                                                                                                     |
-| Production branch         | `prod`                                                                                                                                                        |
-| Framework preset          | `None`                                                                                                                                                        |
-| Build command             | `node herramientas/build-pages.js app`                                                                                                                        |
-| Build output directory    | `dist/sitio`                                                                                                                                                  |
-| Root directory (advanced) | _(vacío: raíz del repositorio)_                                                                                                                               |
-| Environment variables     | `NODE_VERSION` = `22` (también lo fija `.node-version`), `ROUTERO_SUPABASE_URL`, `ROUTERO_SUPABASE_KEY` (Production y Preview; ver el `README.md` de la raíz) |
+| Field                     | Value                                                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Project name              | `routero`                                                                                                                                              |
+| Production branch         | `prod`                                                                                                                                                 |
+| Framework preset          | `None`                                                                                                                                                 |
+| Build command             | `node herramientas/build-pages.js app`                                                                                                                 |
+| Build output directory    | `dist/sitio`                                                                                                                                           |
+| Root directory (advanced) | _(empty: the repository root)_                                                                                                                         |
+| Environment variables     | `NODE_VERSION` = `22` (`.node-version` sets it too), `ROUTERO_SUPABASE_URL`, `ROUTERO_SUPABASE_KEY` (Production and Preview; see the root `README.md`) |
 
-El build (ver `app/herramientas/build-pages.js`; el de la raíz es solo un shim que lo llama): `node build.js` (primero renderiza la página con Next vía `herramientas/render-next.js` -> `app/out/`; con `ROUTERO_PUBLICO=1`: exige
-`ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`, rechaza claves secretas, exige la semilla neutra y compila los archivos
-con hash) → escribe `dist/sitio/_headers` → `herramientas/verify-published-site.js`. Si el verificador encuentra
-algo (clave del piloto, archivos internos, scripts en línea, `_headers` distinto de la fuente…) o faltan las variables, el build falla y **no se publica**.
+The build (see `app/herramientas/build-pages.js`; the root one is only a shim that calls it): `node build.js` (it first renders the
+page with Next through `herramientas/render-next.js` -> `app/out/`; with `ROUTERO_PUBLICO=1`: it requires `ROUTERO_SUPABASE_URL`
+and `ROUTERO_SUPABASE_KEY`, refuses secret keys, requires the neutral seed and compiles the hashed files) → writes
+`dist/sitio/_headers` → `herramientas/verify-published-site.js`. If the checker finds something (the pilot's key, internal files,
+inline scripts, a `_headers` different from the source…) or the variables are missing, the build fails and **nothing is
+published**.
 
-**Cabeceras de seguridad:** Cloudflare Pages usa `dist/sitio/_headers`. Su única fuente es
-`app/herramientas/headers.js` (CSP estricta, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS). Para
-cambiar una cabecera se edita SOLO ese archivo; `app/tests/test_csp.js` y `app/tests/e2e_csp.mts` fallan si `_headers` no coincide.
-No hace falta `_redirects`: la app navega con `#/rutas`.
+**Security headers:** Cloudflare Pages uses `dist/sitio/_headers`. Its only source is `app/herramientas/headers.js` (strict CSP,
+`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS). To change a header, edit ONLY that file;
+`app/tests/test_csp.js` and `app/tests/e2e_csp.mts` fail if `_headers` doesn't match. No `_redirects` is needed: the app navigates
+with `#/routes`.
 
-**CAPTCHA (Cloudflare Turnstile, auditoría 9 dic 2026):** opcional. Orden para encenderlo sin dejar a nadie fuera:
+**CAPTCHA (Cloudflare Turnstile, Dec 9 2026 audit):** optional. The order to switch it on without locking anyone out:
 
-1. Cloudflare → Turnstile → _Add widget_ (modo _Managed_), con los dominios de la app (`app.routerodispatch.com` y el de los previews
-   `*.pages.dev` del proyecto). Da una clave de **sitio** (`0x…`, pública) y una **secreta**.
-2. Variable `ROUTERO_TURNSTILE_SITEKEY` = la clave de sitio (Production y Preview). El build la valida (rechaza la secreta), la pone en
-   `window.ROUTERO.captchaSiteKey` y la CSP admite exactamente `https://challenges.cloudflare.com` en `script-src` y `frame-src`.
-   Desde ese build, Entrar, Crear cuenta, Olvidé mi contraseña y Reenviar el correo muestran el widget y mandan su token
-   (`app/public/js/15-captcha.js`). Mientras Supabase no lo exija, el token se ignora.
-3. Con ese build publicado: Supabase → Authentication → Attack Protection → _Enable CAPTCHA protection_, proveedor Turnstile,
-   la clave **secreta**. Desde ahí, un pedido sin token válido falla con nuestro mensaje (`login.captcha`).
+1. Cloudflare → Turnstile → _Add widget_ (_Managed_ mode), with the app's domains (`app.routerodispatch.com` and the project's
+   `*.pages.dev` preview one). It gives a **site** key (`0x…`, public) and a **secret** one.
+2. Variable `ROUTERO_TURNSTILE_SITEKEY` = the site key (Production and Preview). The build validates it (it refuses the secret
+   one), puts it in `window.ROUTERO.captchaSiteKey` and the CSP allows exactly `https://challenges.cloudflare.com` in `script-src`
+   and `frame-src`. From that build on, Sign in, Create account, Forgot my password and Resend the email show the widget and send
+   its token (`app/public/js/15-captcha.js`). While Supabase doesn't require it, the token is ignored.
+3. With that build published: Supabase → Authentication → Attack Protection → _Enable CAPTCHA protection_, Turnstile provider, the
+   **secret** key. From then on, a request without a valid token fails with our message (`login.captcha`).
 
-App nativa: Turnstile necesita un origen `https://`; la app iOS corre en `capacitor://localhost`. Antes del paso 3 en el proyecto que
-usan las apps nativas, comprobar el inicio de sesión en un teléfono con un build nativo que tenga la variable.
+Native app: Turnstile needs an `https://` origin; the iOS app runs on `capacitor://localhost`. Before step 3 on the project the
+native apps use, check sign-in on a phone with a native build that has the variable.
 
-## 2. Proyecto `routero-venta` (web de venta) → `routerodispatch.com`
+## 2. Project `routero-venta` (sales website) → `routerodispatch.com`
 
-| Campo                     | Valor                                                                                                            |
+| Field                     | Value                                                                                                            |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Project name              | `routero-venta`                                                                                                  |
 | Production branch         | `prod`                                                                                                           |
 | Framework preset          | `None`                                                                                                           |
 | Build command             | `node herramientas/build-pages.js venta`                                                                         |
 | Build output directory    | `sitio-venta/dist`                                                                                               |
-| Root directory (advanced) | _(vacío: raíz del repositorio)_                                                                                  |
+| Root directory (advanced) | _(empty: the repository root)_                                                                                   |
 | Environment variables     | `NODE_VERSION` = `22`, `APP_URL` = `https://app.routerodispatch.com`, `SITE_URL` = `https://routerodispatch.com` |
 
-Esta es la forma recomendada (comprueba además que los planes coincidan con el esquema de `supabase/migrations/`). Alternativa equivalente:
-Root directory `venta`, Build command `node build.js --salida dist`, Build output directory `dist`.
-`APP_URL` decide adónde apuntan los botones "Crear cuenta"/"Entrar" (si falta, se usa el valor de `venta/config.json`). `venta/build.js` ya escribe su `_headers` (formato compatible con Pages, comprobado en
-`app/tests/test_csp.js`) y un `404.html`, que Pages sirve solo para las rutas que no existen.
+This is the recommended form (it also checks that the plans match the schema in `supabase/migrations/`). An equivalent
+alternative: Root directory `venta`, Build command `node build.js --salida dist`, Build output directory `dist`. `APP_URL` decides
+where the "Create account"/"Sign in" buttons point (if it's missing, the value in `venta/config.json` is used). `venta/build.js`
+already writes its `_headers` (a Pages-compatible format, checked in `app/tests/test_csp.js`) and a `404.html`, which Pages serves
+only for routes that don't exist.
 
-## 3. Dominios personalizados
+## 3. Custom domains
 
-En cada proyecto: **Custom domains → Set up a custom domain**.
+In each project: **Custom domains → Set up a custom domain**.
 
-- `routero` → `app.routerodispatch.com` (registro CNAME `app` → `routero-wws.pages.dev`).
-- `routero-venta` → `routerodispatch.com` (dominio raíz: el dominio debe estar en Cloudflare como zona para el CNAME aplanado;
-  si se quiere, añadir también `www.routerodispatch.com` y redirigirlo al raíz con una regla de redirección de Cloudflare).
+- `routero` → `app.routerodispatch.com` (CNAME record `app` → `routero-wws.pages.dev`).
+- `routero-venta` → `routerodispatch.com` (root domain: the domain must be in Cloudflare as a zone for the flattened CNAME; if
+  wanted, also add `www.routerodispatch.com` and redirect it to the root with a Cloudflare redirect rule).
 
-Cloudflare emite los certificados solo. Las direcciones `*.pages.dev` siguen funcionando.
+Cloudflare issues the certificates on its own. The `*.pages.dev` addresses keep working.
 
-## 4. Vistas previas de ramas y límites del plan gratis
+## 4. Branch previews and the free plan's limits
 
-Cada push a otra rama (hoy solo `test`) genera una vista previa (`<rama>.routero-wws.pages.dev`, p. ej. `test.routero-wws.pages.dev`). Se pueden dejar (útiles para probar en
-el iPad) o desactivar en Settings → Builds & deployments → _Preview deployments_ (o limitar a ciertas ramas). En el plan gratis
-**no consumen créditos**, pero cuentan para los límites
-([developers.cloudflare.com/pages/platform/limits](https://developers.cloudflare.com/pages/platform/limits/), consultado el 23 nov 2026):
+Each push to another branch (today only `test`) creates a preview (`<branch>.routero-wws.pages.dev`, e.g.
+`test.routero-wws.pages.dev`). They can be kept (useful to try on the iPad) or turned off in Settings → Builds & deployments →
+_Preview deployments_ (or limited to some branches). On the free plan they **use no credits**, but they count toward the limits
+([developers.cloudflare.com/pages/platform/limits](https://developers.cloudflare.com/pages/platform/limits/), checked on Nov 23
+2026):
 
-- **500 builds al mes** por cuenta (sumando los dos proyectos y todas las vistas previas); **1 build a la vez**; 20 min por build.
-- 20 000 archivos por sitio, 25 MiB por archivo, 100 dominios personalizados por proyecto.
-- `_headers`: máximo 100 reglas y 2000 caracteres por cabecera. `_redirects`: 2000 estáticas + 100 dinámicas.
+- **500 builds a month** per account (adding up both projects and every preview); **1 build at a time**; 20 min per build.
+- 20,000 files per site, 25 MiB per file, 100 custom domains per project.
+- `_headers`: at most 100 rules and 2000 characters per header. `_redirects`: 2000 static + 100 dynamic.
 
-Con dos proyectos, cada push a `prod` gasta 2 builds. Si se acercan al límite: desactivar vistas previas en `routero-venta` o usar
-_Build watch paths_ (p. ej. `venta/*`, `app/legal/*`, `app/public/iconos/*` para la venta).
+With two projects, each push to `prod` uses 2 builds. If they get close to the limit: turn off previews in `routero-venta` or use
+_Build watch paths_ (e.g. `venta/*`, `app/legal/*`, `app/public/iconos/*` for the sales site).
 
-## 5. Probar en local lo mismo que publica Pages
+## 5. Trying locally the same thing Pages publishes
 
 ```bash
 node herramientas/build-pages.js app        # needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (environment or app/.env)
 node herramientas/build-pages.js venta
-node app/tests/e2e_csp.mts              # app/dist/sitio servido con su _headers, en Chrome (Supabase falso)
-node app/tests/pages_server.mts       # servidor local con las cabeceras de app/dist/sitio/_headers
+node app/tests/e2e_csp.mts                  # app/dist/sitio served with its _headers, in Chrome (fake Supabase)
+node app/tests/pages_server.mts             # local server with the headers from app/dist/sitio/_headers
 ```
 
-## 6. Estado del shim `herramientas/build-pages.js` y cómo retirarlo
+## 6. State of the `herramientas/build-pages.js` shim and how to retire it
 
-**Estado (1 dic 2026):** el shim sigue en el repositorio y CI lo ejercita en dos pasos. Existe porque los dos proyectos de Pages se
-crearon con la raíz del repositorio como carpeta de trabajo. El repositorio no puede saber cómo están configurados hoy en
-Cloudflare: mientras no se confirme el cambio, el shim se queda.
+**State (Dec 1 2026):** the shim is still in the repository and CI exercises it in two steps. It exists because both Pages projects
+were created with the repository root as the working folder. The repository can't know how they are configured today in
+Cloudflare: until the change is confirmed, the shim stays.
 
-Qué hace: `node herramientas/build-pages.js app` instala las dependencias de `app/` si faltan, corre
-`app/herramientas/build-pages.js` y copia `app/dist/sitio` a `dist/sitio`. `node herramientas/build-pages.js venta` corre
-`venta/herramientas/generar-planes.js --verificar` y `venta/build.js --salida dist`, y copia `venta/dist` a `sitio-venta/dist`.
+What it does: `node herramientas/build-pages.js app` installs `app/`'s dependencies if they are missing, runs
+`app/herramientas/build-pages.js` and copies `app/dist/sitio` to `dist/sitio`. `node herramientas/build-pages.js venta` runs
+`venta/herramientas/generar-planes.js --verificar` and `venta/build.js --salida dist`, and copies `venta/dist` to
+`sitio-venta/dist`.
 
-Para retirarlo, en este orden:
+To retire it, in this order:
 
-1. **Cloudflare, proyecto `routero`:** Root directory `app`, Build command `npm ci && node herramientas/build-pages.js`, Build
-   output directory `dist/sitio`. Las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` siguen igual (Production y
-   Preview).
-2. **Cloudflare, proyecto `routero-venta`:** Root directory `venta`, Build command
+1. **Cloudflare, project `routero`:** Root directory `app`, Build command `npm ci && node herramientas/build-pages.js`, Build output
+   directory `dist/sitio`. The `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` variables stay the same (Production and Preview).
+2. **Cloudflare, project `routero-venta`:** Root directory `venta`, Build command
    `node herramientas/generar-planes.js --verificar && node build.js --salida dist`, Build output directory `dist`.
-   `venta/build.js` instala sus dependencias solo si faltan.
-3. **Un despliegue correcto de cada proyecto** con la configuración nueva, en vista previa y en producción. Sin esto no se borra
-   nada.
-4. **En el repositorio, en un solo commit:**
-   - borrar `herramientas/build-pages.js` (la carpeta `herramientas/` de la raíz queda vacía);
-   - `.github/workflows/pruebas.yml`: en el paso "Lo publicado - mismo comando de Cloudflare Pages (shim de la raíz)" cambiar
-     `node herramientas/build-pages.js app` por `(cd app && node herramientas/build-pages.js)` y revisar `app/dist/sitio` en vez de
-     `dist/sitio`; en el paso "Web de venta - mismo comando de Cloudflare Pages" usar el comando nuevo dentro de `venta/` y
-     comprobar `venta/dist/_headers`;
-   - `app/tests/test_csp.js`: quitar las dos líneas que leen el shim y comprueban que copia a las carpetas antiguas;
-   - `.gitignore`: quitar `sitio-venta/dist/`;
-   - documentación: la fila del shim y la sección "Cloudflare Pages" del `README.md`, las tablas de las secciones 1 y 2 y los
-     comandos de la sección 5 de este documento, el punto "Publicada" de `docs/CONTRIBUTING.md` y la sección "Publicarla" de
+   `venta/build.js` installs its dependencies only if they are missing.
+3. **One correct deployment of each project** with the new configuration, in preview and in production. Without this nothing is
+   deleted.
+4. **In the repository, in a single commit:**
+   - delete `herramientas/build-pages.js` (the root `herramientas/` folder is left empty);
+   - `.github/workflows/pruebas.yml`: in the step "Lo publicado - mismo comando de Cloudflare Pages (shim de la raíz)" change
+     `node herramientas/build-pages.js app` to `(cd app && node herramientas/build-pages.js)` and check `app/dist/sitio` instead of
+     `dist/sitio`; in the step "Web de venta - mismo comando de Cloudflare Pages" use the new command inside `venta/` and check
+     `venta/dist/_headers`;
+   - `app/tests/test_csp.js`: remove the two lines that read the shim and check that it copies to the old folders;
+   - `.gitignore`: remove `sitio-venta/dist/`;
+   - documentation: the shim's row and the "Cloudflare Pages" section of `README.md`, the tables in sections 1 and 2 and the
+     commands in section 5 of this document, the "Published" point of `docs/CONTRIBUTING.md` and the "Publishing it" section of
      `venta/README.md`;
-   - comentarios que lo nombran: `app/herramientas/build-pages.js` y `venta/build.js`.
-5. `node app/tests/run.js` y el job `logica` de CI en verde.
+   - comments that name it: `app/herramientas/build-pages.js` and `venta/build.js`.
+5. `node app/tests/run.js` and CI's `logica` job green.
 
-## 7. Publicar `test` → `prod` (cada vez)
+## 7. Publishing `test` → `prod` (every time)
 
-Reemplaza la lista de un solo uso `LAUNCH_2026-12-18.md`. Solo con el OK explícito de Matías (regla 3 de `AGENTS.md`).
+It replaces the one-off checklist `LAUNCH_2026-12-18.md`. Only with Matías's explicit OK (rule 3 of `AGENTS.md`).
 
-1. `node herramientas/before-publishing.js` (solo lectura). Muestra los commits que salen, si es avance rápido, el CI de la punta
-   de `test` y los pasos a mano que pide esta publicación. Si termina en ✗, no se publica.
-2. Hacer los pasos a mano que listó, **en el mismo momento** que el push: migraciones nuevas en `routero-produccion`, Edge
-   Functions, textos legales (abogado + `app/legal/activar-legales.sql`), `pagosHabilitados`, app nativa (Codemagic).
-3. `git push origin test:prod` (avance rápido; nunca forzado).
-4. Después: los dos despliegues de Cloudflare Pages (`routero`, `routero-venta`) en "success", y entrar una vez en
-   https://app.routerodispatch.com con una cuenta real.
-5. Anotar la publicación en `docs/STATUS.md` ("Hecho") y en Notion.
+1. `node herramientas/before-publishing.js` (read-only). It shows the commits that go out, whether it is a fast-forward, the CI of
+   `test`'s tip and the manual steps this publish needs. If it ends in ✗, nothing is published.
+2. Do the manual steps it listed **at the same moment** as the push: new migrations on `routero-produccion`, Edge Functions, legal
+   texts (lawyer + `app/legal/activar-legales.sql`), `pagosHabilitados`, native app (Codemagic).
+3. `git push origin test:prod` (fast-forward; never forced).
+4. Afterwards: both Cloudflare Pages deployments (`routero`, `routero-venta`) at "success", and sign in once at
+   https://app.routerodispatch.com with a real account.
+5. Record the publish in `docs/STATUS.md` ("Done") and in Notion.
 
-### Medición sin scripts de terceros
+### Measurement without third-party scripts
 
-La web de venta no lleva JavaScript (decisión de producto), así que no se usa Cloudflare Web Analytics (inyecta un script). Se mide así:
+The sales website carries no JavaScript (a product decision), so Cloudflare Web Analytics is not used (it injects a script). It is
+measured like this:
 
-- **Visitas:** Cloudflare → zona `routerodispatch.com` → Analytics & Logs → Traffic. Sale del servidor, sin nada en la página. Hay
-  que tener el proxy de Cloudflare (nube naranja) activo en el registro DNS.
-- **Embudo** (cuentas → empresas → prueba → primera venta → pago): `node herramientas/trial-summary.js` cada semana
+- **Visits:** Cloudflare → zone `routerodispatch.com` → Analytics & Logs → Traffic. It comes from the server, with nothing on the
+  page. Cloudflare's proxy (orange cloud) has to be on in the DNS record.
+- **Funnel** (accounts → companies → trial → first sale → payment): `node herramientas/trial-summary.js` every week
   (`herramientas/README.md`).
 
-### Search Console (una sola vez, la hace Matías)
+### Search Console (only once, Matías does it)
 
-1. https://search.google.com/search-console → Agregar propiedad → **Dominio** → `routerodispatch.com`.
-2. Google muestra un registro TXT. En Cloudflare → DNS → Records → Add record: tipo `TXT`, nombre `@`, contenido el que dio Google.
-3. Volver a Search Console → Verificar. Después: Sitemaps → enviar la dirección **completa** `https://routerodispatch.com/sitemap.xml` (en una propiedad de Dominio, solo `sitemap.xml` da "Invalid sitemap address").
-4. Esperar 4 a 6 semanas de datos antes de P19 (preguntas largas para SEO, `docs/STATUS.md`).
+1. https://search.google.com/search-console → Add property → **Domain** → `routerodispatch.com`.
+2. Google shows a TXT record. In Cloudflare → DNS → Records → Add record: type `TXT`, name `@`, content the one Google gave.
+3. Back in Search Console → Verify. Then: Sitemaps → submit the **full** address `https://routerodispatch.com/sitemap.xml` (on a
+   Domain property, only `sitemap.xml` gives "Invalid sitemap address").
+4. Wait 4 to 6 weeks of data before P19 (long questions for SEO, `docs/STATUS.md`).

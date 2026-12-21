@@ -1,11 +1,11 @@
-# Vista de ruta del chofer
+# Driver's route view
 
-La pantalla `#/entregas/chofer` lee preferencias de la empresa desde `LP.datos.config().vistas.ruta`.
-El editor y la sincronización de estas preferencias pertenecen a la Fase A.
+The `#/entregas/chofer` screen reads the company's preferences from `LP.datos.config().vistas.ruta`.
+The editor and the sync of these preferences belong to Phase A.
 
 ```js
 config.vistas.ruta = {
-  modo: "lista", // "lista" o "zona"
+  modo: "lista", // "lista" or "zona"
   campos: {
     direccion: true,
     telefono: true,
@@ -16,37 +16,39 @@ config.vistas.ruta = {
 };
 ```
 
-| Propiedad          | Comportamiento                                                                                                    | Valor por defecto |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `modo`             | `lista`: orden de reparto guardado; `zona`: agrupa según `config.zonas`, conservando el orden dentro de cada zona | `lista`           |
-| `campos.direccion` | Dirección y enlace al mapa externo; también dirección en el diálogo de entrega                                    | `true`            |
-| `campos.telefono`  | Teléfono de la parada                                                                                             | `true`            |
-| `campos.saldo`     | Saldo en tarjeta, importe del botón Cobrar y resumen del diálogo de entrega                                       | `true`            |
-| `campos.productos` | Descripción y cantidad por línea, sin precios ni costos                                                           | `false`           |
-| `campos.notas`     | Aviso del cliente, horario de recepción y nota de entrega                                                         | `true`            |
+The keys are stored company settings, so they stay Spanish.
 
-Los campos admiten booleanos. Una configuración ausente, parcial o inválida conserva los valores por defecto.
-La vista agrupada no guarda un orden distinto ni modifica ventas o rutas. Las zonas no configuradas aparecen después de las configuradas.
-Se conservan la fecha y el camión seleccionados, la numeración visible es consecutiva y la pantalla general de Entregas mantiene su presentación.
-El mapa integrado queda pendiente; el enlace externo existente depende de la visibilidad de la dirección.
+| Property           | Behavior                                                                                                | Default |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | ------- |
+| `modo`             | `lista`: the saved delivery order; `zona`: groups by `config.zonas`, keeping the order inside each zone | `lista` |
+| `campos.direccion` | Address and link to the external map; also the address in the delivery dialog                           | `true`  |
+| `campos.telefono`  | The stop's phone number                                                                                 | `true`  |
+| `campos.saldo`     | Balance on the card, the amount on the Collect button and the summary in the delivery dialog            | `true`  |
+| `campos.productos` | Description and quantity per line, without prices or costs                                              | `false` |
+| `campos.notas`     | The customer's notice, receiving hours and the delivery note                                            | `true`  |
 
-Estas opciones controlan presentación, no autorización. Los perfiles y las reglas del servidor siguen limitando las rutas y acciones disponibles.
-Ocultar el saldo no revoca el permiso de cobrar: quien lo tenga puede abrir el formulario de pago, que muestra los importes necesarios.
+The fields take booleans. A missing, partial or invalid configuration keeps the defaults.
+The grouped view doesn't store a different order or change sales or routes. Zones that aren't configured appear after the configured ones.
+The selected date and truck are kept, the visible numbering is consecutive and the general Deliveries screen keeps its layout.
+The built-in map is still pending; the existing external link depends on the address being visible.
 
-Validación: `node app/tests/test_driver_route.js` (render real con datos simulados, agrupación, defaults, campos, HTML seguro, permisos y estados vacíos).
+These options control presentation, not authorization. Profiles and the server's rules still limit the available routes and actions.
+Hiding the balance doesn't revoke the permission to collect: whoever has it can open the payment form, which shows the amounts needed.
 
-## Evidencia de entrega entre dispositivos
+Validation: `node app/tests/test_driver_route.js` (real render with simulated data, grouping, defaults, fields, safe HTML, permissions and empty states).
 
-Al marcar entregado, el estado, el nombre del receptor y la firma nueva se aplican en memoria junto con la operación de la parada, que sale al servidor en el momento. Si se corta la red, la operación conserva su identificador y se envía al recuperarla (mientras la pestaña siga abierta).
+## Delivery evidence across devices
 
-La evidencia pertenece a `venta.entrega` (`firma`, `firmaNombre`, `recibidoPor`, `entregadoEn`); no sustituye la firma de venta ni la del recibo. Tras sincronizar, otro dispositivo autorizado recibe la evidencia en los datos de la parada y puede abrir **View delivery signature / Ver firma de entrega**. Confirmar sin una firma nueva conserva la anterior; la firma sigue siendo opcional.
+When marking delivered, the status, the receiver's name and the new signature are applied in memory together with the stop's operation, which goes out to the server right away. If the network drops, the operation keeps its identifier and is sent when it comes back (as long as the tab stays open).
 
-El servidor comprueba versión de la parada, permiso y ruta del chofer, empresa y estado de suscripción. Repetir el mismo `op_id` devuelve la respuesta anterior. Los clientes anteriores que envían solo el estado conservan la evidencia existente. Un conflicto se mantiene para revisión en la cola, sin sobrescribir la versión remota.
+The evidence belongs to `venta.entrega` (`firma`, `firmaNombre`, `recibidoPor`, `entregadoEn`); it doesn't replace the sale's signature or the receipt's. After syncing, another authorized device receives the evidence in the stop's data and can open **View delivery signature / Ver firma de entrega**. Confirming without a new signature keeps the previous one; the signature stays optional.
 
-El PNG se limita a 400 × 1200 píxeles y 200.022 caracteres de data URL; los nombres a 120 caracteres. La hora de captura en el dispositivo se conserva separada de `registrado_en_servidor`, que asigna el servidor. No son pruebas de identidad del firmante.
+The server checks the stop's version, the permission and the driver's route, the company and the subscription status. Repeating the same `op_id` returns the previous answer. Older clients that send only the status keep the existing evidence. A conflict is kept for review in the queue, without overwriting the remote version.
 
-### Orden de despliegue
+The PNG is limited to 400 × 1200 pixels and 200,022 characters of data URL; names to 120 characters. The capture time on the device is kept apart from `registrado_en_servidor`, which the server assigns. They are not proof of the signer's identity.
 
-La evidencia la valida el servidor en `routero_private.aplicar` (rama `paradas`) del archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000400_routero_entrega_evidencia`). Aplicar primero ese esquema al entorno Routero correspondiente; después publicar el cliente. Nunca aplicar ese esquema al Supabase del piloto. Un servidor anterior rechaza las claves nuevas: no considerar finalizada una entrega entre dispositivos hasta comprobar la cola vacía y la lectura en el segundo dispositivo.
+### Deployment order
 
-Validación adicional: `app/tests/test_entity_sync.js` cubre cola sin red, reconexión, preservación de firma previa y lectura en otro dispositivo. `supabase/tests/test_delivery_evidence.sql` se ejecuta en PostgreSQL desechable desde `supabase/tests/sql.sh`.
+The server validates the evidence in `routero_private.aplicar` (`paradas` branch) of the schema file `supabase/migrations/20261125000500_routero_esquema.sql` (originally migration `20261123000400_routero_entrega_evidencia`). Apply that schema first to the matching Routero environment; then publish the client. Never apply that schema to the pilot's Supabase. An older server refuses the new keys: don't consider a cross-device delivery finished until the queue is empty and the second device reads it.
+
+Additional validation: `app/tests/test_entity_sync.js` covers the queue without network, reconnection, keeping a previous signature and reading on another device. `supabase/tests/test_delivery_evidence.sql` runs on a disposable PostgreSQL from `supabase/tests/sql.sh`.

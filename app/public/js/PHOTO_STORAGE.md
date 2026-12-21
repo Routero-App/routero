@@ -1,76 +1,82 @@
-# Fotos privadas de Routero
+# Routero's private photos
 
-Las fotos elegidas en Catálogo se reducen con el mecanismo existente (300 px,
-máximo 60 KB). Al guardar, quedan junto con la operación en la cola en memoria.
-La cola sube primero el archivo y guarda su referencia antes de llamar a la RPC
-del catálogo. Si falla la red se reintenta con la misma ruta en el siguiente envío.
+The photos chosen in Catalog are shrunk with the existing mechanism (300 px,
+at most 60 KB). On save, they go into the in-memory queue together with the
+operation. The queue uploads the file first and stores its reference before
+calling the catalog RPC. If the network fails it retries with the same path on
+the next send.
 
-El bucket privado `routero-fotos` separa los archivos por
-`<empresa UUID>/<productos|variantes>/<entidad UUID>/<op_id UUID>.<webp|jpeg|png>`.
-La tabla del catálogo guarda `foto: "storage:<ruta>"`, nunca los bytes ni un
-enlace firmado que pueda vencer. `routero_cambios_desde` transmite esa referencia
-a los demás dispositivos. Las fotos del producto y de cada presentación se
-sincronizan de forma independiente; quitar una foto envía la cadena vacía.
+The private bucket `routero-fotos` separates the files by
+`<company UUID>/<productos|variantes>/<entity UUID>/<op_id UUID>.<webp|jpeg|png>`.
+The catalog table stores `foto: "storage:<path>"`, never the bytes or a signed
+link that can expire. `routero_cambios_desde` sends that reference to the other
+devices. The product's photo and each presentation's are synced
+independently; removing a photo sends the empty string.
 
-Los miembros activos leen únicamente los archivos de su empresa. Subir exige
-`catalogo:editar`. No hay sobrescritura ni borrado desde los clientes, incluso
-si otro bucket tiene una política permisiva. El servidor comprueba que cada
-referencia pertenece a la misma empresa y entidad y que el archivo ya existe.
-El bucket limita tamaño y tipos; SVG no está permitido.
+Active members read only their company's files. Uploading requires
+`catalogo:editar`. There is no overwriting or deleting from the clients, even if
+another bucket has a permissive policy. The server checks that each reference
+belongs to the same company and entity and that the file already exists. The
+bucket limits size and types; SVG is not allowed.
 
-La descarga autenticada se guarda solo en memoria, separada por empresa,
-usuario y referencia; al recargar se vuelve a descargar (la app es solo en
-línea: nada queda en el dispositivo). Un cambio de cuenta o empresa no comparte
-esa copia. No se crean URLs públicas. Si una descarga falla se conserva el
-marcador y se intenta otra vez al pintar o recuperar la red. El catálogo nunca
-espera la descarga.
+The authenticated download is kept only in memory, separated by company, user
+and reference; on reload it is downloaded again (the app is online only:
+nothing stays on the device). A change of account or company doesn't share that
+copy. No public URLs are created. If a download fails the placeholder is kept
+and it is tried again on paint or when the network comes back. The catalog never
+waits for the download.
 
-El almacenamiento de fotos (bucket, políticas y validaciones) está en la sección
-"Photos (Storage)" de `supabase/migrations/20261125000500_routero_esquema.sql`
-(originalmente migración `20261119000200_routero_fotos_storage`), solo para
-Routero en el proyecto de pruebas. No ejecuta operaciones en ningún Supabase.
-No se cambia el backend ni la configuración del piloto.
+Photo storage (bucket, policies and validations) is in the "Photos (Storage)"
+section of `supabase/migrations/20261125000500_routero_esquema.sql`
+(originally migration `20261119000200_routero_fotos_storage`), only for Routero
+on the test project. It runs no operations on any Supabase. The pilot's backend
+and configuration are not changed.
 
-Las fotos del paquete local se suben cuando se guarda su producto/presentación
-en Routero. No se importa automáticamente el catálogo de una empresa a otra.
-No hay fotos por enlace a otro sitio (`fotoUrl` se quitó el 2026-12-20): la CSP solo deja ver fotos propias.
-Quitar o reemplazar una referencia conserva el objeto antiguo: hace falta una
-limpieza administrativa futura de archivos huérfanos, con periodo de gracia
-para operaciones aún en cola, sin borrar referencias usadas.
+The local package's photos are uploaded when their product/presentation is
+saved in Routero. A company's catalog is never imported into another
+automatically. There are no photos by link to another site (`fotoUrl` was
+removed on 2026-12-20): the CSP only shows our own photos. Removing or replacing
+a reference keeps the old object: a future administrative cleanup of orphan
+files is needed, with a grace period for operations still queued, without
+deleting references in use.
 
-Validación (desde la raíz del repositorio): `node app/tests/run.js`, `node app/build.js`,
-`supabase/tests/sql.sh` en PostgreSQL desechable y `node app/tests/e2e_photo_storage.mts`.
-La última prueba simula Storage y dos dispositivos; la prueba SQL verifica RLS
-y RPC, no ejecuta el servicio HTTP real de Storage. La integración final contra
-el servicio de pruebas queda para después de revisar y subir el cambio.
+Validation (from the repository root): `node app/tests/run.js`, `node app/build.js`,
+`supabase/tests/sql.sh` on a disposable PostgreSQL and `node app/tests/e2e_photo_storage.mts`.
+The last test simulates Storage and two devices; the SQL test checks RLS and the
+RPCs, it doesn't run the real Storage HTTP service. The final integration
+against the test service is left for after the change is reviewed and pushed.
 
-## Logo de la empresa (20261205000700)
+## Company logo (20261205000700)
 
-El logo ya no viaja como bytes dentro de `config.marca.logo`. Usa el mismo bucket
-privado `routero-fotos`, con la ruta `<empresa UUID>/logo/<uuid>.<webp|jpeg|png>`
-(el nombre es un UUID nuevo en cada subida: nada se sobrescribe ni se borra).
-`empresas.marca.logo` (y `config.marca.logo` en el dispositivo) guarda
-`"storage:<ruta>"` o la cadena vacía; nunca bytes ni enlaces.
+The logo no longer travels as bytes inside `config.marca.logo`. It uses the same
+private bucket `routero-fotos`, with the path `<company UUID>/logo/<uuid>.<webp|jpeg|png>`
+(the name is a new UUID on each upload: nothing is overwritten or deleted).
+`empresas.marca.logo` (and `config.marca.logo` on the device) stores
+`"storage:<path>"` or the empty string; never bytes or links.
 
-- Subir exige `config:empresa` y el prefijo de la propia empresa (política de
-  `storage.objects` vía `foto_acceso_sin_plan`); no depende del módulo `fotos` del
-  plan, solo de que la empresa no esté en solo lectura. Leer: cualquier miembro activo.
-- `routero_guardar_marca` (`guardar_marca`) acepta `logo` vacío o
-  `storage:<esta empresa>/logo/<uuid>.<ext>` con el objeto ya subido; si no, `22023`
-  (otra empresa, carpeta de fotos, data URL, enlace https, objeto ausente). Una ruta de
-  logo tampoco sirve como foto de producto (`validar_foto_fila` exige la carpeta de la tabla).
-- Cliente: `LP.marca.subirLogoElegido(archivo)` reduce la imagen (PNG/JPEG, 400 x 160 px
-  máx., ≤ 60 KB, el límite del bucket), la sube y devuelve la referencia (se sube al
-  elegirla; un logo que se elige y no se guarda queda huérfano, igual que una foto
-  reemplazada). `LP.fotosStorage.cargarLogo(ref)` lo descarga con la sesión a la misma
-  memoria de las fotos (por empresa, usuario y referencia; al recargar se vuelve a
-  descargar). Encabezado, vistas previas y recibo lo leen de ahí
-  (`logoEnMemoria`, síncrono). No hay URLs públicas ni copia en el dispositivo.
-- Camino viejo eliminado: ni `05-brand.js`, ni `receipt.js`, ni el asistente, Configuración
-  o Personalizar aceptan un logo en bytes o un enlace; `completarMarca` (01-store.js)
-  lo vacía al cargar.
-- Migración de datos: `20261205000700_routero_logo_storage.sql` deja en `''` (y apaga
-  `logoEnRecibo`) todo `empresas.marca.logo` que no sea una referencia de logo propia.
-  No había datos reales; quien tenía logo debe elegirlo de nuevo.
-- Pruebas: `supabase/tests/test_logo_storage.sql`, `app/tests/test_logo.js` y
-  `app/tests/e2e_logo.mts` (grupo `completo`).
+- Uploading requires `config:empresa` and the company's own prefix (a
+  `storage.objects` policy through `foto_acceso_sin_plan`); it doesn't depend on
+  the plan's `fotos` module, only on the company not being read-only. Reading:
+  any active member.
+- `routero_guardar_marca` (`guardar_marca`) accepts an empty `logo` or
+  `storage:<this company>/logo/<uuid>.<ext>` with the object already uploaded;
+  otherwise `22023` (another company, the photos folder, a data URL, an https
+  link, a missing object). A logo path doesn't work as a product photo either
+  (`validar_foto_fila` requires the table's folder).
+- Client: `LP.marca.uploadChosenLogo(file)` shrinks the image (PNG/JPEG, 400 x 160 px
+  max., ≤ 60 KB, the bucket's limit), uploads it and returns the reference (it is
+  uploaded when chosen; a logo that is chosen and not saved is left orphaned,
+  like a replaced photo). `LP.fotosStorage.cargarLogo(ref)` downloads it with the
+  session into the same memory as the photos (per company, user and reference;
+  on reload it is downloaded again). The header, previews and receipt read it
+  from there (`logoEnMemoria`, synchronous). There are no public URLs and no copy
+  on the device.
+- Old path removed: neither `05-brand.js`, nor `receipt.js`, nor the wizard,
+  Settings or Customize accept a logo as bytes or a link; `completeBrand`
+  (01-store.js) empties it on load.
+- Data migration: `20261205000700_routero_logo_storage.sql` sets to `''` (and
+  turns off `logoEnRecibo`) every `empresas.marca.logo` that is not a reference
+  to the company's own logo. There was no real data; whoever had a logo must
+  choose it again.
+- Tests: `supabase/tests/test_logo_storage.sql`, `app/tests/test_logo.js` and
+  `app/tests/e2e_logo.mts` (group `completo`).

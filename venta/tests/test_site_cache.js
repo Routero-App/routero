@@ -73,7 +73,7 @@ try {
     "la ruta antigua sigue disponible"
   );
   console.log(
-    "✓ Web: CSS con URL por contenido, estable entre builds e invalidada al cambiar; páginas en/es y 404 actualizadas"
+    "✓ Web: CSS with content-based URL, stable across builds and invalidated on change; en/es pages and 404 updated"
   );
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

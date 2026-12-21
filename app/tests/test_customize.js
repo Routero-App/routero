@@ -17,7 +17,7 @@ function prueba(n, f) {
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
-    throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+    throw new Error((m || "") + " expected " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 
 /** A minimal "browser" with only what 05-customization.js and 06-permissions.js use. */

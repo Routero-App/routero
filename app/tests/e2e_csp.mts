@@ -553,7 +553,7 @@ async function run(): Promise<void> {
   } finally {
     await close();
   }
-  console.log("\nTODO EN VERDE");
+  console.log("\nALL GREEN");
 }
 
 if (import.meta.main) {

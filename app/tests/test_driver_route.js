@@ -126,7 +126,7 @@ assert(h.includes("Calle secreta a") && h.includes("215555a") && h.includes("$12
 assert(!h.includes("data-ruta-productos"));
 assert(h.includes('data-ruta-vista="lista"'));
 assert.deepEqual(m.lecturas[0], ["2026-11-20", "cam1"]);
-console.log("✓ Ruta por defecto conserva orden, datos y filtro diario/camión");
+console.log("✓ Default route keeps order, data and daily/truck filter");
 
 m.config.vistas = { ruta: { modo: "zona" } };
 h = m.render("2026-11-20");
@@ -134,7 +134,7 @@ assert.deepEqual(order(h), ["b", "a", "c", "d"]);
 assert(h.indexOf(">Sur</h3>") < h.indexOf(">Norte</h3>"));
 assert(h.includes("Sin zona</h3>"));
 assert.equal(JSON.stringify(m.entregas), before);
-console.log("✓ Agrupa por zonas de la empresa y conserva orden dentro de cada zona sin modificar la ruta");
+console.log("✓ Groups by the company's zones and keeps the order within each zone without changing the route");
 
 m.config.vistas.ruta = {
   modo: "lista",
@@ -151,7 +151,9 @@ assert(!h.includes("Producto <especial>"));
 assert(h.includes('data-a="cobrar"')); // balance visibility neither grants nor revokes the collection permission
 m.cobrar = false;
 assert(!m.render().includes('data-a="cobrar"'));
-console.log("✓ Campos opcionales se ocultan, productos escapan HTML y no revelan precios; cobro respeta permisos");
+console.log(
+  "✓ Optional fields are hidden, products escape HTML and do not reveal prices; collection respects permissions"
+);
 
 m.config.vistas.ruta = { modo: "mapa", campos: { direccion: "false", productos: "true" } };
 h = m.render();
@@ -164,7 +166,7 @@ m.entregas = [];
 assert(m.render().includes("No hay paradas en esta ruta"));
 m.config.camiones = [];
 assert(m.render().includes("Aún no hay camiones"));
-console.log("✓ Configuración parcial o inválida usa defaults; sin paradas o camiones conserva el estado vacío");
+console.log("✓ Partial or invalid configuration uses defaults; without stops or trucks keeps the empty state");
 
 m = mundo();
 m.cobrar = true;
@@ -187,7 +189,7 @@ m.config.personalizacion = { vistas: { ruta: { modo: "mapa", campos: { saldo: "n
 h = m.render("2026-11-20");
 assert(h.includes('data-ruta-vista="lista"') && h.includes("$123.45"));
 console.log(
-  "✓ La ruta sale de la personalización de la empresa (por zona, campos ocultos, valores inválidos a defaults) y manda sobre config.vistas.ruta"
+  "✓ The route comes from the company's customization (by zone, hidden fields, invalid values to defaults) and overrides config.vistas.ruta"
 );
 
 m = mundo();

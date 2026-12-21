@@ -21,7 +21,7 @@ module.exports = { PASOS: STEPS };
 if (require.main === module) {
   const which = process.argv[2] || "app";
   if (!STEPS[which]) {
-    console.error("Uso: node herramientas/build-pages.js [app]   (la web de venta se arma en venta/)");
+    console.error("Usage: node herramientas/build-pages.js [app]   (the sales website is built in venta/)");
     process.exit(2);
   }
   for (const [script, ...args] of STEPS[which]) {
@@ -32,9 +32,9 @@ if (require.main === module) {
       env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "1" }),
     });
     if (r.status !== 0) {
-      console.error("✗ Falló: node " + script + " (código " + r.status + ")");
+      console.error("✗ Failed: node " + script + " (code " + r.status + ")");
       process.exit(r.status || 1);
     }
   }
-  console.log("✓ Build de Pages (app) listo en dist/sitio");
+  console.log("✓ Pages build (app) ready in dist/sitio");
 }

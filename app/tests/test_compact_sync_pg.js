@@ -17,7 +17,7 @@
 "use strict";
 var PGURL = process.env.PGURL;
 if (!PGURL) {
-  console.log("(omitida: falta PGURL, prueba contra PostgreSQL real)");
+  console.log("(skipped: PGURL is missing, test against real PostgreSQL)");
   process.exit(0);
 }
 var cp = require("node:child_process"),
@@ -852,7 +852,7 @@ prueba(
   try {
     await prepare();
   } catch (e) {
-    console.log("✗ No se pudo preparar la base de pruebas\n   → " + e.message);
+    console.log("✗ The test database could not be prepared\n   → " + e.message);
     await clear();
     process.exit(1);
   }

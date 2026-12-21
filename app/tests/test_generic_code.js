@@ -88,14 +88,12 @@ var live =
     return p[0].test("lapopular:pers-cache");
   });
 if (findings.length || !live) {
-  console.log("✗ Código genérico con datos de una empresa (" + findings.length + ")");
+  console.log("✗ Generic code with a company's data (" + findings.length + ")");
   findings.forEach(function (h) {
     console.log("   → " + h);
   });
-  if (!live) console.log("   → la regla no detecta lo que debe");
+  if (!live) console.log("   → the rule does not detect what it should");
   process.exit(1);
 }
-console.log(
-  "✓ Ningún archivo genérico (" + n + " revisados) nombra a La Popular ni trae marcas o datos de una empresa"
-);
+console.log("✓ No generic file (" + n + " checked) names La Popular or carries a company's brands or data");
 console.log("\n1 ✓, 0 ✗");

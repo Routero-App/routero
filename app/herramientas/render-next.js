@@ -18,7 +18,7 @@ function render(op) {
   require("./generate-templates.js");
   require("./generate-legal.js")();
   const next = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
-  if (!fs.existsSync(next)) throw new Error("Next.js no está instalado: corra `npm ci` en app/");
+  if (!fs.existsSync(next)) throw new Error("Next.js is not installed: run `npm ci` in app/");
   const r = cp.spawnSync(process.execPath, [next, "build"], {
     cwd: ROOT,
     encoding: "utf8",
@@ -26,11 +26,11 @@ function render(op) {
   });
   if (r.status !== 0) {
     process.stderr.write((r.stdout || "") + (r.stderr || ""));
-    throw new Error("next build falló (código " + r.status + ")");
+    throw new Error("next build failed (code " + r.status + ")");
   }
   if (op.verboso) process.stdout.write(r.stdout || "");
   const index = path.join(OUT, "index.html");
-  if (!fs.existsSync(index)) throw new Error("next build no dejó out/index.html");
+  if (!fs.existsSync(index)) throw new Error("next build did not leave out/index.html");
   return OUT;
 }
 module.exports = { render, OUT };
@@ -38,7 +38,7 @@ module.exports = { render, OUT };
 if (require.main === module) {
   try {
     render({ verboso: process.argv.includes("--verboso") });
-    console.log("✓ out/ listo (Next.js): " + path.relative(process.cwd(), path.join(OUT, "index.html")));
+    console.log("✓ out/ ready (Next.js): " + path.relative(process.cwd(), path.join(OUT, "index.html")));
   } catch (e) {
     console.error("✗ " + e.message);
     process.exit(1);

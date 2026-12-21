@@ -357,7 +357,7 @@ async function main(): Promise<void> {
           console.log("  OK");
         } catch (e) {
           failures++;
-          console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
+          console.log(`  FAIL: ${e instanceof Error ? e.message : e}`);
         }
       }
     } finally {
@@ -366,7 +366,7 @@ async function main(): Promise<void> {
   } finally {
     await close();
   }
-  console.log("\n" + (!failures ? "TODO OK" : `${failures} parte(s) con fallas`));
+  console.log("\n" + (!failures ? "ALL OK" : `${failures} part(s) with failures`));
   process.exit(failures ? 1 : 0);
 }
 

@@ -18,10 +18,10 @@ function prueba(name, fn) {
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
-    throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+    throw new Error((m || "") + " expected " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 function cierto(c, m) {
-  if (!c) throw new Error(m || "condición falsa");
+  if (!c) throw new Error(m || "false condition");
 }
 function lanza(fn, text) {
   try {
@@ -30,7 +30,7 @@ function lanza(fn, text) {
     if (text && e.message.indexOf(text) < 0) throw new Error("error distinto: " + e.message);
     return;
   }
-  throw new Error("no lanzó error");
+  throw new Error("did not throw");
 }
 
 /** Creates a new "browser" with the scripts loaded. seedMod(seed) allows changing the seed. */

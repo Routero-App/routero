@@ -174,7 +174,7 @@ async function main() {
     setTimeout(ok, 700);
   });
   assert.equal(m.L.sesion().usuarioId, "u1");
-  console.log("✓ Recuperación: getSession antes del evento no quita el formulario y guarda la clave");
+  console.log("✓ Recovery: getSession before the event does not remove the form and stores the password");
 
   await pause();
   assert.equal(m.aperturas, 1, "the company was read from the server before showing the app");
@@ -250,7 +250,7 @@ async function main() {
     JSON.stringify({ p_empresa: "e1" })
   );
   console.log(
-    "✓ Personalización: solo se vuelve a pedir cuando la versión de la lectura cambió; sin oyentes de volver a la pestaña ni reconexión"
+    "✓ Customization: only requested again when the read's version changed; no tab-return or reconnect listeners"
   );
 
   // every page of one multi-page read announces the version: while the fetch for that version is in flight, the others share it
@@ -270,7 +270,7 @@ async function main() {
   m.esperaPers = null;
   await m.L.personalizacionLeida(5);
   assert.equal(requested() - before, 3, "once finished, the guard is released: the next announcement fetches again");
-  console.log("✓ Personalización: las páginas de una misma lectura comparten una sola petición por versión");
+  console.log("✓ Customization: the pages of one read share a single request per version");
 
   m = mundo();
   var resolve;
@@ -285,7 +285,7 @@ async function main() {
   await pause();
   assert.equal(m.L.sesion(), null);
   assert(m.boton("#lg-entrar"));
-  console.log("✓ SIGNED_OUT pide entrar e ignora respuestas de la sesión anterior");
+  console.log("✓ SIGNED_OUT asks to sign in and ignores responses from the previous session");
 
   /* invitations are matched by the signed-in email: no code, no link, no screen to type it */
   m = mundo({ hash: "#/invitacion/ABCD1234" });
@@ -305,7 +305,7 @@ async function main() {
   );
   assert.equal(m.L.sesion().empresaId, "e1");
   console.log(
-    "✓ El enlace #/invitacion/<código> ya no existe: se ignora; con una sola empresa se entra directo (y se consulta una vez)"
+    "✓ The #/invitacion/<code> link no longer exists: it is ignored; with a single company it enters directly (and queries once)"
   );
 
   /* a failing pending-invitations call never blocks sign-in (it is only a warning; that sign-in has no invitations) */
@@ -329,7 +329,7 @@ async function main() {
   await pause();
   assert(m.boton("#lg-empresa"), "no company and the query failed: create-company screen, no blocking error");
   assert.equal(m.capa().querySelector("#lg-reint"), null);
-  console.log("✓ Si falla routero_invitaciones_pendientes se entra igual (aviso en consola, sin invitaciones)");
+  console.log("✓ If routero_invitaciones_pendientes fails it still enters (console notice, no invitations)");
 
   m = mundo();
   m.espera = Promise.resolve({ data: [] });
@@ -342,7 +342,7 @@ async function main() {
   assert.equal(pending[0][1], undefined, "no arguments: the server uses the session's email");
   assert(m.boton("#lg-empresa"));
   assert(!m.capa().querySelector("#lg-unir") && !m.capa().querySelector("#lg-codigo"), "no code field");
-  console.log("✓ Sin empresa: consulta routero_invitaciones_pendientes sin argumentos y no hay campo de código");
+  console.log("✓ No company: queries routero_invitaciones_pendientes without arguments and there is no code field");
 
   /* "Create account" with the company name blank (someone invited the person): only the user is created, nothing is saved or created */
   m = mundo();
@@ -368,7 +368,7 @@ async function main() {
     }),
     "an empty company name is not saved"
   );
-  console.log("✓ Crear cuenta con la empresa en blanco: solo se crea el usuario (sin empresa, sin prueba gratis)");
+  console.log("✓ Create account with a blank company: only the user is created (no company, no free trial)");
 
   /* An expired or already used email link (tester, Dec 10: #error=access_denied&error_code=otp_expired…): sign-in says so, offers a
      new link, and the error leaves the address */
@@ -388,7 +388,7 @@ async function main() {
   assert(m.boton("#lg-olvide"), "Forgot my password is right there");
   assert(!m.capa().querySelector("#lg-k1"), "not the new-password form");
   assert.deepEqual(addresses, ["/app"], "the error leaves the address");
-  console.log("✓ Enlace del correo vencido: el inicio de sesión lo dice y la dirección queda limpia");
+  console.log("✓ Expired email link: the sign-in says so and the address is left clean");
 
   m = mundo();
   m.sesion = null;
@@ -405,7 +405,9 @@ async function main() {
   var font = fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8");
   assert(!font.includes("\ufffd"));
   assert(!/p_codigo|codigoPendiente|#\/invitacion|[?&]invitacion=/.test(font), "no trace of the code on the client");
-  console.log("✓ Alta: la confirmación vuelve a la app sin código; el cliente no conserva rastro del flujo por código");
+  console.log(
+    "✓ Signup: the confirmation returns to the app without a code; the client keeps no trace of the code flow"
+  );
 
   /* while the company's first read runs, the loading screen shows the app skeleton; it goes away once the company opens */
   m = mundo();
@@ -425,7 +427,7 @@ async function main() {
   openReady();
   await pause();
   assert.equal(m.capa(), null, "the loading screen (and its skeleton) is gone once the company is open");
-  console.log("✓ Carga de la empresa: esqueleto en pantalla mientras llega la primera lectura, y se va al abrir");
+  console.log("✓ Company load: skeleton on screen while the first read arrives, and it goes away on open");
 }
 main().catch(function (e) {
   console.error(e);

@@ -63,12 +63,12 @@ function correrNode() {
       summary = "node:test";
     }
     console.log(
-      (r.status === 0 ? "OK   " : "FALLA") +
+      (r.status === 0 ? "OK   " : "FAIL ") +
         "  " +
         f +
         "  →  " +
         summary.trim() +
-        (ok + bad ? "  (" + ok + " pruebas ✓, " + bad + " ✗)" : "")
+        (ok + bad ? "  (" + ok + " tests ✓, " + bad + " ✗)" : "")
     );
     if (r.status !== 0) {
       failures++;
@@ -96,15 +96,15 @@ function leerArgumentos(argv) {
     else if (a === "--trabajadores") op.trabajadores = parseInt(argv[++i], 10);
     else if (a === "--artefactos") op.artefactos = argv[++i];
     else if (a === "--sin-armar") op.armar = false;
-    else throw new Error("opción desconocida: " + a);
+    else throw new Error("unknown option: " + a);
   }
   if (op.grupo !== null && GROUPS.indexOf(op.grupo) < 0)
-    throw new Error("--grupo debe ser uno de: " + GROUPS.join(", "));
+    throw new Error("--grupo must be one of: " + GROUPS.join(", "));
   if (op.grupo === null && (op.lista || op.solo || op.artefactos || argv.indexOf("--trabajadores") >= 0 || !op.armar))
-    throw new Error("esa opción necesita --grupo (" + GROUPS.join(", ") + ")");
+    throw new Error("that option needs --grupo (" + GROUPS.join(", ") + ")");
   if (op.solo !== null && ["node", "navegador"].indexOf(op.solo) < 0)
-    throw new Error("--solo debe ser node o navegador");
-  if (!(op.trabajadores >= 1)) throw new Error("--trabajadores debe ser un número mayor que 0");
+    throw new Error("--solo must be node or navegador");
+  if (!(op.trabajadores >= 1)) throw new Error("--trabajadores must be a number greater than 0");
   return op;
 }
 
@@ -168,7 +168,7 @@ function correrEntradas(entries, workers, folder) {
       var record = path.join(folder, e.nombre + ".log");
       correrComando(e.cmd, record).then(function (r) {
         results.push({ entrada: e, estado: r.estado, ms: r.ms, registro: record });
-        console.log((r.estado === 0 ? "OK   " : "FALLA") + "  " + e.nombre + "  (" + seconds(r.ms) + ")  " + e.cmd);
+        console.log((r.estado === 0 ? "OK   " : "FAIL ") + "  " + e.nombre + "  (" + seconds(r.ms) + ")  " + e.cmd);
         if (r.estado !== 0) {
           var cola40 = r.salida.trimEnd().split("\n").slice(-40).join("\n");
           console.log(cola40.replace(/^/gm, "    "));
@@ -184,12 +184,12 @@ function correrEntradas(entries, workers, folder) {
 }
 
 function listar(op, entries, withNode) {
-  console.log("Grupo " + op.grupo + (op.solo ? " (solo " + op.solo + ")" : "") + ": qué correría, en orden\n");
+  console.log("Grupo " + op.grupo + (op.solo ? " (solo " + op.solo + ")" : "") + ": what would run, in order\n");
   if (withNode) {
     console.log(
       "  node       app-node            node app/tests/run.js   (" +
         archivosNode().length +
-        " archivos tests/test_*.js y test_*.test.mjs)"
+        " files tests/test_*.js and test_*.test.mjs)"
     );
   }
   entries.forEach(function (e) {
@@ -200,10 +200,10 @@ function listar(op, entries, withNode) {
         (e.nombre + "                   ").slice(0, 19) +
         " " +
         e.cmd +
-        (e.arma ? "   [corre sola: vuelve a armar]" : "")
+        (e.arma ? "   [runs alone: rebuilds]" : "")
     );
   });
-  console.log("\n" + (entries.length + (withNode ? 1 : 0)) + " entradas. Detalle de cada una: tests/groups.js");
+  console.log("\n" + (entries.length + (withNode ? 1 : 0)) + " entries. Details for each one: tests/groups.js");
 }
 
 async function correrGrupo(op) {
@@ -220,7 +220,7 @@ async function correrGrupo(op) {
     results = [];
 
   if (withNode) {
-    console.log("== Pruebas de Node de la app");
+    console.log("== App Node tests");
     var rn = correrNode();
     failures += rn.fallos;
   }
@@ -232,7 +232,7 @@ async function correrGrupo(op) {
   });
   if (fromNode.length) {
     console.log(
-      "== " + (op.grupo === "visual" ? "Revisiones visuales" : op.grupo === "sql" ? "SQL" : "Otras pruebas de Node")
+      "== " + (op.grupo === "visual" ? "Revisiones visuales" : op.grupo === "sql" ? "SQL" : "Other Node tests")
     );
     results = results.concat(await correrEntradas(fromNode, 1, folder));
   }
@@ -242,11 +242,11 @@ async function correrGrupo(op) {
       var ra = await correrComando("node app/build.js", path.join(folder, "armado-previo.log"));
       if (ra.estado !== 0) {
         console.log(ra.salida.trimEnd().split("\n").slice(-20).join("\n"));
-        console.log("\nEl armado falló: no se corren los recorridos de navegador");
+        console.log("\nThe build failed: the browser walkthroughs are not run");
         process.exit(1);
       }
     }
-    console.log("== Recorridos de navegador (" + fromBrowser.length + ", " + op.trabajadores + " a la vez)");
+    console.log("== Browser walkthroughs (" + fromBrowser.length + ", " + op.trabajadores + " at a time)");
     results = results.concat(await correrEntradas(fromBrowser, op.trabajadores, folder));
   }
   var bad = results.filter(function (r) {
@@ -256,14 +256,14 @@ async function correrGrupo(op) {
   console.log(
     "\n" +
       (failures
-        ? failures + " con fallas" + (bad.length ? ": " + bad.map((r) => r.entrada.nombre).join(", ") : "")
-        : "Todo en verde") +
+        ? failures + " with failures" + (bad.length ? ": " + bad.map((r) => r.entrada.nombre).join(", ") : "")
+        : "All green") +
       "  (grupo " +
       op.grupo +
       (op.solo ? ", solo " + op.solo : "") +
       ", " +
       seconds(Date.now() - t0) +
-      "; registros en " +
+      "; logs in " +
       folder +
       ")"
   );
@@ -277,13 +277,13 @@ try {
   console.error(
     "✗ " +
       e.message +
-      "\n  Uso: node tests/run.js [--grupo humo|completo|visual|sql] [--lista] [--solo node|navegador] [--trabajadores N] [--artefactos DIR] [--sin-armar]"
+      "\n  Usage: node tests/run.js [--grupo humo|completo|visual|sql] [--lista] [--solo node|navegador] [--trabajadores N] [--artefactos DIR] [--sin-armar]"
   );
   process.exit(2);
 }
 if (options.grupo === null) {
   var r = correrNode();
-  console.log(r.fallos ? "\n" + r.fallos + " archivo(s) con fallas" : "\nTodo en verde");
+  console.log(r.fallos ? "\n" + r.fallos + " file(s) with failures" : "\nAll green");
   process.exit(r.fallos ? 1 : 0);
 } else {
   correrGrupo(options);

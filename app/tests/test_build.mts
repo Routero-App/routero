@@ -115,7 +115,7 @@ async function main(): Promise<void> {
   if (r.stderr.trim()) console.log(r.stderr.trim());
   check("node build.js termina sin error", r.status === 0, r.stderr);
   if (!fs.existsSync(DIST)) {
-    console.log("No se generó dist/index.html");
+    console.log("dist/index.html was not generated");
     process.exit(1);
   }
 

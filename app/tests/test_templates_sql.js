@@ -3,7 +3,7 @@ var fs = require("fs"),
   path = require("path"),
   cp = require("child_process");
 if (!process.env.PLANTILLAS_PGURL) {
-  console.log("Plantillas SQL: se ejecuta desde supabase/tests/sql.sh");
+  console.log("SQL templates: run from supabase/tests/sql.sh");
   process.exit(0);
 }
 var dir = path.join(__dirname, "../data/plantillas"),
@@ -29,4 +29,4 @@ if (r.status !== 0) {
   console.error(r.stdout, r.stderr, r.error || "");
   process.exit(1);
 }
-console.log("✓ Las cinco plantillas pasan el validador SQL real; rechaza una desconocida");
+console.log("✓ The five templates pass the real SQL validator; rejects an unknown one");

@@ -105,13 +105,13 @@ async function main() {
   assert(!storage.has("__borrado/job/huella"));
   assert(calls.indexOf("routero_borrado_datos") < calls.indexOf("deleteUser"));
   console.log(
-    "✓ Storage por API: elimina empresa y conserva fotos compartidas sin propiedad Auth; recuperación tras fallo"
+    "✓ Storage by API: deletes the company and keeps shared photos without Auth ownership; recovery after failure"
   );
   authFailed = true;
   calls = [];
   await assert.rejects(core.procesar(admin, "job", async () => "huella"));
   assert(!calls.includes("routero_borrado_completar"));
-  console.log("✓ Un fallo de Auth no marca la cuenta como eliminada");
+  console.log("✓ An Auth failure does not mark the account as deleted");
   var op = {
     admin: admin,
     huella: async () => "hash",
@@ -172,7 +172,7 @@ async function main() {
     "request must not process inline"
   );
   console.log(
-    "✓ Endpoint: getUser real, worker protegido, identidad derivada del JWT y respuesta aceptada sin afirmar completado ni procesar en línea (lo despierta el trigger)"
+    "✓ Endpoint: real getUser, protected worker, identity derived from the JWT and accepted response without claiming completion or processing inline (the trigger wakes it)"
   );
   var tabSession = { "routero-auth": "jwt", "routero:1a2b3c4d:empresa": "e" },
     localCalls = [];
@@ -212,9 +212,7 @@ async function main() {
   await ctx.LP.localWipe({ locales: ["e"], usuario: "u", tipo: "empresa" });
   assert.deepStrictEqual(localCalls, ["detener", "vaciar", "descargar"]);
   assert.deepStrictEqual(Object.keys(tabSession), [], "nothing of this tab survives (session, chosen company)");
-  console.log(
-    "✓ Limpieza: detiene la sincronización, vacía la memoria y limpia la pestaña (nada queda en el dispositivo)"
-  );
+  console.log("✓ Cleanup: stops sync, empties memory and clears the tab (nothing stays on the device)");
   vm.runInContext(fs.readFileSync(path.join(root, "public/js/17-account.js"), "utf8"), ctx);
   var invocations = [];
   var sb = {
@@ -237,7 +235,7 @@ async function main() {
   var work = await ctx.LP.cuenta.pedir(sb, { tipo: "cuenta", usuario: "u", confirmacion: "ELIMINAR MI CUENTA" });
   assert.strictEqual(invocations[0].headers.Authorization, "Bearer token-actor");
   assert.strictEqual(work.id, "job");
-  console.log("✓ Cliente: captura token del actor, rechaza cambio de cuenta y devuelve la solicitud aceptada");
+  console.log("✓ Client: captures the actor's token, rejects an account switch and returns the accepted request");
 
   // Confirm the account-deletion modal builds its body with DOM nodes (no HTML string, AGENTS.md rule 9).
   function fakeNode(tag) {
@@ -319,7 +317,7 @@ async function main() {
     searchBy(modalSeen.contenido, (n) => n.tag === "p" && n.id === "cu-error" && n.attrs.role === "alert"),
     "missing #cu-error alert"
   );
-  console.log("✓ Modal de eliminación: construido con DOM (sin html en texto), conserva #cu-frase y #cu-error");
+  console.log("✓ Deletion modal: built with the DOM (no HTML in text), keeps #cu-frase and #cu-error");
 }
 main().catch((e) => {
   console.error("✗ " + e.stack);

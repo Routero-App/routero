@@ -107,7 +107,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     assert.ok(fake.borrados.at(-1).tipo === "empresa" && fake.borrados.at(-1).empresa === "e-1");
     assert.ok(!fake.externas.length);
     await ctx.close();
-    console.log("✓ " + name + ": permisos, confirmación, último gestor, cuenta/empresa y limpieza local");
+    console.log("✓ " + name + ": permissions, confirmation, last manager, account/company and local cleanup");
   }
 }
 
@@ -124,7 +124,7 @@ export async function publica(url: string, nav: Browser): Promise<void> {
   assert.ok(!fake.externas.length);
   assert.ok(!errors.length, JSON.stringify(errors));
   await ctx.close();
-  console.log("✓ web pública: solicitud sin instalar ni aceptar documentos");
+  console.log("✓ public web: request without installing or accepting documents");
 }
 
 async function main(): Promise<void> {

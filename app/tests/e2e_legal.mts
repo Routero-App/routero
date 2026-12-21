@@ -404,7 +404,7 @@ async function main(): Promise<void> {
     total += await run(name, "file://" + routes[name], nav);
   }
   await nav.close();
-  console.log("\n" + (!total ? "TODO EN VERDE" : `${total} recorridos con fallas`));
+  console.log("\n" + (!total ? "ALL GREEN" : `${total} walkthroughs with failures`));
   process.exit(total ? 1 : 0);
 }
 

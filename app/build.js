@@ -191,7 +191,7 @@ function construirUnArchivo(original) {
     if (rel === "manifest") return ""; // no aplica a un archivo suelto
     if (!esLocal(href)) return label;
     var route = limpiarRuta(href);
-    if (!existe(route)) throw new Error("index.html enlaza " + href + " pero el archivo no existe");
+    if (!existe(route)) throw new Error("index.html enlaza " + href + " but the file does not exist");
     if (/\bstylesheet\b/.test(rel)) {
       css++;
       var half = attribute(label, "media");
@@ -230,9 +230,9 @@ function construirUnArchivo(original) {
     var src = attribute(label, "src");
     if (!src) return label;
     if (!esLocal(src))
-      throw new Error("index.html carga un script externo (" + src + "): la app debe funcionar sin internet");
+      throw new Error("index.html loads an external script (" + src + "): the app must work without internet");
     var route = limpiarRuta(src);
-    if (!existe(route)) throw new Error("index.html carga " + src + " pero el archivo no existe");
+    if (!existe(route)) throw new Error("index.html carga " + src + " but the file does not exist");
     js++;
     var pre = first ? "<script>window.LP_SIN_SW = true; window.LP_SIN_FOTOS = true;</script>\n  " : "";
     first = false;
@@ -266,7 +266,7 @@ function construirUnArchivo(original) {
     return label;
   });
   if (leftovers.length)
-    throw new Error("Quedaron referencias a archivos en dist/index.html:\n  " + leftovers.join("\n  "));
+    throw new Error("References to files remained in dist/index.html:\n  " + leftovers.join("\n  "));
 
   return { html: html, css: css, js: js, iconos: icons, version: version };
 }
@@ -427,11 +427,13 @@ function compilarPagina(pageRel, html, pageName) {
         inHeader = headerEnd >= 0 && position < headerEnd;
       block.replace(/<script\b[^>]*>/gi, function (label) {
         var src = attribute(label, "src");
-        if (!esLocal(src)) throw new Error(pageRel + " carga un script externo (" + src + ")");
+        if (!esLocal(src)) throw new Error(pageRel + " loads an external script (" + src + ")");
         if (attribute(label, "type") || /\s(async|defer)\b/i.test(label))
-          throw new Error(pageRel + ": " + label + " tiene type/async/defer: no se sabe juntar sin cambiar el orden");
+          throw new Error(
+            pageRel + ": " + label + " has type/async/defer: it cannot be bundled without changing the order"
+          );
         var route = resolve(src);
-        if (!existe(route)) throw new Error(pageRel + " carga " + src + " pero el archivo no existe");
+        if (!existe(route)) throw new Error(pageRel + " carga " + src + " but the file does not exist");
         routes.push(route);
         return label;
       });
@@ -442,7 +444,7 @@ function compilarPagina(pageRel, html, pageName) {
         if (routes.length > 1 && /^(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n]*\n)*(["'])use strict\1/.test(font))
           throw new Error(
             route +
-              ' empieza con "use strict" fuera de una función: no se puede juntar con otros scripts sin cambiar su comportamiento'
+              ' starts with "use strict" outside a function: it cannot be bundled with other scripts without changing its behavior'
           );
         return minJS(font, route).replace(/\s+$/, "");
       });
@@ -467,7 +469,9 @@ function compilarPagina(pageRel, html, pageName) {
         routes
           .map(function (route) {
             if (path.posix.dirname(route) !== "css")
-              throw new Error(pageRel + ": la hoja " + route + " no está en css/ (sus url() relativos cambiarían)");
+              throw new Error(
+                pageRel + ": the stylesheet " + route + " is not in css/ (its relative url() would change)"
+              );
             return minCSS(leerTexto(route), route).replace(/\s+$/, "");
           })
           .join("\n") + "\n";
@@ -480,9 +484,9 @@ function compilarPagina(pageRel, html, pageName) {
       var rel = (attribute(label, "rel") || "").toLowerCase(),
         href = attribute(label, "href");
       if (/\bstylesheet\b/.test(rel) && esLocal(href)) {
-        if (attribute(label, "media")) throw new Error(pageRel + ": " + label + " tiene media=: no se sabe juntar");
+        if (attribute(label, "media")) throw new Error(pageRel + ": " + label + " has media=: it cannot be bundled");
         var route = resolve(href);
-        if (!existe(route)) throw new Error(pageRel + " enlaza " + href + " pero el archivo no existe");
+        if (!existe(route)) throw new Error(pageRel + " enlaza " + href + " but the file does not exist");
         group.push(route);
       } else {
         close();
@@ -535,7 +539,7 @@ function construirSitio(original) {
   var groups = [];
   function put(rel, content) {
     if (output[rel] !== undefined && String(output[rel]) !== String(content))
-      throw new Error("dos contenidos distintos para " + rel);
+      throw new Error("two different contents for " + rel);
     output[rel] = content;
   }
   function page(rel, html, name) {
@@ -605,7 +609,8 @@ function construirSitio(original) {
       });
     });
   Object.keys(orders).forEach(function (p) {
-    if (output[p] === undefined) throw new Error("dist/sitio no tendría " + p + " (lo pide una página o el manifest)");
+    if (output[p] === undefined)
+      throw new Error("dist/sitio would not have " + p + " (a page or the manifest asks for it)");
   });
 
   // Only hashed, compiled files in js/ and css/ (plus the vendor license): no individual source file is left behind
@@ -613,13 +618,13 @@ function construirSitio(original) {
   Object.keys(output).forEach(function (f) {
     if (!/^(js|css)\//.test(f) || f === "js/vendor/SUPABASE-LICENSE.txt") return;
     if (!/^(js|css)\/[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/.test(f))
-      throw new Error("archivo sin compilar en dist/sitio: " + f);
+      throw new Error("uncompiled file in dist/sitio: " + f);
     if (
       !C.PREFIJOS_HASH.some(function (p) {
         return ("/" + f).indexOf(p) === 0;
       })
     )
-      throw new Error(f + " no tiene regla de caché en herramientas/headers.js (PREFIJOS_HASH)");
+      throw new Error(f + " has no cache rule in herramientas/headers.js (PREFIJOS_HASH)");
   });
 
   // Service worker: precache = start URL + pages + everything they and the manifest ask for; VERSION + build hash
@@ -652,7 +657,7 @@ function construirSitio(original) {
   );
   var sw = leerTexto("sw.js");
   if (!/var ARCHIVOS = \[[\s\S]*?\];/.test(sw) || !/\nself\.addEventListener\(/.test(sw))
-    throw new Error("sw.js: no se encontró ARCHIVOS o el primer addEventListener");
+    throw new Error("sw.js: ARCHIVOS or the first addEventListener was not found");
   sw = sw
     .replace(/var ARCHIVOS = \[[\s\S]*?\];/, function () {
       return "var ARCHIVOS = " + JSON.stringify(preload) + ";";
@@ -702,9 +707,9 @@ function verificarSemillaNeutra() {
     bad.push("textos de La Popular");
   if (bad.length)
     throw new Error(
-      "js/00-seed-data.js no es la semilla neutra (" +
+      "js/00-seed-data.js is not the neutral seed (" +
         bad.join(", ") +
-        "): los datos reales de una empresa no van en el repositorio ni se publican"
+        "): a company's real data does not go in the repository and is not published"
     );
 }
 
@@ -728,15 +733,15 @@ function main() {
   fs.writeFileSync(target, r.html);
   var bytes = fs.statSync(target).size;
   console.log(
-    "dist/index.html listo: " +
+    "dist/index.html ready: " +
       (bytes / 1024).toFixed(0) +
       " KB (" +
       r.js +
       " scripts, " +
       r.css +
-      " hojas de estilo, " +
+      " stylesheets, " +
       r.iconos +
-      " íconos en línea; versión " +
+      " inline icons; version " +
       r.version +
       ")"
   );
@@ -744,11 +749,11 @@ function main() {
 
   var s = construirSitio(original);
   console.log(
-    "dist/sitio/ listo: " +
+    "dist/sitio/ ready: " +
       s.n +
-      " archivos, build " +
+      " files, build " +
       s.hashBuild +
-      (ESBUILD ? " (minificado con esbuild)" : " (SIN minificar: falta esbuild)") +
+      (ESBUILD ? " (minified with esbuild)" : " (NOT minified: esbuild is missing)") +
       ": " +
       s.grupos
         .map(function (g) {
@@ -764,6 +769,6 @@ function main() {
 try {
   main();
 } catch (e) {
-  console.error("✗ build falló: " + e.message);
+  console.error("✗ build failed: " + e.message);
   process.exit(1);
 }

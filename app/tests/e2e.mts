@@ -600,14 +600,14 @@ async function main(): Promise<void> {
     } catch (e) {
       failures += 1;
       await pr.captura("FALLA");
-      console.log(`  FALLA en el paso ${pr.pasos + 1}: ${e instanceof Error ? e.message : e}`);
+      console.log(`  FAIL at step ${pr.pasos + 1}: ${e instanceof Error ? e.message : e}`);
       if (pr.errores.length) {
-        console.log("  Errores de consola:\n   " + pr.errores.join("\n   "));
+        console.log("  Console errors:\n   " + pr.errores.join("\n   "));
       }
     }
   }
   await nav.close();
-  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} recorrido(s) con fallas`));
+  console.log("\n" + (!failures ? "ALL GREEN" : `${failures} walkthrough(s) with failures`));
   process.exit(failures ? 1 : 0);
 }
 

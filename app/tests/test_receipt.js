@@ -10,7 +10,7 @@ var ok = 0,
 function prueba(name, fn) {
   try {
     var r = fn();
-    if (r === false) throw new Error("devolvió false");
+    if (r === false) throw new Error("returned false");
     ok++;
     console.log("✓ " + name);
   } catch (e) {
@@ -19,10 +19,10 @@ function prueba(name, fn) {
   }
 }
 function igual(a, b, msj) {
-  if (a !== b) throw new Error((msj || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+  if (a !== b) throw new Error((msj || "") + " expected " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 function cierto(c, msj) {
-  if (!c) throw new Error(msj || "condición falsa");
+  if (!c) throw new Error(msj || "false condition");
 }
 function length(s) {
   return Array.from(s).length;
@@ -33,8 +33,7 @@ function textoDe(lines, cols) {
 function verificarAncho(lines, cols, name) {
   var t = R.aTexto(lines, cols);
   t.forEach(function (r, i) {
-    if (length(r) > cols)
-      throw new Error(name + " renglón " + i + " mide " + length(r) + " > " + cols + ": «" + r + "»");
+    if (length(r) > cols) throw new Error(name + " line " + i + " mide " + length(r) + " > " + cols + ": «" + r + "»");
   });
   // double width: each letter takes 2 columns
   R._interno.renglones(lines, cols).forEach(function (x) {

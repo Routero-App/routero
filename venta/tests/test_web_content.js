@@ -139,7 +139,7 @@ try {
   assert.ok(!read("get-started/index.html").includes("/resources/before-your-route/"));
   assert.ok(!fs.existsSync(path.join(out, "resources", "before-your-route")));
   console.log(
-    "✓ Web: registros bilingües, edición reutilizada sin plantillas, borradores/futuros/vencidos privados, HTML escapado y formularios solo por correo"
+    "✓ Web: bilingual records, edits reused without templates, private drafts/future/expired, escaped HTML and forms by email only"
   );
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

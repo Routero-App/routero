@@ -22,10 +22,10 @@ function prueba(n, f) {
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
-    throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+    throw new Error((m || "") + " expected " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 function cierto(c, m) {
-  if (!c) throw new Error(m || "condición falsa");
+  if (!c) throw new Error(m || "false condition");
 }
 function read(f) {
   return fs.readFileSync(path.join(ROOT, f), "utf8");
@@ -169,7 +169,7 @@ prueba("native-app: identity, capacitor.config, pinned versions and no secrets",
 prueba("native-app: scheme = appId also in the generated Info.plist/Manifest (if they exist)", function () {
   var has = fs.existsSync(path.join(ROOT, "native-app/android")) || fs.existsSync(path.join(ROOT, "native-app/ios"));
   if (!has) {
-    console.log("  (sin android/ ni ios/ generados: se omite)");
+    console.log("  (no generated android/ or ios/: skipped)");
     return;
   }
   igual(require(path.join(ROOT, "native-app/scripts/verify.js")).verificar({ nativo: true }), []);
@@ -219,7 +219,7 @@ prueba(
 
 prueba("native-app/www copied from dist/sitio (if already built)", function () {
   if (!fs.existsSync(path.join(ROOT, "native-app/www/index.html"))) {
-    console.log("  (www/ no existe: corra npm run web en native-app; se omite)");
+    console.log("  (www/ does not exist: run npm run web in native-app; skipped)");
     return;
   }
   igual(require(path.join(ROOT, "native-app/scripts/verify.js")).verificar({ www: true }), []);

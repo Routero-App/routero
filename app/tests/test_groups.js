@@ -28,7 +28,7 @@ function prueba(name, f) {
   }
 }
 function cierto(c, m) {
-  if (!c) throw new Error(m || "condición falsa");
+  if (!c) throw new Error(m || "false condition");
 }
 function archivosDe(cmd) {
   return cmd.split(/\s+/).filter(function (p) {
@@ -111,7 +111,5 @@ prueba("CI runs the groups with the runner", function () {
   });
 });
 
-console.log(
-  (bad ? "✗ " : "✓ ") + "Mapa de pruebas: " + ok + " comprobaciones en verde" + (bad ? ", " + bad + " con fallas" : "")
-);
+console.log((bad ? "✗ " : "✓ ") + "Test map: " + ok + " checks green" + (bad ? ", " + bad + " with failures" : ""));
 process.exit(bad ? 1 : 0);

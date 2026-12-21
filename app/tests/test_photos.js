@@ -18,10 +18,10 @@ function prueba(n, f) {
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
-    throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+    throw new Error((m || "") + " expected " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 function cierto(c, m) {
-  if (!c) throw new Error(m || "condición falsa");
+  if (!c) throw new Error(m || "false condition");
 }
 
 function context(op) {
@@ -192,7 +192,7 @@ prueba("photo package: manifest, files, sizes and seed match", function () {
   });
   igual(onDisk.length, n, "unused or missing files in fotos/");
   cierto(total < 1024 * 1024, "el paquete pesa " + total + " B");
-  console.log("  (" + n + " archivos, " + (total / 1024).toFixed(0) + " KB)");
+  console.log("  (" + n + " files, " + (total / 1024).toFixed(0) + " KB)");
 });
 var p = Promise.resolve();
 queue.forEach(function (c) {

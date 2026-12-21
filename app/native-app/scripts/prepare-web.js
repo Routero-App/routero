@@ -27,7 +27,7 @@ const production = args.includes("--produccion");
 function run(cmd, argv, env) {
   const r = cp.spawnSync(cmd, argv, { cwd: ROOT, stdio: "inherit", env: Object.assign({}, process.env, env || {}) });
   if (r.status !== 0) {
-    console.error("✗ falló: " + cmd + " " + argv.join(" "));
+    console.error("✗ failed: " + cmd + " " + argv.join(" "));
     process.exit(r.status || 1);
   }
 }
@@ -41,7 +41,7 @@ if (!args.includes("--sin-build")) {
   );
 }
 if (!fs.existsSync(path.join(SITE, "index.html"))) {
-  console.error("✗ Falta dist/sitio/index.html: corra node build.js (con ROUTERO_PUBLICO=1)");
+  console.error("✗ dist/sitio/index.html is missing: run node build.js (with ROUTERO_PUBLICO=1)");
   process.exit(1);
 }
 
@@ -52,12 +52,12 @@ if (production) {
     const ids = (t.match(/["']?id["']?\s*:\s*["']CL-[0-9]+["']/g) || []).filter((x) => !/CL-0000/.test(x));
     if (ids.length) {
       console.error(
-        "✗ js/" + f + " lleva " + ids.length + " fichas de clientes: la semilla publicada debe ser la neutra"
+        "✗ js/" + f + " lleva " + ids.length + " customer records: the published seed must be the neutral one"
       );
       process.exit(1);
     }
     if (/thepopulardistributor|phillybevtax|La Popular Distribuidora|Distribuidora La Popular/i.test(t)) {
-      console.error("✗ js/" + f + " lleva datos de La Popular");
+      console.error("✗ js/" + f + " carries La Popular data");
       process.exit(1);
     }
   }
@@ -83,4 +83,4 @@ let n = 0;
     }
   }
 })(SITE, WWW);
-console.log("✓ native-app/www listo: " + n + " archivos (sin sw.js)");
+console.log("✓ native-app/www ready: " + n + " files (without sw.js)");

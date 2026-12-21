@@ -33,7 +33,7 @@ function correrNext(args, extra) {
         stdio: "inherit",
       }
     );
-    if (r.status !== 0) throw new Error("npm ci falló en venta/");
+    if (r.status !== 0) throw new Error("npm ci failed in venta/");
   }
   return cp.spawnSync(process.execPath, [next, ...args], {
     cwd: here,
@@ -63,7 +63,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.rmSync(references, { recursive: true, force: true });
 // --webpack: also works when node_modules is a symlink (the tests build copies of venta/ that way); Turbopack refuses symlinks outside the project
 const r = correrNext(["build", "--webpack"]);
-if (r.status !== 0) throw new Error("next build falló");
+if (r.status !== 0) throw new Error("next build failed");
 // The page list, urls and stylesheet come from plain TypeScript that Node loads natively (src/site/data.ts, no JSX); the pages themselves are
 // written by Next (the React components in src/site/).
 process.env.VENTA_RAIZ = here;
@@ -87,10 +87,10 @@ fs.mkdirSync(output, { recursive: true });
 function reconstruir(file) {
   const raw = fs.readFileSync(path.join(out, file), "utf8");
   const m = /^<!DOCTYPE html>(<html [\s\S]*<\/html>)(?:<div id="__next"><\/div>)?(?:undefined)?$/.exec(raw);
-  if (!m) throw new Error("Next escribió " + file + " con una estructura inesperada");
+  if (!m) throw new Error("Next wrote " + file + " with an unexpected structure");
   const page = complete(m[1]);
   // no JavaScript, no Next markup, one charset and one viewport (React writes the attribute as charSet; HTML does not care about the case)
-  if (/<script|__next|<noscript|_next\//i.test(page)) throw new Error(file + ": contiene scripts o marcas de Next");
+  if (/<script|__next|<noscript|_next\//i.test(page)) throw new Error(file + ": contains scripts or Next markers");
   if ((page.match(/<meta charset=/gi) || []).length !== 1 || (page.match(/<meta name="viewport"/g) || []).length !== 1)
     throw new Error(file + ": charset/viewport duplicado");
   return page;
@@ -100,10 +100,10 @@ function publish(page, target) {
   const file = page.url.slice(1) + "index.html";
   const reference = path.join(references, file);
   if (!fs.existsSync(reference))
-    throw new Error("Falta la referencia de " + page.url + " (¿getStaticProps no corrió?)");
+    throw new Error("Missing the reference of " + page.url + " (did getStaticProps not run?)");
   const html = reconstruir(file);
   if (html !== fs.readFileSync(reference, "utf8"))
-    throw new Error("La página de Next no coincide con la de react-dom/server: " + page.url);
+    throw new Error("The Next page does not match react-dom/server's: " + page.url);
   write(target, html);
 }
 for (const page of g.paginas) publish(page, page.url.slice(1) + "index.html");
@@ -161,14 +161,14 @@ copy(path.join(root, "public", "iconos", "icono-180.png"), path.join(output, "im
 copy(path.join(here, "public", "img", "favicon.ico"), path.join(output, "favicon.ico"));
 
 console.log(
-  "Web de venta lista en " +
+  "Sales website ready in " +
     path.relative(process.cwd(), output) +
     " (" +
     g.total +
-    " páginas, APP_URL=" +
+    " pages, APP_URL=" +
     g.config.APP_URL +
     ", SITE_URL=" +
     g.config.SITE_URL +
-    (g.publicado ? "" : "; documentos legales en borrador: noindex") +
+    (g.publicado ? "" : "; legal documents in draft: noindex") +
     ")"
 );

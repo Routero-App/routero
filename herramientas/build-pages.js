@@ -24,7 +24,7 @@ function run(cmd, args, cwd) {
 }
 function node(args, cwd) {
   if (!run(process.execPath, args, cwd)) {
-    console.error("✗ Falló: node " + args.join(" "));
+    console.error("✗ Failed: node " + args.join(" "));
     process.exit(1);
   }
 }
@@ -60,6 +60,6 @@ if (which === "app") {
   copy(path.join(SALE, "dist"), path.join(ROOT, "sitio-venta", "dist"));
   console.log("✓ venta/dist copied to sitio-venta/dist (legacy Cloudflare output directory)");
 } else {
-  console.error("Uso: node herramientas/build-pages.js app|venta");
+  console.error("Usage: node herramientas/build-pages.js app|venta");
   process.exit(2);
 }

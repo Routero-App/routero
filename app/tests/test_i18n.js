@@ -224,7 +224,7 @@ var sinUso = Object.keys(en).filter(function (k) {
   );
 });
 if (process.env.I18N_VERBOSO)
-  console.log("   claves sin uso estático (" + sinUso.length + "): " + sinUso.slice(0, 40).join(", "));
+  console.log("   keys without static use (" + sinUso.length + "): " + sinUso.slice(0, 40).join(", "));
 
 /* ---------- (c) loose Spanish in the interface code ---------- */
 var PALABRAS = (

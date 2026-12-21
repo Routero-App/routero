@@ -22,11 +22,11 @@ files.forEach(function (f) {
         return /✓|✗/.test(l);
       })
       .pop() || "";
-  console.log((r.status === 0 ? "OK   " : "FALLA") + "  " + f + "  →  " + summary.trim());
+  console.log((r.status === 0 ? "OK   " : "FAIL ") + "  " + f + "  →  " + summary.trim());
   if (r.status !== 0) {
     failures++;
     console.log(output);
   }
 });
-console.log(failures ? "\n" + failures + " archivo(s) con fallas" : "\nTodo en verde");
+console.log(failures ? "\n" + failures + " file(s) with failures" : "\nAll green");
 process.exit(failures ? 1 : 0);

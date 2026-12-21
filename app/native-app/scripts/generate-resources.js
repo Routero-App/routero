@@ -52,14 +52,14 @@ async function splash(logoSvg, background, output) {
 
 (async function () {
   if (!/<!--ARTE-->/.test(font) || !/id="r-bg"/.test(font))
-    throw new Error("public/iconos/routero.svg ya no tiene las marcas ARTE / r-bg que usa este script");
+    throw new Error("public/iconos/routero.svg no longer has the ARTE / r-bg marks this script uses");
   fs.mkdirSync(OUT, { recursive: true });
   await svgAPng(square(font), 1024, "icon-only.png", { sinTransparencia: true }); // iOS: square, no transparency
   await svgAPng(soloArte(square(font), 0.66), 1024, "icon-foreground.png"); // Android adaptable: primer plano
   await svgAPng(backgroundOnly(font), 1024, "icon-background.png", { sinTransparencia: true }); // Android adaptable: fondo
   await splash(font, LIGHT_BACKGROUND, "splash.png");
   await splash(font, DARK_BACKGROUND, "splash-dark.png");
-  console.log("✓ assets/ listo: icon-only, icon-foreground, icon-background, splash, splash-dark");
+  console.log("✓ assets/ ready: icon-only, icon-foreground, icon-background, splash, splash-dark");
   if (process.argv.includes("--nativo")) {
     const bin = path.join(APP, "node_modules", ".bin", "capacitor-assets");
     const r = cp.spawnSync(

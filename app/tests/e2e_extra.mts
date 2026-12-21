@@ -415,11 +415,11 @@ async function main(): Promise<void> {
       console.log("  OK");
     } catch (e) {
       failures += 1;
-      console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
+      console.log(`  FAIL: ${e instanceof Error ? e.message : e}`);
     }
   }
   await nav.close();
-  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  console.log("\n" + (!failures ? "ALL GREEN" : `${failures} with failures`));
   process.exit(failures ? 1 : 0);
 }
 

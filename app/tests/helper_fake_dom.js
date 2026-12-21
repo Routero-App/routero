@@ -16,7 +16,7 @@ function matches(el, sel) {
   return sel.split(",").some(function (s) {
     s = s.trim();
     var m = /^([a-z0-9-]*)((?:[#.][\w-]+|\[[^\]]+\]|:not\(:empty\))*)$/i.exec(s);
-    if (!m) throw new Error("selector no soportado por el DOM falso: " + s);
+    if (!m) throw new Error("selector not supported by the fake DOM: " + s);
     if (m[1] && el.tagName !== m[1].toUpperCase()) return false;
     var parts = m[2].match(/[#.][\w-]+|\[[^\]]+\]/g) || [];
     return parts.every(function (p) {

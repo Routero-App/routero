@@ -230,7 +230,7 @@ async function main() {
   await pause();
   assert.equal(m.reenvios.length, 1, "within 60 s nothing is sent");
   console.log(
-    "✓ Nueva empresa sin sesión: pantalla de revisar el correo, reenvío con tipo signup, correo escrito y el mismo redirect; segundo toque sin envío"
+    "✓ New company without a session: check-your-email screen, resend with type signup, typed email and the same redirect; second tap sends nothing"
   );
 
   /* the cooldown survives a redraw of the screen; after 60 s it is available again */
@@ -254,12 +254,12 @@ async function main() {
   m.nodo("#lg-reenviar").onclick();
   await pause();
   assert.equal(m.reenvios.length, 2);
-  console.log("✓ La espera de 60 s sobrevive a redibujar la pantalla y termina a los 60 s");
+  console.log("✓ The 60 s wait survives redrawing the screen and ends at 60 s");
 
   /* nothing about the email is stored (only the pending company name that already existed) */
   assert(!/correo\.com/i.test(m.todoLoGuardado()), m.todoLoGuardado());
   assert.deepEqual(Array.from(m.guardado.keys()), ["routero:anon:empresa-pendiente"]);
-  console.log("✓ El correo no se guarda en la pestaña (solo el nombre de la empresa pendiente, en sessionStorage)");
+  console.log("✓ The email is not stored in the tab (only the pending company name, in sessionStorage)");
 
   /* 2) rapid taps: one request while the first is in flight */
   m = mundo();
@@ -274,7 +274,7 @@ async function main() {
   m.soltar();
   await pause();
   assert.equal(m.aviso(), m.t_("login.reenvioOk"));
-  console.log("✓ Toques rápidos: una sola petición");
+  console.log("✓ Fast taps: a single request");
 
   /* 3) rate limit */
   m = mundo();
@@ -285,7 +285,7 @@ async function main() {
   assert.equal(m.error(), m.t_("login.reenvioLimite"));
   assert(!/security purposes|once every/i.test(m.error()) && m.aviso() === "");
   assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "true", "after the limit the wait continues");
-  console.log("✓ Límite de envíos del servidor: mensaje propio, sin texto del servidor");
+  console.log("✓ Server send limit: own message, no server text");
 
   /* 4) network failure (returned or thrown): message, and retry allowed right away */
   for (var mode of ["red", "lanza"]) {
@@ -308,7 +308,7 @@ async function main() {
     assert.equal(m.aviso(), m.t_("login.reenvioOk"));
     assert.equal(m.error(), "");
   }
-  console.log("✓ Falla de red: mensaje de conexión y se puede reintentar enseguida");
+  console.log("✓ Network failure: connection message and it can be retried right away");
 
   /* 5) other server errors: generic message, never the raw text */
   m = mundo();
@@ -318,7 +318,7 @@ async function main() {
   await pause();
   assert.equal(m.error(), m.t_("login.m"));
   assert(!/smtp|interno/i.test(m.capa().innerHTML));
-  console.log("✓ Otro error del servidor: mensaje genérico, nunca el texto crudo");
+  console.log("✓ Other server error: generic message, never the raw text");
 
   /* 7) sign-in that fails because the email is not confirmed */
   m = mundo();
@@ -345,7 +345,7 @@ async function main() {
     "after redraw it is still offered, with its wait"
   );
   assert(!/pendiente@x/i.test(m.todoLoGuardado()));
-  console.log("✓ Entrar sin confirmar el correo (login.3): ofrece reenviar a la dirección escrita");
+  console.log("✓ Sign in without confirming the email (login.3): offers to resend to the typed address");
 
   m = mundo();
   m.entradaError = { message: "Invalid login credentials", code: "invalid_credentials", status: 400 };
@@ -357,7 +357,7 @@ async function main() {
   await pause();
   assert.equal(m.error(), m.t_("login.2"));
   assert(!m.hay("#lg-reenviar"));
-  console.log("✓ Una contraseña incorrecta no ofrece reenviar");
+  console.log("✓ A wrong password does not offer to resend");
 
   /* 8) English: keys exist and read as expected */
   m = mundo({ idioma: "en" });
@@ -366,7 +366,7 @@ async function main() {
   m.nodo("#lg-reenviar").onclick();
   await pause();
   assert.match(m.aviso(), /^If this address has a sign-up waiting/);
-  console.log("✓ Inglés: textos del reenvío");
+  console.log("✓ English: resend texts");
 }
 main().catch(function (e) {
   console.error(e);

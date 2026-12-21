@@ -45,4 +45,4 @@ assert.deepEqual(
       })
       .join(", ")
 );
-console.log("OK prueba_preferencias_claves: " + keys.length + " claves válidas");
+console.log("OK prueba_preferencias_claves: " + keys.length + " valid keys");

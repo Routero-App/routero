@@ -574,7 +574,7 @@ prueba("Performance: 5,000 sales (3 lines) and 2,000 collections in a single pas
   var ms2 = Number(process.hrtime.bigint() - t0) / 1e6;
   assert(ms2 < 300, "restringido tardó " + ms2.toFixed(1) + " ms");
   P.poner(null);
-  console.log("   (5.000 ventas: " + ms.toFixed(1) + " ms; con alcance propio: " + ms2.toFixed(1) + " ms)");
+  console.log("   (5.000 ventas: " + ms.toFixed(1) + " ms; with own scope: " + ms2.toFixed(1) + " ms)");
 });
 
 console.log("\n" + ok + " ✓   0 ✗");

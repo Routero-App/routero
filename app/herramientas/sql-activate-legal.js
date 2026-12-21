@@ -16,14 +16,14 @@ const generate = require("./generate-legal.js");
 const data = generate();
 const c = data.config;
 if (!c.publicado) {
-  console.error("legal/config.json no está publicado: no hay documentos finales que activar.");
+  console.error("legal/config.json is not published: there are no final documents to activate.");
   process.exit(1);
 }
 const TAG = "$routero_legal$";
 const lit = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 const rows = Object.keys(data.documentos).map(function (k) {
   const d = data.documentos[k];
-  if (d.texto.indexOf(TAG) >= 0) throw new Error("El texto de " + k + " contiene " + TAG);
+  if (d.texto.indexOf(TAG) >= 0) throw new Error("The text of " + k + " contiene " + TAG);
   return (
     "insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values (" +
     lit(d.id) +
@@ -70,5 +70,5 @@ const sql =
   " order by tipo;\n";
 fs.writeFileSync(path.join(root, "legal", "activar-legales.sql"), sql);
 console.log(
-  "✓ legal/activar-legales.sql (" + Object.keys(data.documentos).length + " documentos, versión " + c.version + ")"
+  "✓ legal/activar-legales.sql (" + Object.keys(data.documentos).length + " documents, version " + c.version + ")"
 );

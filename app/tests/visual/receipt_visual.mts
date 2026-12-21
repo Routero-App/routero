@@ -151,7 +151,7 @@ async function main(): Promise<void> {
     );
     if (!ok) {
       failures.push(name);
-      console.log("   peor renglón:", JSON.stringify(r.peor), "errores:", errores, "inversos:", r.inversos.slice(0, 3));
+      console.log("   worst line:", JSON.stringify(r.peor), "errores:", errores, "inversos:", r.inversos.slice(0, 3));
     }
     await pagina.close();
   }
@@ -195,7 +195,7 @@ async function main(): Promise<void> {
   let ok = info.sw <= 390 && info.dentro && 0.5 < info.esc && info.esc < 0.7 && info.h > 300 && !errors.length;
   console.log(
     (ok ? "✓" : "✗") +
-      ` vistaPrevia en 390 px: escala ${fmt(info.esc, 3)}, alto ${info.h} px, scrollWidth ${info.sw}, papel dentro del elemento: ${info.dentro ? "True" : "False"}`
+      ` vistaPrevia at 390 px: scale ${fmt(info.esc, 3)}, height ${info.h} px, scrollWidth ${info.sw}, paper inside the element: ${info.dentro ? "True" : "False"}`
   );
   if (!ok) {
     failures.push("vistaPrevia");
@@ -213,7 +213,7 @@ async function main(): Promise<void> {
   ok = Math.abs(widthMm - 80) < 1.5 && boxes.length === 1;
   console.log(
     (ok ? "✓" : "✗") +
-      ` impresión navegador: ${boxes.length} página(s) PDF de ${fmt(widthMm, 1)} × ${fmt(heightMm, 1)} mm (esperado 80 mm de ancho, 1 página)`
+      ` browser print: ${boxes.length} PDF page(s) of ${fmt(widthMm, 1)} × ${fmt(heightMm, 1)} mm (expected 80 mm wide, 1 page)`
   );
   if (!ok) {
     failures.push("pdf");
@@ -222,8 +222,9 @@ async function main(): Promise<void> {
   await page.close();
   await nav.close();
 
-  console.log(`\nCapturas en ${SCREENSHOTS}  (HTML/PDF temporales en ${tmp})`);
-  console.log("RESULTADO:", !failures.length ? "todo bien" : "FALLAS: " + failures.join(", "));
+  console.log(`
+Screenshots in ${SCREENSHOTS}  (temporary HTML/PDF in ${tmp})`);
+  console.log("RESULTADO:", !failures.length ? "all good" : "FAILURES: " + failures.join(", "));
   process.exitCode = failures.length ? 1 : 0;
 }
 

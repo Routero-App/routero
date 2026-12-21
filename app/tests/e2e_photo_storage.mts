@@ -231,7 +231,7 @@ async function main(): Promise<void> {
       assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), reference), PNG);
       assert.equal(await p2.evaluate(() => fsrv.descargas), 2, "online again: a second attempt, the real download");
       console.log(
-        "✓ Dos dispositivos: fotos producto/presentación, respuesta perdida, visor, copia solo en memoria (nada en el dispositivo) y aislamiento"
+        "✓ Two devices: product/variant photos, lost response, viewer, memory-only copy (nothing on the device) and isolation"
       );
       await c1.close();
       await c2.close();

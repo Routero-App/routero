@@ -116,7 +116,7 @@ function android() {
       .replace(/versionName "[^"]*"/, 'versionName "' + versionName + '"');
     write(grd, g);
   }
-  console.log("✓ Android listo (appId " + identity.appId + ", versión " + versionName + " build " + build + ")");
+  console.log("✓ Android ready (appId " + identity.appId + ", version " + versionName + " build " + build + ")");
 }
 
 /* -------------------------------- iOS -------------------------------- */
@@ -155,7 +155,7 @@ function ios() {
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + versionName + ";")
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + build + ";");
   write(pbx, x);
-  console.log("✓ iOS listo (Bundle ID " + identity.appId + ", versión " + versionName + " build " + build + ")");
+  console.log("✓ iOS ready (Bundle ID " + identity.appId + ", version " + versionName + " build " + build + ")");
 }
 
 if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(identity.appId))

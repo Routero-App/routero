@@ -19,13 +19,13 @@ function leerEsquema() {
 // Rows of "insert into <table> (cols) values (...),(...);" as objects (SQL literals: 'text' with '' escaped, null, true/false, numbers)
 function filasInsert(sql, table) {
   const start = sql.indexOf("insert into " + table + " (");
-  if (start < 0) throw new Error("No hay insert en " + table);
+  if (start < 0) throw new Error("No insert in " + table);
   const m = /^insert into \S+ \(([^)]*)\) values\s*/.exec(sql.slice(start));
   const cols = m[1].split(",").map((c) => c.trim());
   const rows = [];
   let i = start + m[0].length;
   for (;;) {
-    if (sql[i] !== "(") throw new Error("Fila inesperada en " + table);
+    if (sql[i] !== "(") throw new Error("Unexpected row in " + table);
     const v = [];
     i++;
     for (;;) {
@@ -57,7 +57,7 @@ function filasInsert(sql, table) {
         i++;
         break;
       }
-      throw new Error("Literal inesperado en " + table);
+      throw new Error("Unexpected literal in " + table);
     }
     const row = {};
     cols.forEach((c, k) => {
@@ -85,7 +85,7 @@ function generate() {
   const plansSql = filasInsert(schema.sql, "routero_private.planes");
   // Trial length: the schema's default, overridden by the last later migration that changes it ("alter column fin_prueba set default").
   let days = /fin_prueba timestamp with time zone default \(now\(\) \+ '(\d+) days'::interval\)/.exec(schema.sql);
-  if (!days) throw new Error("No se encontraron los días de prueba");
+  if (!days) throw new Error("The trial days were not found");
   const fonts = [schema.archivo];
   const folder = path.join(root, "supabase", "migrations");
   fs.readdirSync(folder)
@@ -121,7 +121,7 @@ function generate() {
         soporte_prioritario: /Priority support/i.test(p.contacto),
       };
     });
-  if (plans.length !== 3) throw new Error("Se esperaban 3 planes visibles en el esquema y salieron " + plans.length);
+  if (plans.length !== 3) throw new Error("Expected 3 visible plans in the schema and got " + plans.length);
   return {
     definitivo: true,
     aviso:
@@ -138,11 +138,11 @@ if (require.main === module) {
     const current = fs.existsSync(output) ? fs.readFileSync(output, "utf8") : "";
     if (current !== newOne) {
       console.error(
-        "sitio-venta/data/planes.json no coincide con el esquema: ejecute node sitio-venta/herramientas/generar-planes.js"
+        "sitio-venta/data/planes.json does not match the schema: run node sitio-venta/herramientas/generar-planes.js"
       );
       process.exit(1);
     }
-    console.log("planes.json al día con el esquema");
+    console.log("planes.json up to date with the schema");
   } else {
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.writeFileSync(output, newOne);

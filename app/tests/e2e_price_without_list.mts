@@ -576,18 +576,19 @@ async function main(): Promise<void> {
     args: ["--no-sandbox"],
   });
   for (const c of which) {
-    console.log(`\n== precio sin lista: ${routes[c]} ==`);
+    console.log(`
+== price without list: ${routes[c]} ==`);
     try {
       await run(c, "file://" + routes[c], nav);
       console.log("  OK");
     } catch (e) {
       failures += 1;
-      console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
+      console.log(`  FAIL: ${e instanceof Error ? e.message : e}`);
       console.log(e instanceof Error ? e.stack : "");
     }
   }
   await nav.close();
-  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  console.log("\n" + (!failures ? "ALL GREEN" : `${failures} with failures`));
   process.exit(failures ? 1 : 0);
 }
 

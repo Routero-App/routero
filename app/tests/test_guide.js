@@ -136,7 +136,7 @@ pruebas.forEach(function (p) {
     console.log("  ok  " + p[0]);
   } catch (e) {
     failures++;
-    console.log("  FALLA " + p[0] + "\n" + e.stack);
+    console.log("  FAIL " + p[0] + "\n" + e.stack);
   }
 });
 if (failures) process.exit(1);

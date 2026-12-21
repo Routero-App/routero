@@ -40,14 +40,14 @@ function verificar() {
   files.forEach(function (k) {
     if (/PENDIENTE|BORRADOR|borrador/i.test(generated["public/legal/" + k + ".html"])) r.push("finalizar " + k);
   });
-  if (r.length) throw new Error("Lanzamiento comercial bloqueado: " + r.join(", "));
+  if (r.length) throw new Error("Commercial launch blocked: " + r.join(", "));
 }
 // exported before running: generate-legal.js (used by verificar) requires this module back for pendientes()
 module.exports = { pendientes: pendingOnes, verificar: verificar };
 if (require.main === module) {
   try {
     verificar();
-    console.log("✓ Configuración comercial completa (no es certificación jurídica)");
+    console.log("✓ Commercial configuration complete (not a legal certification)");
   } catch (e) {
     console.error(e.message);
     process.exitCode = 1;

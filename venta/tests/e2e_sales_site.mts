@@ -523,7 +523,7 @@ async function main(): Promise<void> {
   step(
     "APP_URL / SITE_URL from environment variables change CTAs, canonical and sitemap; an address that is not https:// is rejected"
   );
-  console.log("\nTODO EN VERDE");
+  console.log("\nALL GREEN");
 }
 
 if (import.meta.main) {

@@ -11,6 +11,6 @@ function withCSP(html, csp) {
   html = String(html).replace(/<meta\s+http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*>/gi, "");
   if (/<meta\s+charset[^>]*>/i.test(html)) return html.replace(/<meta\s+charset[^>]*>/i, (m) => m + meta);
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + meta);
-  throw new Error("página sin <meta charset> ni <head>: no se puede poner la CSP");
+  throw new Error("page without <meta charset> or <head>: the CSP cannot be added");
 }
 module.exports = { conCSP: withCSP, cspMeta: CSP };

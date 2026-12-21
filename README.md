@@ -40,7 +40,7 @@ npm run dev                              # next dev: local preview of the app (s
 node herramientas/render-next.js         # Next static export -> app/out/ (unminified equivalent of the old app root; index.html + copies of public/)
 node build.js                            # calls render-next.js, then dist/index.html (single file) + dist/sitio/ (compiled site); login off without the variables
 node herramientas/build-pages.js         # publishing build = what Cloudflare runs: needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY
-node tests/run.js                   # Node tests ("Todo en verde")
+node tests/run.js                   # Node tests ("All green")
 npm run typecheck                        # TypeScript check of the page shell (next typegen && tsc --noEmit)
 npm run typecheck:runtime                # TypeScript check of the runtime modules annotated with JSDoc (tsconfig.runtime.json)
 npm run format:check                     # Prettier over the whole repository (npm run format rewrites)

@@ -179,10 +179,10 @@ async function main() {
   var r = cp.spawnSync(process.execPath, ["herramientas/verify-launch.js"], { cwd: root, encoding: "utf8" });
   if (cfgReal.publicado) {
     assert.equal(r.status, 0, r.stderr);
-    assert(r.stdout.includes("Configuración comercial completa"));
+    assert(r.stdout.includes("Commercial configuration complete"));
   } else {
     assert.equal(r.status, 1);
-    assert(r.stderr.includes("Lanzamiento comercial bloqueado"));
+    assert(r.stderr.includes("Commercial launch blocked"));
   }
   assert(
     ver.pendientes(Object.assign({}, cfgReal, { publicado: false })).includes("publicado"),
@@ -214,7 +214,7 @@ async function main() {
     );
   }
   console.log(
-    "✓ Legal: dos casillas, borradores bloqueados, huellas, evidencia offline/idempotente, lanzamiento e inventario de imágenes"
+    "✓ Legal: two checkboxes, drafts blocked, fingerprints, offline/idempotent evidence, launch and image inventory"
   );
 }
 main().catch(function (e) {

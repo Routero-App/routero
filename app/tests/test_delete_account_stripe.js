@@ -56,7 +56,7 @@ async function main() {
     /STRIPE_SECRET_KEY/
   );
   assert(!calls.includes("remove") && !calls.includes("routero_borrado_datos"));
-  console.log("✓ Sin clave de Stripe, un negocio con suscripción no se borra (el worker reintenta)");
+  console.log("✓ Without a Stripe key, a business with a subscription is not deleted (the worker retries)");
 
   // With a key: cancels the subscription and deletes the customer BEFORE deleting photos and data.
   calls = [];
@@ -84,7 +84,7 @@ async function main() {
   assert(calls.indexOf("stripe customers/cus_A1") < calls.indexOf("remove"));
   assert(calls.indexOf("stripe subscriptions/sub_B2") < calls.indexOf("routero_borrado_datos"));
   console.log(
-    "✓ Cancela la suscripción y borra el cliente en Stripe antes de borrar fotos y datos; un cliente compartido no se toca"
+    "✓ Cancels the subscription and deletes the customer in Stripe before deleting photos and data; a shared customer is not touched"
   );
 
   // A Stripe failure stops the deletion; a business without Stripe doesn't need the key.
@@ -108,7 +108,7 @@ async function main() {
     (await core.procesar(admin(work(undefined), calls), "job", async () => "h", null)).estado,
     "completo"
   );
-  console.log("✓ Un fallo de Stripe detiene el borrado; sin datos de Stripe se borra sin clave");
+  console.log("✓ A Stripe failure stops the deletion; without Stripe data it deletes without a key");
 
   // Ids with an odd shape never reach the URL.
   await assert.rejects(
@@ -119,7 +119,7 @@ async function main() {
     core.procesar(admin(work([{ cliente: "cus_a?expand=x" }]), []), "job", async () => "h", stripe),
     /inválido/
   );
-  console.log("✓ Rechaza ids de Stripe con forma inválida");
+  console.log("✓ Rejects Stripe ids with an invalid shape");
 
   // borrarEnStripe: DELETE with the key; 404 resource_missing = already done (safe retry); other errors fail.
   var orders = [];
@@ -153,7 +153,7 @@ async function main() {
     stripeMod.borrarEnStripe(fetcher(500, { error: { message: "caído" } }), "k", "customers/cus_A1"),
     /caído/
   );
-  console.log("✓ borrarEnStripe: DELETE autenticado; lo que ya no existe cuenta como hecho, otros errores fallan");
+  console.log("✓ borrarEnStripe: authenticated DELETE; what no longer exists counts as done, other errors fail");
 }
 main().catch((e) => {
   console.error("✗ " + e.stack);

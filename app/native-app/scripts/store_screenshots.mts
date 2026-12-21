@@ -107,7 +107,8 @@ export function armarNeutro(): { tmp: string; url: string } {
     });
     if (r.status !== 0) {
       fs.rmSync(tmp, { recursive: true, force: true }); // do not leave the copy (with its dependencies) in the temp folder
-      console.error(`falló ${cmd.join(" ")}:\n${r.stdout.slice(-800)}${r.stderr.slice(-800)}`);
+      console.error(`failed ${cmd.join(" ")}:
+${r.stdout.slice(-800)}${r.stderr.slice(-800)}`);
       process.exit(1);
     }
   }
@@ -283,7 +284,7 @@ async function main(): Promise<void> {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
       const n = await run("file://" + url, nav);
-      console.log(`OK: ${n} capturas en ${OUTPUT}`);
+      console.log(`OK: ${n} screenshots in ${OUTPUT}`);
     } finally {
       await nav.close();
     }

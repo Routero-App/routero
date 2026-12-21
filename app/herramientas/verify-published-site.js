@@ -318,12 +318,12 @@ if (require.main === module) {
     .map((m) => "herramientas/headers.js: " + m)
     .concat(revisarSitio(folder));
   if (bad.length) {
-    console.error("✗ Lo publicado no cumple (" + bad.length + "):\n  - " + bad.join("\n  - "));
+    console.error("✗ The published output does not comply (" + bad.length + "):\n  - " + bad.join("\n  - "));
     process.exit(1);
   }
   console.log(
-    "✓ Lo publicado (" +
+    "✓ The published output (" +
       path.relative(ROOT, folder) +
-      ") y su _headers (idéntico a herramientas/headers.js) cumplen: CSP estricta, sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts ni manejadores en línea"
+      ") and its _headers (identical to herramientas/headers.js) comply: strict CSP, no keys or pilot URL, no internal files or source maps, no inline scripts or handlers"
   );
 }

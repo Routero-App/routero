@@ -758,5 +758,5 @@ assert.deepEqual(
 });
 
 console.log(
-  "✓ CSP y cabeceras de herramientas/headers.js → dist/sitio/_headers (válido para Cloudflare Pages; estricta, sin 'unsafe-inline' en scripts), el código no usa scripts ni manejadores en línea, y el verificador detecta claves del piloto, secretos, source maps, archivos internos, archivos sin compilar y scripts en línea"
+  "✓ CSP and headers from herramientas/headers.js → dist/sitio/_headers (valid for Cloudflare Pages; strict, no 'unsafe-inline' in scripts), the code uses no inline scripts or handlers, and the checker detects pilot keys, secrets, source maps, internal files, uncompiled files and inline scripts"
 );

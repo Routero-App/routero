@@ -843,7 +843,7 @@ prueba(
     });
     assert.equal(highs.length, N, "one create operation per customer through the normal queue");
     console.log(
-      "    5000 filas: " + (Date.now() - t0) + " ms, mayor pausa del bucle " + maxMs + " ms, " + turns + " turnos"
+      "    5000 filas: " + (Date.now() - t0) + " ms, longest event loop pause " + maxMs + " ms, " + turns + " turnos"
     );
     assert.ok(maxMs < 400, "ningún tramo bloquea el bucle más de 400 ms: " + maxMs);
     assert.ok(Date.now() - t0 < 20000, "terminó en tiempo razonable: " + (Date.now() - t0) + " ms");

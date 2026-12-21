@@ -19,10 +19,10 @@ function prueba(n, f) {
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
-    throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+    throw new Error((m || "") + " expected " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 function cierto(c, m) {
-  if (!c) throw new Error(m || "condición falsa");
+  if (!c) throw new Error(m || "false condition");
 }
 
 /** A fake "root" with setAttribute/removeAttribute and a log of what was set. */

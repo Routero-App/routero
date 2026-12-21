@@ -68,7 +68,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.ok(!fake.externas.length, JSON.stringify(fake.externas));
     await pg.screenshot({ path: path.join(L.CAP, name + "-plantilla-" + type + ".png") });
     await ctx.close();
-    console.log("✓ " + type + ": alta, asistente, módulos, " + option + ", sync y recarga");
+    console.log("✓ " + type + ": create, wizard, modules, " + option + ", sync and reload");
   }
 }
 
@@ -127,7 +127,7 @@ async function skip(name: string, url: string, nav: Browser): Promise<void> {
   await pg.screenshot({ path: path.join(L.CAP, name + "-saltar-inicio.png") });
   await ctx.close();
   console.log(
-    "✓ pestañas Entrar/Crear cuenta; Omitir el asistente llena la empresa con material de prueba al azar (local, marcado Prueba)"
+    "✓ Sign in/Create account tabs; Skip the wizard fills the company with random test material (local, flagged Test)"
   );
 }
 

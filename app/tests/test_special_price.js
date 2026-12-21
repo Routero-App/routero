@@ -44,7 +44,9 @@ require("./helper_i18n").preparar(ctx);
     c.preciosEspeciales[v.id] = n;
     assert.equal(D.precioPara(c.id, v.id).especial, false);
   });
-  console.log("✓ Especial se aplica sin permiso y con módulo oculto; datos inválidos no sustituyen la lista");
+  console.log(
+    "✓ Special applies without permission and with the module hidden; invalid data does not replace the list"
+  );
   // The real queue only carries agreements with catalogo:editar; another profile doesn't overwrite them.
   var A = require("./helper_entity_sync"),
     m = A.nuevoMundo({
@@ -71,7 +73,7 @@ require("./helper_i18n").preparar(ctx);
   m.D.guardarCliente(cli);
   assert.equal(m.D.cola().ops.length, 1);
   assert.equal(m.D.cola().ops[0].cambios.precios_especiales, undefined);
-  console.log("✓ Sync de acuerdos autorizado; edición de teléfono por otro perfil conserva los acuerdos");
+  console.log("✓ Agreements sync authorized; a phone edit by another profile keeps the agreements");
 })().catch(function (e) {
   console.error(e);
   process.exitCode = 1;

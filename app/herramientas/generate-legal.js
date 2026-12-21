@@ -29,7 +29,7 @@ function cargarFuente() {
   try {
     esbuild = require("esbuild");
   } catch (e) {
-    throw new Error("esbuild no está instalado (cd app && npm ci): hace falta para generar los documentos legales");
+    throw new Error("esbuild is not installed (cd app && npm ci): it is needed to generate the legal documents");
   }
   const r = esbuild.buildSync({
     entryPoints: [FONT],
@@ -56,7 +56,7 @@ function compute() {
   const font = cargarFuente();
   const config = font.leerConfig(root);
   if (config.publicado && require("./verify-launch.js").pendientes(config).length)
-    throw new Error("Faltan decisiones legales para publicar.");
+    throw new Error("Legal decisions are missing for publishing.");
   const docs = font.leerDocumentos(root, config);
   const data = { config: config, documentos: docs };
   const files = {};
@@ -90,7 +90,7 @@ if (require.main === module) {
     process.exit(0);
   }
   generate();
-  console.log("✓ Documentos legales y huellas generados");
+  console.log("✓ Legal documents and fingerprints generated");
 }
 module.exports = generate;
 module.exports.calcular = compute;

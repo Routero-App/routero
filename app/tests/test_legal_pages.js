@@ -38,10 +38,10 @@ function prueba(name, f) {
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
-    throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+    throw new Error((m || "") + " expected " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
 }
 function cierto(c, m) {
-  if (!c) throw new Error(m || "condición falsa");
+  if (!c) throw new Error(m || "false condition");
 }
 function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -370,10 +370,10 @@ prueba("the service worker precaches the legal pages", function () {
 
 console.log(
   (bad ? "✗ " : "✓ ") +
-    "Páginas legales: " +
+    "Legal pages: " +
     ok +
-    " comprobaciones en verde" +
-    (bad ? ", " + bad + " con fallas" : "") +
-    " (fuente tipada, archivos generados, huellas y HTML sin scripts)"
+    " checks green" +
+    (bad ? ", " + bad + " with failures" : "") +
+    " (typed source, generated files, fingerprints and HTML without scripts)"
 );
 process.exit(bad ? 1 : 0);

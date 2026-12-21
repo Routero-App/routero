@@ -219,7 +219,7 @@ async function main(): Promise<void> {
       assert.equal(lines.length, 1, "the receipt has the logo");
       assert.ok(lines[0].src.startsWith("data:image/"), "taken from the in-memory copy");
       console.log(
-        "✓ Configuración → Empresa: el logo se reduce, se sube a <empresa>/logo/, la marca guarda solo la referencia; encabezado y recibo usan la copia en memoria"
+        "✓ Settings → Company: the logo is shrunk, uploaded to <company>/logo/, the brand stores only the reference; header and receipt use the in-memory copy"
       );
 
       // ---------- 2) remove the logo ----------
@@ -232,7 +232,7 @@ async function main(): Promise<void> {
       await p1.waitForFunction(() => lsrv.peticiones.at(-1).args.p_marca.logo === "");
       assert.equal(await p1.evaluate(() => LP.datos.config().marca.logoEnRecibo), false);
       await p1.waitForFunction(() => document.querySelectorAll("#marca-logo").length === 0);
-      console.log("✓ Quitar el logo envía una cadena vacía y desaparece del encabezado");
+      console.log("✓ Removing the logo sends an empty string and it disappears from the header");
 
       // ---------- 3) second device: download from the reference; nothing kept on the device ----------
       const state = await p1.evaluate(() => lsrv);
@@ -263,7 +263,7 @@ async function main(): Promise<void> {
         "nothing in IndexedDB"
       );
       console.log(
-        "✓ Segundo dispositivo: el logo se descarga con la sesión desde la referencia y no queda nada en el dispositivo"
+        "✓ Second device: the logo is downloaded with the session from the reference and nothing stays on the device"
       );
 
       // ---------- 4) the old way: a logo in bytes shows nothing and prints nothing ----------
@@ -282,7 +282,7 @@ async function main(): Promise<void> {
         return { hay: has, lineas };
       }, SALE);
       assert.deepEqual(old, { hay: 0, lineas: 0 });
-      console.log("✓ Un logo en bytes (el camino viejo) no se muestra ni se imprime");
+      console.log("✓ A logo as bytes (the old path) is not shown or printed");
       await c1.close();
       await c2.close();
 
@@ -307,7 +307,7 @@ async function main(): Promise<void> {
       assert.equal(brand.logo, "storage:" + objects[0]);
       assert.equal(brand.logoEnRecibo, true);
       assert.ok(!JSON.stringify(brand).includes("base64"));
-      console.log("✓ Asistente: elegir el logo lo sube a Storage y la marca guarda la referencia");
+      console.log("✓ Wizard: choosing the logo uploads it to Storage and the brand stores the reference");
       await c3.close();
     } finally {
       await nav.close();

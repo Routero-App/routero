@@ -74,7 +74,7 @@ var assert = require("assert"),
   response = { solo_lectura: true, estado: "vencida", prueba_negada: "cuenta" };
   await S.actualizar();
   assert(/ya usó su prueba gratis/.test(notice.textContent), "es: " + notice.textContent);
-  console.log("✓ Sin prueba gratis: el aviso de la empresa explica el motivo (cuenta o red) en inglés y español");
+  console.log("✓ No free trial: the company notice explains the reason (account or network) in English and Spanish");
 })().catch(function (e) {
   console.error(e);
   process.exitCode = 1;

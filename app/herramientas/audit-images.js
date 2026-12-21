@@ -53,4 +53,4 @@ fs.writeFileSync(
     2
   ) + "\n"
 );
-console.log(list.length + " imágenes inventariadas; ninguna se certifica sin evidencia de derechos.");
+console.log(list.length + " images inventoried; none is certified without evidence of rights.");

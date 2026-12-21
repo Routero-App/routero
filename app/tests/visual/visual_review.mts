@@ -230,7 +230,7 @@ class Revision {
       const msg = String((e as Error).message)
         .split("\n")[0]
         .slice(0, 300);
-      console.log(`   ${name.padEnd(28)} ✗ NO SE PUDO: ${msg}`);
+      console.log(`   ${name.padEnd(28)} ✗ COULD NOT: ${msg}`);
       this.fallos.push(`[${this.ancho}] ${name}: no se pudo abrir/hacer → ${msg}`);
       try {
         await this.pg.screenshot({ path: path.join(CAPTCHA_SCRIPT, `rev_${name}_${this.ancho}_FALLO.png`) });
@@ -472,7 +472,7 @@ class Revision {
   // ---------- the user's requirements (end to end) ----------
   async requisitos(): Promise<void> {
     const pg = this.pg;
-    console.log("  Requisitos del usuario:");
+    console.log("  User requirements:");
     // 1) New customer with address and phone (through the interface)
     await this.ir("clientes/nuevo");
     await pg.fill("#cf-nombre", "Revisión Deli QA");

@@ -78,9 +78,7 @@ LP.permisos = {
   assert.throws(function () {
     LP.plantillas.aplicar("bebidas");
   }, /permiso/);
-  console.log(
-    "✓ Cinco plantillas JSON, normalización, persistencia del identificador, copia aislada, módulos y permisos"
-  );
+  console.log("✓ Five JSON templates, normalization, identifier persistence, isolated copy, modules and permissions");
 })().catch(function (e) {
   console.error(e);
   process.exitCode = 1;

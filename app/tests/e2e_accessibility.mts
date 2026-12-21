@@ -888,7 +888,7 @@ function pyList(l: string[]): string {
 }
 
 function report(): void {
-  console.log("\n  Resumen axe (serias+críticas: nodos/reglas · otras: nodos/reglas)");
+  console.log("\n  axe summary (serious+critical: nodes/rules · others: nodes/rules)");
   const rows = [...SUMMARY.values()].sort((a, b) =>
     a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0
   );
@@ -912,13 +912,13 @@ async function main(): Promise<void> {
       console.log("  OK");
     } catch (e) {
       failures += 1;
-      console.log(`  FALLA: ${e instanceof Error ? e.message : String(e)}`);
+      console.log(`  FAIL: ${e instanceof Error ? e.message : String(e)}`);
       console.error(e);
     }
     if (REPORT) report();
   }
   await nav.close();
-  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  console.log("\n" + (!failures ? "ALL GREEN" : `${failures} with failures`));
   process.exit(failures ? 1 : 0);
 }
 

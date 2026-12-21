@@ -62,7 +62,7 @@ async function main(): Promise<void> {
     pg.frame({ url: (u) => u.href.endsWith("dist/index.html") || u.href.includes("dist/index.html") });
     await fr.locator("body.listo").waitFor({ timeout: 15000 });
     const f = frame(pg);
-    console.log("  1. Arranca dentro del iframe (modo local: solo memoria)");
+    console.log("  1. Starts inside the iframe (local mode: memory only)");
     await f.evaluate(() => {
       location.hash = "#/clientes/nuevo";
     });
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     await fr.locator("#cf-guardar").click();
     await f.waitForFunction(() => LP.datos.clientes().some((c: any) => c.nombre === "Cliente Iframe"));
     assert.equal(await fr.locator("#chip-estado").innerText(), "Modo local · no se guarda nada");
-    console.log("  2. Guarda en memoria y el indicador dice que nada queda en el dispositivo");
+    console.log("  2. Saves in memory and the indicator says nothing stays on the device");
     // Printing with PassPRNT inside the iframe: it does not break and offers the browser
     await f.evaluate(() => {
       location.hash = "#/config/impresora";
@@ -96,7 +96,7 @@ async function main(): Promise<void> {
     });
     await fr.locator(".modal").last().locator("button", { hasText: "Imprimir desde el navegador" }).click();
     await f.waitForFunction(() => (window as any).__imp > 0, undefined, { timeout: 5000 });
-    console.log("  3. Imprimir (PassPRNT) no rompe: ofrece y usa 'Imprimir desde el navegador'");
+    console.log("  3. Print (PassPRNT) does not break: offers and uses 'Imprimir desde el navegador'");
     await fr.locator(".modal .modal-x").last().click();
     // Export backup
     await f.evaluate(() => {
@@ -109,11 +109,11 @@ async function main(): Promise<void> {
     assert.ok(d.suggestedFilename().startsWith("ejemplo-respaldo-"));
     console.log("  4. Exportar respaldo descarga", d.suggestedFilename());
     ok = !errors.length;
-    console.log("  5. Errores de consola:", errors.length, errors.slice(0, 3));
+    console.log("  5. Console errors:", errors.length, errors.slice(0, 3));
   } finally {
     await nav.close();
   }
-  console.log(ok ? "\nTODO EN VERDE" : "\nCON FALLAS");
+  console.log(ok ? "\nALL GREEN" : "\nWITH FAILURES");
   process.exit(ok ? 0 : 1);
 }
 

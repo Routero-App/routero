@@ -1,4 +1,4 @@
-/* Entry point of the legal generator: what herramientas/generar-legales.js compiles with esbuild. */
-export * from "./documentos";
+/* Entry point of the legal generator: what herramientas/generate-legal.js compiles with esbuild. */
+export * from "./documents";
 export * from "./render";
-export * from "./eliminarCuenta";
+export * from "./deleteAccount";

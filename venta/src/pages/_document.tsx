@@ -1,11 +1,11 @@
-/* Writes the whole page from the components of src/sitio/: <html lang>, <head> and <body>. The page components render nothing; the
+/* Writes the whole page from the components of src/site/: <html lang>, <head> and <body>. The page components render nothing; the
    `url` prop (getStaticProps, through __NEXT_DATA__) says which page of the site this is.
    next/document's <Head>, <Main> and <NextScript> are NOT used on purpose: they would add a second charset/viewport meta, an empty
    <div id="__next"> and Next's scripts. */
 import Document from "next/document";
-import { Documento } from "../sitio/armazon.tsx";
-import { cargar } from "../sitio/datos.ts";
-import type { PropsPagina } from "../tipos";
+import { Documento } from "../site/frame.tsx";
+import { cargar } from "../site/data.ts";
+import type { PropsPagina } from "../types";
 
 export default class SitioDocument extends Document {
   render() {

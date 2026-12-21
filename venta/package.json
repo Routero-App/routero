@@ -14,7 +14,7 @@
   "scripts": {
     "dev": "node build.js --dev",
     "build": "node build.js",
-    "test": "node pruebas/correr.js",
+    "test": "node tests/run.js",
     "format": "prettier --write --ignore-path ../.prettierignore --ignore-path ../.gitignore .",
     "format:check": "prettier --check --ignore-path ../.prettierignore --ignore-path ../.gitignore .",
     "typecheck": "next typegen && tsc --noEmit",

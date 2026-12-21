@@ -2,15 +2,15 @@
 "use strict";
 /* Arma la web de venta de Routero: HTML/CSS estático, SIN JavaScript en el navegador. Generado con Next.js (output: "export").
    Uso: node build.js [--salida carpeta]      (por defecto: dist)        node build.js --dev   (vista previa con `next dev`)
-   1. `next build` (src/pages/ + src/sitio/: componentes React escritos en TypeScript, sin HTML en cadenas) escribe out/.
+   1. `next build` (src/pages/ + src/site/: componentes React escritos en TypeScript, sin HTML en cadenas) escribe out/.
    2. Este script convierte out/ en la carpeta publicada: reconstruye cada página (sin nada de Next) y comprueba que sea idéntica a la que escribe react-dom/server,
-      minifica HTML y CSS (minificar.js: solo espacios y comentarios), escribe el CSS con hash, sitemap, robots, _headers y copia public/ (fuentes, imágenes).
+      minifica HTML y CSS (minify.js: solo espacios y comentarios), escribe el CSS con hash, sitemap, robots, _headers y copia public/ (fuentes, imágenes).
    Lee de ../app los documentos legales (legal/) y los iconos compartidos con la web app (public/iconos/).
    Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a config.json). Lo de Next (_next/, etc.) NO se publica. */
 const fs = require("node:fs");
 const path = require("node:path");
 const cp = require("node:child_process");
-const { minCSS, minHTML } = require("./minificar.js");
+const { minCSS, minHTML } = require("./minify.js");
 
 const here = __dirname;
 const root = path.join(here, "..", "app"); // shared with the web app: legal/ (documents and config.json) and public/iconos/
@@ -58,17 +58,17 @@ if (process.argv.includes("--dev")) {
 
 /* ---- 1. next build ---- */
 const out = path.join(here, "out");
-const references = path.join(here, ".next", "referencia"); // src/sitio/render.tsx writes each page's reference here during `next build`
+const references = path.join(here, ".next", "referencia"); // src/site/render.tsx writes each page's reference here during `next build`
 fs.rmSync(out, { recursive: true, force: true });
 fs.rmSync(references, { recursive: true, force: true });
 // --webpack: also works when node_modules is a symlink (the tests build copies of venta/ that way); Turbopack refuses symlinks outside the project
 const r = correrNext(["build", "--webpack"]);
 if (r.status !== 0) throw new Error("next build falló");
-// The page list, urls and stylesheet come from plain TypeScript that Node loads natively (src/sitio/datos.ts, no JSX); the pages themselves are
-// written by Next (the React components in src/sitio/).
+// The page list, urls and stylesheet come from plain TypeScript that Node loads natively (src/site/data.ts, no JSX); the pages themselves are
+// written by Next (the React components in src/site/).
 process.env.VENTA_RAIZ = here;
-const { cargar: load, IDIOMAS: LANGUAGES, ruta: route } = require("./src/sitio/datos.ts");
-const { completar: complete } = require("./src/sitio/envoltura.ts");
+const { cargar: load, IDIOMAS: LANGUAGES, ruta: route } = require("./src/site/data.ts");
+const { completar: complete } = require("./src/site/wrapper.ts");
 const g = load();
 const cssMin = minCSS(g.css.toString("utf8"));
 
@@ -83,7 +83,7 @@ fs.mkdirSync(output, { recursive: true });
 
 // Next writes <!DOCTYPE html><html lang><head>…</head><body class>…</body></html> on one line. Take the <html> element, drop what Next
 // appends after it (_document.tsx does not render <Main/>: an empty <div id="__next"> and the text "undefined") and add what React cannot
-// write (the doctype and the email_off comments: src/sitio/envoltura.ts).
+// write (the doctype and the email_off comments: src/site/wrapper.ts).
 function reconstruir(file) {
   const raw = fs.readFileSync(path.join(out, file), "utf8");
   const m = /^<!DOCTYPE html>(<html [\s\S]*<\/html>)(?:<div id="__next"><\/div>)?(?:undefined)?$/.exec(raw);

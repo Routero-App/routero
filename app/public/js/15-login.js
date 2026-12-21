@@ -50,7 +50,7 @@ LP.login = (function () {
       c = String((e && (e.code || e.error_code)) || "");
     return /email not confirmed/i.test(t) || c === "email_not_confirmed";
   }
-  /* sessionStorage de esta pestaña (js/02-preferencias.js): sin sesión, "anon"; con sesión, por hash de usuario. */
+  /* sessionStorage de esta pestaña (js/02-preferences.js): sin sesión, "anon"; con sesión, por hash de usuario. */
   function tab(uid) {
     return LP.prefs.sesion(uid || null);
   }

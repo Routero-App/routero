@@ -454,7 +454,7 @@ LP.ui = (function () {
     title.textContent = op.titulo || "";
     body.className = "modal-cuerpo";
     if (op.contenido) body.appendChild(op.contenido);
-    else body.innerHTML = op.html || ""; // legacy callers still hand over markup (rule-9 debt, see html-pendiente.json)
+    else body.innerHTML = op.html || ""; // legacy callers still hand over markup (rule-9 debt, see html-debt.json)
     if (op.compacto) {
       // compact variant: no header bar; the icon (danger only) and the title live inside the body, before the text
       body.insertBefore(title, body.firstChild);

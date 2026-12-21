@@ -9,8 +9,8 @@ Realtime + Edge Functions). Dos proyectos: `routero-pruebas` (ref `fixeyuiplrixb
 ## 1. Cómo está organizado
 
 - **Esquema consolidado:** `20261125000500_routero_esquema.sql` (estado final de 40 migraciones anteriores; su equivalencia la
-  prueba `supabase/pruebas/verificar_esquema.sh`). Encima, 26 migraciones nuevas hasta `20261217000100_routero_borrado_token_vault.sql`.
-- **Cambiar el esquema = un archivo nuevo** con número posterior. Nunca editar una migración aplicada (`docs/CONTRIBUIR.md`, §4.5).
+  prueba `supabase/tests/verify_schema.sh`). Encima, 26 migraciones nuevas hasta `20261217000100_routero_borrado_token_vault.sql`.
+- **Cambiar el esquema = un archivo nuevo** con número posterior. Nunca editar una migración aplicada (`docs/CONTRIBUTING.md`, §4.5).
 - **Dos esquemas:**
   - `public`: tablas de negocio. Los clientes autenticados solo pueden **leer** (con RLS); no tienen `insert/update/delete`.
   - `routero_private`: lo interno del servidor (cobro, invitaciones, auditoría, borrados, contadores). Cerrado a `anon` y
@@ -19,7 +19,7 @@ Realtime + Edge Functions). Dos proyectos: `routero-pruebas` (ref `fixeyuiplrixb
   permiso, plan y validez. La principal es `routero_aplicar(empresa, op, entidad, id, version, cambios)`, idempotente por `op_id`
   (`routero_private.operaciones_aplicadas`).
 - **Lectura incremental:** cada fila lleva `revision`; el cliente pide `routero_cambios_desde(cursor)` y la primera vez
-  `routero_sync_compacto` (`app/public/js/SYNC_COMPACTO.md`). `public.routero_senal` (una fila por empresa, solo la revisión) va por
+  `routero_sync_compacto` (`app/public/js/COMPACT_SYNC.md`). `public.routero_senal` (una fila por empresa, solo la revisión) va por
   Realtime para avisar que hay cambios: los datos nunca viajan por Realtime.
 
 ## 2. Tablas de negocio (`public`)
@@ -54,7 +54,7 @@ Relaciones principales: `empresas` 1—n todo lo demás; `ventas` 1—n `lineas_
   suscripción de Stripe), `suscripcion_historial`, `suscripcion_pagos`, `pagos_retenidos`, `suscripcion_dispositivos`,
   `plan_historial`, `stripe_eventos` (idempotencia del webhook), `pagos` (interruptor `habilitado`), `pruebas_usadas` (huellas).
 - **Equipo y acceso:** `invitaciones` (correo, `token_hash`, vencimiento), `operadores` (quién entra al panel interno),
-  `permisos_catalogo` (el mismo catálogo que `app/public/js/06-permisos.js`; `prueba_perfiles.js` vigila que coincidan),
+  `permisos_catalogo` (el mismo catálogo que `app/public/js/06-permissions.js`; `test_profiles.js` vigila que coincidan),
   `bajas`.
 - **Integridad:** `contadores` (tickets y recibos), `operaciones_aplicadas`, `auditoria` (acción, entidad, motivo), `costos`
   (costo por variante, separado para que no lo lea quien no tiene `costos:ver`).
@@ -89,7 +89,7 @@ sin `anon`, sin borrar ni sobrescribir desde el cliente, subir y leer solo con a
 - Ventas y lo que cuelga de ellas respetan el **alcance de ventas** del perfil (`ve_venta`, `alcanza_venta`): un vendedor con
   `propias_dia` ve solo lo suyo de hoy; el chofer ve las ventas de sus rutas (`ve_ruta`).
 - El plan manda sobre lo que se puede escribir: `routero_private.exigir_permiso` comprueba el permiso y que el módulo esté en el
-  plan (`estado_suscripcion`); con el plan vencido la empresa queda en solo lectura (`app/public/js/SUSCRIPCIONES.md`).
+  plan (`estado_suscripcion`); con el plan vencido la empresa queda en solo lectura (`app/public/js/SUBSCRIPTIONS.md`).
 - `anon` solo lee `legal_documentos`.
 
 Detalle del modelo de permisos: [`SECURITY.md`](SECURITY.md).
@@ -99,21 +99,21 @@ Detalle del modelo de permisos: [`SECURITY.md`](SECURITY.md).
 Hallazgos, no errores en sí, pero hay que saberlos:
 
 - **Forma de los datos.** El cliente guarda 7 colecciones en memoria (`config, clientes, productos, ventas, pagos, movimientos,
-meta`, `01-almacen.js`) con las variantes **dentro** del producto y las líneas **dentro** de la venta. El servidor las tiene en
-  tablas aparte (`variantes`, `lineas_venta`). La traducción vive en `04-sync-entidad.js` (documentada en
-  `docs/SYNC_CAMPOS_2026-12-03.md`). Rutas, paradas, camiones y bases no son colecciones de `LP.datos`.
+meta`, `01-store.js`) con las variantes **dentro** del producto y las líneas **dentro** de la venta. El servidor las tiene en
+  tablas aparte (`variantes`, `lineas_venta`). La traducción vive en `04-entity-sync.js` (documentada en
+  `docs/SYNC_FIELDS_2026-12-03.md`). Rutas, paradas, camiones y bases no son colecciones de `LP.datos`.
 - **`rol` en `membresias`** sigue existiendo con su lista fija, pero lo que decide es el perfil. Resto a retirar según la regla 10.
 - **Permiso `config:borrar`** ("Borrar todo") se retiró del catálogo y de los perfiles en
   `20261220000100_routero_sin_borrar_todo.sql` (decidido el 18 dic 2026, [`PRD.md`](PRD.md) §5). `config:respaldo` (exportar) y
   `config:demo` se quedan.
 - **`public.lp_sync_signal` y el esquema `lp_private`** se crean en el esquema consolidado y se borran en
   `20261203000300_routero_sin_piloto.sql`. Una base nueva los crea y los borra; no queda nada, pero el archivo consolidado todavía
-  nombra al piloto (`docs/CONTRIBUIR.md`, §7).
+  nombra al piloto (`docs/CONTRIBUTING.md`, §7).
 - El comentario de `20261127000100_routero_sondeo_ligero.sql` describe un sondeo cada 20 s; hoy el cliente sincroniza por señal de
-  Realtime y por acción de la persona (regla 10), y el 20 000 de `04-sync-entidad.js` es la espera base entre reintentos.
+  Realtime y por acción de la persona (regla 10), y el 20 000 de `04-entity-sync.js` es la espera base entre reintentos.
 
 ## 8. Cómo probarla
 
-`PGTZ=UTC PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh` en un PostgreSQL **desechable**: aplica todas
+`PGTZ=UTC PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/tests/sql.sh` en un PostgreSQL **desechable**: aplica todas
 las migraciones en orden y corre los 43 `pruebas_*.sql` más cuatro pruebas de Node contra PostgreSQL. Nunca contra un Supabase
-alojado. Ver [`PRUEBAS.md`](PRUEBAS.md) §5 y `supabase/pruebas/LEEME.md`.
+alojado. Ver [`TESTING.md`](TESTING.md) §5 y `supabase/tests/README.md`.

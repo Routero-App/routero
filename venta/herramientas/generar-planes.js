@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 "use strict";
-/* Genera venta/datos/planes.json a partir del esquema consolidado (la fuente de verdad de nombres, precios y límites):
+/* Genera venta/data/planes.json a partir del esquema consolidado (la fuente de verdad de nombres, precios y límites):
      supabase/migrations/20261125000500_routero_esquema.sql
        - insert into routero_private.planes (...) values ...  -> planes, precios, personas, módulos, días de gracia, visibilidad en la web, puesta en marcha asistida
        - default de suscripciones.fin_prueba                    -> días de prueba
@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.join(__dirname, "..", "..");
 const schemaFile = "supabase/migrations/20261125000500_routero_esquema.sql";
-const output = path.join(__dirname, "..", "datos", "planes.json");
+const output = path.join(__dirname, "..", "data", "planes.json");
 
 function leerEsquema() {
   return { archivo: schemaFile, sql: fs.readFileSync(path.join(root, schemaFile), "utf8") };
@@ -138,7 +138,7 @@ if (require.main === module) {
     const current = fs.existsSync(output) ? fs.readFileSync(output, "utf8") : "";
     if (current !== newOne) {
       console.error(
-        "sitio-venta/datos/planes.json no coincide con el esquema: ejecute node sitio-venta/herramientas/generar-planes.js"
+        "sitio-venta/data/planes.json no coincide con el esquema: ejecute node sitio-venta/herramientas/generar-planes.js"
       );
       process.exit(1);
     }

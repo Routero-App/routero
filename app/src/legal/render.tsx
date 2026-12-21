@@ -2,7 +2,7 @@
    Rendered strictly as static React/TSX at build time with zero client-side scripts or external resources. */
 import { Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NOMBRES, TIPOS, type Bloque, type DocumentoLegal, type Linea } from "./documentos";
+import { NOMBRES, TIPOS, type Bloque, type DocumentoLegal, type Linea } from "./documents";
 
 const ESTILO =
   "*{box-sizing:border-box}" +

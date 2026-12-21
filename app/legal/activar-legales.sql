@@ -1,4 +1,4 @@
--- Generado con node herramientas/sql-activar-legales.js (versión 2026-12-03, vigente desde 2026-12-03).
+-- Generado con node herramientas/sql-activate-legal.js (versión 2026-12-03, vigente desde 2026-12-03).
 -- Correr una vez en el SQL Editor de Supabase (proyecto routero-pruebas). No editar a mano: las huellas deben coincidir con la app.
 begin;
 insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('terminos-2026-12-03','terminos','2026-12-03',$routero_legal$# Terms of Service / Términos de servicio

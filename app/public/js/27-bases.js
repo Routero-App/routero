@@ -3,9 +3,9 @@
    Una base tiene nombre, tipo(s) "salida" (donde el camión carga y sale) y/o "estacionamiento" (donde duerme), dirección,
    notas (portón, horario), latitud/longitud OPCIONALES escritas por la empresa (nunca se leen del GPS del aparato:
    Routero no recoge ubicación precisa) y activa. Se guardan en config.bases; con inicio de sesión de Routero se
-   sincronizan por la tabla public.bases (js/04-sync-entidad.js). Cada camión puede elegir su base de salida y su de
+   sincronizan por la tabla public.bases (js/04-entity-sync.js). Cada camión puede elegir su base de salida y su de
    estacionamiento (cam.baseSalidaId / cam.baseEstacionamientoId); sin elegir usa la predeterminada de la empresa.
-   La ruta del chofer muestra "Depart from" arriba y "Park at" abajo (js/26-entregas.js). Textos nuevos en inglés con
+   La ruta del chofer muestra "Depart from" arriba y "Park at" abajo (js/26-deliveries.js). Textos nuevos en inglés con
    diccionario local (claves bases.*); el vocabulario "camión/vehículo" sale de LP.voc("vehiculo").
    ===================================================================== */
 var LP = (window.LP = window.LP || {});

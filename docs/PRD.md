@@ -1,7 +1,7 @@
 # PRD — Qué es Routero
 
 Documento de producto. Describe el Routero que existe hoy en `test`, sacado del código. Las preguntas que el código no respondía
-se decidieron el 18 dic 2026 (sección 9). Para cómo está armado: [`ARQUITECTURA.md`](ARQUITECTURA.md); para el uso paso a paso:
+se decidieron el 18 dic 2026 (sección 9). Para cómo está armado: [`ARCHITECTURE.md`](ARCHITECTURE.md); para el uso paso a paso:
 [`USER_MANUAL.md`](USER_MANUAL.md).
 
 ## 1. En una frase
@@ -12,17 +12,17 @@ Se vende por suscripción mensual o anual en `routerodispatch.com`.
 
 ## 2. Para quién
 
-| Quién                        | Qué hace en Routero                                               | Evidencia                                                  |
-| ---------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
-| Dueño de la distribuidora    | Configura la empresa, invita al equipo, ve reportes, paga el plan | plantilla de perfil `dueno` (`perfiles_plantilla_check`)   |
-| Despacho                     | Arma rutas y camiones, inventario, cobros de cualquier venta      | plantilla `despacho`, `app/public/js/26-entregas.js`       |
-| Vendedor                     | Punto de venta, clientes, cotizaciones; ve sus propias ventas     | plantilla `vendedor`, alcance `propias_dia` / `propias`    |
-| Chofer                       | Ve solo sus rutas, entrega, cobra y hace firmar                   | permiso `ruta:ver_propias`, `app/public/js/RUTA_CHOFER.md` |
-| Operador de Routero (Matías) | Panel interno: empresas, planes, pagos manuales, conceder pruebas | `routero_private.operadores`, `LP.pantallas.operador`      |
+| Quién                        | Qué hace en Routero                                               | Evidencia                                                   |
+| ---------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------- |
+| Dueño de la distribuidora    | Configura la empresa, invita al equipo, ve reportes, paga el plan | plantilla de perfil `dueno` (`perfiles_plantilla_check`)    |
+| Despacho                     | Arma rutas y camiones, inventario, cobros de cualquier venta      | plantilla `despacho`, `app/public/js/26-deliveries.js`      |
+| Vendedor                     | Punto de venta, clientes, cotizaciones; ve sus propias ventas     | plantilla `vendedor`, alcance `propias_dia` / `propias`     |
+| Chofer                       | Ve solo sus rutas, entrega, cobra y hace firmar                   | permiso `ruta:ver_propias`, `app/public/js/DRIVER_ROUTE.md` |
+| Operador de Routero (Matías) | Panel interno: empresas, planes, pagos manuales, conceder pruebas | `routero_private.operadores`, `LP.pantallas.operador`       |
 
 Mercado de partida: distribuidoras de bebidas, abarrotes, desechables y panadería en EE. UU. (plantillas en
-`app/datos/plantillas/*.json`; moneda USD en `routero_private.planes`). El piloto fue una distribuidora de Philadelphia.
-**Decidido:** primero EE. UU.; inglés es el idioma por defecto (como ya arranca la app, `e2e_idioma.mts`) y el español es un idioma
+`app/data/plantillas/*.json`; moneda USD en `routero_private.planes`). El piloto fue una distribuidora de Philadelphia.
+**Decidido:** primero EE. UU.; inglés es el idioma por defecto (como ya arranca la app, `e2e_language.mts`) y el español es un idioma
 completo, no una traducción a medias: todo texto nuevo sale en los dos.
 
 ## 3. Qué problema resuelve
@@ -35,45 +35,45 @@ reparto son el segundo escalón (Distribution). Ante dos trabajos parecidos, gan
 ## 4. Flujos principales (de principio a fin)
 
 1. **Alta.** Web de venta → "Start free trial" → `app.routerodispatch.com/?crear=1` → crear cuenta con correo y contraseña
-   (`15-login.js`, `15-clave.js`) → confirmar el correo por enlace → aceptar términos y privacidad (dos casillas,
-   `09-legal.js`) → crear la empresa → asistente de primera vez: tipo de negocio, marca, módulos, productos (`14-asistente.js`).
+   (`15-login.js`, `15-password.js`) → confirmar el correo por enlace → aceptar términos y privacidad (dos casillas,
+   `09-legal.js`) → crear la empresa → asistente de primera vez: tipo de negocio, marca, módulos, productos (`14-wizard.js`).
    Prueba gratis de 7 días del plan Distribution sin tarjeta (`20261127000200_routero_prueba_7_dias.sql`), una por cuenta y con
    límite por red (`20261205000300_routero_prueba_opcion_c.sql`).
 2. **Equipo.** El dueño invita por correo con un perfil; la invitación se acepta con el correo confirmado
-   (`20261205000800_routero_invitacion_por_correo.sql`). Perfiles editables con permisos del catálogo (`06-permisos.js`).
+   (`20261205000800_routero_invitacion_por_correo.sql`). Perfiles editables con permisos del catálogo (`06-permissions.js`).
 3. **Venta.** Punto de venta (`21-pos.js`): cliente → presentaciones → cantidades → precio (lista, especial por cliente o cambiado
-   con permiso) → confirmar → número de ticket del servidor → recibo térmico (`recibo.js`, Star PassPRNT o impresora del sistema).
-   Cotizaciones, edición y anulación con motivo (`22-ventas.js`).
-4. **Reparto.** Despacho arma la ruta del día por camión y chofer, con paradas ordenadas (`26-entregas.js`); el chofer ve su ruta,
-   marca entregada o incidencia, toma foto y firma (`11-comunes.js` `firma()`).
-5. **Cobro.** Pagos parciales o totales por venta, con recibo propio y anulación (`27-pagos.js`); saldo por cliente
-   (`23-clientes.js`). Con sesión de Routero no hay saldo a favor: un cobro no puede pasar de lo que deben los tickets, porque el
+   con permiso) → confirmar → número de ticket del servidor → recibo térmico (`receipt.js`, Star PassPRNT o impresora del sistema).
+   Cotizaciones, edición y anulación con motivo (`22-sales.js`).
+4. **Reparto.** Despacho arma la ruta del día por camión y chofer, con paradas ordenadas (`26-deliveries.js`); el chofer ve su ruta,
+   marca entregada o incidencia, toma foto y firma (`11-common.js` `firma()`).
+5. **Cobro.** Pagos parciales o totales por venta, con recibo propio y anulación (`27-payments.js`); saldo por cliente
+   (`23-customers.js`). Con sesión de Routero no hay saldo a favor: un cobro no puede pasar de lo que deben los tickets, porque el
    servidor solo guarda lo aplicado a cada ticket (Matias, 2026-12-21).
-6. **Control.** Inicio con indicadores (`20-inicio.js`), reportes (`30-reportes.js`), inventario con entradas, ajustes y devoluciones
-   (`25-inventario.js`), importar CSV (`29-importar.js`).
+6. **Control.** Inicio con indicadores (`20-home.js`), reportes (`30-reports.js`), inventario con entradas, ajustes y devoluciones
+   (`25-inventory.js`), importar CSV (`29-import.js`).
 7. **Pago del plan.** Configuración → Plan: comparar planes y pagar con Stripe Checkout; portal de facturación de Stripe
-   (`18-suscripciones.js`, `19-facturacion.js`, Edge Functions `crear-checkout`, `portal-facturacion`, `stripe-webhook`). Si el
+   (`18-subscriptions.js`, `19-billing.js`, Edge Functions `crear-checkout`, `portal-facturacion`, `stripe-webhook`). Si el
    plan vence, la empresa queda **en solo lectura** tras los días de gracia; nunca se borran datos por falta de pago
-   (`app/public/js/SUSCRIPCIONES.md`).
-8. **Baja.** Eliminar cuenta o empresa con frase escrita, también desde una página pública (`17-cuenta.js`,
-   `app/public/js/ELIMINAR_CUENTA.md`).
+   (`app/public/js/SUBSCRIPTIONS.md`).
+8. **Baja.** Eliminar cuenta o empresa con frase escrita, también desde una página pública (`17-account.js`,
+   `app/public/js/DELETE_ACCOUNT.md`).
 
 ## 5. Qué existe hoy
 
 **Funciona (con pruebas en CI):** todo lo del punto 4, multiempresa con Supabase, perfiles y permisos, marca y vocabulario por
-empresa (`05-marca.js`, `05-personalizar.js`, `28-personalizar.js`), campos personalizados (`28-campos.js`), bases de despacho
-(`27-bases.js`), fotos privadas en Storage (`08-fotos-storage.js`), inglés y español (`03-i18n.js`), ajustes de accesibilidad por
-persona (`18-accesibilidad.js`), web de venta bilingüe de 40 páginas sin JavaScript (`venta/`).
+empresa (`05-brand.js`, `05-customization.js`, `28-customize.js`), campos personalizados (`28-fields.js`), bases de despacho
+(`27-bases.js`), fotos privadas en Storage (`08-photo-storage.js`), inglés y español (`03-i18n.js`), ajustes de accesibilidad por
+persona (`18-accessibility.js`), web de venta bilingüe de 40 páginas sin JavaScript (`venta/`).
 
 **Construido pero apagado:** el cobro con Stripe. La app lo muestra solo como vista previa mientras el servidor responda
-`pagos_habilitados=false` (`routero_private.pagos`, `19-facturacion.js` línea 1); la web tiene `pagosHabilitados: false`
+`pagos_habilitados=false` (`routero_private.pagos`, `19-billing.js` línea 1); la web tiene `pagosHabilitados: false`
 (`venta/config.json`).
 
 **A medias:**
 
-- App nativa iOS/Android (Capacitor + Codemagic, `app/app-nativa/`): se arma, no está publicada en tiendas. En la app nativa no se
+- App nativa iOS/Android (Capacitor + Codemagic, `app/native-app/`): se arma, no está publicada en tiendas. En la app nativa no se
   muestran precios ni compras.
-- Trabajo sin internet: la web es **solo en línea** (todo se guarda en el servidor al momento, `01-almacen.js`). El uso sin conexión
+- Trabajo sin internet: la web es **solo en línea** (todo se guarda en el servidor al momento, `01-store.js`). El uso sin conexión
   está pensado para las apps nativas y no existe todavía.
 - CAPTCHA (Turnstile): el código está, pero apagado hasta poner la clave y activarlo en Supabase Auth (ver [`SECURITY.md`](SECURITY.md)).
 
@@ -81,7 +81,7 @@ persona (`18-accesibilidad.js`), web de venta bilingüe de 40 páginas sin JavaS
 (regla 10; decidido el 18 dic). El camino real es "Eliminar empresa". El **respaldo** sí se queda: exportar la empresa a .json y
 CSV es una función válida en una app en línea.
 
-## 6. Planes (fuente: `venta/datos/planes.json`, generado de las migraciones)
+## 6. Planes (fuente: `venta/data/planes.json`, generado de las migraciones)
 
 | Plan         | Personas | Mensual | Anual   | Módulos extra                                   |
 | ------------ | -------- | ------- | ------- | ----------------------------------------------- |
@@ -117,14 +117,14 @@ Nada de esta lista entra a mediano plazo sin que Matías lo pida.
 6. Nunca se borran datos por falta de pago: la empresa queda en solo lectura.
 7. Ningún dato real de una empresa en el repositorio público.
 
-Cada uno tiene su fila en [`PRUEBAS.md`](PRUEBAS.md) §10.
+Cada uno tiene su fila en [`TESTING.md`](TESTING.md) §10.
 
 ## 8. Hoy y lo que viene
 
 - **Hoy:** web en línea para multiempresa. `prod` usa `routero-produccion` desde el 19 dic 2026 y `test` sigue en
   `routero-pruebas` (`SECURITY.md` §6).
 - **Debería:** proyecto de Supabase separado para producción antes de tener clientes que pagan; cobro encendido cuando existan los
-  precios de Stripe y los textos legales definitivos (`venta/COBROS.md`).
+  precios de Stripe y los textos legales definitivos (`venta/PAYMENTS.md`).
 - **Orden decidido:** 1) proyecto de Supabase de producción aparte, 2) encender los pagos, 3) apps nativas. Las fechas las pone
   Matías; crear el proyecto y cambiar a dónde apunta `prod` necesitan su OK explícito (regla 6).
 

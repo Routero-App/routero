@@ -25,13 +25,13 @@
 
 /* prettier-ignore */
 :root {
-  --barra: #12263F;          /* barra lateral azul marino: el color de fábrica de la marca (05-marca.js DEF, 01-almacen.js) */
+  --barra: #12263F;          /* barra lateral azul marino: el color de fábrica de la marca (05-brand.js DEF, 01-store.js) */
   --barra-texto: #C9D3E0;
   --acento: #C0520A;         /* naranja contraste AA/AAA */
   --acento-osc: #9E4308;
   --acento-brillo: #F0761E;
   --acento-suave: #FDEBDD;
-  --acento-en-barra: #503C36; /* acento sobre la barra (05-marca.js derivados) */
+  --acento-en-barra: #503C36; /* acento sobre la barra (05-brand.js derivados) */
   --sombra-barra: #070F1959;  /* sombra teñida con el color de la barra, 35 % */
   --fondo: #F4F6F8;
   --sup: #FFFFFF;
@@ -697,7 +697,7 @@ a.tarjeta:hover {
   box-shadow: 0 4px 16px rgba(15, 30, 51, 0.08);
 }
 
-/* ---------------- Centro de Comando / Dashboard (js/20-inicio.js) ---------------- */
+/* ---------------- Centro de Comando / Dashboard (js/20-home.js) ---------------- */
 .dash-pulso {
   display: flex;
   align-items: center;
@@ -3514,7 +3514,7 @@ button.fila-lista {
   }
 }
 
-/* ---- Lista plana de presentaciones (js/13-lista.js) ---- */
+/* ---- Lista plana de presentaciones (js/13-list.js) ---- */
 .renglon-var {
   width: 100%;
   text-align: left;
@@ -3584,7 +3584,7 @@ button.fila-lista {
   }
 }
 
-/* ---- Marca y asistente de primera vez (js/05-marca.js, js/14-asistente.js) ---- */
+/* ---- Marca y asistente de primera vez (js/05-brand.js, js/14-wizard.js) ---- */
 #marca-logo {
   display: block;
   max-width: 100%;
@@ -3633,7 +3633,7 @@ button.fila-lista {
   min-height: 72px;
 }
 
-/* ---- Inicio de sesión y permisos (js/15-login.js, js/06-permisos.js) ---- */
+/* ---- Inicio de sesión y permisos (js/15-login.js, js/06-permissions.js) ---- */
 .sin-costos .col-costo {
   display: none !important;
 }
@@ -3786,7 +3786,7 @@ button.fila-lista {
   min-width: 96px;
 }
 
-/* ---------- New password: strength bars (js/15-clave.js) ----------
+/* ---------- New password: strength bars (js/15-password.js) ----------
    Under the field: four short bars that light up by level (short = one red bar, then weak, fair, good, strong) and one line
    with the level's name and a short tip. Decorative (aria-hidden): the line of text says the same thing. Only colours fade,
    the boxes have fixed heights, so nothing below them moves. */
@@ -4114,7 +4114,7 @@ button.fila-lista {
   align-self: flex-start;
 }
 
-/* ---- Getting started card and spotlight tour (js/10-guia.js) ---- */
+/* ---- Getting started card and spotlight tour (js/10-guide.js) ---- */
 .btn-texto {
   background: none;
   border: 0;
@@ -4319,7 +4319,7 @@ button.fila-lista {
   border-radius: var(--r3);
   padding: 14px 16px;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
-  /* grows out of the "?" that opened it: js/10-guia.js (colocarPopover) sets transform-origin on the trigger, above or below */
+  /* grows out of the "?" that opened it: js/10-guide.js (colocarPopover) sets transform-origin on the trigger, above or below */
   animation: ayuda-crece 160ms var(--curva);
 }
 @keyframes ayuda-crece {

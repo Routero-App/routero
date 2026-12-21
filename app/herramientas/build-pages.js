@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 "use strict";
-/* Publishing build of the app (Cloudflare Pages, project "routero"; see docs/DESPLIEGUE.md and the root README.md).
+/* Publishing build of the app (Cloudflare Pages, project "routero"; see docs/DEPLOYMENT.md and the root README.md).
    Run from app/:   npm ci && node herramientas/build-pages.js        → output dist/sitio (relative to app/)
    Steps, all with ROUTERO_PUBLICO=1:
      1) node build.js                              compiled site; REQUIRES ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (fails clearly
                                                     without them, refuses secret/service_role keys) and the neutral seed
-     2) node herramientas/escribir-cabeceras.js     dist/sitio/_headers from herramientas/cabeceras.js (strict CSP + cache rules)
-     3) node herramientas/verificar-sitio-publicado.js   checks what will be published; if anything sensitive slipped in, the build
+     2) node herramientas/write-headers.js     dist/sitio/_headers from herramientas/headers.js (strict CSP + cache rules)
+     3) node herramientas/verify-published-site.js   checks what will be published; if anything sensitive slipped in, the build
                                                     fails and Cloudflare does not publish.
    (Until the Cloudflare settings are switched, the repository root keeps the old command `node herramientas/build-pages.js app`,
    a shim that runs this script and copies the result to the old output folder.) */
@@ -14,7 +14,7 @@ const cp = require("node:child_process"),
   path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const STEPS = {
-  app: [["build.js"], ["herramientas/escribir-cabeceras.js"], ["herramientas/verificar-sitio-publicado.js"]],
+  app: [["build.js"], ["herramientas/write-headers.js"], ["herramientas/verify-published-site.js"]],
 };
 module.exports = { PASOS: STEPS };
 

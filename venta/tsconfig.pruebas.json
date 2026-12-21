@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["pruebas/**/*.mts", "herramientas/*.mts"]
+  "include": ["tests/**/*.mts", "herramientas/*.mts"]
 }

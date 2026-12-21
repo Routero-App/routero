@@ -18,13 +18,13 @@
    Each source file is minified on its own with esbuild's transform API (no bundling, no top-level renaming: these are classic
    scripts sharing globals) and then concatenated in the original order. The code below still knows how to go on without esbuild
    (files concatenated with comments removed, and a warning), but a build no longer gets that far without it: the legal generator
-   (herramientas/generar-legales.js, run by render-next.js) needs esbuild. sw.js gets its precache list (ARCHIVOS) from the files
+   (herramientas/generate-legal.js, run by render-next.js) needs esbuild. sw.js gets its precache list (ARCHIVOS) from the files
    actually emitted and a VERSION suffix with the build hash, so devices update without bumping it by hand. No source maps.
 
    Client configuration: js/routero-config.js in the repository carries no URL or key. The build replaces
-   it with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/config-entorno.js); with
+   it with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/env-config.js); with
    ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read, and nothing
-   from pruebas/ (the tests' invented company) enters a build. A real company's data never goes in this repository.
+   from tests/ (the tests' invented company) enters a build. A real company's data never goes in this repository.
 
    Next.js (Nov 27 2026): the page is no longer a hand-written app/index.html. It is rendered by Next.js (src/pages/_document.tsx,
    script order in src/shell/scripts.ts) into out/ together with a copy of public/ (herramientas/render-next.js, run first here).
@@ -38,7 +38,7 @@ var fs = require("fs");
 var path = require("path");
 
 var crypto = require("crypto");
-var configEntorno = require("./herramientas/config-entorno.js");
+var configEntorno = require("./herramientas/env-config.js");
 
 var ROOT = __dirname;
 var FONT = path.join(ROOT, "out"); // the site rendered by Next.js (index.html + copy of public/): what gets compiled
@@ -222,7 +222,7 @@ function construirUnArchivo(original) {
   });
 
   // <script src="..."></script> locales en línea, en el mismo orden.
-  // Antes del primero se pone window.LP_SIN_SW = true: 99-arranque.js no registra
+  // Antes del primero se pone window.LP_SIN_SW = true: 99-boot.js no registra
   // el service worker (en un archivo suelto no aplica). También LP_SIN_FOTOS = true: las fotos de
   // referencia de datos-empresas/*/fotos/ no viajan en el archivo único (se ve el marcador neutro).
   var first = true;
@@ -398,7 +398,7 @@ function remove(dir) {
 }
 
 var PREFIJO_NUM = /^\d+-/;
-// Name of a bundle: a group of one file keeps its own name without the order prefix (18-accesibilidad.js → accesibilidad);
+// Name of a bundle: a group of one file keeps its own name without the order prefix (18-accessibility.js → accesibilidad);
 // a group of several in <head> is "cabecera" (index.html: preferencias + accesibilidad); any other group of several takes the
 // page's group name (index.html → app).
 function nombreGrupo(routes, pageName, ext, inHeader) {
@@ -609,7 +609,7 @@ function construirSitio(original) {
   });
 
   // Only hashed, compiled files in js/ and css/ (plus the vendor license): no individual source file is left behind
-  var C = require("./herramientas/cabeceras.js");
+  var C = require("./herramientas/headers.js");
   Object.keys(output).forEach(function (f) {
     if (!/^(js|css)\//.test(f) || f === "js/vendor/SUPABASE-LICENSE.txt") return;
     if (!/^(js|css)\/[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/.test(f))
@@ -619,7 +619,7 @@ function construirSitio(original) {
         return ("/" + f).indexOf(p) === 0;
       })
     )
-      throw new Error(f + " no tiene regla de caché en herramientas/cabeceras.js (PREFIJOS_HASH)");
+      throw new Error(f + " no tiene regla de caché en herramientas/headers.js (PREFIJOS_HASH)");
   });
 
   // Service worker: precache = start URL + pages + everything they and the manifest ask for; VERSION + build hash
@@ -681,7 +681,7 @@ function construirSitio(original) {
 function verificarSemillaNeutra() {
   var vm = require("vm"),
     ctx = { window: {} };
-  vm.runInNewContext(leerTexto("js/00-datos-semilla.js"), ctx);
+  vm.runInNewContext(leerTexto("js/00-seed-data.js"), ctx);
   var s = ctx.window.LP && ctx.window.LP.semilla,
     bad = [];
   if (!s) bad.push("no define LP.semilla");
@@ -696,13 +696,13 @@ function verificarSemillaNeutra() {
   }
   if (
     /La Popular Distribuidora|Distribuidora La Popular|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale/i.test(
-      leerTexto("js/00-datos-semilla.js")
+      leerTexto("js/00-seed-data.js")
     )
   )
     bad.push("textos de La Popular");
   if (bad.length)
     throw new Error(
-      "js/00-datos-semilla.js no es la semilla neutra (" +
+      "js/00-seed-data.js no es la semilla neutra (" +
         bad.join(", ") +
         "): los datos reales de una empresa no van en el repositorio ni se publican"
     );
@@ -712,7 +712,7 @@ function verificarSemillaNeutra() {
 function main() {
   require("./herramientas/render-next.js").render(); // public/ generated sources + `next build` → out/
   console.log("  Next.js: out/index.html rendered");
-  if (process.env.ROUTERO_COMERCIAL === "1") require("./herramientas/verificar-lanzamiento.js").verificar();
+  if (process.env.ROUTERO_COMERCIAL === "1") require("./herramientas/verify-launch.js").verificar();
   CONFIG = configEntorno.configRoutero({ publicar: PUBLIC });
   if (PUBLIC) verificarSemillaNeutra();
   console.log(

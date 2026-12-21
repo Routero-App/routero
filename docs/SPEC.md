@@ -1,14 +1,14 @@
 # SPEC — "La Popular · Ventas" (app funcional, maqueta usable hoy)
 
-> Nota, 1 dic 2026: **documento histórico.** Esta es la especificación original del piloto y se conserva como se escribió. Describe una app "sin dependencias ni paso de compilación" y usa rutas de antes de reorganizar el repositorio (`index.html`, `js/`, `pruebas/`, `build.js`, `herramientas/`, `datos/`, `ref/` y `LEEME.md` en la raíz). El mapa de hoy:
+> Nota, 1 dic 2026: **documento histórico.** Esta es la especificación original del piloto y se conserva como se escribió. Describe una app "sin dependencias ni paso de compilación" y usa rutas de antes de reorganizar el repositorio (`index.html`, `js/`, `tests/`, `build.js`, `herramientas/`, `datos/`, `ref/` y `README.md` en la raíz). El mapa de hoy:
 >
-> - `app/`: la app. El esqueleto de la página lo renderiza Next.js (`app/src/`) y el runtime es JavaScript clásico servido tal cual (`app/public/js/`, `css/`, `iconos/`, `sw.js`). El build es `app/build.js` y las pruebas están en `app/pruebas/`; los comandos `node build.js` y `node pruebas/…` se corren desde `app/`.
+> - `app/`: la app. El esqueleto de la página lo renderiza Next.js (`app/src/`) y el runtime es JavaScript clásico servido tal cual (`app/public/js/`, `css/`, `iconos/`, `sw.js`). El build es `app/build.js` y las pruebas están en `app/tests/`; los comandos `node build.js` y `node tests/…` se corren desde `app/`.
 > - `venta/`: la web de venta.
 > - `supabase/`: el esquema, las Edge Functions y las pruebas SQL.
-> - `app/pruebas/datos-prueba/`: la empresa inventada de las pruebas. Los datos reales de La Popular ya no están en este repositorio. La semilla del código (`app/public/js/00-datos-semilla.js`) es neutra y `ref/` ya no existe.
+> - `app/tests/test-data/`: la empresa inventada de las pruebas. Los datos reales de La Popular ya no están en este repositorio. La semilla del código (`app/public/js/00-seed-data.js`) es neutra y `ref/` ya no existe.
 > - `docs/`: los documentos de todo el proyecto.
 >
-> Las reglas duras de la sección 0 siguen valiendo para el **runtime** (scripts clásicos, sin módulos ES, sin CDN, un solo global `LP`). El proyecto, en cambio, sí usa Next.js y npm para el esqueleto, el build y las pruebas. La arquitectura actual está en [`ARQUITECTURA.md`](ARQUITECTURA.md).
+> Las reglas duras de la sección 0 siguen valiendo para el **runtime** (scripts clásicos, sin módulos ES, sin CDN, un solo global `LP`). El proyecto, en cambio, sí usa Next.js y npm para el esqueleto, el build y las pruebas. La arquitectura actual está en [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, medicinas, grocery, limpieza y desechables; Philadelphia, PA). Hoy toman pedidos e imprimen tickets en la app de iPad **Ring It Up** (abandonada desde 2017, ya falla). Esta app la reemplaza. La va a probar **el jefe (el dueño): señor mayor, poco técnico** → todo grande, claro, en español, con el mínimo de toques. Quien la mantiene es Matías (tecnólogo en software): el código tiene que ser fácil de leer y editar.
 
@@ -20,15 +20,15 @@ Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, med
   /home/claude/lapopular-app/
     index.html            (shell; carga css/ y js/)
     css/app.css
-    js/00-datos-semilla.js   (catálogo real + clientes semilla + config por defecto)
-    js/01-almacen.js         (capa de datos)
+    js/00-seed-data.js   (catálogo real + clientes semilla + config por defecto)
+    js/01-store.js         (capa de datos)
     js/02-util.js
-    js/recibo.js             (formato de recibos + impresión)  ← LO ESCRIBE OTRO AGENTE EN PARALELO (ver §6)
+    js/receipt.js             (formato de recibos + impresión)  ← LO ESCRIBE OTRO AGENTE EN PARALELO (ver §6)
     js/10-app.js … (pantallas; dividir como convenga: clientes, productos, venta, pagos, entregas, inventario, config)
     sw.js, manifest.webmanifest, icono(s) (PWA: instalable en pantalla de inicio y usable sin internet)
     build.js              (node build.js → dist/index.html: UN solo archivo con todo en línea, sin SW)
-    pruebas/              (pruebas automáticas)
-    LEEME.md              (cómo está armado, cómo editar, cómo publicar)
+    tests/              (pruebas automáticas)
+    README.md              (cómo está armado, cómo editar, cómo publicar)
   ```
 - Comentarios y nombres en **español**, claros. Interfaz 100 % en español (nombres de productos en inglés tal cual).
 - Objeto global único `LP` (p. ej. `LP.datos`, `LP.util`, `LP.recibo`, `LP.ui`).
@@ -54,8 +54,8 @@ Barra lateral: `LA POPULAR / DISTRIBUIDOR MAYORISTA`, navegación: **Inicio · P
 - Formas de pago: Efectivo · Cheque · Zelle · Tarjeta. "Crédito" = se deja saldo pendiente. Cliente con forma de pago `Solo efectivo` → aviso rojo al cobrar/vender a crédito.
 - Impuestos: `IVA (8%)` existe pero **apagado por defecto ($0.00)**. `Soda Tax (1.5¢/oz)` de Philadelphia: **apagado por defecto** (La Popular no lo cobra: el recibo dice que el cliente lo paga a la ciudad); la línea aparece en $0.00. Si se enciende en Configuración: por línea = onzas × unidades por caja × cajas × 1.5¢, solo productos marcados "aplica Soda Tax".
 - Numeración: ticket de 5 dígitos correlativo, **próximo = 25370** (editable en Configuración; nunca repetir ni saltar; el número se asigna al GUARDAR la venta). Invoice `INV-<año>-<ticket>`. Recibo de pago `REC-<5 dígitos>` desde 01001. Clientes `CL-1000`…
-- Catálogo real: `datos/productos_fuente.txt` (≈428 filas, precio por caja; fuera de este repositorio desde dic 2026). Convertirlo a semilla (con un script en `herramientas/` que genere `js/00-datos-semilla.js`; el generador y sus datos ya no están en este repositorio): agrupar por **producto base** con **variantes** (ver modelo). Reglas: (a) dentro de una categoría, filas con el mismo nombre de producto en distintos tamaños/unidades son variantes del mismo producto (ej. Coca-Cola: Latas 12 oz, Botellas 16 oz, 20 oz, 1 L, 2 L, Vidrio); (b) `Fanta <sabor>` en latas 12 oz → producto `Fanta` con sabores (Berry (Azul), Crimson Strawberry, Grape, Orange, Peach, Pineapple, Strawberry); (c) **excluir las filas de latas 12 oz de 35 y 36 unidades** (La Popular no las maneja: las sodas vienen de 24); (d) si el nombre trae el tamaño ("Arizona 20 oz", "Takis 9 oz", "Oreo 30 ct") sepáralo como variante cuando haya varias del mismo producto base; si dudas, déjalo como producto propio con una variante; (e) `oz` numérico deducido del tamaño cuando se pueda (12, 16, 20, 32, 64…; 1 L=33.8, 2 L=67.6, 1.5 L=50.7); (f) "aplica Soda Tax" = true para Sodas, Jugos y tés, Energéticas y deportivas, Maltas, Lácteos y café listos para tomar; false para Aguas y lo demás; (g) nota "Desde" = precio "desde" (mostrar "Desde $X"); (h) existencias iniciales 0, mínimo 0. Ningún precio inventado.
-- Clientes semilla: los clientes reales de una empresa no van en este repositorio. Las pruebas usan una empresa inventada con 8 clientes (`app/pruebas/datos-prueba/00-datos-semilla.js`).
+- Catálogo real: `datos/productos_fuente.txt` (≈428 filas, precio por caja; fuera de este repositorio desde dic 2026). Convertirlo a semilla (con un script en `herramientas/` que genere `js/00-seed-data.js`; el generador y sus datos ya no están en este repositorio): agrupar por **producto base** con **variantes** (ver modelo). Reglas: (a) dentro de una categoría, filas con el mismo nombre de producto en distintos tamaños/unidades son variantes del mismo producto (ej. Coca-Cola: Latas 12 oz, Botellas 16 oz, 20 oz, 1 L, 2 L, Vidrio); (b) `Fanta <sabor>` en latas 12 oz → producto `Fanta` con sabores (Berry (Azul), Crimson Strawberry, Grape, Orange, Peach, Pineapple, Strawberry); (c) **excluir las filas de latas 12 oz de 35 y 36 unidades** (La Popular no las maneja: las sodas vienen de 24); (d) si el nombre trae el tamaño ("Arizona 20 oz", "Takis 9 oz", "Oreo 30 ct") sepáralo como variante cuando haya varias del mismo producto base; si dudas, déjalo como producto propio con una variante; (e) `oz` numérico deducido del tamaño cuando se pueda (12, 16, 20, 32, 64…; 1 L=33.8, 2 L=67.6, 1.5 L=50.7); (f) "aplica Soda Tax" = true para Sodas, Jugos y tés, Energéticas y deportivas, Maltas, Lácteos y café listos para tomar; false para Aguas y lo demás; (g) nota "Desde" = precio "desde" (mostrar "Desde $X"); (h) existencias iniciales 0, mínimo 0. Ningún precio inventado.
+- Clientes semilla: los clientes reales de una empresa no van en este repositorio. Las pruebas usan una empresa inventada con 8 clientes (`app/tests/test-data/00-seed-data.js`).
 - **Sin ventas/pagos de ejemplo en los datos reales.** En Configuración hay un botón "Cargar datos de demostración" (crea ~6 ventas, 3 pagos, existencias y entregas de ejemplo marcadas DEMO) y "Borrar datos de demostración".
 
 ## 3. Modelo de datos (JSON; ids con `LP.util.id()`)
@@ -128,7 +128,7 @@ Monoespaciado, blanco y negro. Ancho en columnas según papel: **3″ = 42 colum
     **Hoja de ruta** y **lista de carga**: mismo sistema de líneas.
     Ningún renglón puede pasar del ancho (probar con nombres largos, montos de 6 cifras, 42 y 60 columnas). Sin acentos problemáticos no hace falta: se imprime como imagen, UTF-8 completo permitido.
 
-## 6. Módulo `js/recibo.js` — interfaz FIJA (lo escribe el agente de recibos; el agente de la app solo lo usa)
+## 6. Módulo `js/receipt.js` — interfaz FIJA (lo escribe el agente de recibos; el agente de la app solo lo usa)
 
 ```js
 // Linea = { tipo:"texto", texto, alin:"izq"|"cen"|"der", negrita, dobleAlto, dobleAncho, inverso }
@@ -152,10 +152,10 @@ Si la app corre dentro de un iframe (p. ej. vista previa) y la navegación al es
 
 ## 7. Pruebas (obligatorias antes de decir "listo")
 
-- `pruebas/` con Node puro (sin instalar nada) para lógica: cálculo de venta en centavos, aplicación de pagos, numeración, inventario, formato de recibo (ningún renglón > cols en 42 y 60; casos largos), URL de PassPRNT, resultado PassPRNT.
-- Prueba de extremo a extremo con **Playwright (TypeScript, paquete `playwright` de npm) + /usr/bin/google-chrome** (`chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] })`) sobre `index.html` **y** `dist/index.html`, viewport 1194×834: crear cliente nuevo con dirección y teléfono → crear producto nuevo con 2 tamaños × 3 sabores → recibir mercancía → venta de 3 líneas con pago parcial en efectivo → ver recibo (3″ y 4″) → registrar pago del saldo y ver recibo de pago → asignar a camión, marcar entregado → anular otra venta y comprobar inventario → exportar/importar respaldo → recargar la página y comprobar que TODO persiste → 0 errores de consola. Guardar capturas en `pruebas/capturas/` de cada pantalla (también 390×844 y 834×1194) y MIRARLAS para corregir desbordes, textos cortados y solapes.
+- `tests/` con Node puro (sin instalar nada) para lógica: cálculo de venta en centavos, aplicación de pagos, numeración, inventario, formato de recibo (ningún renglón > cols en 42 y 60; casos largos), URL de PassPRNT, resultado PassPRNT.
+- Prueba de extremo a extremo con **Playwright (TypeScript, paquete `playwright` de npm) + /usr/bin/google-chrome** (`chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] })`) sobre `index.html` **y** `dist/index.html`, viewport 1194×834: crear cliente nuevo con dirección y teléfono → crear producto nuevo con 2 tamaños × 3 sabores → recibir mercancía → venta de 3 líneas con pago parcial en efectivo → ver recibo (3″ y 4″) → registrar pago del saldo y ver recibo de pago → asignar a camión, marcar entregado → anular otra venta y comprobar inventario → exportar/importar respaldo → recargar la página y comprobar que TODO persiste → 0 errores de consola. Guardar capturas en `tests/screenshots/` de cada pantalla (también 390×844 y 834×1194) y MIRARLAS para corregir desbordes, textos cortados y solapes.
 - `node build.js` genera `dist/index.html` autónomo (< 1.5 MB) que funciona igual.
 
-## 8. LEEME.md (en español, para Matías)
+## 8. README.md (en español, para Matías)
 
-Qué es, lenguaje (HTML/CSS/JavaScript puro), mapa de archivos, dónde cambiar cada cosa (textos del recibo, colores, campos del cliente, numeración), cómo probar (`node pruebas/…`, script e2e), cómo generar `dist/`, cómo publicarla gratis (GitHub Pages / Cloudflare Pages) y ponerla en la pantalla de inicio del iPad, cómo configurar Star PassPRNT paso a paso, dónde viven los datos (en cada dispositivo; respaldo JSON) y qué falta para sincronizar entre dispositivos (siguiente fase: Supabase/Firebase).
+Qué es, lenguaje (HTML/CSS/JavaScript puro), mapa de archivos, dónde cambiar cada cosa (textos del recibo, colores, campos del cliente, numeración), cómo probar (`node tests/…`, script e2e), cómo generar `dist/`, cómo publicarla gratis (GitHub Pages / Cloudflare Pages) y ponerla en la pantalla de inicio del iPad, cómo configurar Star PassPRNT paso a paso, dónde viven los datos (en cada dispositivo; respaldo JSON) y qué falta para sincronizar entre dispositivos (siguiente fase: Supabase/Firebase).

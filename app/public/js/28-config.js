@@ -416,16 +416,16 @@
     cuenta: function (el) {
       LP.cuenta.pintar(el);
     },
-    /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
+    /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-customize.js) ---------------- */
     personalizar: function (el) {
       LP.personalizarUI.pintar(el);
     },
-    /* ---------------- Campos personalizados de clientes y productos (js/28-campos.js) ---------------- */
+    /* ---------------- Campos personalizados de clientes y productos (js/28-fields.js) ---------------- */
     campos: function (el) {
       LP.campos.pintar(el);
     },
 
-    /* ---------------- Accesibilidad: de cada persona y dispositivo, no de la empresa (js/18-accesibilidad.js) ---------------- */
+    /* ---------------- Accesibilidad: de cada persona y dispositivo, no de la empresa (js/18-accessibility.js) ---------------- */
     accesibilidad: function (el) {
       LP.a11y.pintar(el);
     },

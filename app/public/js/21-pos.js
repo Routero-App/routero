@@ -1250,7 +1250,7 @@
         }
         var attempts = 0;
         (function restoreFocus() {
-          // the page behind the dialog is inert until 18-accesibilidad.js lifts it (a moment after the dialog goes), so retry briefly
+          // the page behind the dialog is inert until 18-accessibility.js lifts it (a moment after the dialog goes), so retry briefly
           var row = root && root.isConnected ? root.querySelector('.lt-fila[data-i="' + i + '"] .lt-abrir') : null;
           var back = row || (root && root.isConnected && root.querySelector("#pos-q"));
           if (!back || document.querySelector(".modal-capa:not(.cerrando)")) return;

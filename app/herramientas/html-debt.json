@@ -1,0 +1,205 @@
+{
+  "_leame": "HTML that already existed when the no-HTML rule was adopted (2026-12-01). deuda = to convert, the count may only go down; excepcion = not markup we write, or something React/the DOM cannot do. Checked by herramientas/verify-no-html.js (AGENTS.md, rule 9). Never raise a count or add a file: convert instead. Adding an excepcion needs Matias OK.",
+  "archivos": {
+    "app/native-app/scripts/csp-meta.js": {
+      "tipo": "excepcion",
+      "cuenta": 2,
+      "motivo": "Inserts the Content-Security-Policy <meta> into the BUILT page for the native app (build-output processing); one string is an error message naming tags."
+    },
+    "app/native-app/scripts/generate-play.js": {
+      "tipo": "excepcion",
+      "cuenta": 1,
+      "motivo": "SVG (XML, not HTML) for a Google Play store graphic."
+    },
+    "app/native-app/scripts/generate-resources.js": {
+      "tipo": "excepcion",
+      "cuenta": 6,
+      "motivo": "SVG (XML, not HTML) for the native app icons and splash."
+    },
+    "app/native-app/scripts/prepare-native.js": {
+      "tipo": "excepcion",
+      "cuenta": 9,
+      "motivo": "Android AndroidManifest.xml and iOS Info.plist edits (XML, not HTML)."
+    },
+    "app/native-app/scripts/verify.js": {
+      "tipo": "excepcion",
+      "cuenta": 8,
+      "motivo": "Error messages naming tags, and checks on the built page and the native XML files (not markup it writes)."
+    },
+    "app/build.js": {
+      "tipo": "excepcion",
+      "cuenta": 9,
+      "motivo": "Assembles the published single-file dist/index.html from the BUILT page (inlines scripts and styles): build-output processing, not source markup."
+    },
+    "app/herramientas/env-config.js": {
+      "tipo": "excepcion",
+      "cuenta": 1,
+      "motivo": "Error message only: https://<project-ref>.supabase.co looks like a tag."
+    },
+    "app/herramientas/verify-published-site.js": {
+      "tipo": "excepcion",
+      "cuenta": 5,
+      "motivo": "Error messages naming tags (<script>, <hash>) in checks of the published site."
+    },
+    "app/public/js/04-entity-sync.js": {
+      "tipo": "deuda",
+      "cuenta": 27,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/07-photos.js": {
+      "tipo": "deuda",
+      "cuenta": 6,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/08-photo-storage.js": {
+      "tipo": "deuda",
+      "cuenta": 4,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/10-app.js": {
+      "tipo": "deuda",
+      "cuenta": 70,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/11-common.js": {
+      "tipo": "deuda",
+      "cuenta": 104,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/12-system-printing.js": {
+      "tipo": "deuda",
+      "cuenta": 1,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/12-printing.js": {
+      "tipo": "deuda",
+      "cuenta": 43,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/13-list.js": {
+      "tipo": "deuda",
+      "cuenta": 61,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/14-wizard.js": {
+      "tipo": "deuda",
+      "cuenta": 72,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/15-login.js": {
+      "tipo": "deuda",
+      "cuenta": 41,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/16-profiles.js": {
+      "tipo": "deuda",
+      "cuenta": 44,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/18-accessibility.js": {
+      "tipo": "deuda",
+      "cuenta": 31,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/18-subscriptions.js": {
+      "tipo": "deuda",
+      "cuenta": 83,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/19-billing.js": {
+      "tipo": "deuda",
+      "cuenta": 138,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/21-pos.js": {
+      "tipo": "deuda",
+      "cuenta": 177,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/22-sales.js": {
+      "tipo": "deuda",
+      "cuenta": 218,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/23-customers.js": {
+      "tipo": "deuda",
+      "cuenta": 180,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/24-catalog.js": {
+      "tipo": "deuda",
+      "cuenta": 86,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/25-inventory.js": {
+      "tipo": "deuda",
+      "cuenta": 173,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/26-deliveries.js": {
+      "tipo": "deuda",
+      "cuenta": 110,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/27-bases.js": {
+      "tipo": "deuda",
+      "cuenta": 17,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/27-payments.js": {
+      "tipo": "deuda",
+      "cuenta": 173,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/28-fields.js": {
+      "tipo": "deuda",
+      "cuenta": 56,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/28-config.js": {
+      "tipo": "deuda",
+      "cuenta": 253,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/28-customize.js": {
+      "tipo": "deuda",
+      "cuenta": 90,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/29-import.js": {
+      "tipo": "deuda",
+      "cuenta": 68,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/30-reports.js": {
+      "tipo": "deuda",
+      "cuenta": 118,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/public/js/receipt.js": {
+      "tipo": "deuda",
+      "cuenta": 20,
+      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+    },
+    "app/src/legal/deleteAccount.tsx": {
+      "tipo": "excepcion",
+      "cuenta": 1,
+      "motivo": "The <!doctype html> line: React cannot write it."
+    },
+    "app/src/legal/render.tsx": {
+      "tipo": "deuda",
+      "cuenta": 1,
+      "motivo": "The <!doctype html> line prepended to JSX legal page output (React cannot write doctype directly)."
+    },
+    "venta/build.js": {
+      "tipo": "excepcion",
+      "cuenta": 5,
+      "motivo": "sitemap.xml (XML, not HTML)."
+    },
+    "venta/src/site/wrapper.ts": {
+      "tipo": "excepcion",
+      "cuenta": 5,
+      "motivo": "The doctype and Cloudflare <!--email_off--> comments React cannot write, plus locating </body> in the rendered page and one error message."
+    }
+  }
+}

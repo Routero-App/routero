@@ -1,9 +1,9 @@
-/* Every page of the site except the 404. The pages are described by sitio/datos.ts and written by the components of src/sitio/;
+/* Every page of the site except the 404. The pages are described by sitio/data.ts and written by the components of src/site/;
    this component renders nothing: src/pages/_document.tsx writes the whole document from the `url` prop. */
 import type { GetStaticPathsResult, GetStaticPropsContext, GetStaticPropsResult, PageConfig } from "next";
-import { cargar } from "../sitio/datos.ts";
-import { escribirReferencia } from "../sitio/render.tsx";
-import type { ParametrosRuta, PropsPagina } from "../tipos";
+import { cargar } from "../site/data.ts";
+import { escribirReferencia } from "../site/render.tsx";
+import type { ParametrosRuta, PropsPagina } from "../types";
 
 export const config: PageConfig = { unstable_runtimeJS: false }; // no <script> in the published HTML
 

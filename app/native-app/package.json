@@ -1,0 +1,29 @@
+{
+  "name": "routero-app-nativa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Envoltorio Capacitor (Android + iOS) de la PWA de Routero",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4",
+    "@capgo/capacitor-printer": "8.1.11"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.6.2"
+  },
+  "scripts": {
+    "web": "node scripts/prepare-web.js",
+    "recursos": "node scripts/generate-resources.js",
+    "verificar": "node scripts/verify.js --www",
+    "android:generar": "cap add android && node scripts/generate-resources.js --nativo && node scripts/prepare-native.js --android && cap sync android",
+    "ios:generar": "cap add ios && node scripts/generate-resources.js --nativo && node scripts/prepare-native.js --ios && cap sync ios"
+  }
+}

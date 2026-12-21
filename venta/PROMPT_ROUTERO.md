@@ -20,4 +20,4 @@ Documenta navegación, colecciones/campos, roles editoriales reales, integracion
 
 Verifica la separación entre contenido público y datos privados, las solicitudes privadas, el pago alojado y la reutilización de registros antes de publicar.
 
-Matías ha autorizado adaptar este ejemplo y construirlo: no se requiere una aprobación adicional del plan. Lee README.md y docs/CONTRIBUIR.md, trabaja directo en la rama `test` (sin ramas ni PR), valida el build, las pruebas y la vista previa en navegador externo, y deja el resultado listo en el dominio existente.
+Matías ha autorizado adaptar este ejemplo y construirlo: no se requiere una aprobación adicional del plan. Lee README.md y docs/CONTRIBUTING.md, trabaja directo en la rama `test` (sin ramas ni PR), valida el build, las pruebas y la vista previa en navegador externo, y deja el resultado listo en el dominio existente.

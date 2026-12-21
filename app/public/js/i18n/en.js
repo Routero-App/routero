@@ -2149,7 +2149,7 @@ LP.i18n.registrar("en", "English", {
   "plan.ver": "View subscription and limits",
   "ent.ver_firma": "View delivery signature",
   "ent.evidencia_error": "Could not save the delivery. Check the recipient and signature.",
-  /* Reportes (js/30-reportes.js) */
+  /* Reportes (js/30-reports.js) */
   "rep.titulo": "Reports",
   "rep.sub": "Sales, receivables and payments",
   "rep.periodo": "Period",
@@ -2269,7 +2269,7 @@ LP.i18n.registrar("en", "English", {
   "val.gracias_por_su_compra": "Thank you for your purchase!",
   "val.thank_you_for_your_purchase": "Thank you for your purchase!",
   "fx.modo": "{x} mode",
-  /* system printing (js/12-impresion-sistema.js) */
+  /* system printing (js/12-system-printing.js) */
   "imps.metodo": "System printer",
   "imps.opcion": "System printer (AirPrint, Android printing or the browser)",
   "imps.soloEste": "Saved on this device only.",
@@ -2279,7 +2279,7 @@ LP.i18n.registrar("en", "English", {
   "imps.papel.80": "80 mm",
   "imps.papel.carta": "Letter",
   "imps.errorNativo": "Could not print with the system printer.",
-  /* custom fields (js/28-campos.js) */
+  /* custom fields (js/28-fields.js) */
   "campos.menu": "Custom fields",
   "campos.titulo": "Custom fields",
   "campos.sub":
@@ -2348,7 +2348,7 @@ LP.i18n.registrar("en", "English", {
     "Price alert: the seller set the price of a product that has no list price. The lines are marked below.",
   "psl.panel": "Price alerts",
   "psl.rep": "No list price (set by the seller)",
-  /* Home Executive & Dispatch Dashboard (js/20-inicio.js) */
+  /* Home Executive & Dispatch Dashboard (js/20-home.js) */
   "dash.hoy": "Today",
   "dash.semana": "This week",
   "dash.mes": "This month",

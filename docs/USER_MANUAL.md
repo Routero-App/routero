@@ -1,6 +1,6 @@
 # Routero — User Manual
 
-> **Dec 3, 2026:** a manual derived from a step-by-step test of every screen (what the app actually does, what it tells you, and the rules it enforces) is in `docs/WALKTHROUGH_2026-12-03.md`, with the rules in `docs/REGLAS_OBSERVADAS_2026-12-03.md` and the attributes in `docs/CARACTERISTICAS_Y_ATRIBUTOS_2026-12-03.md`.
+> **Dec 3, 2026:** a manual derived from a step-by-step test of every screen (what the app actually does, what it tells you, and the rules it enforces) is in `docs/WALKTHROUGH_2026-12-03.md`, with the rules in `docs/OBSERVED_RULES_2026-12-03.md` and the attributes in `docs/FEATURES_AND_ATTRIBUTES_2026-12-03.md`.
 
 Last updated: Nov 27, 2026 · Live version: [Routero — User Manual](https://claude.ai/artifact/HsQokr5NxoXCWqE7UgFRut)
 
@@ -43,7 +43,7 @@ A new company always starts with its own name and no products, customers or sale
 
 Open the app or app.routerodispatch.com, choose **Sign in**, and enter your email and password. If you forgot your password, use the reset link on the same screen. The same account works on several devices at once; a seller can use up to three iPads with one account.
 
-![Home screen with sample data](imagenes/manual/01-home.jpg)
+![Home screen with sample data](images/manual/01-home.jpg)
 _The home screen after signing in (sample data, iPad)._
 
 **Language and accessibility**
@@ -128,10 +128,10 @@ Sales are matched to the person's account, not to the device, so a seller who sw
 
 Your catalog and customer list are your company's data. Only people with **Edit catalog** can change products and prices.
 
-![Catalog screen](imagenes/manual/04-catalog.jpg)
+![Catalog screen](images/manual/04-catalog.jpg)
 _The catalog: products grouped by category, with price and stock per pack (sample data)._
 
-![Customers screen](imagenes/manual/03-customers.jpg)
+![Customers screen](images/manual/03-customers.jpg)
 _The customer list (sample data)._
 
 **Products**
@@ -163,7 +163,7 @@ Large files (over 1,000 rows) import without freezing the app. You can export pr
 
 A sale takes four steps: pick the customer, add products, collect, print.
 
-![Point of sale](imagenes/manual/02-point-of-sale.jpg)
+![Point of sale](images/manual/02-point-of-sale.jpg)
 _The point of sale: search and pick products on the left; the ticket, payment and total on the right (sample data)._
 
 1. Open the **point of sale** and choose the customer. Use the walk-in customer for one-off sales.
@@ -190,7 +190,7 @@ Open the customer and record a payment against their balance. Payment status alw
 
 Routero prints in two ways. Choose the print method in Settings → Printer; the choice is saved on each device.
 
-![Receipt preview](imagenes/manual/06-receipt.jpg)
+![Receipt preview](images/manual/06-receipt.jpg)
 _Receipt preview of a sample sale._
 
 | Method                  | Use it for                                                          | What you need                                                                                |
@@ -212,7 +212,7 @@ Most portable Bluetooth receipt printers do not support AirPrint, so they will n
 
 Drivers are assigned to a **daily route**, not to customers. If your company prefers a fixed driver per customer or zone, the owner can switch that on in company settings.
 
-![Deliveries screen](imagenes/manual/05-deliveries.jpg)
+![Deliveries screen](images/manual/05-deliveries.jpg)
 _The day's deliveries (sample data)._
 
 **Planning the day (office)**

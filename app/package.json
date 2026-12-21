@@ -17,12 +17,12 @@
     "typescript": "7.0.2"
   },
   "scripts": {
-    "predev": "node herramientas/generar-legales.js --si-falta",
+    "predev": "node herramientas/generate-legal.js --si-falta",
     "dev": "next dev -p 3000 -H 0.0.0.0",
     "render": "node herramientas/render-next.js",
     "build": "node build.js",
     "build:pages": "node herramientas/build-pages.js",
-    "test": "node pruebas/correr.js",
+    "test": "node tests/run.js",
     "format": "prettier --write --ignore-path ../.prettierignore --ignore-path ../.gitignore --ignore-path .gitignore ..",
     "format:check": "prettier --check --ignore-path ../.prettierignore --ignore-path ../.gitignore --ignore-path .gitignore ..",
     "typecheck": "next typegen && tsc --noEmit",

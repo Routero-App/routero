@@ -3,7 +3,7 @@
    03-i18n.js — Idiomas de la interfaz (LP.t y LP.i18n)
    El idioma PRINCIPAL es el inglés (decisión del dueño, 21 nov 2026); el español es una traducción que la
    persona elige. Agregar un idioma = un archivo js/i18n/<código>.js con LP.i18n.registrar(código, nombre, {...})
-   y listarlo en index.html y en sw.js (ver CONTRIBUIR.md, "Idiomas").
+   y listarlo en index.html y en sw.js (ver CONTRIBUTING.md, "Idiomas").
 
    API (contrato, no cambiar sin avisar):
      LP.t(clave, params)           → texto en el idioma actual. {nombre} se rellena con params.nombre.

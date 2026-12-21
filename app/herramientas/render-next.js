@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 "use strict";
 /* render-next.js — Renders the app with Next.js into out/ (run from app/:  node herramientas/render-next.js).
-     1) regenerates the generated sources in public/: js/00-plantillas-datos.js (from datos/plantillas/*.json) and the legal
-        pages + js/09-legal-documentos.js (from legal/*.md and legal/config.json)
+     1) regenerates the generated sources in public/: js/00-template-data.js (from data/plantillas/*.json) and the legal
+        pages + js/09-legal-documents.js (from legal/*.md and legal/config.json)
      2) `next build` with output "export" (next.config.mjs) → out/index.html (the shell from src/pages/_document.tsx) plus a copy
         of everything in public/ (js/, css/, iconos/, legal/, sw.js, manifest.webmanifest).
    out/ is the unminified site, the same thing the old app/ root was: tests open it, and build.js compiles it into dist/.
@@ -15,8 +15,8 @@ const OUT = path.join(ROOT, "out");
 
 function render(op) {
   op = op || {};
-  require("./generar-plantillas.js");
-  require("./generar-legales.js")();
+  require("./generate-templates.js");
+  require("./generate-legal.js")();
   const next = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
   if (!fs.existsSync(next)) throw new Error("Next.js no está instalado: corra `npm ci` en app/");
   const r = cp.spawnSync(process.execPath, [next, "build"], {

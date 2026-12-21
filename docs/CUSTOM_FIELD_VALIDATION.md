@@ -14,6 +14,6 @@ An undefined or incompatible field is rejected with SQLSTATE `22023`. The client
 
 ## Verification and deployment
 
-`supabase/pruebas/pruebas_campos_identidad.sql` exercises the real RPC on a disposable database. The existing field tests restore their definitions before writing values. `app/pruebas/prueba_sync_entidad.js` checks durable retention of a rejected offline payload. Run SQL with `PGTZ=UTC` using `supabase/pruebas/sql.sh`; never point that harness at a hosted Supabase database.
+`supabase/tests/test_identity_fields.sql` exercises the real RPC on a disposable database. The existing field tests restore their definitions before writing values. `app/tests/test_entity_sync.js` checks durable retention of a rejected offline payload. Run SQL with `PGTZ=UTC` using `supabase/tests/sql.sh`; never point that harness at a hosted Supabase database.
 
 Apply the schema only to the appropriate Routero environment after review (a later change to this validation goes in a new, later-numbered migration file). The pilot database is outside this change. This validation is server-side only and does not require a new client payload.

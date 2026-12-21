@@ -9,17 +9,17 @@ var ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
   "css/app.css",
-  "css/ajustes.css",
+  "css/settings.css",
   "css/legal.css",
-  "css/accesibilidad.css",
-  "js/02-preferencias.js",
-  "js/18-accesibilidad.js",
+  "css/accessibility.css",
+  "js/02-preferences.js",
+  "js/18-accessibility.js",
   "js/00-splash.js",
-  "js/09-legal-documentos.js",
+  "js/09-legal-documents.js",
   "js/09-legal.js",
-  "js/18-suscripciones.js",
-  "js/19-facturacion.js",
-  "css/facturacion.css",
+  "js/18-subscriptions.js",
+  "js/19-billing.js",
+  "css/billing.css",
   "legal/terminos.html",
   "legal/privacidad.html",
   "legal/cookies.html",
@@ -30,49 +30,49 @@ var ARCHIVOS = [
   "js/03-i18n.js",
   "js/i18n/en.js",
   "js/i18n/es.js",
-  "js/00-datos-semilla.js",
-  "js/00-datos-ejemplo.js",
-  "js/01-almacen.js",
-  "js/05-marca.js",
-  "js/05-personalizar.js",
-  "js/00-plantillas-datos.js",
-  "js/05-plantillas.js",
-  "js/06-permisos.js",
-  "js/07-fotos.js",
-  "js/08-fotos-storage.js",
-  "js/recibo.js",
+  "js/00-seed-data.js",
+  "js/00-sample-data.js",
+  "js/01-store.js",
+  "js/05-brand.js",
+  "js/05-customization.js",
+  "js/00-template-data.js",
+  "js/05-templates.js",
+  "js/06-permissions.js",
+  "js/07-photos.js",
+  "js/08-photo-storage.js",
+  "js/receipt.js",
   "js/10-app.js",
-  "js/11-comunes.js",
-  "js/10-guia.js",
-  "js/12-impresion.js",
-  "js/12-impresion-sistema.js",
-  "js/13-lista.js",
-  "js/14-asistente.js",
-  "js/20-inicio.js",
+  "js/11-common.js",
+  "js/10-guide.js",
+  "js/12-printing.js",
+  "js/12-system-printing.js",
+  "js/13-list.js",
+  "js/14-wizard.js",
+  "js/20-home.js",
   "js/21-pos.js",
-  "js/22-ventas.js",
-  "js/23-clientes.js",
-  "js/24-catalogo.js",
-  "js/25-inventario.js",
-  "js/26-entregas.js",
+  "js/22-sales.js",
+  "js/23-customers.js",
+  "js/24-catalog.js",
+  "js/25-inventory.js",
+  "js/26-deliveries.js",
   "js/27-bases.js",
-  "js/27-pagos.js",
+  "js/27-payments.js",
   "js/28-config.js",
-  "js/28-personalizar.js",
-  "js/28-campos.js",
-  "js/29-importar.js",
-  "js/99-arranque.js",
+  "js/28-customize.js",
+  "js/28-fields.js",
+  "js/29-import.js",
+  "js/99-boot.js",
   "js/vendor/supabase.js",
   "js/routero-config.js",
-  "js/15-clave.js",
+  "js/15-password.js",
   "js/15-captcha.js",
   "js/15-login.js",
-  "js/17-nativo.js",
-  "js/16-perfiles.js",
-  "js/17-cuenta.js",
-  "js/17-borrado-local.js",
-  "js/04-sync-entidad.js",
-  "js/30-reportes.js",
+  "js/17-native.js",
+  "js/16-profiles.js",
+  "js/17-account.js",
+  "js/17-local-wipe.js",
+  "js/04-entity-sync.js",
+  "js/30-reports.js",
   "iconos/icono-180.png",
   "iconos/icono-192.png",
   "iconos/icono-512.png",
@@ -82,12 +82,12 @@ var ARCHIVOS = [
 // El sufijo conserva las actualizaciones independientes de la versión base.
 VERSION += "-plantillas-v1-seg2"; // seg1: CSV sin fórmulas (revisión de seguridad 23 nov); seg2: splash en archivo aparte (política de seguridad de contenido)
 VERSION += "-entrega-evidencia-v1-crear1"; // crear1: ?crear=1 abre Crear cuenta (web de venta)
-VERSION += "-reportes1"; // reportes1: pantalla Reports (js/30-reportes.js)
-VERSION += "-impresion-sistema1"; // system printing (js/12-impresion-sistema.js)
+VERSION += "-reportes1"; // reportes1: pantalla Reports (js/30-reports.js)
+VERSION += "-impresion-sistema1"; // system printing (js/12-system-printing.js)
 VERSION += "-textos-ingles1"; // English UI text fixes
 VERSION += "-dispositivo1"; // "device" instead of "iPad", backup warning only when not synced
-VERSION += "-campos1"; // custom fields for customers and products (js/28-campos.js)
-VERSION += "-importar1"; // CSV import: templates, row errors, update mode, batches, undo (js/29-importar.js)
+VERSION += "-campos1"; // custom fields for customers and products (js/28-fields.js)
+VERSION += "-importar1"; // CSV import: templates, row errors, update mode, batches, undo (js/29-import.js)
 VERSION += "-pendientes1"; // custom fields: only defined field ids are sent, CSV quote fix, "1,234" by language, undo clears the import result card
 VERSION += "-pendientes2"; // custom fields: pending personalization uploads before value ops; rejected custom-field ops retried (max 3) after definitions change
 VERSION += "-customer-field-search1"; // Search visible customer custom-field values
@@ -97,7 +97,7 @@ VERSION += "-singoogle"; // Nov 25: Google Sheets module and sheet-orders permis
 VERSION += "-sinfotos1"; // Dec 4: the pre-Routero reference-photo cache path is gone
 VERSION += "-ayuda-contextual2"; // Dec 5: contextual ? help, opt-in tours, safe network-first SW
 VERSION += "-arreglos-discord1"; // Dec 11: tester fixes (no owner panel screen, sales filter, General public, void payment)
-VERSION += "-clave1"; // Dec 17: new-password field with live strength feedback (js/15-clave.js)
+VERSION += "-clave1"; // Dec 17: new-password field with live strength feedback (js/15-password.js)
 VERSION += "-sw-aviso1"; // Dec 7: a new version never reloads the page by itself; a persistent toast offers Reload
 VERSION += "-captcha1"; // Dec 9: optional Cloudflare Turnstile on sign-in, sign-up, password reset and resend (js/15-captcha.js)
 

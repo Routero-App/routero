@@ -4,7 +4,7 @@
 #   Push a test y a prod .... completo: lo anterior más todos los recorridos de navegador, SQL y la app nativa.
 #                              Si algo falla en test, no se pasa test a prod hasta arreglarlo.
 #   Cada noche y a mano ..... completo y, además, las revisiones visuales (informativas: no bloquean).
-# Qué hay en cada grupo: app/pruebas/grupos.js (node app/pruebas/correr.js --grupo humo --lista). Mapa: docs/PRUEBAS.md.
+# Qué hay en cada grupo: app/tests/groups.js (node app/tests/run.js --grupo humo --lista). Mapa: docs/TESTING.md.
 name: Pruebas
 
 on:
@@ -43,8 +43,8 @@ jobs:
             cambios=$(git diff --name-only "$BASE"...HEAD)
             echo "$cambios"
             completo=false; sql=false
-            if echo "$cambios" | grep -qE '^(\.github/workflows/|app/pruebas/|venta/pruebas/|supabase/pruebas/)'; then completo=true; fi
-            if echo "$cambios" | grep -qE '^(supabase/|app/public/js/(04-sync-entidad|27-bases)\.js$|app/datos/plantillas/|app/pruebas/.*(_pg|_sql)\.js$)'; then sql=true; fi
+            if echo "$cambios" | grep -qE '^(\.github/workflows/|app/tests/|venta/tests/|supabase/tests/)'; then completo=true; fi
+            if echo "$cambios" | grep -qE '^(supabase/|app/public/js/(04-entity-sync|27-bases)\.js$|app/data/plantillas/|app/tests/.*(_pg|_sql)\.js$)'; then sql=true; fi
             if [ "$completo" = true ]; then sql=true; fi
           fi
           echo "completo=$completo" >> "$GITHUB_OUTPUT"
@@ -69,7 +69,7 @@ jobs:
           cache-dependency-path: |
             app/package-lock.json
             venta/package-lock.json
-            app/app-nativa/package-lock.json
+            app/native-app/package-lock.json
       - name: Dependencias de la app (Next, TypeScript, esbuild)
         run: npm ci --prefix app
       - name: Tipos (esqueleto de Next y módulos del runtime con JSDoc) y formato
@@ -81,8 +81,8 @@ jobs:
           npm run format:check
       - name: Pruebas de Node (app y web de venta)
         run: |
-          node app/pruebas/correr.js
-          node venta/pruebas/correr.js
+          node app/tests/run.js
+          node venta/tests/run.js
       - name: Armar el sitio local (sin variables, inicio de sesión apagado) y comprobar la semilla neutra
         run: |
           env -u ROUTERO_SUPABASE_URL -u ROUTERO_SUPABASE_KEY node app/build.js
@@ -99,27 +99,27 @@ jobs:
         run: |
           ! (cd app && env -u ROUTERO_SUPABASE_URL -u ROUTERO_SUPABASE_KEY ROUTERO_PUBLICO=1 node build.js)
           ! (cd app && ROUTERO_SUPABASE_KEY=sb_secret_abcdefghijklmnop ROUTERO_PUBLICO=1 node build.js)
-      - name: Lo publicado - mismo comando de Cloudflare Pages (shim de la raíz); dist/sitio/_headers = herramientas/cabeceras.js con CSP estricta; compilado; sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts en línea
+      - name: Lo publicado - mismo comando de Cloudflare Pages (shim de la raíz); dist/sitio/_headers = herramientas/headers.js con CSP estricta; compilado; sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts en línea
         run: |
           node herramientas/build-pages.js app
           test -f dist/sitio/_headers
-          (cd app && node herramientas/verificar-sitio-publicado.js ../dist/sitio)
+          (cd app && node herramientas/verify-published-site.js ../dist/sitio)
           ! grep -rlE 'dmvcnhnuklhkujtlykjv|sb_publishable_rzHzMgkmntjtmC' dist/sitio
           find dist/sitio -name '*.map' | grep . && exit 1 || true
-          ! ls dist/sitio/js/*-config.js dist/sitio/js/99-arranque.js 2>/dev/null
+          ! ls dist/sitio/js/*-config.js dist/sitio/js/99-boot.js 2>/dev/null
       - name: Web de venta - mismo comando de Cloudflare Pages (los planes salen de las migraciones y se arma sin errores, con _headers)
         run: node herramientas/build-pages.js venta && test -f sitio-venta/dist/_headers
       - name: App nativa (Capacitor) sin SDKs - configuración, www y proyectos Android/iOS generados
         if: needs.alcance.outputs.completo == 'true'
         run: |
-          cd app/app-nativa
+          cd app/native-app
           npm ci
-          node scripts/preparar-web.js --sin-build
-          node scripts/verificar.js --www
+          node scripts/prepare-web.js --sin-build
+          node scripts/verify.js --www
           npx cap add android && npx cap add ios
-          node scripts/generar-recursos.js --nativo
-          node scripts/preparar-nativo.js
-          node scripts/verificar.js --www --nativo
+          node scripts/generate-resources.js --nativo
+          node scripts/prepare-native.js
+          node scripts/verify.js --www --nativo
 
   sql:
     name: Base de datos (PostgreSQL)
@@ -144,7 +144,7 @@ jobs:
         env:
           PGTZ: UTC
           PGURL: postgres://postgres:pruebas@localhost:5432
-        run: bash supabase/pruebas/sql.sh
+        run: bash supabase/tests/sql.sh
 
   navegador:
     name: Recorridos en Chrome
@@ -163,20 +163,20 @@ jobs:
         run: npm ci --prefix app && npm ci --prefix venta
       - name: Tipos del recorrido de la web de venta
         run: npm run typecheck:pruebas --prefix venta
-      - name: Humo - recorridos de cada pull request (app/pruebas/grupos.js)
+      - name: Humo - recorridos de cada pull request (app/tests/groups.js)
         if: needs.alcance.outputs.completo != 'true'
-        run: node app/pruebas/correr.js --grupo humo --solo navegador --artefactos "$RUNNER_TEMP/pruebas"
-      - name: Completo - todos los recorridos (app/pruebas/grupos.js)
+        run: node app/tests/run.js --grupo humo --solo navegador --artefactos "$RUNNER_TEMP/pruebas"
+      - name: Completo - todos los recorridos (app/tests/groups.js)
         if: needs.alcance.outputs.completo == 'true'
-        run: node app/pruebas/correr.js --grupo completo --solo navegador --artefactos "$RUNNER_TEMP/pruebas"
+        run: node app/tests/run.js --grupo completo --solo navegador --artefactos "$RUNNER_TEMP/pruebas"
       - name: Guardar registros y capturas si algo falla
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: recorridos-fallidos
           path: |
-            ${{ runner.temp }}/pruebas/
-            app/pruebas/capturas/
+            ${{ runner.temp }}/tests/
+            app/tests/screenshots/
           retention-days: 7
       - name: Capturas de revisión (vista de cobro y web de venta)
         if: always() && needs.alcance.outputs.completo == 'true'
@@ -184,7 +184,7 @@ jobs:
         with:
           name: capturas-revision
           path: |
-            app/pruebas/capturas/billing-*
+            app/tests/screenshots/billing-*
             venta/capturas-revision/
           retention-days: 7
 
@@ -202,14 +202,14 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - name: Dependencias de la app (incluyen Playwright) y armado
         run: npm ci --prefix app && node app/build.js
-      - name: Revisión de pantallas y de recibos (hoy fallan; ver docs/PRUEBAS.md, fallos conocidos)
-        run: node app/pruebas/correr.js --grupo visual --artefactos "$RUNNER_TEMP/pruebas"
+      - name: Revisión de pantallas y de recibos (hoy fallan; ver docs/TESTING.md, fallos conocidos)
+        run: node app/tests/run.js --grupo visual --artefactos "$RUNNER_TEMP/pruebas"
       - name: Guardar capturas y registros
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: revision-visual
           path: |
-            ${{ runner.temp }}/pruebas/
-            app/pruebas/capturas/
+            ${{ runner.temp }}/tests/
+            app/tests/screenshots/
           retention-days: 7

@@ -83,7 +83,7 @@ To remove one, set `activo = false` for that user.
 
 ## Plans, pricing and payments
 
-Card payments run through Stripe and stay **off** until the operator turns them on in Routero admin. Until then, payment is arranged directly with the customer. Plan data lives in `venta/datos/planes.json` (generated from the schema file `supabase/migrations/20261125000500_routero_esquema.sql`): trial 7 days on Distribution with no card; grace period 7 days on every plan.
+Card payments run through Stripe and stay **off** until the operator turns them on in Routero admin. Until then, payment is arranged directly with the customer. Plan data lives in `venta/data/planes.json` (generated from the schema file `supabase/migrations/20261125000500_routero_esquema.sql`): trial 7 days on Distribution with no card; grace period 7 days on every plan.
 
 | Plan                      | Monthly | Yearly (10 months) | People | Founding price (first 10 companies) |
 | ------------------------- | ------- | ------------------ | ------ | ----------------------------------- |
@@ -120,7 +120,7 @@ Card payments run through Stripe and stay **off** until the operator turns them 
 6. Turn on Stripe's payment and receipt emails, and the 15-day reminder for yearly renewals.
 7. Pay with Stripe's test card end to end, then switch to live keys and turn payments on in Routero admin.
 
-Full steps are in [`venta/COBROS.md`](../venta/COBROS.md).
+Full steps are in [`venta/PAYMENTS.md`](../venta/PAYMENTS.md).
 
 **Refunds**
 
@@ -137,8 +137,8 @@ Full steps are in [`venta/COBROS.md`](../venta/COBROS.md).
 There are only two branches: `prod` (what's live) and `test` (where everyone works). No pull request per change: people commit straight to `test`. Pushing `test` to `prod` publishes the app and the sales site automatically on Cloudflare Pages.
 
 1. **Work on `test`.** `git checkout test && git pull --rebase`, commit there, `git pull --rebase` again before `git push`. Never push to `prod` directly. Check the Notion log first so two people don't edit the same files at once.
-2. **Change.** All UI text goes through `LP.t('key')` with the key in both `app/public/js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; no real company's data in this public repository (the tests use an invented company in `app/pruebas/datos-prueba/`).
-3. **Test locally.** `node app/pruebas/correr.js` and `node venta/pruebas/correr.js` for logic; `PGTZ=UTC bash supabase/pruebas/sql.sh` for database tests; then build with `node app/build.js` and check `app/dist/index.html` stays under 1.5 MB.
+2. **Change.** All UI text goes through `LP.t('key')` with the key in both `app/public/js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; no real company's data in this public repository (the tests use an invented company in `app/tests/test-data/`).
+3. **Test locally.** `node app/tests/run.js` and `node venta/tests/run.js` for logic; `PGTZ=UTC bash supabase/tests/sql.sh` for database tests; then build with `node app/build.js` and check `app/dist/index.html` stays under 1.5 MB.
 4. **Push to `test`.** CI (`.github/workflows/pruebas.yml`) runs logic, PostgreSQL and the full Chrome walkthrough on every push. Cloudflare publishes `test` at its fixed preview address, https://test.routero-wws.pages.dev.
 5. **Release** when Matías decides and `test` is green: `git push origin test:prod`. Claude is authorized to do this when asked.
 6. **Database changes go live separately.** Releasing updates the app only. New migrations in `supabase/migrations` and Edge Functions must be applied to the right Supabase project.
@@ -156,7 +156,7 @@ In Cloudflare Pages, open the project's deployments and roll back to the last go
 
 **Native apps**
 
-iOS builds run on Codemagic (no Mac needed). Store listings and the checklist live in [`app-nativa/TIENDAS.md`](../app/app-nativa/TIENDAS.md) and [`app/app-nativa/FICHA_TIENDAS.md`](../app/app-nativa/FICHA_TIENDAS.md). Store screenshots use sample data only.
+iOS builds run on Codemagic (no Mac needed). Store listings and the checklist live in [`native-app/STORES.md`](../app/native-app/STORES.md) and [`app/native-app/STORE_LISTING.md`](../app/native-app/STORE_LISTING.md). Store screenshots use sample data only.
 
 ## Customer support
 

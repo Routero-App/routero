@@ -1,6 +1,6 @@
 /* Next.js configuration of the Routero web app.
    output "export": static site in out/ (index.html + everything in public/), served by Cloudflare Pages after build.js compiles it
-   into dist/sitio, and copied into the native app (app-nativa/www). No server, no API routes, no image optimization. */
+   into dist/sitio, and copied into the native app (native-app/www). No server, no API routes, no image optimization. */
 // @ts-check
 import fs from "node:fs";
 import path from "node:path";

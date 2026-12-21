@@ -3,20 +3,20 @@
 
 # --- Generated files: their tool rewrites them on every build, so formatting them would dirty the tree
 app/public/legal/
-app/public/js/00-datos-semilla.js
-app/public/js/00-plantillas-datos.js
-app/public/js/09-legal-documentos.js
+app/public/js/00-seed-data.js
+app/public/js/00-template-data.js
+app/public/js/09-legal-documents.js
 app/legal/manifest.json
 app/legal/activar-legales.sql
-app/auditoria/imagenes.json
-venta/datos/planes.json
+app/audit/images.json
+venta/data/planes.json
 app/AGENTS.md
 venta/AGENTS.md
 next-env.d.ts
 
 # --- Third-party code
 app/public/js/vendor/
-app/pruebas/vendor/
+app/tests/vendor/
 
 # --- Legal sources: the SHA-256 of their text is what users accept; not one byte may change
 app/legal/*.md
@@ -26,17 +26,17 @@ app/out/
 app/dist/
 venta/out/
 venta/dist/
-app/app-nativa/capturas/
+app/native-app/capturas/
 
 # --- Database: the consolidated schema (~324 KB) and the rest of supabase/ are not reformatted in this pass
 supabase/
 
 # --- A company's data kept locally (ignored by Git) and the tests' invented company (generated; one long line per product)
 privado/
-app/pruebas/datos-prueba/
+app/tests/test-data/
 
 # --- Archived documents stay as they were written
-docs/archivo/
+docs/archive/
 
 # --- HTML: whitespace is significant and the only hand-written pages are test fixtures
 *.html

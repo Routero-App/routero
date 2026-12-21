@@ -2,7 +2,7 @@
    The app itself is unchanged: plain-JavaScript classic scripts in public/js/ that share the global LP and draw every screen into
    this shell. Next.js renders the shell to a static page (output: "export"); the page ships no React runtime
    (src/pages/index.tsx: unstable_runtimeJS = false), so the browser gets the same HTML and the same scripts, in the same order.
-   No inline <script>: the strict Content-Security-Policy (herramientas/cabeceras.js) only allows script files. */
+   No inline <script>: the strict Content-Security-Policy (herramientas/headers.js) only allows script files. */
 import { Html, Head, Main, NextScript } from "next/document";
 import { ESTILO_SPLASH, SplashScreen, LoadingScreen } from "../shell/Splash";
 import { AppShell } from "../shell/AppShell";
@@ -10,12 +10,12 @@ import { SCRIPT_ACCESIBILIDAD, SCRIPT_PREFERENCIAS, SCRIPT_SPLASH, SCRIPTS } fro
 
 /* `npm run dev` only: the Supabase project from app/.env (or ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY in the shell), so local
    development signs in to Supabase like the published site. Same text and same checks that build.js writes into
-   js/routero-config.js (herramientas/config-entorno.js refuses secret keys); it runs before that file,
+   js/routero-config.js (herramientas/env-config.js refuses secret keys); it runs before that file,
    which respects a value already set. Never in `next build` / the static export: NODE_ENV is then "production", the published page
    keeps no inline script and its strict CSP is untouched. No app/.env → nothing is added and the app stays local, as before. */
 function devConfig() {
   if (process.env.NODE_ENV !== "development") return null;
-  const env = require("../../herramientas/config-entorno.js");
+  const env = require("../../herramientas/env-config.js");
   const root = process.cwd(); // next dev runs in app/
   const cfg = env.configRoutero({ raiz: root, publicar: false, usarArchivo: true });
   return cfg ? env.textoConfigRoutero(cfg, root) : null;
@@ -42,10 +42,10 @@ export default function Documento() {
         {/* Splash screen (Routero): painted before the scripts. Pure CSS/SVG. */}
         <style dangerouslySetInnerHTML={{ __html: ESTILO_SPLASH }} />
         <link rel="stylesheet" href="css/app.css" />
-        <link rel="stylesheet" href="css/ajustes.css" />
-        <link rel="stylesheet" href="css/facturacion.css" />
+        <link rel="stylesheet" href="css/settings.css" />
+        <link rel="stylesheet" href="css/billing.css" />
         <link rel="stylesheet" href="css/legal.css" />
-        <link rel="stylesheet" href="css/accesibilidad.css" />
+        <link rel="stylesheet" href="css/accessibility.css" />
       </Head>
       <body>
         {/* Splash screen with the Routero logo (removed by js/00-splash.js) */}

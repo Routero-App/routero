@@ -16,6 +16,6 @@
     "public/js/03-i18n.js",
     "public/js/i18n/en.js",
     "public/js/i18n/es.js",
-    "public/js/recibo.js"
+    "public/js/receipt.js"
   ]
 }

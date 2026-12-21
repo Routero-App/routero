@@ -1,6 +1,6 @@
 /* Cobro con Stripe Checkout (alojado por Stripe): lógica de las Edge Functions crear-checkout, portal-facturacion y
    stripe-webhook. Sin SDK: la API de Stripe por fetch (formulario) y la firma del webhook con WebCrypto.
-   Todo se inyecta (clientes de Supabase, fetch, reloj) para probarlo en Node: pruebas/prueba_stripe.js.
+   Todo se inyecta (clientes de Supabase, fetch, reloj) para probarlo en Node: tests/test_stripe.js.
    Los precios y el permiso los decide el servidor (routero_checkout_datos / routero_portal_datos); aquí no se elige nada. */
 
 const API = "https://api.stripe.com/v1/";

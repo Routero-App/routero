@@ -1,5 +1,0 @@
-{
-  "_aviso": "ESTE ES EL ÚNICO LUGAR DONDE SE DEFINE EL IDENTIFICADOR DE LA APP. Cámbielo ANTES de la primera subida a Google Play / App Store Connect: después ya no se puede cambiar. Solo minúsculas, números y puntos; dos o más partes; cada parte empieza con letra (ej. app.routero o com.sunombre.routero). Se usa como applicationId (Android), Bundle ID (iOS) y esquema de enlaces (app.routero://). Lea TIENDAS.md, sección 3.",
-  "appId": "app.routero",
-  "appName": "Routero"
-}

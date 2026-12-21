@@ -8,9 +8,9 @@ elección está marcada como **(elegida)**: es la convención mayoritaria, no un
 - **Prettier 3.10** para todo el repositorio (`.prettierrc`): 2 espacios, comillas dobles, punto y coma, ancho 120, comas finales
   `es5`. `cd app && npm run format:check` corre en CI; `npm run format` reescribe. Incluye los `.md`.
 - `.editorconfig`: UTF-8, LF, línea final. Los `app/legal/*.md` no se tocan ni un byte (su SHA-256 es lo que la gente acepta).
-- Excluidos: `supabase/**`, `app/pruebas/datos-prueba/**`, generados y `vendor/` (`.prettierignore`).
+- Excluidos: `supabase/**`, `app/tests/test-data/**`, generados y `vendor/` (`.prettierignore`).
 - **No hay ESLint.** Los chequeos son TypeScript (`npm run typecheck`, `typecheck:runtime`, `typecheck:pruebas`) y los verificadores
-  propios (`verificar-sin-html.js`, `prueba_i18n.js`, `prueba_shell.js`). No se agregan `eslint-disable` ni `@ts-ignore` (regla 1).
+  propios (`verify-no-html.js`, `test_i18n.js`, `test_shell.js`). No se agregan `eslint-disable` ni `@ts-ignore` (regla 1).
 
 ## 2. Idioma
 
@@ -27,7 +27,7 @@ elección está marcada como **(elegida)**: es la convención mayoritaria, no un
 
 - **JavaScript ES2019, scripts clásicos**, no módulos ES. Un solo global `LP`. Comprobado contra ES2019 en
   `tsconfig.runtime.json`.
-- **Nombre de archivo = orden de carga:** `NN-tema.js` (`01-almacen.js` … `99-arranque.js`). La lista exacta está en
+- **Nombre de archivo = orden de carga:** `NN-tema.js` (`01-store.js` … `99-boot.js`). La lista exacta está en
   `app/src/shell/scripts.ts`; un archivo nuevo se agrega ahí y en su lugar.
 - **Forma de un módulo** (casi todos los archivos):
 
@@ -76,12 +76,12 @@ elección está marcada como **(elegida)**: es la convención mayoritaria, no un
 - Funciones `security definer set search_path to ''`, nombres calificados (`public.`, `routero_private.`), `revoke` explícito y
   `grant` mínimo.
 - Públicas: `public.routero_<verbo>`; internas: `routero_private.<nombre>`.
-- Cada migración con su `supabase/pruebas/pruebas_<tema>.sql`.
+- Cada migración con su `supabase/tests/pruebas_<tema>.sql`.
 
 ## 7. Pruebas
 
-- Node: `app/pruebas/prueba_<tema>.js` (o `.test.mjs`), programa independiente que imprime `✓`/`✗` y sale con código ≠ 0.
-- Navegador: `app/pruebas/e2e_<tema>.mts` (TypeScript que Node 22 corre directo), registrado en `app/pruebas/grupos.js`.
+- Node: `app/tests/prueba_<tema>.js` (o `.test.mjs`), programa independiente que imprime `✓`/`✗` y sale con código ≠ 0.
+- Navegador: `app/tests/e2e_<tema>.mts` (TypeScript que Node 22 corre directo), registrado en `app/tests/groups.js`.
 - Esperas por estado, no por tiempo fijo (las ~260 esperas fijas viejas son deuda).
 
 ## 8. Commits

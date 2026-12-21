@@ -6,7 +6,7 @@
 /** The runtime tests a date with isNaN(fecha): a Date is converted to its time value, which is NaN when the date is not valid. */
 declare function isNaN(fecha: Date): boolean;
 
-/* js/recibo.js is also loaded in Node by the tests. It checks these names with typeof before it uses them, so in the browser
+/* js/receipt.js is also loaded in Node by the tests. It checks these names with typeof before it uses them, so in the browser
    they are simply not there. */
 declare var module: { exports: any } | undefined;
 declare var require: ((id: string) => any) | undefined;

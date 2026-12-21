@@ -1,9 +1,9 @@
 /* =====================================================================
    15-captcha.js — Cloudflare Turnstile for the Supabase Auth forms (LP.captcha)
-   On only when the build set window.ROUTERO.captchaSiteKey (ROUTERO_TURNSTILE_SITEKEY, herramientas/config-entorno.js).
+   On only when the build set window.ROUTERO.captchaSiteKey (ROUTERO_TURNSTILE_SITEKEY, herramientas/env-config.js).
    The sign-in, sign-up, "forgot password" and "send the email again" requests carry the widget's token as captchaToken;
    Supabase Auth checks it with the secret key when CAPTCHA protection is on in the project. One widget per login screen.
-   Built with DOM calls only (rule 9). The CSP allows https://challenges.cloudflare.com only when the key is set (cabeceras.js).
+   Built with DOM calls only (rule 9). The CSP allows https://challenges.cloudflare.com only when the key is set (headers.js).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 

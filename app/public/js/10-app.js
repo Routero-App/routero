@@ -529,6 +529,8 @@ LP.ui = (function () {
           setTimeout(quitar, 230); // --dur-2 (180ms) + 50ms safety
         }
         if (op.alCerrar) op.alCerrar();
+        // a screen refresh that waited for the dialogs (sync brought the final ticket number while the receipt was open) runs now
+        if (!pilaModales.length) document.dispatchEvent(new CustomEvent("lp:sin-modales"));
       },
     };
     pilaModales.push(api);

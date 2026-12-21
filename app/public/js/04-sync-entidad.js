@@ -2853,21 +2853,42 @@ LP.syncEntidad = (function () {
       /* nada */
     }
   }
+  /**
+   * Redraws the screen with what the server just sent. While a dialog is open or the person is typing it waits: the redraw runs
+   * when the last dialog closes (lp:sin-modales) or the field loses focus. Without that wait, a sale saved online kept its
+   * "provisional ticket" notice: the final number arrived while the receipt preview was open (tester, Dec 18).
+   */
+  var refrescoEnEspera = false;
+  function ocupada() {
+    return (
+      !!document.querySelector("#capa-modales [role=dialog]:not(.cerrando *)") ||
+      !!(
+        document.activeElement &&
+        document.activeElement.matches &&
+        document.activeElement.matches("input, select, textarea, [contenteditable]")
+      )
+    );
+  }
+  function esperarYRefrescar() {
+    if (refrescoEnEspera) return;
+    refrescoEnEspera = true;
+    var listo = function (ev) {
+      if (ev.type === "focusout" && ev.relatedTarget) return; // focus moved to another field: still typing
+      document.removeEventListener("lp:sin-modales", listo);
+      document.removeEventListener("focusout", listo);
+      refrescoEnEspera = false;
+      refrescarPantalla();
+    };
+    document.addEventListener("lp:sin-modales", listo);
+    document.addEventListener("focusout", listo);
+  }
   function refrescarPantalla() {
     try {
       if (typeof document === "undefined" || !LP.ui || !LP.ui.ruta) return;
       var ruta = LP.ui.ruta();
-      if (
-        ruta &&
-        /^(inicio|ventas|entregas|clientes|pagos)$/.test(ruta.nombre) &&
-        !document.querySelector("#capa-modales [role=dialog]") &&
-        !(
-          document.activeElement &&
-          document.activeElement.matches &&
-          document.activeElement.matches("input, select, textarea, [contenteditable]")
-        )
-      )
-        LP.ui.refrescar();
+      if (!ruta || !/^(inicio|ventas|entregas|clientes|pagos)$/.test(ruta.nombre)) return;
+      if (ocupada()) return esperarYRefrescar();
+      LP.ui.refrescar();
     } catch (e) {
       /* nada */
     }

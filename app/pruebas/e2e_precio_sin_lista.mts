@@ -433,12 +433,23 @@ async function correr(_nombre: string, url: string, nav: Browser): Promise<void>
         "the seller sees the alert on their own sale too (banner and line)"
       );
       paso(`[${idioma}] Offline: the sale is queued with the alert already set (origin sin_lista, total 15.54)`);
+      const avisoProvisional = pg.locator(".aviso-caja.aviso", { hasText: /^(Provisional ticket|Ticket provisional)/ });
+      assert.equal(await avisoProvisional.count(), 1, "offline: the sale shows the provisional-ticket notice");
+      // the final number arrives while the receipt preview is open (tester, Dec 18): the screen must catch up once it closes
+      await pg.click("[data-a=recibo]");
+      await pg.waitForSelector(".modal .recibo, .modal .r");
       falso.sin_red = false;
       await pg.evaluate(() => LP.syncEntidad.sincronizar());
       await pg.waitForFunction((id) => {
         const v = LP.datos.venta(id);
         return v && !v.ticketProvisional;
       }, vid);
+      await pg.locator(".modal .modal-pie button", { hasText: /^(Cerrar|Close)$/ }).click();
+      await pg.waitForSelector(".modal", { state: "detached" });
+      await expect(avisoProvisional).toHaveCount(0);
+      paso(
+        `[${idioma}] Back online: closing the receipt drops the provisional notice (no reload, no leaving the sale)`
+      );
       const enviada = falso.llamadas.filter((c) => c[1].endsWith("routero_venta_confirmar")).at(-1)![2]["p_venta"];
       assert.ok(
         enviada["lineas"][0]["precio_centavos"] === 777 && !JSON.stringify(enviada).includes("origen_precio"),

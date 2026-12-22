@@ -322,8 +322,27 @@ function loadUtil() {
             },
           };
         },
-        origenes: [APP],
+        origenes: [APP].concat(B.NATIVE_ORIGINS),
       });
+
+      for (var native of ["capacitor://localhost", "https://localhost"]) {
+        var rNative = await h(
+          new Request("https://x.supabase.co/functions/v1/eliminar", { method: "OPTIONS", headers: { origin: native } })
+        );
+        assert.strictEqual(rNative.headers.get("access-control-allow-origin"), native);
+        var rNativePost = await h(
+          new Request("https://x.supabase.co/functions/v1/eliminar", {
+            method: "POST",
+            headers: { origin: native, authorization: "Bearer tok", "content-type": "application/json" },
+            body: JSON.stringify({ accion: "estado", id: COMPANY }),
+          })
+        );
+        assert.strictEqual(rNativePost.status, 200);
+      }
+      assert.match(
+        fs.readFileSync(path.join(__dirname, "../../supabase/functions/eliminar-cuenta/index.ts"), "utf8"),
+        /origenes: \[appUrl, \.\.\.NATIVE_ORIGINS\]/
+      );
 
       var rGet = await h(new Request("https://x.supabase.co/functions/v1/eliminar", { method: "GET" }));
       assert.strictEqual(rGet.status, 405);

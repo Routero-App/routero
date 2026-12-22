@@ -12,8 +12,8 @@ they were when the code was translated to English (see [`GLOSSARY_ES_EN.md`](GLO
 ## 1. How it is organized
 
 - **Consolidated schema:** `20261125000500_routero_esquema.sql` (the final state of 40 earlier migrations; its equivalence is
-  tested by `supabase/tests/verify_schema.sh`). On top of it, 26 new migrations up to
-  `20261217000100_routero_borrado_token_vault.sql`.
+  tested by `supabase/tests/verify_schema.sh`). On top of it, 28 new migrations up to
+  `20261221000100_routero_hardening_defensivo.sql`.
 - **Changing the schema = a new file** with a later number. Never edit an applied migration (`docs/CONTRIBUTING.md`, §4.5).
 - **Two schemas:**
   - `public`: business tables. Authenticated clients can only **read** (with RLS); they have no `insert/update/delete`.

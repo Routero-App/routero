@@ -143,6 +143,10 @@ async function readBoundedJson(req, maxBytes) {
   }
 }
 
+// The Capacitor apps send these as Origin (default schemes, app/native-app/capacitor.config.js). Both stores require deleting the
+// account from inside the app, so the function must accept them besides the website.
+export const NATIVE_ORIGINS = ["capacitor://localhost", "https://localhost"];
+
 export function createHandler(op) {
   var origins =
     op && Array.isArray(op.origenes) && op.origenes.length ? op.origenes : ["https://app.routerodispatch.com"];

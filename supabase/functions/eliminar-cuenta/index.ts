@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
-import { createHandler } from "../_shared/borrado.mjs";
+import { createHandler, NATIVE_ORIGINS } from "../_shared/borrado.mjs";
 import { deleteInStripe } from "../_shared/stripe.mjs";
 // The worker's token lives only in Vault (routero_borrado_worker); the database validates it (routero_borrado_worker_valido).
 // Secret: STRIPE_SECRET_KEY (the same as crear-checkout). Without the Stripe key, a business
@@ -15,7 +15,7 @@ Deno.serve(
     admin: createClient(url, service, options),
     usuario: (jwt: string) =>
       createClient(url, anon, { ...options, global: { headers: { Authorization: "Bearer " + jwt } } }),
-    origenes: [appUrl],
+    origenes: [appUrl, ...NATIVE_ORIGINS],
     stripeBorrar: stripeKey ? (route: string) => deleteInStripe(fetch, stripeKey, route) : null,
     huella: async (s: string) =>
       Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))

@@ -1,88 +1,88 @@
-# Routero en Google Play y App Store — guía paso a paso
+# Routero on Google Play and the App Store — step-by-step guide
 
-Para el dueño (Matías). Lenguaje sencillo. Fecha de esta guía: 21 nov 2026 (checklist actualizada el 23 nov). Meta: **18 dic 2026**.
+For the owner (Matías). Plain language. Date of this guide: Nov 21, 2026 (checklist updated on Nov 23). Target: **Dec 18, 2026**.
 
-> Nota, 26 nov 2026: las rutas de esta guía (`legal/`, `js/`, `tests/`, `native-app/`, `iconos/`) son relativas a `app/` (reorganización del repositorio del 26 nov: el mapa está en el `README.md` de la raíz); `codemagic.yaml` sigue en la raíz. Desde el 27 nov, `js/`, `css/`, `iconos/`, `sw.js` y las páginas `legal/*.html` publicadas viven en `app/public/` (la app es un proyecto Next.js; ver `README.md`).
+> Note, Nov 26, 2026: the paths in this guide (`legal/`, `js/`, `tests/`, `native-app/`, `iconos/`) are relative to `app/` (repository reorganization of Nov 26: the map is in the root `README.md`); `codemagic.yaml` is still at the root. Since Nov 27, `js/`, `css/`, `iconos/`, `sw.js` and the published `legal/*.html` pages live in `app/public/` (the app is a Next.js project; see `README.md`).
 
-> **Resumen honesto (léalo primero)**
+> **Honest summary (read this first)**
 >
-> 1. **Bloqueo A — Eliminar cuenta:** Routero NO tiene "Eliminar mi cuenta" dentro de la app. Apple (regla 5.1.1(v)) y Google lo exigen a toda app que deja crear cuentas. Sin esto, las dos tiendas pueden rechazar la app. Propuesta en la sección 8.
-> 2. **Bloqueo B — Política de privacidad:** los documentos de `legal/` siguen en **borrador** (con `[PENDIENTE: …]`, sin responsable, sin plazos). Las dos tiendas piden una dirección web pública con la política final.
-> 3. **Bloqueo C — appId:** el identificador `app.routero` (archivo `native-app/identity.json`) es un valor de prueba. **No se puede cambiar después de la primera subida.** Decídalo ya (sección 3).
-> 4. **Riesgo de fecha en Google Play:** una cuenta **personal** nueva debe correr una **prueba cerrada con mínimo 12 probadores durante 14 días seguidos** antes de pedir "Producción", y Google tarda hasta ~7 días en revisar esa solicitud. Si la prueba no empieza antes del ~1 dic, **Android en producción el 18 dic no está garantizado**. iOS sí es posible si la cuenta de Apple se aprueba pronto.
-> 5. **Riesgo de rechazo en Apple (guía 4.2, "sitio web empaquetado")**: mediano. Ver sección 7.
+> 1. **Blocker A — Delete account:** Routero does NOT have "Delete my account" inside the app. Apple (rule 5.1.1(v)) and Google require it from every app that lets people create accounts. Without it, both stores may reject the app. Proposal in section 8.
+> 2. **Blocker B — Privacy policy:** the documents in `legal/` are still **drafts** (with `[PENDIENTE: …]`, no responsible party, no time limits). Both stores ask for a public web address with the final policy.
+> 3. **Blocker C — appId:** the identifier `app.routero` (file `native-app/identity.json`) is a test value. **It cannot be changed after the first upload.** Decide it now (section 3).
+> 4. **Date risk on Google Play:** a new **personal** account must run a **closed test with at least 12 testers for 14 days in a row** before asking for "Production", and Google takes up to ~7 days to review that request. If the test does not start before ~Dec 1, **Android in production on Dec 18 is not guaranteed**. iOS is possible if the Apple account is approved soon.
+> 5. **Rejection risk at Apple (guideline 4.2, "packaged website")**: medium. See section 7.
 
 ---
 
-## Checklist (actualizada 23 nov 2026) — en orden
+## Checklist (updated Nov 23, 2026) — in order
 
-Quién: **M** = Matías · **C** = Claude/Codex (técnico). `[x]` hecho · `[ ]` falta.
+Who: **M** = Matías · **C** = Claude/Codex (technical). `[x]` done · `[ ]` missing.
 
-**A. Ya hecho en el repositorio (rama `revision-tiendas`)**
+**A. Already done in the repository (branch `revision-tiendas`)**
 
-- [x] C — Capacitor 8.6.2 con versiones fijas; `appId` único en `identity.json`; `targetSdk`/`compileSdk` 36 (Android 16, obligatorio para apps nuevas desde 31-ago-2026; ahora lo revisa `verify.js --nativo`); iOS mínimo 15; Xcode/SDK iOS 26 (`xcode: latest` en Codemagic).
-- [x] C — `codemagic.yaml`: flujos Android (AAB firmado con keystore de Codemagic, variables `CM_KEYSTORE_*`) e iOS (firma automática con llave de App Store Connect), sin secretos en el repositorio, con nombres concretos (ya sin `<MARCADORES>`) y aviso por correo al terminar Android.
-- [x] C — Íconos y pantalla de arranque (todos los tamaños) desde el logo; gráficos de Google Play (`assets/play/icon-512.png`, `feature-1024x500.png`; `node scripts/generate-play.js`).
-- [x] C — Textos de permisos de cámara/fotos de iOS ahora en inglés + español. **Bluetooth: no se declara a propósito** (ver sección 7).
-- [x] C — Capturas inventadas en inglés (6 pantallas × 5 tamaños) en `native-app/screenshots/` y su generador `native-app/scripts/store_screenshots.mts`.
-- [x] C — Ficha de las tiendas en inglés y español, notas para el revisor, etiquetas de privacidad y Data safety: [`STORE_LISTING.md`](STORE_LISTING.md).
-- [x] C — Eliminar cuenta dentro de la app (Configuración → Mi cuenta) y página pública `legal/eliminar-cuenta.html` (Apple 5.1.1(v), Google).
+- [x] C — Capacitor 8.6.2 with pinned versions; unique `appId` in `identity.json`; `targetSdk`/`compileSdk` 36 (Android 16, required for new apps since Aug 31, 2026; now checked by `verify.js --nativo`); iOS minimum 15; Xcode/iOS SDK 26 (`xcode: latest` in Codemagic).
+- [x] C — `codemagic.yaml`: Android workflow (AAB signed with Codemagic's keystore, variables `CM_KEYSTORE_*`) and iOS workflow (automatic signing with the App Store Connect key), no secrets in the repository, with concrete names (no more `<MARCADORES>`) and an email when Android finishes.
+- [x] C — Icons and splash screen (every size) from the logo; Google Play graphics (`assets/play/icon-512.png`, `feature-1024x500.png`; `node scripts/generate-play.js`).
+- [x] C — iOS camera/photos permission texts now in English + Spanish. **Bluetooth: not declared on purpose** (see section 7).
+- [x] C — Made-up screenshots in English (6 screens × 5 sizes) in `native-app/screenshots/` and their generator `native-app/scripts/store_screenshots.mts`.
+- [x] C — Store listings in English and Spanish, reviewer notes, privacy labels and Data safety: [`STORE_LISTING.md`](STORE_LISTING.md).
+- [x] C — Delete account inside the app (Settings → My account) and public page `legal/eliminar-cuenta.html` (Apple 5.1.1(v), Google).
 
-**B. Falta, en este orden**
+**B. Still to do, in this order**
 
-1. [x] **DECIDED (Nov 23, 2026) — payments only on the website; native apps are "consumption only"** (sin precios ni botones de pago; la cuenta se compra fuera). Recomendado; evita IAP/Play Billing (Apple 3.1.1, 3.1.3(c); Google exige Play Billing para software de productividad empresarial). Ver `STORE_LISTING.md`.
-2. [ ] **M — Abrir la cuenta de Google Play (personal, USD 25) HOY** y **empezar la prueba cerrada: ≥ 12 probadores activos 14 días seguidos** antes de pedir Producción (+ hasta ~7 días de revisión). Es lo que más tarda (~3 semanas en total): sin empezar antes del ~1 dic, Android no sale el 18 dic.
-3. [ ] **M — Abrir la cuenta de Apple Developer (individual, USD 99/año)**; verificación de identidad puede tardar varios días.
-4. [ ] **M — Decidir el `appId` definitivo** (`app.routero` es provisional; no se cambia tras la primera subida) y avisarme para cambiarlo en `identity.json` y `codemagic.yaml`.
-5. [x] **M — Dominio `routerodispatch.com`** comprado (app en `app.routerodispatch.com`). Las URL de las fichas ya apuntan ahí; falta M: Site URL y Redirect URLs de Supabase (ver `DOMAIN.md`).
-6. [ ] **M — Cuenta de Codemagic** y conectar el repositorio; subir el keystore Android (sec. 5) y la llave de App Store Connect (`.p8` + Key ID + Issuer ID) como integración; crear los grupos de variables. Plan gratuito de cuenta personal: ~500 min/mes en Mac M2 (cada compilación iOS gasta minutos; las pruebas con muchas compilaciones pueden agotarlos).
-7. [ ] **M — Redirect URL de Supabase**: agregar `<appId>://**` (sec. 2).
-8. [ ] **C + M — Primera compilación `android-aab`** y prueba en un teléfono Android real; subir el AAB a Prueba cerrada. **C + M — primera `ios-testflight`** y prueba en iPhone/iPad reales **con impresora Star real** (no probado todavía).
-9. [ ] **M + C — Publicar la política de privacidad y términos finales**: hecho el 25 nov 2026 (`legal/config.json`: `publicado: true`, versión y vigencia 2026-11-25; recomendado: revisión de abogado NJ/NY/PA). Falta pasar `ROUTERO_PRODUCCION=1` en Codemagic.
-10. [ ] **C — Desplegar la eliminación de cuenta en el servidor** (función Edge, secreto y cron: `DELETE_ACCOUNT.md`) y probarla de punta a punta. Hasta entonces no declararla en las fichas.
-11. [x] **C — Página de soporte pública**: `https://routerodispatch.com/contact/` (muestra `routero.support@gmail.com`).
-12. [ ] **M — Crear la cuenta demo del revisor** (STORE_LISTING.md, sec. 3) y escribir sus credenciales solo en App Store Connect y Play Console.
-13. [ ] **M — Llenar App Store Connect y Play Console** con `STORE_LISTING.md`, las capturas y los formularios de privacidad / Data safety / clasificación de contenido.
-14. [~] **C + M — Capturas**: regeneradas el 23 nov, en inglés, sin avisos de datos de prueba (hecho). Pendiente opcional: tomarlas desde la app instalada en un teléfono real.
-15. [ ] **M — Enviar iOS a revisión ≥ 10 días antes de la meta** (≤ 8 dic); **15 dic** solicitar Producción en Google Play si ya van 14 días.
-16. [ ] **C — Mejoras nativas para 4.2** (sec. 7), al menos una antes de enviar a Apple.
+1. [x] **DECIDED (Nov 23, 2026) — payments only on the website; native apps are "consumption only"** (no prices or payment buttons; the account is bought outside). Recommended; avoids IAP/Play Billing (Apple 3.1.1, 3.1.3(c); Google requires Play Billing for business productivity software). See `STORE_LISTING.md`.
+2. [ ] **M — Open the Google Play account (personal, USD 25) TODAY** and **start the closed test: ≥ 12 active testers for 14 days in a row** before asking for Production (+ up to ~7 days of review). This is what takes longest (~3 weeks in total): without starting before ~Dec 1, Android does not ship on Dec 18.
+3. [ ] **M — Open the Apple Developer account (individual, USD 99/year)**; identity verification can take several days.
+4. [ ] **M — Decide the final `appId`** (`app.routero` is provisional; it cannot change after the first upload) and tell me so I change it in `identity.json` and `codemagic.yaml`.
+5. [x] **M — Domain `routerodispatch.com`** bought (app at `app.routerodispatch.com`). The listing URLs already point there; still for M: Supabase Site URL and Redirect URLs (see `DOMAIN.md`).
+6. [ ] **M — Codemagic account** and connect the repository; upload the Android keystore (sec. 5) and the App Store Connect key (`.p8` + Key ID + Issuer ID) as an integration; create the variable groups. Free plan for a personal account: ~500 min/month on a Mac M2 (every iOS build uses minutes; testing with many builds can use them up).
+7. [ ] **M — Supabase Redirect URL**: add `<appId>://**` (sec. 2).
+8. [ ] **C + M — First `android-aab` build** and test on a real Android phone; upload the AAB to the closed test. **C + M — first `ios-testflight`** and test on real iPhone/iPad **with a real Star printer** (not tested yet).
+9. [ ] **M + C — Publish the final privacy policy and terms**: done on Nov 25, 2026 (`legal/config.json`: `publicado: true`, version and effective date 2026-11-25; recommended: review by a NJ/NY/PA lawyer). Still missing: set `ROUTERO_PRODUCCION=1` in Codemagic.
+10. [ ] **C — Deploy account deletion on the server** (Edge function, secret and cron: `DELETE_ACCOUNT.md`) and test it end to end. Until then, do not declare it in the listings.
+11. [x] **C — Public support page**: `https://routerodispatch.com/contact/` (shows `routero.support@gmail.com`).
+12. [ ] **M — Create the reviewer's demo account** (STORE_LISTING.md, sec. 3) and write its credentials only in App Store Connect and Play Console.
+13. [ ] **M — Fill in App Store Connect and Play Console** with `STORE_LISTING.md`, the screenshots and the privacy / Data safety / content rating forms.
+14. [~] **C + M — Screenshots**: regenerated on Nov 23, in English, without test-data notices (done). Optional: take them from the app installed on a real phone.
+15. [ ] **M — Send iOS to review ≥ 10 days before the target** (≤ Dec 8); on **Dec 15** request Production on Google Play if the 14 days are done.
+16. [ ] **C — Native improvements for 4.2** (sec. 7), at least one before sending to Apple.
 
-**Pendientes técnicos vistos al revisar (no son de Matías)**
+**Technical leftovers seen during the review (not Matías's)**
 
-- La pantalla en inglés todavía muestra algunos textos en español: "7 presentaciones" (catálogo y punto de venta), "8 activos" (clientes), "0 cotizaciones" (ventas), "Zones for the day: ninguna" (entregas), el botón "COBRAR" del punto de venta en iPad. Salen en las capturas. Son de `js/` (otra revisión está allí; no los toqué).
-- El material de prueba (`LP.datos.cargarDemo`) vive solo en el dispositivo: el revisor no lo ve si entra desde otro teléfono (ver `STORE_LISTING.md`, sec. 3).
+- The English screen still shows some Spanish texts: "7 presentaciones" (catalog and point of sale), "8 activos" (customers), "0 cotizaciones" (sales), "Zones for the day: ninguna" (deliveries), the "COBRAR" button of the point of sale on iPad. They appear in the screenshots. They come from `js/` (another review is working there; I did not touch them).
+- The test material (`LP.datos.cargarDemo`) lives only on the device: the reviewer does not see it when signing in from another phone (see `STORE_LISTING.md`, sec. 3).
 
 ---
 
-## 1. Qué se preparó en el repositorio
+## 1. What was prepared in the repository
 
-| Qué                                                                          | Dónde                                                                  |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Envoltorio Capacitor 8.6.2 (versiones fijas)                                 | `native-app/package.json` + `package-lock.json`                        |
-| Identificador y nombre de la app (**un solo lugar**)                         | `native-app/identity.json`                                             |
-| Configuración de Capacitor                                                   | `native-app/capacitor.config.js` (`webDir: www`)                       |
-| Copia de la web a `www/` (sin `sw.js`)                                       | `native-app/scripts/prepare-web.js` (`npm run web`)                    |
-| Íconos y pantalla de arranque (todos los tamaños) desde `iconos/routero.svg` | `native-app/scripts/generate-resources.js` + `native-app/assets/*.png` |
-| Ajustes de Android/iOS (enlaces, permisos, firma, versión)                   | `native-app/scripts/prepare-native.js`                                 |
-| Comprobaciones sin SDKs                                                      | `native-app/scripts/verify.js` y `tests/test_native.js`                |
-| Compilación en la nube                                                       | `codemagic.yaml` (raíz)                                                |
-| Puente web ↔ app (solo actúa dentro de la app)                               | `js/17-native.js`                                                      |
+| What                                                           | Where                                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Capacitor 8.6.2 wrapper (pinned versions)                      | `native-app/package.json` + `package-lock.json`                        |
+| App identifier and name (**one single place**)                 | `native-app/identity.json`                                             |
+| Capacitor configuration                                        | `native-app/capacitor.config.js` (`webDir: www`)                       |
+| Copy of the web to `www/` (without `sw.js`)                    | `native-app/scripts/prepare-web.js` (`npm run web`)                    |
+| Icons and splash screen (every size) from `iconos/routero.svg` | `native-app/scripts/generate-resources.js` + `native-app/assets/*.png` |
+| Android/iOS settings (links, permissions, signing, version)    | `native-app/scripts/prepare-native.js`                                 |
+| Checks without SDKs                                            | `native-app/scripts/verify.js` and `tests/test_native.js`              |
+| Cloud build                                                    | `codemagic.yaml` (root)                                                |
+| Web ↔ app bridge (only acts inside the app)                    | `js/17-native.js`                                                      |
 
-Las carpetas `android/` e `ios/` **no se guardan en el repositorio**: Codemagic las crea cada vez con `npx cap add …` y `prepare-native.js` les pone los ajustes. Así el `appId` está en un solo archivo. Comprobé que `npx cap add android` y `npx cap add ios` funcionan **sin** Android Studio ni Xcode (solo generan archivos); compilar sí necesita los SDKs, y eso lo hace Codemagic.
+The `android/` and `ios/` folders **are not kept in the repository**: Codemagic creates them every time with `npx cap add …` and `prepare-native.js` applies the settings. That way the `appId` lives in a single file. I checked that `npx cap add android` and `npx cap add ios` work **without** Android Studio or Xcode (they only generate files); building does need the SDKs, and Codemagic does that.
 
-Comandos (desde `native-app/`, con Node 22): `npm ci` → `npm run web` → `npx cap add android` / `npx cap add ios` → `node scripts/generate-resources.js --nativo` → `node scripts/prepare-native.js` → `npx cap sync`. Es exactamente lo que hace `codemagic.yaml`.
+Commands (from `native-app/`, with Node 22): `npm ci` → `npm run web` → `npx cap add android` / `npx cap add ios` → `node scripts/generate-resources.js --nativo` → `node scripts/prepare-native.js` → `npx cap sync`. This is exactly what `codemagic.yaml` does.
 
-## 2. Qué pasa dentro de la app (decisiones técnicas)
+## 2. What happens inside the app (technical decisions)
 
-**Inicio de sesión (Supabase) y correos.** La app corre en `https://localhost` (Android) y `capacitor://localhost` (iOS). Un enlace de correo no puede apuntar ahí, así que dentro de la app el enlace de "recuperar contraseña" y "confirmar correo" apunta a un **esquema propio: `app.routero://auth`** (es el `appId`). Se eligió esquema propio y no "enlaces universales / App Links" porque estos últimos necesitan datos que solo existen después de la primera subida (Team ID de Apple, huella SHA-256 de la llave de Google Play) y un archivo en el sitio web; se puede mejorar en una segunda versión. Desventaja del esquema propio: si abre el correo en una computadora, el enlace no abre nada (use el teléfono). **Obligatorio en Supabase** (Authentication → URL Configuration → Redirect URLs): agregar `app.routero://**` (con su appId real) al proyecto de Supabase que use la app. Sin eso, Supabase manda al usuario a la web.
-Las invitaciones ya no usan código ni enlace: la persona invitada inicia sesión con el correo invitado y la invitación le aparece sola en la app (no hay ruta `invitacion` en el esquema propio).
+**Sign-in (Supabase) and emails.** The app runs at `https://localhost` (Android) and `capacitor://localhost` (iOS). An email link cannot point there, so inside the app the "recover password" and "confirm email" links point to an **own scheme: `app.routero://auth`** (it is the `appId`). An own scheme was chosen instead of "universal links / App Links" because those need data that only exists after the first upload (Apple Team ID, SHA-256 fingerprint of the Google Play key) and a file on the website; this can be improved in a second version. Drawback of the own scheme: if the email is opened on a computer, the link opens nothing (use the phone). **Required in Supabase** (Authentication → URL Configuration → Redirect URLs): add `app.routero://**` (with your real appId) to the Supabase project the app uses. Without it, Supabase sends the user to the web.
+Invitations no longer use a code or link: the invited person signs in with the invited email and the invitation shows up in the app by itself (there is no `invitacion` route in the own scheme).
 
-**Service worker.** Dentro de la app los archivos ya viajan en el paquete; un service worker solo guardaría copias viejas después de actualizar. Por eso: `www/` no incluye `sw.js`, `js/99-boot.js` no lo registra si es la app, y `17-native.js` borra cualquier service worker y caché que quede de una versión anterior. En la web/PWA todo sigue igual (se subió `VERSION` de `sw.js` a `routero-v1.5.3-nativa` y se agregó `js/17-native.js` a su lista).
+**Service worker.** Inside the app the files already travel in the package; a service worker would only keep old copies after an update. That is why: `www/` does not include `sw.js`, `js/99-boot.js` does not register it inside the app, and `17-native.js` deletes any service worker and cache left over from a previous version. On the web/PWA everything stays the same (`sw.js`'s `VERSION` was bumped to `routero-v1.5.3-nativa` and `js/17-native.js` was added to its list).
 
-**Arranque sin internet.** La app abre sin red (los archivos están dentro). Los datos viven en IndexedDB del teléfono y se sincronizan con Supabase cuando hay red. El **primer** inicio de sesión sí necesita internet. A probar en equipos reales: que iOS no borre datos locales de la app (hay que probar con la sincronización apagada y teléfono con poco espacio).
+**Starting without internet.** The app opens without a network (the files are inside). Data lives in the phone's IndexedDB and syncs with Supabase when there is a network. The **first** sign-in does need internet. To test on real devices: that iOS does not delete the app's local data (test with sync turned off and a phone with little free space).
 
-**Impresión Star (PassPRNT).** Funciona igual que en el iPad: `js/receipt.js` abre `starpassprnt://v1/print/nopreview?…`. La app de Star debe estar instalada en el mismo teléfono (en Star su manual de Android usa el mismo esquema `starpassprnt`). Cambio: el parámetro `back` (regreso) ahora es `app.routero://imprimir?lp_doc=…` porque `capacitor://localhost` no lo puede abrir otra app. `prepare-native.js` agrega `LSApplicationQueriesSchemes = starpassprnt` en iOS y `<queries>` en Android. **A probar con impresora real** (no pude): que el regreso muestre "Impreso ✓".
-**Límite conocido:** las hojas carta de ruta/carga (`window.print()` dentro de un iframe) **probablemente no funcionan** dentro del WebView de iOS/Android. Los recibos ya no dependen de eso: ver "System printing" abajo. Para la revisión de Apple, la vista previa del recibo sí funciona sin impresora.
+**Star printing (PassPRNT).** Works the same as on the iPad: `js/receipt.js` opens `starpassprnt://v1/print/nopreview?…`. Star's app must be installed on the same phone (Star's Android manual uses the same `starpassprnt` scheme). Change: the `back` (return) parameter is now `app.routero://imprimir?lp_doc=…` because another app cannot open `capacitor://localhost`. `prepare-native.js` adds `LSApplicationQueriesSchemes = starpassprnt` on iOS and `<queries>` on Android. **To test with a real printer** (I could not): that the return shows "Printed ✓".
+**Known limit:** the letter-size route/load sheets (`window.print()` inside an iframe) **probably do not work** inside the iOS/Android WebView. Receipts no longer depend on that: see "System printing" below. For Apple's review, the receipt preview does work without a printer.
 
 **System printing (added 23 Nov 2026, branch `system-printing`).** Second print method next to Star PassPRNT, chosen per device in Settings → Printer → "How to print" (stored in `localStorage` key `routero:impresion`, never synced; with nothing saved the device keeps the old company setting, so PassPRNT stays the default). Paper: 58 mm or 80 mm thermal roll, or US Letter (Star PassPRNT keeps its 3″ / 4″ setting). Code: `js/12-system-printing.js` + `paginaSistema()` in `js/receipt.js`.
 
@@ -90,131 +90,131 @@ Las invitaciones ya no usan código ni enlace: la persona invitada inicia sesió
 - **Native app:** plugin **`@capgo/capacitor-printer` 8.1.11** (MPL-2.0, Capacitor 8, iOS 15+ with SPM, Android minSdk 24; https://github.com/Cap-go/capacitor-printer, docs https://capgo.app/docs/plugins/printer/getting-started/). `Printer.printWebView()` prints the app's own web view with the same print stylesheet: `UIPrintInteractionController` (AirPrint) on iOS, `PrintManager` (Android print framework / print-service plugins) on Android; it resolves when the print sheet closes, then the receipt is removed. If it fails, `Printer.printHtml()` gets a standalone copy (iOS renders it with `UIMarkupTextPrintFormatter`, Android with an off-screen WebView). The plugin declares **no permissions** (no Bluetooth). Chosen over `@capawesome-team/capacitor-printer` (paid Insiders licence) and `@bcyesil/capacitor-plugin-printer` (old, not on Capacitor 8). `scripts/verify.js` checks the exact version and lock file and, with `--nativo`, that `cap sync` linked it on Android and iOS and that no Bluetooth permission slipped in.
 - **To test on real devices (not done, no hardware here):** (1) iPhone/iPad: AirPrint sheet opens, preview shows only the receipt (not the app screen), the logo prints, 58/80 mm/Letter look right; iOS chooses the paper from the printer, so `@page` sizes may be ignored on thermal AirPrint printers. (2) Android: the print dialog opens with the receipt; pick the paper size in the dialog. (3) The pilot's **Woosim WSP-i350** (80 mm, Bluetooth): it is not an AirPrint printer as far as we know, so on iOS it will not appear in the AirPrint list; on Android it needs a print-service app that exposes it to the Android print framework (e.g. the manufacturer's, if any). Direct Bluetooth printing stays out of scope until Woosim answers about its SDK/MFi. (4) The Star PassPRNT flow must still print and return "Printed ✓".
 
-**Cámara y fotos.** La app usa `<input type="file" accept="image/*">` (fotos de productos y logo). iOS exige textos de permiso: se agregan `NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription` (en español). Android no necesita declarar permiso de cámara con este tipo de selector (la foto se elige con el selector del sistema; si quiere botón directo de cámara habría que usar el plugin `@capacitor/camera`). No se pide ubicación ni micrófono.
+**Camera and photos.** The app uses `<input type="file" accept="image/*">` (product photos and logo). iOS requires permission texts: `NSCameraUsageDescription` and `NSPhotoLibraryUsageDescription` are added (in Spanish). Android does not need to declare a camera permission with this kind of picker (the photo is chosen with the system picker; a direct camera button would need the `@capacitor/camera` plugin). Location and microphone are not requested.
 
-**Otros ajustes:** `allowBackup="false"` en Android (la sesión no se copia a la nube de Google), `ITSAppUsesNonExemptEncryption=false` en iOS (solo se usa HTTPS normal; evita la pregunta de exportación en cada subida), objetivo Android API 36 (lo que Google exige a apps nuevas desde el 31 ago 2026) e iOS mínimo 15.
+**Other settings:** `allowBackup="false"` on Android (the session is not copied to Google's cloud), `ITSAppUsesNonExemptEncryption=false` on iOS (only normal HTTPS is used; avoids the export question on every upload), Android target API 36 (what Google requires from new apps since Aug 31, 2026) and iOS minimum 15.
 
-## 3. Decidir el appId (hoy)
+## 3. Decide the appId (today)
 
-Abra `native-app/identity.json`. Ejemplos válidos: `app.routero`, `com.sunombre.routero`. Reglas: minúsculas, números y puntos; mínimo dos partes; cada parte empieza con letra. **No necesita ser un dominio que usted posea**, pero conviene que sea suyo y serio. Cambie también `bundle_identifier` en `codemagic.yaml` (el script `verify.js` y el test avisan si no coinciden). Si cambia el appId, también debe cambiar el `Redirect URL` de Supabase (`<appId>://**`). Después de subir el primer archivo a cualquiera de las dos tiendas, ya **no se puede cambiar**.
+Open `native-app/identity.json`. Valid examples: `app.routero`, `com.yourname.routero`. Rules: lowercase letters, numbers and dots; at least two parts; each part starts with a letter. **It does not need to be a domain you own**, but it should be yours and look serious. Also change `bundle_identifier` in `codemagic.yaml` (the `verify.js` script and the test warn if they do not match). If you change the appId, the Supabase `Redirect URL` (`<appId>://**`) must change too. After the first file is uploaded to either store, it **can no longer be changed**.
 
-## 4. Cuentas personales (individuales)
+## 4. Personal (individual) accounts
 
-**Apple Developer Program (individual)** — USD 99 al año.
+**Apple Developer Program (individual)** — USD 99 per year.
 
-1. Apple ID propio con verificación en dos pasos.
-2. Inscribirse en developer.apple.com/programs (o con la app "Apple Developer" en un iPhone/iPad). Pide datos personales y verificación de identidad; **puede tardar varios días**.
-3. El nombre que verá la gente en la App Store como vendedor será **su nombre personal**. Apple no deja que una persona publique apps de sectores muy regulados (bancos, salud, cripto, etc.; guía 5.1.1(ix)); Routero (ventas y reparto) no es de esos.
-4. Cuando la cuenta esté activa: en App Store Connect → Apps → **+ Nueva app** (nombre, idioma principal, el Bundle ID = su `appId`, SKU cualquiera).
+1. Your own Apple ID with two-step verification.
+2. Enroll at developer.apple.com/programs (or with the "Apple Developer" app on an iPhone/iPad). It asks for personal data and identity verification; **it can take several days**.
+3. The seller name people will see on the App Store will be **your personal name**. Apple does not let an individual publish apps in highly regulated sectors (banks, health, crypto, etc.; guideline 5.1.1(ix)); Routero (sales and delivery) is not one of them.
+4. When the account is active: in App Store Connect → Apps → **+ New app** (name, primary language, the Bundle ID = your `appId`, any SKU).
 
-**Google Play Console (personal)** — pago único de USD 25.
+**Google Play Console (personal)** — one-time payment of USD 25.
 
-1. Crear la cuenta en play.google.com/console como **persona**. Pide verificar identidad (documento) y dirección, y verificar teléfono/dispositivo.
-2. **Requisito para cuentas personales nuevas** (creadas después del 13 nov 2023): prueba cerrada con **al menos 12 probadores que permanezcan inscritos 14 días seguidos**; luego "Solicitar acceso a producción" (sección Panel); Google responde normalmente en 7 días o menos. Si algún probador se sale antes de 14 días, no cuenta.
-3. Crear la app (Todas las apps → Crear app). El nombre del paquete sale del primer AAB que suba (= su `appId`).
+1. Create the account at play.google.com/console as a **person**. It asks to verify identity (document) and address, and to verify phone/device.
+2. **Requirement for new personal accounts** (created after Nov 13, 2023): closed test with **at least 12 testers who stay enrolled for 14 days in a row**; then "Apply for production access" (Dashboard section); Google usually answers in 7 days or less. A tester who leaves before 14 days does not count.
+3. Create the app (All apps → Create app). The package name comes from the first AAB you upload (= your `appId`).
 
-## 5. Codemagic: qué necesita
+## 5. Codemagic: what it needs
 
-1. Cuenta en codemagic.io y conectar el repositorio de GitHub. Elegir "codemagic.yaml" como configuración (el archivo ya está en la raíz). Revise el plan: las máquinas Mac consumen minutos con límite/costo (no verifiqué la tarifa actual).
-2. **Llave de subida Android (keystore).** En una computadora con Java (JDK) instalado:
+1. An account at codemagic.io and connect the GitHub repository. Choose "codemagic.yaml" as the configuration (the file is already at the root). Check the plan: Mac machines use minutes with a limit/cost (I did not check the current pricing).
+2. **Android upload key (keystore).** On a computer with Java (JDK) installed:
    ```
    keytool -genkeypair -v -keystore routero-upload.jks -alias routero-upload -keyalg RSA -keysize 2048 -validity 10000
    ```
-   Le pedirá dos contraseñas y datos. **Guarde el archivo y las contraseñas en un gestor de contraseñas y en un respaldo. NUNCA en el repositorio.** En Codemagic: Team settings → Code signing identities → Android keystores → subirlo. Ponga como nombre de referencia `routero_upload_keystore` (o cambie el nombre en `codemagic.yaml`). En Play Console active "Play App Signing" cuando se lo ofrezca: Google guarda la llave final y esta es solo la de subida.
-3. **Llave de App Store Connect (API).** App Store Connect → Usuarios y acceso → Integraciones → API de App Store Connect → Generar llave, rol **App Manager**. Descargue el `.p8` (**solo se puede descargar una vez**) y anote el _Key ID_ y el _Issuer ID_. En Codemagic: Team integrations → Developer Portal → Manage keys → subirla con un nombre; ese nombre va en `codemagic.yaml` en `integrations: app_store_connect:` (hoy `<NOMBRE_LLAVE_APP_STORE_CONNECT>`). Puede que con cuenta individual solo el titular de la cuenta vea esta opción; verifíquelo.
-4. **Grupos de variables** (Codemagic → Environment variables), todos marcados Secure; los nombres están en `codemagic.yaml` y se pueden cambiar:
-   - `routero_android` (debe definir `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`: la URL del proyecto Supabase de Routero y su clave _publishable_; sin ellas el build de la app falla; más adelante `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` con el JSON de la cuenta de servicio de Google si activa la subida automática).
-   - `routero_ios` (debe definir también `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`).
-   - Variable normal `ROUTERO_PRODUCCION`: `0` mientras prueba; **`1` cuando vaya a enviar a revisión** (detiene la compilación si el texto legal sigue en borrador o si la semilla lleva clientes reales).
-5. **Firma de iOS automática:** con la llave de App Store Connect, Codemagic crea solo el certificado y el perfil (`ios_signing: distribution_type: app_store`). Primero registre el Bundle ID (Apple: Certificates, Identifiers & Profiles → Identifiers) o deje que Codemagic lo cree.
-6. **Primera subida a Google Play:** el primer AAB **se sube a mano** en Play Console (Pruebas cerradas → Crear versión). Después se puede activar el bloque `publishing: google_play` (comentado en `codemagic.yaml`; hace falta una cuenta de servicio de Google Cloud invitada en Play Console con permiso de publicar versiones; deje `submit_as_draft: true` mientras la app no esté publicada).
-7. Ejecutar "Start new build" → workflow `android-aab` (descargue el `.aab` de Artifacts) y `ios-testflight` (sube a TestFlight solo). Las compilaciones son **manuales** (no se disparan solas).
+   It will ask for two passwords and some details. **Keep the file and the passwords in a password manager and in a backup. NEVER in the repository.** In Codemagic: Team settings → Code signing identities → Android keystores → upload it. Use `routero_upload_keystore` as the reference name (or change the name in `codemagic.yaml`). In Play Console turn on "Play App Signing" when offered: Google keeps the final key and this one is only the upload key.
+3. **App Store Connect key (API).** App Store Connect → Users and Access → Integrations → App Store Connect API → Generate key, role **App Manager**. Download the `.p8` (**it can only be downloaded once**) and note the _Key ID_ and the _Issuer ID_. In Codemagic: Team integrations → Developer Portal → Manage keys → upload it with a name; that name goes in `codemagic.yaml` under `integrations: app_store_connect:` (today `<NOMBRE_LLAVE_APP_STORE_CONNECT>`). With an individual account only the account holder may see this option; check.
+4. **Variable groups** (Codemagic → Environment variables), all marked Secure; the names are in `codemagic.yaml` and can be changed:
+   - `routero_android` (must define `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY`: the URL of Routero's Supabase project and its _publishable_ key; without them the app build fails; later `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` with the Google service account JSON if you turn on automatic upload).
+   - `routero_ios` (must also define `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY`).
+   - Normal variable `ROUTERO_PRODUCCION`: `0` while testing; **`1` when you are about to send to review** (stops the build if the legal text is still a draft or if the seed carries real customers).
+5. **Automatic iOS signing:** with the App Store Connect key, Codemagic creates the certificate and profile itself (`ios_signing: distribution_type: app_store`). First register the Bundle ID (Apple: Certificates, Identifiers & Profiles → Identifiers) or let Codemagic create it.
+6. **First upload to Google Play:** the first AAB **is uploaded by hand** in Play Console (Closed testing → Create release). After that the `publishing: google_play` block can be turned on (commented out in `codemagic.yaml`; it needs a Google Cloud service account invited to Play Console with permission to publish releases; keep `submit_as_draft: true` while the app is not published).
+7. Run "Start new build" → workflow `android-aab` (download the `.aab` from Artifacts) and `ios-testflight` (uploads to TestFlight by itself). Builds are **manual** (they do not start by themselves).
 
-## 6. Fichas de las tiendas — lo que hay que preparar (el texto ya escrito está en [`STORE_LISTING.md`](STORE_LISTING.md))
+## 6. Store listings — what to prepare (the written text is in [`STORE_LISTING.md`](STORE_LISTING.md))
 
-Tamaños y límites de memoria: **verifíquelos en el formulario al subir**, cambian.
+Sizes and memory limits: **check them in the form when uploading**, they change.
 
-- **Común:** nombre (Routero), descripción corta y larga en español (y en inglés si va a NJ/NY/PA: `legal/config.json` lista esos mercados), categoría _Negocios/Business_, correo de soporte, **URL de política de privacidad** (pública, final), capturas de pantalla (teléfono y tableta/iPad; ya existen capturas en `tests/screenshots/` tras correr `e2e.py`, pero son de la versión web; conviene tomar capturas reales en la app), ícono (ya generado), clasificación de edad (cuenta comercial solo para mayores de 18).
-- **Google Play extra:** imagen destacada de 1024×500, cuestionario de clasificación de contenido, "Público objetivo" (18+, no para niños), declaración de anuncios (no hay), **"Acceso a la app"** con la cuenta de prueba (sección 9), formulario **Seguridad de los datos**.
-- **Apple extra:** subtítulo, palabras clave, URL de soporte, derechos de autor, **"Privacidad de la app"** (etiquetas), notas de revisión con cuenta de prueba, capturas de iPhone y de iPad (la app soporta iPad).
+- **Common:** name (Routero), short and long description in Spanish (and in English if going to NJ/NY/PA: `legal/config.json` lists those markets), category _Business_, support email, **privacy policy URL** (public, final), screenshots (phone and tablet/iPad; there are already screenshots in `tests/screenshots/` after running `e2e.py`, but they are of the web version; real screenshots from the app are better), icon (already generated), age rating (business account only for people over 18).
+- **Google Play extra:** 1024×500 feature graphic, content rating questionnaire, "Target audience" (18+, not for children), ads declaration (there are none), **"App access"** with the test account (section 9), **Data safety** form.
+- **Apple extra:** subtitle, keywords, support URL, copyright, **"App Privacy"** (labels), review notes with the test account, iPhone and iPad screenshots (the app supports iPad).
 
-**Respuestas sugeridas de privacidad** (según lo que Routero realmente recoge; confirme con su criterio y con el texto legal final):
+**Suggested privacy answers** (based on what Routero really collects; confirm with your own judgment and the final legal text):
 
-| Dato                                                                                                                    | ¿Se recoge?                                  | Para qué                  | Notas                                                                                                                           |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Correo electrónico                                                                                                      | Sí                                           | Cuenta e inicio de sesión | Supabase Auth                                                                                                                   |
-| Nombre visible (opcional), ID de usuario, empresa y perfil                                                              | Sí                                           | Cuenta y permisos         |                                                                                                                                 |
-| Datos del negocio: clientes (nombre, dirección, teléfono), pedidos, ventas, abonos, rutas, firmas de entrega (opcional) | Sí                                           | Función principal         | Son datos del negocio del usuario; Routero es proveedor del servicio                                                            |
-| Fotos (productos, logo)                                                                                                 | Sí, solo las que el usuario elige            | Función principal         | Storage privado de Supabase                                                                                                     |
-| Pagos con tarjeta / datos financieros de pago                                                                           | No (los cobros se registran, no se procesan) | —                         | `pagosHabilitados: false`. Si más adelante vende suscripciones dentro de la app, Apple exigirá su sistema de compras (guía 3.1) |
-| Ubicación, contactos, micrófono, salud                                                                                  | No                                           |                           |                                                                                                                                 |
-| Anuncios / analítica / seguimiento                                                                                      | No                                           |                           | `analiticaHabilitada` y `publicidadHabilitada` en falso. En Apple: **no rastrea**                                               |
-| Datos técnicos (IP)                                                                                                     | En servidores (Cloudflare, Supabase)         | Seguridad                 |                                                                                                                                 |
-| Cifrado en tránsito: sí (HTTPS). Eliminación: hoy **no hay** (Bloqueo A).                                               |
+| Data                                                                                                             | Collected?                                   | Purpose                 | Notes                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Email                                                                                                            | Yes                                          | Account and sign-in     | Supabase Auth                                                                                                                     |
+| Display name (optional), user ID, company and profile                                                            | Yes                                          | Account and permissions |                                                                                                                                   |
+| Business data: customers (name, address, phone), orders, sales, payments, routes, delivery signatures (optional) | Yes                                          | Core function           | It is the user's business data; Routero is the service provider                                                                   |
+| Photos (products, logo)                                                                                          | Yes, only the ones the user picks            | Core function           | Private Supabase Storage                                                                                                          |
+| Card payments / payment financial data                                                                           | No (collections are recorded, not processed) | —                       | `pagosHabilitados: false`. If you later sell subscriptions inside the app, Apple will require its purchase system (guideline 3.1) |
+| Location, contacts, microphone, health                                                                           | No                                           |                         |                                                                                                                                   |
+| Ads / analytics / tracking                                                                                       | No                                           |                         | `analiticaHabilitada` and `publicidadHabilitada` false. On Apple: **does not track**                                              |
+| Technical data (IP)                                                                                              | On servers (Cloudflare, Supabase)            | Security                |                                                                                                                                   |
+| Encryption in transit: yes (HTTPS). Deletion: today **there is none** (Blocker A).                               |
 
-## 7. Apple 4.2 — "sitio web empaquetado": el riesgo y cómo se reduce
+## 7. Apple 4.2 — "packaged website": the risk and how to reduce it
 
-**Riesgo: mediano.** La guía 4.2 pide que la app sea algo más que "un sitio web empaquetado"; Apple rechaza con frecuencia envoltorios de WebView sin funciones propias. A favor de Routero: es una **herramienta de trabajo** con valor real fuera del navegador. En contra: casi todo es web dentro de un WebView y los únicos plugins de Capacitor son `app`, `splash-screen` y `status-bar`.
+**Risk: medium.** Guideline 4.2 asks that the app be more than "a packaged website"; Apple often rejects WebView wrappers with no features of their own. In Routero's favor: it is a **work tool** with real value outside the browser. Against: almost everything is web inside a WebView and the only Capacitor plugins are `app`, `splash-screen` and `status-bar`.
 
-**Qué tiene hoy (comprobado en el código):**
+**What it has today (checked in the code):**
 
-1. Funciona **sin internet** después del primer inicio de sesión: los archivos viajan dentro del paquete (sin service worker en la app) y los datos viven en IndexedDB del dispositivo con cola de sincronización por entidad y conflictos (`js/01-store.js`, `js/04-entity-sync.js`).
-2. **Impresión térmica Bluetooth** en impresoras Star Micronics vía la app Star PassPRNT (`starpassprnt://`), con regreso a la app por esquema propio `<appId>://imprimir` y detección de que está instalada (`LSApplicationQueriesSchemes` / `<queries>`).
-3. **Esquema de enlaces propio** (`<appId>://`) para volver desde el correo de recuperación/confirmación de Supabase y desde Star (`js/17-native.js`).
-4. Selector de **cámara / fotos** del sistema para fotos de productos y logo; firma de entrega en pantalla táctil.
-5. Perfiles y permisos por rol con seguridad en el servidor; multiempresa; inglés/español; pantalla de arranque y diseño propio para teléfono y iPad (barra inferior en teléfono, menú lateral en iPad).
+1. Works **without internet** after the first sign-in: the files travel inside the package (no service worker in the app) and the data lives in the device's IndexedDB with a per-entity sync queue and conflicts (`js/01-store.js`, `js/04-entity-sync.js`).
+2. **Bluetooth thermal printing** on Star Micronics printers through the Star PassPRNT app (`starpassprnt://`), with return to the app through the own scheme `<appId>://imprimir` and detection that it is installed (`LSApplicationQueriesSchemes` / `<queries>`).
+3. **Own link scheme** (`<appId>://`) to come back from Supabase's recovery/confirmation email and from Star (`js/17-native.js`).
+4. System **camera / photos** picker for product photos and the logo; delivery signature on the touch screen.
+5. Profiles and permissions per role with server-side security; multi-company; English/Spanish; splash screen and its own layout for phone and iPad (bottom bar on phone, side menu on iPad).
 
-**Qué propongo agregar (sin implementarlo aquí):** ordenadas por valor/esfuerzo.
+**What I propose to add (not implemented here):** ordered by value/effort.
 
-- Pequeñas (1–2 días cada una, con plugin oficial de Capacitor): **compartir recibo** como PDF/imagen con la hoja de compartir del sistema (`@capacitor/share` + `@capacitor/filesystem`); **háptica** al agregar al ticket y al cobrar (`@capacitor/haptics`); **llamar / abrir mapa / WhatsApp** al cliente con acciones nativas; **bloqueo con Face ID / huella** al abrir la app (plugin comunitario de biometría).
-- Medianas: **escáner de código de barras / SKU con la cámara** en el punto de venta e inventario (ML Kit); **notificaciones locales** con las entregas del día; **impresión AirPrint / Android Print** de hojas carta (los recibos ya la tienen: "System printing", sec. 2; las hojas carta de ruta/carga todavía usan `window.print()` en un iframe).
-- Grandes (no recomendado antes del 18 dic): **plugin Bluetooth propio** para imprimir sin Star PassPRNT (Star SDK); widgets; modo chofer con ubicación en segundo plano.
-  Con 2–3 de las pequeñas + notas de revisión claras, el riesgo baja a **bajo-mediano**. Enviar **temprano** para poder reaccionar a un rechazo.
+- Small (1–2 days each, with an official Capacitor plugin): **share receipt** as PDF/image with the system share sheet (`@capacitor/share` + `@capacitor/filesystem`); **haptics** when adding to the ticket and when charging (`@capacitor/haptics`); **call / open map / WhatsApp** the customer with native actions; **Face ID / fingerprint lock** when opening the app (community biometrics plugin).
+- Medium: **barcode / SKU scanner with the camera** in the point of sale and inventory (ML Kit); **local notifications** with the day's deliveries; **AirPrint / Android Print** printing of letter-size sheets (receipts already have it: "System printing", sec. 2; the route/load letter sheets still use `window.print()` in an iframe).
+- Large (not recommended before Dec 18): **own Bluetooth plugin** to print without Star PassPRNT (Star SDK); widgets; driver mode with background location.
+  With 2–3 of the small ones + clear review notes, the risk drops to **low-medium**. Send **early** so there is time to react to a rejection.
 
-**Sobre los permisos de Bluetooth:** a propósito **no** se agregan `NSBluetoothAlwaysUsageDescription` (iOS) ni `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (Android): la app no usa Bluetooth, lo usa Star PassPRNT. Declarar permisos que no se usan es motivo de preguntas en la revisión. Si en el futuro se agrega un plugin Bluetooth propio, hay que agregarlos (Android 12+: con `neverForLocation`). En las notas del revisor se aclara.
+**About Bluetooth permissions:** on purpose, `NSBluetoothAlwaysUsageDescription` (iOS) and `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (Android) are **not** added: the app does not use Bluetooth, Star PassPRNT does. Declaring unused permissions leads to questions in review. If an own Bluetooth plugin is added in the future, they must be added (Android 12+: with `neverForLocation`). The reviewer notes explain this.
 
-**Pagos (Apple 3.1.1 / 3.1.3(c), Google Play Billing):** DECIDED: "consumption only" — payments only on the website, no Apple/Google commissions (see `STORE_LISTING.md`).
+**Payments (Apple 3.1.1 / 3.1.3(c), Google Play Billing):** DECIDED: "consumption only" — payments only on the website, no Apple/Google commissions (see `STORE_LISTING.md`).
 
-## 8. Eliminar cuenta: implementación y activación
+## 8. Delete account: implementation and activation
 
-Preparado en la web/app: Configuración → Mi cuenta, acceso desde Mi sesión para cualquier perfil y página pública `legal/eliminar-cuenta.html` sin instalar. Cuenta/empresa tienen confirmaciones separadas y el servidor protege el último gestor.
+Prepared in the web/app: Settings → My account, reachable from My session for any profile, and a public page `legal/eliminar-cuenta.html` that needs no install. Account and company have separate confirmations and the server protects the last manager.
 
-**El bloqueo sigue abierto hasta activar y verificar el servidor.** El esquema (la sección "Account and company deletion" de `supabase/migrations/20261125000500_routero_esquema.sql`) se aplica por GitHub, pero la función Edge, secreto/cron y política de retención aprobada requieren despliegue: lea [DELETE_ACCOUNT.md](../public/js/DELETE_ACCOUNT.md). No basta con que aparezca el botón.
+**The blocker stays open until the server is turned on and verified.** The schema (the "Account and company deletion" section of `supabase/migrations/20261125000500_routero_esquema.sql`) is applied through GitHub, but the Edge function, secret/cron and the approved retention policy need a deploy: read [DELETE_ACCOUNT.md](../public/js/DELETE_ACCOUNT.md). The button showing up is not enough.
 
-Para Google Play, enlace web: https://app.routerodispatch.com/legal/eliminar-cuenta.html . Complete la política de privacidad y el ciclo de respaldos; pruebe también el flujo en un dispositivo antes de enviar a revisión.
+For Google Play, web link: https://app.routerodispatch.com/legal/eliminar-cuenta.html . Complete the privacy policy and the backup cycle; also test the flow on a device before sending to review.
 
-## 9. Cuenta de demostración para los revisores
+## 9. Demo account for the reviewers
 
-Apple (guía 2.1(a)) pide una cuenta de prueba activa o un modo demo completo, y que el servidor esté encendido. Google pide lo mismo en "Acceso a la app". Prepare:
+Apple (guideline 2.1(a)) asks for an active test account or a full demo mode, and for the server to be on. Google asks the same in "App access". Prepare:
 
-- Un correo real dedicado (por ejemplo `revision@…`) con contraseña **sin** verificación en dos pasos, perfil dueño, **ya confirmado**, y una empresa de demostración con datos (use una de las plantillas de empresa nueva).
-- No la borre ni cambie la contraseña mientras haya revisión. Escriba las credenciales **solo** en App Store Connect (Notas de revisión) y Play Console (Acceso a la app), no en el repositorio.
-- Nota para Apple: "No hace falta impresora; la vista previa del recibo muestra el resultado. La impresión usa la app gratuita Star PassPRNT con impresoras Star Micronics por Bluetooth. La app funciona sin internet después del primer inicio de sesión."
+- A dedicated real email (for example `revision@…`) with a password **without** two-step verification, owner profile, **already confirmed**, and a demo company with data (use one of the new-company templates).
+- Do not delete it or change the password while a review is open. Write the credentials **only** in App Store Connect (Review notes) and Play Console (App access), not in the repository.
+- Note for Apple: "No printer is needed; the receipt preview shows the result. Printing uses the free Star PassPRNT app with Star Micronics printers over Bluetooth. The app works without internet after the first sign-in."
 
-## 10. Calendario hacia el 18 dic 2026 (hoy 21 nov)
+## 10. Calendar towards Dec 18, 2026 (today Nov 21)
 
-| Fecha límite | Tarea                                                                                                                                                            | Quién           |
+| Deadline     | Task                                                                                                                                                             | Who             |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 21–24 nov    | Decidir appId (sec. 3). Abrir cuenta de Apple **y** de Google Play (identidad, pago). Crear cuenta de Codemagic                                                  | Matías          |
-| 24–27 nov    | Redirect URL de Supabase. Keystore Android. Primera compilación `android-aab` en Codemagic y prueba en un teléfono Android                                       | Matías + Claude |
-| **≤ 30 nov** | Subir el primer AAB a **Prueba cerrada**; conseguir **12 probadores** (correos de Gmail) que acepten y **no se salgan 14 días**                                  | Matías          |
-| 1 dic        | Llave de App Store Connect; primera `ios-testflight`; probar en iPhone/iPad real con impresora Star                                                              | Matías          |
-| **≤ 3 dic**  | Eliminar cuenta (sec. 8) hecho y en producción                                                                                                                   | Desarrollo      |
-| **≤ 5 dic**  | Política de privacidad y términos **finales** publicados (`legal/config.json`: `publicado: true`, responsable, correo, plazos…) y `ROUTERO_PRODUCCION=1` pasando | Matías + legal  |
-| 5–8 dic      | Fichas completas, capturas reales, formularios de privacidad, cuenta de demostración                                                                             | Matías          |
-| **≤ 8 dic**  | **Enviar iOS a revisión** (margen para un rechazo)                                                                                                               | Matías          |
-| 8–12 dic     | Responder a Apple; salida a App Store                                                                                                                            |                 |
-| **15 dic**   | Si la prueba cerrada cumplió 14 días: **solicitar producción** en Google Play                                                                                    | Matías          |
-| 15–22 dic    | Revisión de Google (hasta ~7 días): **puede pasar del 18 dic**                                                                                                   | Google          |
-| 18 dic       | Meta: iOS publicado; Android depende de Google                                                                                                                   |                 |
+| Nov 21–24    | Decide the appId (sec. 3). Open the Apple **and** Google Play accounts (identity, payment). Create the Codemagic account                                         | Matías          |
+| Nov 24–27    | Supabase Redirect URL. Android keystore. First `android-aab` build on Codemagic and test on an Android phone                                                     | Matías + Claude |
+| **≤ Nov 30** | Upload the first AAB to **Closed testing**; find **12 testers** (Gmail addresses) who accept and **do not leave for 14 days**                                    | Matías          |
+| Dec 1        | App Store Connect key; first `ios-testflight`; test on a real iPhone/iPad with a Star printer                                                                    | Matías          |
+| **≤ Dec 3**  | Delete account (sec. 8) done and in production                                                                                                                   | Development     |
+| **≤ Dec 5**  | **Final** privacy policy and terms published (`legal/config.json`: `publicado: true`, responsible party, email, time limits…) and `ROUTERO_PRODUCCION=1` passing | Matías + legal  |
+| Dec 5–8      | Complete listings, real screenshots, privacy forms, demo account                                                                                                 | Matías          |
+| **≤ Dec 8**  | **Send iOS to review** (margin for a rejection)                                                                                                                  | Matías          |
+| Dec 8–12     | Answer Apple; release on the App Store                                                                                                                           |                 |
+| **Dec 15**   | If the closed test has completed 14 days: **request production** on Google Play                                                                                  | Matías          |
+| Dec 15–22    | Google review (up to ~7 days): **may go past Dec 18**                                                                                                            | Google          |
+| Dec 18       | Target: iOS published; Android depends on Google                                                                                                                 |                 |
 
-Si la prueba cerrada no empieza el 1 dic, mueva la meta de Android a enero y avise a La Popular que, mientras tanto, usen la web/PWA.
+If the closed test does not start on Dec 1, move the Android target to January and tell La Popular to use the web/PWA in the meantime.
 
-## 11. Fuentes consultadas (nov 2026)
+## 11. Sources consulted (Nov 2026)
 
-- Capacitor 8: requisitos — https://capacitorjs.com/docs/getting-started/environment-setup (Node 22+, Xcode 26+, Android Studio 2025.2.1+, SPM por omisión) · configuración — https://capacitorjs.com/docs/config (esquemas locales, `server.url` no es para producción, `appId`). La página de _deep links_ no cargó; el diseño del esquema propio se basa en el plugin `@capacitor/app` (`appUrlOpen`, `getLaunchUrl`) y se probó solo con pruebas de Node, no en un teléfono.
-- Codemagic — https://docs.codemagic.io/yaml-code-signing/signing-ios/ · https://docs.codemagic.io/yaml-quick-start/first-signed-build/ · https://docs.codemagic.io/yaml-publishing/app-store-connect/ (llave con rol App Manager, `submit_to_testflight`, `android_signing`, `google_play` con `track: internal`). La guía de Capacitor de Codemagic no cargó.
-- Google Play — requisitos de prueba para cuentas personales: https://support.google.com/googleplay/android-developer/answer/14151465 · nivel de API objetivo: https://support.google.com/googleplay/android-developer/answer/11926878 · eliminación de cuenta: https://support.google.com/googleplay/android-developer/answer/13327111
-- Apple — Normas de revisión (4.2, 5.1.1(i), 5.1.1(v), 5.1.1(ix), 2.1(a), 5.1.2): https://developer.apple.com/app-store/review/guidelines/ · Xcode 26 obligatorio desde 28 abr 2026: https://developer.apple.com/news/upcoming-requirements/?id=04282026a
-- Star PassPRNT (Android, esquema `starpassprnt` y parámetro `back`): https://star-m.jp/products/s_print/sdk/passprnt/manual/android/en/data_specifications.html
-- **No verificado en documentación oficial:** precio/tiempo de alta de Apple ($99; varios días), tarifas de Codemagic, tamaños exactos de capturas, que `window.print()` no funcione en los WebView, y el comportamiento exacto de Capacitor al abrir `starpassprnt://` (se espera que abra la otra app; probar).
+- Capacitor 8: requirements — https://capacitorjs.com/docs/getting-started/environment-setup (Node 22+, Xcode 26+, Android Studio 2025.2.1+, SPM by default) · configuration — https://capacitorjs.com/docs/config (local schemes, `server.url` is not for production, `appId`). The _deep links_ page did not load; the own-scheme design is based on the `@capacitor/app` plugin (`appUrlOpen`, `getLaunchUrl`) and was tested only with Node tests, not on a phone.
+- Codemagic — https://docs.codemagic.io/yaml-code-signing/signing-ios/ · https://docs.codemagic.io/yaml-quick-start/first-signed-build/ · https://docs.codemagic.io/yaml-publishing/app-store-connect/ (key with the App Manager role, `submit_to_testflight`, `android_signing`, `google_play` with `track: internal`). Codemagic's Capacitor guide did not load.
+- Google Play — testing requirements for personal accounts: https://support.google.com/googleplay/android-developer/answer/14151465 · target API level: https://support.google.com/googleplay/android-developer/answer/11926878 · account deletion: https://support.google.com/googleplay/android-developer/answer/13327111
+- Apple — Review Guidelines (4.2, 5.1.1(i), 5.1.1(v), 5.1.1(ix), 2.1(a), 5.1.2): https://developer.apple.com/app-store/review/guidelines/ · Xcode 26 required since Apr 28, 2026: https://developer.apple.com/news/upcoming-requirements/?id=04282026a
+- Star PassPRNT (Android, `starpassprnt` scheme and `back` parameter): https://star-m.jp/products/s_print/sdk/passprnt/manual/android/en/data_specifications.html
+- **Not verified in official documentation:** Apple's price/sign-up time ($99; several days), Codemagic pricing, exact screenshot sizes, that `window.print()` does not work in the WebViews, and Capacitor's exact behavior when opening `starpassprnt://` (it is expected to open the other app; test it).

@@ -7,7 +7,7 @@ export default function App({ Component, pageProps }: AppProps) {
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <title data-i18n="idx.titulo">Routero · Sales Hola</title>
+        <title data-i18n="idx.titulo">Routero · Sales</title>
       </Head>
       <Component {...pageProps} />
     </>

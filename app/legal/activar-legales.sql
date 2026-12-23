@@ -1,9 +1,9 @@
--- Generado con node herramientas/sql-activate-legal.js (versión 2026-12-03, vigente desde 2026-12-03).
+-- Generado con node herramientas/sql-activate-legal.js (versión 2026-12-23, vigente desde 2026-12-23).
 -- Correr una vez en el SQL Editor de Supabase (proyecto routero-pruebas). No editar a mano: las huellas deben coincidir con la app.
 begin;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('terminos-2026-12-03','terminos','2026-12-03',$routero_legal$# Terms of Service / Términos de servicio
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('terminos-2026-12-23','terminos','2026-12-23',$routero_legal$# Terms of Service / Términos de servicio
 
-Version: 2026-12-03. Effective date: 2026-12-03.
+Version: 2026-12-23. Effective date: 2026-12-23.
 
 ## English
 
@@ -46,7 +46,7 @@ Use Routero lawfully. Do not:
 - **Failed payments.** If a charge fails, the payment processor may try again and we will notify you. Section 6 explains what happens if a payment stays overdue.
 - **Price changes.** We may change prices for future periods with at least 30 days' notice by email or in the app. The new price applies from your next renewal after that notice. You can cancel before it applies. Founding prices follow the rule above.
 
-**Distribution new-customer offer.** US$69 total covers the first two paid months of Distribution for up to 7 people. After that period, the monthly price is US$99, plus applicable taxes and additional people at the separately disclosed rate. Eligible businesses have never had a paid Routero subscription; one redemption per business, even if an account is deleted or recreated. A free trial does not use up eligibility. This offer cannot be combined with a yearly plan or founding prices. Eligibility is checked automatically at checkout in the web app: if your business qualifies, the offer is shown there and applied to your first payment, and signing up alone does not apply it. To enforce one offer per business we keep a one-way record of the account and email that used it, as described in the Privacy Policy. Renewal requires the separate consent described here, and you can cancel before the end of the promotional period to avoid renewal.
+**Distribution new-customer offer.** Distribution costs US$69 per month for the first two paid months, US$138 in total for the two months, for up to 7 people. After that period, the monthly price is US$99, plus applicable taxes and additional people at the separately disclosed rate. Eligible businesses have never had a paid Routero subscription; one redemption per business, even if an account is deleted or recreated. A free trial does not use up eligibility. This offer cannot be combined with a yearly plan or founding prices. Eligibility is checked automatically at checkout in the web app: if your business qualifies, the offer is shown there and applied to your first payment, and signing up alone does not apply it. To enforce one offer per business we keep a one-way record of the account and email that used it, as described in the Privacy Policy. Renewal requires the separate consent described here, and you can cancel before the end of the promotional period to avoid renewal.
 
 ### 6. Non-payment
 If a payment is overdue, we will notify you. After the grace period for your plan, your account becomes **read-only**: you can still sign in, view and export your data, but cannot create or change records. **We do not delete your data because of non-payment.** Paying the overdue amount restores full access. Access can also be limited if your plan expires or is suspended.
@@ -142,7 +142,7 @@ Use Routero de forma lícita. No debe:
 - **Pagos fallidos.** Si un cobro falla, el procesador de pagos puede intentarlo de nuevo y se lo avisaremos. La sección 6 explica qué pasa si un pago sigue atrasado.
 - **Cambios de precio.** Podemos cambiar los precios de periodos futuros con al menos 30 días de aviso por correo o en la app. El nuevo precio se aplica desde su siguiente renovación después de ese aviso. Puede cancelar antes de que se aplique. Los precios de fundador siguen la regla de arriba.
 
-**Oferta Distribution para clientes nuevos.** US$69 en total cubren los primeros dos meses de pago de Distribution para hasta 7 personas. Después, el precio mensual es US$99, más los impuestos aplicables y las personas adicionales a la tarifa informada por separado. Solo participan negocios que nunca hayan tenido una suscripción de pago a Routero; una aplicación por negocio, aunque elimine o vuelva a crear una cuenta. La prueba gratuita no consume la elegibilidad. No se acumula con un plan anual ni precios de fundador. La elegibilidad se comprueba automáticamente al pagar en la app web: si su negocio califica, la oferta se muestra allí y se aplica a su primer pago; registrarse por sí solo no la aplica. Para aplicar una oferta por negocio conservamos un registro unidireccional de la cuenta y el correo que la usó, como se describe en la Política de Privacidad. La renovación requiere el consentimiento separado descrito aquí y puede cancelar antes de terminar el periodo promocional para evitar la renovación.
+**Oferta Distribution para clientes nuevos.** Distribution cuesta US$69 al mes durante los primeros dos meses de pago, US$138 en total por los dos meses, para hasta 7 personas. Después, el precio mensual es US$99, más los impuestos aplicables y las personas adicionales a la tarifa informada por separado. Solo participan negocios que nunca hayan tenido una suscripción de pago a Routero; una aplicación por negocio, aunque elimine o vuelva a crear una cuenta. La prueba gratuita no consume la elegibilidad. No se acumula con un plan anual ni precios de fundador. La elegibilidad se comprueba automáticamente al pagar en la app web: si su negocio califica, la oferta se muestra allí y se aplica a su primer pago; registrarse por sí solo no la aplica. Para aplicar una oferta por negocio conservamos un registro unidireccional de la cuenta y el correo que la usó, como se describe en la Política de Privacidad. La renovación requiere el consentimiento separado descrito aquí y puede cancelar antes de terminar el periodo promocional para evitar la renovación.
 
 ### 6. Falta de pago
 Si un pago está atrasado, se lo avisaremos. Pasado el periodo de gracia de su plan, su cuenta pasa a **solo lectura**: puede iniciar sesión, ver y exportar sus datos, pero no crear ni cambiar registros. **No borramos sus datos por falta de pago.** Al pagar lo atrasado se restablece el acceso completo. El acceso también puede limitarse si su plan vence o se suspende.
@@ -194,11 +194,11 @@ Estos Términos se rigen por las leyes del Estado de Nueva Jersey, sin tener en 
 
 ### 17. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'275f5fa9101b0d5214d2aa1bb55c656b9be2b00bd00e8f3ef881c77851a3f704',false)
+$routero_legal$,'7ca71a19ce8831b125bf4e3bbfc75850efca82fa1a53593a8a17a542ffb08829',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('privacidad-2026-12-03','privacidad','2026-12-03',$routero_legal$# Privacy Policy / Política de privacidad
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('privacidad-2026-12-23','privacidad','2026-12-23',$routero_legal$# Privacy Policy / Política de privacidad
 
-Version: 2026-12-03. Effective date: 2026-12-03.
+Version: 2026-12-23. Effective date: 2026-12-23.
 
 ## English
 
@@ -419,11 +419,11 @@ Si hacemos cambios importantes, se lo avisaremos en la app o por correo antes de
 
 ### 14. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'ba2a46e29d9c136e4699b6195118564805a367665efb04637597b1470979bf8e',false)
+$routero_legal$,'006f12f36439afbc58adbcf9fe3f2ede1be98d3c0180c88700298cf1d8d6fbb2',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('cookies-2026-12-03','cookies','2026-12-03',$routero_legal$# Cookie Notice / Aviso de cookies
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('cookies-2026-12-23','cookies','2026-12-23',$routero_legal$# Cookie Notice / Aviso de cookies
 
-Version: 2026-12-03. Effective date: 2026-12-03.
+Version: 2026-12-23. Effective date: 2026-12-23.
 
 ## English
 
@@ -496,11 +496,11 @@ Respetamos las señales de Global Privacy Control. Como no vendemos datos person
 
 ### 6. Contacto
 Preguntas: routero.support@gmail.com
-$routero_legal$,'4defd246814233b5ee02e891a917ff632cb8b205edc5cda57c26717cfc9a7a60',false)
+$routero_legal$,'ebc169468db9e2f68da95e59d89e5953be59cf195e2cd7b02cc5fafe2ad6f472',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('reembolsos-2026-12-03','reembolsos','2026-12-03',$routero_legal$# Refund and Cancellation Policy / Política de reembolsos y cancelación
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('reembolsos-2026-12-23','reembolsos','2026-12-23',$routero_legal$# Refund and Cancellation Policy / Política de reembolsos y cancelación
 
-Version: 2026-12-03. Effective date: 2026-12-03.
+Version: 2026-12-23. Effective date: 2026-12-23.
 
 ## English
 
@@ -518,7 +518,7 @@ A trial has no charge and needs no card. It never converts to a paid plan automa
 - **Yearly plans:** if you cancel within **14 days** after a yearly charge (the first purchase or a renewal), we refund that yearly charge in full and your access ends when the refund is made. After 14 days, we do not refund the rest of the year, except where the law requires it or in the case of our fault described above; you keep access until the end of the year you paid for.
 - After cancellation or expiry, your account is read-only. You can export your data, and your data is not deleted for non-payment. To delete it, see the Terms (section 8).
 
-**Two-month Distribution offer:** the US$69 introductory payment covers a single two-month period, not US$69 each month. Cancellation stops renewal and keeps access through that paid period. The monthly-plan rule above applies to unused promotional time: no partial-period refund, except for billing errors, our service failure as described above, or mandatory legal rights. After the promotional period, the price is US$99 per month, plus applicable taxes and additional people. The yearly-plan 14-day refund rule applies only to yearly charges, not this offer.
+**Two-month Distribution offer:** the introductory price is US$69 per month for two months, and the US$138 total covers a single two-month period. Cancellation stops renewal and keeps access through that paid period. The monthly-plan rule above applies to unused promotional time: no partial-period refund, except for billing errors, our service failure as described above, or mandatory legal rights. After the promotional period, the price is US$99 per month, plus applicable taxes and additional people. The yearly-plan 14-day refund rule applies only to yearly charges, not this offer.
 
 ### 4. One-time setup fee
 The setup fee is refunded in full if you ask within **14 days** of paying it and onboarding has not been completed. After onboarding is completed, or after 14 days, the setup fee is non-refundable, except where the law requires otherwise.
@@ -553,7 +553,7 @@ La prueba no tiene costo y no pide tarjeta. Nunca se convierte automáticamente 
 - **Planes anuales:** si cancela dentro de los **14 días** siguientes a un cobro anual (la primera compra o una renovación), le reembolsamos ese cobro anual completo y su acceso termina cuando se hace el reembolso. Pasados 14 días, no reembolsamos el resto del año, salvo que la ley lo exija o en el caso de culpa nuestra descrito arriba; conserva el acceso hasta el final del año que pagó.
 - Tras la cancelación o el vencimiento, su cuenta queda en solo lectura. Puede exportar sus datos, y sus datos no se borran por falta de pago. Para borrarlos, vea los Términos (sección 8).
 
-**Oferta Distribution de dos meses:** el pago inicial de US$69 cubre un único periodo de dos meses; no son US$69 cada mes. La cancelación detiene la renovación y conserva el acceso hasta el final del periodo pagado. Al tiempo promocional no utilizado se aplica la regla de planes mensuales indicada arriba: sin reembolso parcial del periodo, salvo errores de facturación, fallos de nuestro servicio descritos arriba o derechos legales obligatorios. Después del periodo promocional, el precio es US$99 al mes, más los impuestos aplicables y las personas adicionales. La regla de reembolso anual de 14 días solo se aplica a cobros anuales, no a esta oferta.
+**Oferta Distribution de dos meses:** el precio inicial es de US$69 al mes durante dos meses, y el total de US$138 cubre un único periodo de dos meses. La cancelación detiene la renovación y conserva el acceso hasta el final del periodo pagado. Al tiempo promocional no utilizado se aplica la regla de planes mensuales indicada arriba: sin reembolso parcial del periodo, salvo errores de facturación, fallos de nuestro servicio descritos arriba o derechos legales obligatorios. Después del periodo promocional, el precio es US$99 al mes, más los impuestos aplicables y las personas adicionales. La regla de reembolso anual de 14 días solo se aplica a cobros anuales, no a esta oferta.
 
 ### 4. Tarifa única de alta
 La tarifa de alta se reembolsa por completo si lo solicita dentro de los **14 días** siguientes al pago y la incorporación (onboarding) aún no se ha completado. Una vez completada la incorporación, o pasados 14 días, la tarifa de alta no es reembolsable, salvo que la ley exija otra cosa.
@@ -569,10 +569,10 @@ Routero no tiene compras dentro de la app: los planes se compran solo en nuestro
 
 ### 8. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'d332613ecc1424d0da2555deeb70568bb31e09d5f896e8d9c6aa0a4587df24c6',false)
+$routero_legal$,'32c167870a90bfaee6c40ae05667f901e8c9711028dfa05b3d895d98cc5fa930',false)
   on conflict (id) do nothing;
 -- Comprobación: la huella guardada debe coincidir con el texto (el trigger también lo valida).
-do $$ begin if exists (select 1 from public.legal_documentos where version = '2026-12-03' and sha256 <> encode(sha256(convert_to(contenido,'UTF8')),'hex')) then raise exception 'huella legal invalida'; end if; end $$;
-update routero_private.legal_vigencia set habilitado = true, terminos_id = 'terminos-2026-12-03', privacidad_id = 'privacidad-2026-12-03', cookies_id = 'cookies-2026-12-03', reembolsos_id = 'reembolsos-2026-12-03' where unico;
+do $$ begin if exists (select 1 from public.legal_documentos where version = '2026-12-23' and sha256 <> encode(sha256(convert_to(contenido,'UTF8')),'hex')) then raise exception 'huella legal invalida'; end if; end $$;
+update routero_private.legal_vigencia set habilitado = true, terminos_id = 'terminos-2026-12-23', privacidad_id = 'privacidad-2026-12-23', cookies_id = 'cookies-2026-12-23', reembolsos_id = 'reembolsos-2026-12-23' where unico;
 commit;
-select id, tipo, sha256 from public.legal_documentos where version = '2026-12-03' order by tipo;
+select id, tipo, sha256 from public.legal_documentos where version = '2026-12-23' order by tipo;

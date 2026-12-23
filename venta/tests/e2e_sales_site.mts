@@ -4,7 +4,7 @@
     · no console errors or warnings, no page errors, 0 requests outside the site itself (no fonts, no analytics);
     · a single <h1>, correct <html lang>, title and description, canonical and hreflang alternates;
     · valid internal links (file and #id anchor exist), and the language switcher leads to the same page in the other language;
-    · CTAs: "Start free trial"/"Buy a plan" -> APP_URL/?crear=1 and "Sign in" -> APP_URL/?entrar=1; every other external link is only mailto:, tel: or wa.me to the support phone;
+    · CTAs: "Start free trial" (data-cta trial and buy) -> APP_URL/?crear=1 and "Sign in" -> APP_URL/?entrar=1; every other external link is only mailto:, tel: or wa.me to the support phone;
     · no "La Popular" nor real brands/data; no inline scripts, styles or handlers; strict CSP in _headers;
     · APP_URL/SITE_URL are configuration: changing them at build time changes CTAs and sitemap.
   Usage: node venta/tests/e2e_sales_site.mts [--capturas]   (--capturas saves home, pricing and mobile in venta/capturas-revision/)
@@ -288,7 +288,7 @@ async function main(): Promise<void> {
     (await pg.locator('a[data-cta="trial"]').count()) >= 4 && (await pg.locator('a[data-cta="buy"]').count()) === 1
   );
   assert.ok((await pg.locator('a[data-cta="buy"]').getAttribute("href")) === APP + "/?" + CONFIG.CREAR_CUENTA_PARAM);
-  step(`CTAs: Start free trial y Buy a plan -> ${APP}/?${CONFIG.CREAR_CUENTA_PARAM} ; Sign in -> ${APP}/`);
+  step(`CTAs: Start free trial -> ${APP}/?${CONFIG.CREAR_CUENTA_PARAM} ; Sign in -> ${APP}/`);
 
   // Forms: native validation, independent consents and private draft.
   for (const prefix of ["", "/es"]) {
@@ -340,6 +340,23 @@ async function main(): Promise<void> {
   const text = await pg.innerText("main");
   for (const pl of plans.planes) {
     assert.ok(text.includes(pl.nombre) && text.includes("$" + Math.floor(pl.mensual_centavos / 100)), pl.id);
+  }
+  assert.ok(text.includes("$1,790"), "yearly price with its thousands separator");
+  // the trial note says Essential hides these and Distribution has them
+  const modulesOf = (id: string): string[] => plans.planes.find((p: { id: string }) => p.id === id).modulos;
+  for (const m of ["entregas", "zonas", "camiones"]) {
+    assert.ok(!modulesOf("esencial").includes(m) && modulesOf("distribucion").includes(m), m);
+  }
+  // the offer says the same on both pages and languages: $69 a month, $138 in all, instead of $99
+  for (const route of ["/", "/pricing/", "/es/", "/es/pricing/"]) {
+    await pg.goto(origin + route);
+    const main = (await pg.locator("main").textContent())!;
+    assert.ok(!/US\$|USD|\$198|\$1790|–(Not|No) inclu/.test(main), route);
+    const offer = pg.locator(".oferta");
+    const offerText = (await offer.textContent())!;
+    assert.ok(offerText.includes("$69") && offerText.includes("$138"), route);
+    assert.equal(await offer.locator("s").textContent(), "$99", route);
+    assert.equal(await offer.locator('a[data-cta="trial"]').count(), 1, route);
   }
   assert.ok(!text.includes("not final") && !text.includes("proposal") && !text.includes("not open yet"));
   await pg.goto(origin + "/es/pricing/");

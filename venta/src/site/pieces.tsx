@@ -59,12 +59,12 @@ export function Offer() {
         <div className="oferta">
           <div className="oferta__precio">
             <p className="oferta__marca">{t("offer.badge")}</p>
-            <p className="oferta__monto">US$69</p>
-            <p className="oferta__periodo">{t("offer.period")}</p>
             <p className="oferta__antes">
               <span className="visualmente-oculto">{t("offer.wasSr") + " "}</span>
-              <s>US$198</s>
+              <s>$99</s>
             </p>
+            <p className="oferta__monto">$69</p>
+            <p className="oferta__periodo">{t("price.month")}</p>
           </div>
           <div className="oferta__texto">
             <h2 id="oferta-h" className="titulo-seccion">
@@ -72,7 +72,7 @@ export function Offer() {
             </h2>
             <p className="oferta__lead">{t("offer.p")}</p>
             <p className="oferta__cond">{t("offer.terms")}</p>
-            <p className="oferta__nota">{t(config.pagosHabilitados ? "offer.manual" : "offer.manual.off")}</p>
+            <p className="oferta__nota">{t(config.pagosHabilitados ? "offer.manual" : "price.buy.p")}</p>
             <div className="acciones">
               <a className="boton" href={signupUrl()} data-cta="trial">
                 {t("offer.cta")}

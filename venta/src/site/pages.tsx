@@ -58,7 +58,7 @@ export function Home() {
                     <i></i>
                     <i></i>
                   </span>
-                  <span>{"Routero / " + t("nav.features")}</span>
+                  <span>{"Routero / " + t("nav.features")}</span>{" "}
                   <span className="producto__estado">{t("hero.offline")}</span>
                 </div>
                 <img
@@ -174,10 +174,7 @@ function SiNo({ si: yes }: { si: boolean }) {
     );
   return (
     <>
-      <span aria-hidden="true" className="marca-no">
-        –
-      </span>
-      <span className="visualmente-oculto">{t("price.cmp.no")}</span>
+      <span className="marca-no">{t("price.cmp.no")}</span>
     </>
   );
 }
@@ -211,7 +208,7 @@ export function Pricing() {
                   <p className="plan__desc">{t("price." + LONG_NAME[p.id] + ".p")}</p>
                   <p className="plan__precio">
                     <span className="plan__monto">{money(p.mensual_centavos)}</span>{" "}
-                    <span className="plan__unidad">{"USD " + t("price.month")}</span>
+                    <span className="plan__unidad">{t("price.month")}</span>
                   </p>
                   <ul className="plan__lista">
                     <li>{t("price.upto", { n: p.usuarios })}</li>
@@ -240,7 +237,7 @@ export function Pricing() {
                         <br />
                         {t("offer.badge")}
                       </p>
-                      <a className="boton boton--claro" href="#oferta-h">
+                      <a className="boton boton--claro" href={signupUrl()} data-cta="trial">
                         {t("offer.see")}
                       </a>
                     </div>
@@ -249,6 +246,7 @@ export function Pricing() {
               );
             })}
           </ul>
+          <p className="nota">{t("price.trial.note")}</p>
           <p className="nota">{t("price.tax")}</p>
         </div>
       </section>

@@ -44,9 +44,10 @@ export function splitAt(text: string, brand: string): [string, string] | null {
 
 const withoutSlash = (url: string): string => url.replace(/\/$/, "");
 
-/** Money from cents: "$49", "$12.50". */
+/** Money from cents: "$49", "$1,790", "$12.50". */
 export function money(cents: number): string {
-  return "$" + (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
+  const digits = cents % 100 === 0 ? 0 : 2;
+  return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 /** Everything a component needs to write texts and addresses for one page language. */

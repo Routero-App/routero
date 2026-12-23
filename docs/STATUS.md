@@ -360,10 +360,10 @@ whenever something is installed.
 16. **Load and alerts (T2):** (a) publishing turns on the outage alert, which looks every 15 minutes; it is the one timer in the project
     (rule 10), because an outage sends no event: publishing it needs his OK; (b) before a launch that could bring dozens of sign-ups at
     once: in Supabase, raise the Auth connections from 10 to 20 and the emails per hour above 100. Not needed for today's volume.
-17. **Legal version 2026-12-23** (offer: US$69 per month, US$138 for the two months; Dec 23): run `app/legal/activar-legales.sql`
-    on `routero-pruebas` now and on `routero-produccion` at the same moment as the publish to `prod`. Until a project has it,
-    the app with this version refuses sign-in and sign-up there ("There are new documents"), because the server still requires
-    2026-12-03. After it, everyone accepts the documents once more.
+17. **Legal version 2026-12-23** (offer: US$69 per month, US$138 for the two months; Dec 23): loaded on `routero-pruebas` on
+    Dec 23. Still to do: run `app/legal/activar-legales.sql` on `routero-produccion` at the same moment as the publish to `prod`.
+    Without it, the app with this version refuses sign-in and sign-up there ("There are new documents"), because that server still
+    requires 2026-12-03. After it, everyone accepts the documents once more.
 18. **Third batch, his choices (T4, T5):** (a) Instagram: name, bio and highlights, and which drafts to record; (b) save or change the
     voice skill; (c) run the audit of old rules on his PC. Before sending the app to Apple: two or three native features, the demo
     account and an IPv6 test on a real iPhone (`app/native-app/STORES.md` §11).

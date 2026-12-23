@@ -351,17 +351,16 @@ whenever something is installed.
 14. **Google / Apple sign-in: with the mobile app** (Matías, Dec 21: "eso lo haremos cuando tengamos la app movil"). Not before.
     Cost notes for that day: Apple Developer account (US$99/year, needed for iOS anyway); if the iPhone app offers Google, the
     store also requires Apple; account linking, recovery, legal texts and native return links. About one session plus tests.
-15. **Legal version 2026-12-23** (offer: US$69 per month, US$138 for the two months; Dec 23): run `app/legal/activar-legales.sql`
+15. **Third batch, answered on Dec 23:** he gave the texts for the voice skill (kept out of the repository);
+    Routero's Instagram is `routero.dispatch`; Opus 5.6 is the default for the audit of old rules; 2FA is **not** mandatory in the GitHub
+    organization. Still his: turn it on once Luis, Jacobo and Leo have it (whoever doesn't loses access).
+16. **Load and alerts (T2):** (a) publishing turns on the outage alert, which looks every 15 minutes; it is the one timer in the project
+    (rule 10), because an outage sends no event: publishing it needs his OK; (b) before a launch that could bring dozens of sign-ups at
+    once: in Supabase, raise the Auth connections from 10 to 20 and the emails per hour above 100. Not needed for today's volume.
+17. **Legal version 2026-12-23** (offer: US$69 per month, US$138 for the two months; Dec 23): run `app/legal/activar-legales.sql`
     on `routero-pruebas` now and on `routero-produccion` at the same moment as the publish to `prod`. Until a project has it,
     the app with this version refuses sign-in and sign-up there ("There are new documents"), because the server still requires
     2026-12-03. After it, everyone accepts the documents once more.
-
-16. **Third batch, answered on Dec 23:** he gave the texts for the voice skill (kept out of the repository);
-    Routero's Instagram is `routero.dispatch`; Opus 5.6 is the default for the audit of old rules; 2FA is **not** mandatory in the GitHub
-    organization. Still his: turn it on once Luis, Jacobo and Leo have it (whoever doesn't loses access).
-17. **Load and alerts (T2):** (a) publishing turns on the outage alert, which looks every 15 minutes; it is the one timer in the project
-    (rule 10), because an outage sends no event: publishing it needs his OK; (b) before a launch that could bring dozens of sign-ups at
-    once: in Supabase, raise the Auth connections from 10 to 20 and the emails per hour above 100. Not needed for today's volume.
 
 ## Discarded and why
 

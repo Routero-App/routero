@@ -476,6 +476,9 @@ LP.a11y = (function () {
           var o = openers[i].abridor;
           openers.splice(i, 1);
           setTimeout(function () {
+            // the dialog leaves the DOM after its exit transition: by then the person may be typing in another field
+            var current = document.activeElement;
+            if (current && current !== document.body) return;
             if (o && o.isConnected && !o.closest("[inert]") && !openModals().length && o.focus) {
               try {
                 o.focus({ preventScroll: true });

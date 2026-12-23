@@ -176,9 +176,9 @@ waits remain (`wait_for_timeout`); changing them means rewriting the walkthrough
 Also, since Dec 17: `e2e_password.mts` (new password) and `e2e_motion.mts` (micro-interactions). The complete and current list of
 walkthroughs is `app/tests/groups.js`; this table can fall behind, the map cannot.
 
-Known flaky ones (not fixed): `e2e_brand.mts` step 7 in CI's `dist` mode (the sidebar shows the company's long name instead of the
-short one) and `e2e_pos.mts` "new customer from the POS" with `--trabajadores 4`. A failure of these is not "fixed" by running it
-again: it is investigated (rule 1 of `AGENTS.md`).
+No known flaky ones. The two there were came from the app moving the focus late, and are fixed: `e2e_pos.mts` (a dialog focused its
+first field with a delay) and `e2e_brand.mts` step 7 (a dialog that finished closing took the focus from the field being filled). A
+new intermittent failure is not "fixed" by running it again: it is investigated (rule 1 of `AGENTS.md`).
 
 ## 10. What must never fail
 
@@ -207,8 +207,7 @@ No big-company strategy. In order:
    updates it, but it does not require green checks).
 3. **A smoke walkthrough against a real test Supabase** after each publish: sign in with a test account, make a sale and a payment
    and void them. Today everything is simulated and nothing warns if the hosted project's configuration changes.
-4. **Close the two flaky ones** from section 9 before adding new walkthroughs.
-5. **Network cut in the middle of a sale** (flow 4): a walkthrough that cuts the connection on confirm and checks that the sale is
+4. **Network cut in the middle of a sale** (flow 4): a walkthrough that cuts the connection on confirm and checks that the sale is
    saved only once or that the app says so clearly.
 
 **Decided (Dec 18 2026):** step 3 is done with a fixed test account and test company in `routero-pruebas`, which stays as the

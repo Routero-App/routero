@@ -32,8 +32,8 @@ Details of each session:
   tested with a safe attempt. It is written and tested only after Matías's OK (it is a permissions change). (d) P4/P5: verdict
   already taken below; it is only reviewed whether `agent-skills` stays or goes. Nothing third-party comes in without checking the
   source, hooks and cost.
-- **S2 done** (see "Done"). `e2e_brand` step 7 is still watched: it didn't reproduce in 52 runs; if it fails again, the test says
-  whether the typed text landed in another field.
+- **S2 done** (see "Done"). Cause of the intermittent `e2e_brand` step 7, fixed on 2026-12-23: a dialog leaves the page about 200 ms
+  after it closes and then gave the focus back to where it was opened from, even if the person was already filling another field.
 - **S3 done** (see "Done"); what only Matías does is in "Waiting on Matías" 9 and 10.
 - **S4 done.** The 17 points of P13, reviewed with screenshots of the app at 360 and 1280 px and of the website:
 

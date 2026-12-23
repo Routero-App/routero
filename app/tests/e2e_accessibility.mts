@@ -644,6 +644,26 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector(".modal", { state: "detached" });
     await pg.waitForFunction(() => document.activeElement!.id === "vendedor-actual", undefined, { timeout: 3000 }); // focus returns to where it was
     assert.ok(!(await pg.evaluate(() => document.getElementById("app")!.hasAttribute("inert"))));
+    // someone who starts filling a field while the dialog is still fading out keeps their place
+    await go(pg, "config/empresa");
+    await pg.focus("#vendedor-actual");
+    await pg.keyboard.press("Enter");
+    await pg.waitForSelector(".modal");
+    await pg.waitForTimeout(200);
+    const focusedWhileClosing = await pg.evaluate(async () => {
+      document.querySelector<HTMLElement>(".modal .modal-x")!.click();
+      await Promise.resolve(); // the app stops being inert in the same turn, before the exit transition ends
+      document.querySelector<HTMLElement>("#ce-c2")!.focus();
+      return [document.activeElement!.id, document.querySelectorAll(".modal-capa.cerrando").length];
+    });
+    assert.deepEqual(focusedWhileClosing, ["ce-c2", 1], "the field takes focus while the dialog is still leaving");
+    await pg.waitForSelector(".modal", { state: "detached" });
+    await pg.waitForTimeout(100);
+    assert.equal(
+      await pg.evaluate(() => document.activeElement!.id),
+      "ce-c2",
+      "a dialog that finishes closing doesn't take focus from the field being filled"
+    );
     // two stacked dialogs
     await pg.evaluate(() => {
       LP.ui.modal({ titulo: "Uno", html: '<input id="u1" aria-label="u1">', botones: [{ texto: "Cerrar uno" }] });
@@ -674,7 +694,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector(".modal", { state: "detached" });
     await ctx.close();
     step(
-      "Dialogs: focus enters, Tab and Shift+Tab wrap around, what is behind is inert, Escape closes and focus returns; also with two stacked"
+      "Dialogs: focus enters, Tab and Shift+Tab wrap around, what is behind is inert, Escape closes and focus returns, unless the person is already in another field; also with two stacked"
     );
   }
 

@@ -70,15 +70,15 @@ function Header() {
         </a>
         <nav className="menu" aria-label={t("nav.label")}>
           <ul>
-            {link("product", t("nav.product"))}
-            {link("start", t("nav.start"))}
-            {link("pricing", t("nav.pricing"))}
-            {link("resources", t("nav.resources"))}
             <li className="menu__entrar">
               <a href={signInUrl()} data-cta="signin">
                 {t("nav.signin")}
               </a>
             </li>
+            {link("product", t("nav.product"))}
+            {link("start", t("nav.start"))}
+            {link("pricing", t("nav.pricing"))}
+            {link("resources", t("nav.resources"))}
           </ul>
         </nav>
         <div className="cabecera__acc">

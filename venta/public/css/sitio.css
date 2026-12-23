@@ -45,8 +45,9 @@ a:hover { color: var(--verde-oscuro); }
 .marca { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--tinta); }
 .marca__texto { font-weight: 800; font-size: 1.6rem; letter-spacing: -0.04em; }
 .marca img { border-radius: 8px; }
-.menu { order: 3; width: 100%; }
-.menu ul { display: flex; gap: 0.25rem 1.2rem; flex-wrap: wrap; }
+.menu { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
+.menu ul { display: flex; gap: 1.1rem; }
+.menu li { flex: none; }
 .menu a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 0; color: var(--tinta); text-decoration: none; font-weight: 550; border-bottom: 2px solid transparent; }
 .menu a:hover { color: var(--verde); border-bottom-color: var(--verde); }
 .menu a[aria-current="page"] { border-bottom-color: var(--verde); }
@@ -57,7 +58,7 @@ a:hover { color: var(--verde-oscuro); }
 @media (min-width: 64rem) {
   .cabecera__in { column-gap: 1.5rem; }
   .cabecera__acc { gap: 0.9rem; }
-  .menu { order: 0; width: auto; }
+  .menu { order: 0; width: auto; overflow: visible; }
   .cabecera__in { flex-wrap: nowrap; }
   .enlace-entrar { display: inline; }
   .menu__entrar { display: none; }
@@ -92,21 +93,37 @@ a:hover { color: var(--verde-oscuro); }
 .producto__estado { margin-left: auto; color: var(--acento); }
 .producto__pantalla { display: block; width: 100%; height: auto; }
 .heroe__visual::before { content: ""; position: absolute; inset: 0; background: var(--turquesa); border-radius: 24px; }
-.heroe__recibo { position: relative; width: 9rem; min-width: 0; }
-.heroe__recibo .recibo__papel { padding: .8rem; font-size: .52rem; }
-.heroe__recibo .recibo__tienda { font-size: .65rem; }
-.heroe__recibo .recibo__fila--total { font-size: .65rem; }
-.heroe__recibo .recibo__papel p { margin-bottom: .3rem; }
-.heroe__recibo .recibo__linea { margin: .35rem 0; }
-.heroe__recibo .recibo__firma { width: 100px; height: 25px; }
-.heroe__recibo .recibo__pie { font-size: .72rem; line-height: 1.4; margin-top: .65rem; color: var(--tinta); }
+.heroe__recibo { position: relative; z-index: 1; width: 15rem; min-width: 0; }
+.heroe__recibo .recibo__papel { padding: 1rem 1rem 1.1rem; font-size: 0.75rem; }
+.heroe__recibo .recibo__papel p { margin-bottom: 0.35rem; }
+.heroe__recibo .recibo__linea { margin: 0.4rem 0; }
+.heroe__recibo .recibo__firma { width: 130px; height: 33px; }
+.heroe__recibo .recibo__pie { margin-top: 1.1rem; font-size: 0.8rem; line-height: 1.4; color: var(--tinta); }
 .capacidades { background: var(--acento); color: var(--tinta); border-bottom: 1px solid #a4c855; }
 .capacidades__in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 1.5rem; padding-block: 1.2rem; }
 .capacidades li { display: flex; align-items: center; gap: .65rem; font-weight: 650; font-size: .98rem; }
 .capacidad__icono { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border: 1.5px solid currentColor; border-radius: 50%; font-size: 1.1rem; }
-@media (max-width: 55.99rem) {
-  .heroe__visual { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
-  .heroe__recibo { display: none; }
+/* Narrow: the ticket side of the screen, large enough to read, with the receipt coming out under it. */
+@media (max-width: 63.99rem) {
+  .heroe__visual { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 1rem 1rem 1.5rem; }
+  .producto__pantalla { aspect-ratio: 0.62; object-fit: cover; object-position: 100% 0; }
+  .heroe__recibo { margin: -11rem auto 0; }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .producto__pantalla { aspect-ratio: auto; }
+  .heroe__recibo { margin-top: -5rem; }
+}
+/* Wide: headline and product share the first screen; the product runs off the right edge and the receipt prints over it. */
+@media (min-width: 64rem) {
+  .heroe__in { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 3.5rem; padding: 4rem 0 4.5rem; }
+  .heroe__texto { margin: 0; text-align: left; }
+  .heroe h1 { font-size: clamp(3.4rem, 4.9vw, 4.4rem); letter-spacing: -0.045em; line-height: 0.98; }
+  .heroe__sub { margin-inline: 0; }
+  .heroe .acciones { justify-content: flex-start; }
+  .heroe__visual { display: block; padding: 2.25rem 0 4.9rem 7rem; }
+  .heroe__visual::before { inset: 0 -50vw 0 -1.5rem; }
+  .producto { width: 52rem; }
+  .heroe__recibo { position: absolute; left: 0; bottom: 0.75rem; }
 }
 
 /* the receipt that gets printed: the memorable part of the page */
@@ -148,15 +165,23 @@ a:hover { color: var(--verde-oscuro); }
 .dos-col p { margin-top: 0.9rem; max-width: 34rem; }
 @media (min-width: 52rem) { .dos-col { grid-template-columns: 1fr 1fr; } }
 
-/* steps (they really are a sequence) */
-.pasos { display: grid; gap: 2.2rem 2.5rem; margin-top: 2.6rem; }
-.paso { position: relative; padding: 1.5rem; border-top: 5px solid var(--verde); background: #edf2ff; border-radius: 0 0 14px 14px; }
-.paso:nth-child(2) { background: #def4ef; border-color: #087d77; }
-.paso:nth-child(3) { background: #eef7d5; border-color: #547c18; }
-.paso__n { display: block; font-size: 3.6rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--acento-texto); }
-.paso h3 { margin-top: 0.7rem; font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+/* steps: three stops on one road. The road fills in as the page scrolls; without that it is simply painted. */
+.pasos { position: relative; display: grid; gap: 2.4rem 2.5rem; margin-top: 2.8rem; }
+.pasos::before, .pasos::after { content: ""; position: absolute; left: 1.5rem; top: 1.5rem; bottom: 2rem; width: 8px; margin-left: -4px; border-radius: 4px; }
+.pasos::before { background: #d5e0f7; }
+.pasos::after { background: repeating-linear-gradient(var(--acento) 0 12px, transparent 12px 26px) center / 2px 100% no-repeat, var(--verde); transform-origin: 0 0; }
+.paso { position: relative; z-index: 1; padding-left: 4.6rem; }
+.paso__n { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 3rem; height: 3rem; border: 5px solid var(--verde); border-radius: 50%; background: var(--blanco); font-size: 1.3rem; font-weight: 800; line-height: 1; color: var(--verde); }
+.paso:last-child { background: var(--blanco); }
+.paso:last-child .paso__n { background: var(--acento); color: var(--tinta); }
+.paso h3 { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -0.015em; }
 .paso p { margin-top: 0.5rem; max-width: 26rem; color: var(--suave); }
-@media (min-width: 52rem) { .pasos { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 52rem) {
+  .pasos { grid-template-columns: repeat(3, 1fr); }
+  .pasos::before, .pasos::after { left: 1.5rem; right: calc((100% - 5rem) / 3 - 1.5rem); top: 1.5rem; bottom: auto; width: auto; height: 8px; margin: -4px 0 0; }
+  .pasos::after { background: repeating-linear-gradient(90deg, var(--acento) 0 12px, transparent 12px 26px) center / 100% 2px no-repeat, var(--verde); }
+  .paso { padding: 4.4rem 0 0; }
+}
 
 /* features: a list of rows separated like on a ticket */
 .funciones { display: grid; gap: 2rem 4.5rem; }
@@ -261,23 +286,48 @@ a:hover { color: var(--verde-oscuro); }
 @media (min-width: 52rem) { .pie__in { grid-template-columns: 1.3fr 1fr 1fr 1fr; } .pie__nota { grid-column: 1 / -1; } }
 
 @media (max-width: 35rem) {
-  .heroe__visual { padding: .75rem; }
   .heroe__visual::before { border-radius: 16px; }
   .heroe h1 { font-size: clamp(2.4rem, 10vw, 3.4rem); }
   .heroe__sub { font-size: 1.1rem; }
   .capacidades__in { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-  .capacidades li { align-items: flex-start; font-size: .86rem; }
+  .capacidades li { align-items: flex-start; font-size: 0.86rem; }
   .capacidad__icono { flex: none; }
-  .menu ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .75rem; }
-  .cabecera__in { column-gap: .4rem; }
-  .cabecera__acc { gap: .45rem; }
-  .marca { gap: .3rem; }
+  .cabecera__in { column-gap: 0.4rem; }
+  .cabecera__acc { gap: 0.45rem; }
+  .marca { gap: 0.3rem; }
   .marca__texto { font-size: 1.3rem; }
-  .cabecera .boton--chico { font-size: .85rem; padding-inline: .65rem; }
-  .idioma { font-size: .9rem; }
+  .cabecera .boton--chico { font-size: 0.85rem; padding-inline: 0.65rem; }
+  .idioma { font-size: 0.9rem; }
   .seccion { padding-block: 3.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* Motion tied to the scroll: only position and size move, so nothing is ever hidden waiting for it. */
+@media (prefers-reduced-motion: no-preference) {
+  .boton { transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
+  .boton:active { transform: scale(0.97); }
+  @supports (animation-timeline: view()) {
+    .pasos::after { animation: recorrer-y linear both; animation-timeline: view(); animation-range: cover 20% cover 62%; }
+    .captura img { animation: acercar linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    @media (min-width: 52rem) {
+      .pasos::after { animation-name: recorrer-x; animation-range: cover 18% cover 52%; }
+    }
+    @media (min-width: 64rem) {
+      .producto { animation: avanzar linear both; animation-timeline: scroll(); animation-range: 0 40rem; }
+    }
+  }
+}
+@keyframes recorrer-x {
+  from { transform: scaleX(0); }
+}
+@keyframes recorrer-y {
+  from { transform: scaleY(0); }
+}
+@keyframes acercar {
+  from { transform: scale(0.93); }
+}
+@keyframes avanzar {
+  to { transform: translateX(-3rem); }
+}
 @media (forced-colors: active) { .boton { border: 2px solid ButtonText; } .ranura { border: 1px solid CanvasText; } }
 @media print { .cabecera, .pie, .banda, .heroe__recibo { display: none; } }
 
@@ -366,6 +416,6 @@ a:hover { color: var(--verde-oscuro); }
 .oferta__enlace { color: var(--acento-texto); font-weight: 600; }
 @media (min-width: 52rem) { .oferta { grid-template-columns: 19rem 1fr; } .oferta__precio, .oferta__texto { padding: 2.25rem 2rem; } }
 .plan__oferta { margin-top: 1rem; padding: .9rem 1rem; border-radius: 12px; background: rgba(255, 255, 255, .12); color: var(--blanco); }
-.plan__oferta p { margin: 0 0 .6rem; color: #e2ecff; font-size: .95rem; }
+.plan__oferta p { margin: 0 0 0.6rem; color: #e2ecff; font-size: 0.95rem; }
 .plan__oferta strong { color: var(--blanco); }
 .plan__oferta .boton { width: 100%; }

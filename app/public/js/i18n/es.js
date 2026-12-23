@@ -120,6 +120,7 @@ LP.i18n.registrar("es", "Español", {
   "bill.redirecting": "Abriendo el pago seguro…",
   "bill.stripeNote": "Los pagos los procesa Stripe. No se cobra nada hasta que confirmes en la página siguiente.",
   "bill.notOnline": "Este plan todavía no se puede pagar en línea. Escríbenos para activarlo:",
+  "bill.consentMissing": "Marca las casillas señaladas arriba para continuar al pago.",
   "bill.payError": "No se pudo iniciar el pago. Revisa tu conexión e inténtalo de nuevo, o escribe a Routero.",
   "bill.manage": "Administrar facturación",
   "bill.manageInfo": "Cambia tu tarjeta, descarga facturas o cancela tu suscripción.",

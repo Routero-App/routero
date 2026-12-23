@@ -866,8 +866,6 @@
         esc(own) +
         "</span></div>"
       : "";
-    button.disabled = !b.lineas.length;
-    button.style.pointerEvents = button.disabled ? "none" : ""; // a disabled button swallows taps: let them reach the save area (emptyTicketNotice)
     put("#pbm-cuenta", U.plural(b.lineas.length, LP.t("pl.producto"), LP.t("pl.productos")));
     put("#pbm-total", U.dinero(t.total));
   }
@@ -884,20 +882,6 @@
   function bindOnce() {
     if (root._enlazado) return;
     root._enlazado = true;
-    root.addEventListener("pointerdown", function (ev) {
-      // the save button is disabled with an empty ticket: a tap on it explains why nothing happens
-      var save = root.querySelector("#pos-cobrar"),
-        r = save && save.getBoundingClientRect();
-      if (
-        r &&
-        !b.lineas.length &&
-        ev.clientX >= r.left &&
-        ev.clientX <= r.right &&
-        ev.clientY >= r.top &&
-        ev.clientY <= r.bottom
-      )
-        emptyTicketNotice();
-    });
     ui.al(root, "click", "[data-tipo]", function (btn) {
       if (btn.disabled) return;
       b.tipo = btn.getAttribute("data-tipo");
@@ -1400,7 +1384,11 @@
      Cobrar / Guardar
      ------------------------------------------------------------------ */
   function collect() {
-    if (!b.lineas.length) return;
+    if (!b.lineas.length) {
+      emptyTicketNotice();
+      changeView("productos"); // what is missing is there; it also takes the focus to the search box
+      return;
+    }
     var unpriced = reviewPrices(b).faltan;
     if (unpriced.length) {
       ui.avisar(

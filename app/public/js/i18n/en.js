@@ -117,6 +117,7 @@ LP.i18n.registrar("en", "English", {
   "bill.redirecting": "Opening secure payment…",
   "bill.stripeNote": "Payments are processed by Stripe. Nothing is charged until you confirm on the next page.",
   "bill.notOnline": "This plan can't be paid online yet. Contact us to activate it:",
+  "bill.consentMissing": "Check the boxes marked above to continue to payment.",
   "bill.payError": "Payment could not be started. Check your connection and try again, or contact Routero.",
   "bill.manage": "Manage billing",
   "bill.manageInfo": "Change your card, download invoices or cancel your subscription.",

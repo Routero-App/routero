@@ -616,7 +616,18 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const before: number = await pg.evaluate(() => LP.datos.pagos().length);
     await pg.evaluate((id) => LP.pagosUI.registrar({ clienteId: id }), cli);
     await pg.waitForSelector("#rp-monto");
+    await pg.focus("#rp-guardar");
+    await pg.keyboard.press("Enter");
+    assert.equal(await pg.innerText("#rp-monto-err"), "Enter the amount.");
+    assert.ok(await pg.evaluate(() => document.activeElement!.id === "rp-monto"), "focus goes to the amount");
     await pg.fill("#rp-monto", "1.00");
+    assert.equal(await pg.locator("#rp-monto-err").count(), 0, "the message goes away on typing");
+    await pg.locator("[data-app]").first().fill("5.00");
+    await pg.click("#rp-guardar");
+    assert.match(await pg.innerText("#rp-monto-err"), /greater than the amount received/);
+    assert.equal(await pg.evaluate(() => LP.datos.pagos().length), before, "an incomplete payment is not saved");
+    step("Record payment: Save is never off; with something missing it says what and goes to the amount");
+    await pg.click("#rp-auto");
     await pg.locator(".modal-pie button.btn-primario").last().dblclick();
     await pg.waitForTimeout(400);
     assert.equal(await pg.evaluate(() => LP.datos.pagos().length), before + 1);

@@ -544,7 +544,7 @@ LP.comun = (function () {
           "</div></div>";
       } else {
         h +=
-          '<p class="sub mt">' +
+          '<p class="mt sub" id="sv-falta">' +
           LP.t("com.18") +
           " " +
           (groupSel ? LP.t("com.19") : LP.t("com.1a")) +
@@ -553,8 +553,6 @@ LP.comun = (function () {
           "</p>";
       }
       body.innerHTML = h;
-      var btn = m.el.querySelector("#sv-agregar");
-      if (btn) btn.disabled = !varSel;
       updateSub();
     }
     function updateSub() {
@@ -613,7 +611,13 @@ LP.comun = (function () {
     });
 
     function add(el) {
-      if (!varSel) return false;
+      if (!varSel) {
+        var hint = body.querySelector("#sv-falta");
+        hint.className = "mt campo-error";
+        hint.setAttribute("role", "alert");
+        body.querySelector(groupSel ? "[data-v]" : "[data-g]").focus();
+        return false;
+      }
       clearErrors(body);
       var boxesField = body.querySelector("#sv-cajas"),
         n = U.toInteger(boxesField.value);

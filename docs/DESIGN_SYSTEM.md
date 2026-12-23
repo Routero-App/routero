@@ -143,6 +143,14 @@ memory; it is not proposed again without new data. Tests: `app/tests/e2e_motion.
 Dec 21 2026 review (23 micro-interactions, one by one) in `STATUS.md`, "Second batch". A rule that doesn't change: no animation
 delays an action or shows progress that doesn't exist, and with reduced motion nothing moves that doesn't need to.
 
+A button is disabled only while its action is running. When something is missing it stays active: pressing it says what is missing,
+marks the field and moves the focus there (`campo-error` with `role="alert"`, or `aria-invalid` + `aria-describedby`).
+
+**Sales page (`venta/public/css/sitio.css`), CSS only, no script.** The hero receipt prints once; the road between the three steps
+fills in with the scroll; screenshots grow slightly as they enter; the hero screenshot drifts on wide screens. Scroll effects sit under
+`@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`, and only change position or size: without them
+the page is the finished picture, so no text ever waits for an effect. The app gets none of this.
+
 ## 7. Design debt (today, not fixed)
 
 - **Almost identical greys outside the tokens.** Besides `--fondo`, `--sup-2` and `--sup-sutil`, `app.css` still writes by hand

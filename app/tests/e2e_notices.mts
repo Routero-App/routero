@@ -2,8 +2,9 @@
   tests/e2e_notices.mts — Actions that used to give no feedback now say why (Playwright + Google Chrome). Sample data only.
   Usage: node tests/e2e_notices.mts
   Covers:
-   - point of sale: a tap on the disabled save area, or on "View ticket", with an empty ticket shows "Add at least one product to the ticket."
-     (toast aviso); with a product in the ticket the save button works and shows no such toast
+   - point of sale: Save, or "View ticket", with an empty ticket shows "Add at least one product to the ticket."
+     (toast aviso); and Save takes you to the products
+   - choosing a product: Add without a size or flavor says what is missing
    - new customer / new product: Save with required fields missing shows the error under the field (no toast)
    - the toast component: type classes and roles, bottom placement, dismiss on click, pause on hover, max 3, undo progress bar,
      and the top "sobre-modal" placement while a modal is open (never over the modal's buttons)
@@ -59,13 +60,6 @@ function toasts(pg: Page, type: string): Promise<string[]> {
   );
 }
 
-/** A real tap at the centre of an element (a disabled button never gets a click, so no locator.click here). */
-async function touch(pg: Page, selector: string): Promise<void> {
-  const c = (await pg.locator(selector).boundingBox())!;
-  await pg.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
-  await pg.waitForTimeout(150);
-}
-
 const EMPTY = "Add at least one product to the ticket.";
 
 async function main(): Promise<void> {
@@ -73,12 +67,16 @@ async function main(): Promise<void> {
 
   let pg = await open(nav, [1194, 834]);
   await go(pg, "pos/nueva", "#pos-resultados");
-  assert.ok(await pg.locator("#pos-cobrar").isDisabled(), "the save button stays disabled with an empty ticket");
-  await touch(pg, "#pos-cobrar");
+  const sales = () => pg.evaluate(() => LP.datos.ventas().length),
+    before = await sales();
+  await pg.click("#pos-cobrar");
   assert.deepEqual(await toasts(pg, "aviso"), [EMPTY]);
-  await touch(pg, "#pos-cobrar");
+  assert.equal(await pg.evaluate(() => document.activeElement!.id), "pos-q", "it takes you to the product search");
+  await pg.focus("#pos-cobrar");
+  await pg.keyboard.press("Enter");
   assert.deepEqual(await toasts(pg, "aviso"), [EMPTY], "repeated taps show one toast");
-  step("POS: tapping the disabled save button with an empty ticket shows the 'Add at least one product' toast");
+  assert.equal(await sales(), before, "nothing is saved");
+  step("POS: saving an empty ticket, by tap or keyboard, says what is missing and goes to the product search");
 
   await pg.evaluate(() => {
     const c = LP.datos.config();
@@ -87,19 +85,36 @@ async function main(): Promise<void> {
   });
   await pg.locator("#pos-resultados .renglon-var").nth(1).click();
   await pg.waitForTimeout(300);
-  if (await pg.locator("#pos-cobrar").isDisabled()) throw new Error("the save button should be enabled with a product");
-  assert.equal(await pg.evaluate(() => document.getElementById("pos-cobrar")!.style.pointerEvents), "");
   await pg.evaluate(() => document.getElementById("toasts")!.replaceChildren());
   await pg.locator("#pos-cobrar").click({ trial: true });
   assert.deepEqual(await toasts(pg, "aviso"), []);
-  step("POS: with a product in the ticket the save button is enabled and shows no empty-ticket toast");
+  step("POS: with a product in the ticket there is no empty-ticket toast");
 
   pg = await open(nav, [375, 812]);
   await go(pg, "pos/nueva", "#pos-resultados");
   await pg.click("[data-a=ver-carrito]");
   await pg.waitForTimeout(150);
   assert.deepEqual(await toasts(pg, "aviso"), [EMPTY]);
-  step("POS (narrow): 'View ticket' with nothing in the ticket shows the same toast");
+  await pg.click("#pos-cobrar");
+  assert.equal(await pg.getAttribute("#pos", "data-vista"), "productos", "on a phone it goes back to the products");
+  step(
+    "POS (narrow): 'View ticket' with nothing in the ticket shows the same toast, and saving goes back to the products"
+  );
+
+  // ---- Buttons that say what is missing instead of staying off ----
+  pg = await open(nav, [1194, 834]);
+  await pg.evaluate(() => {
+    const several = LP.datos.productos().find((p: any) => p.variantes.length > 1);
+    LP.comun.variantSelector(several, { alAgregar: () => ((window as any).added = true) });
+  });
+  await pg.click("#sv-agregar");
+  assert.equal(await pg.getAttribute("#sv-falta", "role"), "alert");
+  assert.ok(
+    await pg.evaluate(() => document.activeElement!.matches("[data-g], [data-v]")),
+    "focus on the first choice"
+  );
+  assert.ok(!(await pg.evaluate(() => (window as any).added)));
+  step("Choosing a product: Add with no size or flavor says so and goes to the first choice");
 
   pg = await open(nav, [1194, 834]);
   await go(pg, "clientes/nuevo", "#cf-guardar");

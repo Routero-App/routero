@@ -229,14 +229,27 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     await expect(pg.locator("#fact-pay")).toBeVisible();
     assert.equal(await pg.locator("#fact-card").count(), 0, "no card fields in Routero");
     assert.equal(await pg.locator(".fact-aviso").count(), 0, "no preview banner and no manage button without billing");
-    assert.ok(await pg.locator("#fact-pay").isDisabled(), "pay needs the three consents");
+    await pg.click("#fact-pay");
+    assert.equal(
+      await pg.locator('[data-fact-consent][aria-invalid="true"]').count(),
+      3,
+      "pay needs the three consents"
+    );
+    await expect(pg.locator('[data-fact-consent="terminos"]')).toBeFocused();
+    await expect(pg.locator("#fact-err")).not.toBeEmpty();
     assert.equal(await pg.locator("[data-fact-consent]:enabled").count(), 3);
     await expect(pg.locator("#fact-summary")).toContainText("99");
     await pg.check('[data-fact-consent="terminos"]');
     await pg.check('[data-fact-consent="privacidad"]');
-    assert.ok(await pg.locator("#fact-pay").isDisabled());
+    await pg.click("#fact-pay");
+    await expect(pg.locator('[data-fact-consent="recurrente"]')).toBeFocused();
+    assert.equal(
+      await pg.locator('[data-fact-consent][aria-invalid="true"]').count(),
+      1,
+      "only the missing one is marked"
+    );
     await pg.check('[data-fact-consent="recurrente"]');
-    await expect(pg.locator("#fact-pay")).toBeEnabled();
+    await expect(pg.locator("#fact-err")).toBeEmpty();
     await pg.check('[name="fact-ciclo"][value="anual"]');
     await expect(pg.locator("#fact-summary")).toContainText("990");
     await expect(pg.locator('[data-fact-card="distribucion"]')).toContainText("990");

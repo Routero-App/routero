@@ -183,16 +183,30 @@
           "</tbody></table></div>"
         : '<p class="sub">' + LP.t(inRoutero ? "pag.sinTickets" : "pag.f") + "</p>";
     }
-    function summary() {
-      var applied = Object.keys(st.apps).reduce(function (s, k) {
+    function applied() {
+      return Object.keys(st.apps).reduce(function (s, k) {
         return s + (st.apps[k] || 0);
       }, 0);
+    }
+    /** Why this payment can't be saved yet ("" = it can). Shown under the amount only when the person tries to save. */
+    function pending() {
       var amount = st.monto || 0,
-        extra = amount - applied;
-      var h =
-        '<div class="t-fila"><span>' + LP.t("pag.g") + '</span><b class="num">' + U.dinero(applied) + "</b></div>";
-      var withoutCredit = inRoutero && applied <= amount && extra > 0;
-      if (applied > amount) h += '<div class="aviso-caja peligro">' + LP.t("pag.h") + "</div>";
+        used = applied();
+      if (!amount) return LP.t("pag.n");
+      if (used > amount) return LP.t("pag.h");
+      // Routero keeps a payment only as amounts applied to tickets: a leftover would vanish on the next sync (tester, Dec 18)
+      if (inRoutero && amount > used)
+        return LP.t("pag.sinCredito", { sobra: U.dinero(amount - used), max: U.dinero(used) });
+      return "";
+    }
+    function summary() {
+      LP.comun.limpiarErrores(el);
+      var used = applied();
+      var amount = st.monto || 0,
+        extra = amount - used;
+      var h = '<div class="t-fila"><span>' + LP.t("pag.g") + '</span><b class="num">' + U.dinero(used) + "</b></div>";
+      var withoutCredit = inRoutero && extra > 0;
+      if (used > amount) h += '<div class="aviso-caja peligro">' + LP.t("pag.h") + "</div>";
       else if (extra > 0 && !withoutCredit)
         h +=
           '<div class="aviso-caja aviso">' +
@@ -214,16 +228,14 @@
       var box = el.querySelector("#rp-resumen");
       box.innerHTML = h;
       if (withoutCredit) {
-        // Routero keeps a payment only as amounts applied to tickets: a leftover would vanish on the next sync (tester, Dec 18)
         var av = document.createElement("div");
         av.classList.add("aviso-caja", "peligro");
         av.id = "rp-sin-credito";
         var tx = document.createElement("span");
-        tx.textContent = LP.t("pag.sinCredito", { sobra: U.dinero(extra), max: U.dinero(applied) });
+        tx.textContent = pending();
         av.append(tx);
         box.append(av);
       }
-      el.querySelector("#rp-guardar").disabled = !amount || applied > amount || withoutCredit;
     }
     el.querySelector("#rp-monto").addEventListener("input", function (ev) {
       var c2 = U.aCentavos(ev.target.value);
@@ -287,8 +299,9 @@
     summary();
 
     function save() {
-      if (!st.monto) {
-        ui.toast(LP.t("pag.n"), { tipo: "aviso" });
+      var missing = pending();
+      if (missing) {
+        LP.comun.marcarError(el.querySelector("#rp-monto"), missing);
         return false;
       }
       var apps = tickets

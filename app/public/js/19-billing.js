@@ -355,7 +355,7 @@ LP.billingUI = (function () {
       "</div>" +
       (online
         ? '<button type="button" class="btn btn-primario" id="fact-pay"' +
-          (ready(a) ? "" : " disabled") +
+          (a.enviando ? " disabled" : "") +
           (a.enviando ? ' aria-busy="true"' : "") +
           ">" +
           esc(t(a.enviando ? "redirecting" : "pay")) +
@@ -381,8 +381,8 @@ LP.billingUI = (function () {
     box.querySelectorAll("[data-fact-consent]").forEach(function (c) {
       c.onchange = function () {
         a.cons[c.getAttribute("data-fact-consent")] = c.checked;
-        var b = box.querySelector("#fact-pay");
-        if (b) b.disabled = !ready(a);
+        c.removeAttribute("aria-invalid");
+        if (ready(a)) box.querySelector("#fact-err").textContent = "";
       };
     });
     var b = box.querySelector("#fact-pay");
@@ -450,7 +450,18 @@ LP.billingUI = (function () {
     return goToStripe("portal-facturacion", { empresa_id: company }, "https://billing.stripe.com/", next, errEl);
   }
   async function pay(a) {
-    if (!same(a) || !ready(a)) return;
+    if (!same(a)) return;
+    var unchecked = Array.from(a.el.querySelectorAll("[data-fact-consent]:not(:checked)"));
+    if (unchecked.length) {
+      unchecked.forEach(function (c) {
+        c.setAttribute("aria-invalid", "true");
+        c.setAttribute("aria-describedby", "fact-err");
+      });
+      a.el.querySelector("#fact-err").textContent = t("consentMissing");
+      unchecked[0].focus();
+      return;
+    }
+    if (!ready(a)) return;
     a.enviando = true;
     purchaseSummary(a);
     var p = chosen(a);

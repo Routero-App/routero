@@ -96,5 +96,38 @@ check("a finding names file, line and kind, never the value", function () {
   if (h.join(" ").indexOf(LETRAS) !== -1) throw new Error("the value was printed");
 });
 
+check(
+  "history: a secret committed and then deleted is still found, without its value; a clean history passes",
+  function () {
+    var fs = require("node:fs"),
+      path = require("node:path"),
+      cp = require("node:child_process");
+    var dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "routero-history-"));
+    function git() {
+      var r = cp.spawnSync("git", Array.prototype.slice.call(arguments), { cwd: dir, encoding: "utf8" });
+      if (r.status !== 0) throw new Error("git " + arguments[0] + ": " + r.stderr);
+    }
+    function commit(text) {
+      fs.writeFileSync(path.join(dir, "config.js"), text);
+      git("add", ".");
+      git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x");
+    }
+    try {
+      git("init", "-q");
+      commit("const k = process.env.KEY;\n");
+      var clean = rule.revisarHistorial(dir);
+      if (clean.failures.length || clean.versions !== 1) throw new Error("clean history: " + JSON.stringify(clean));
+      commit("const k = '" + j("sk_", "live_", LETRAS) + "';\n");
+      commit("const k = process.env.KEY; // moved\n");
+      var h = rule.revisarHistorial(dir);
+      if (h.versions !== 3 || h.failures.length !== 1) throw new Error("expected 1 finding in 3: " + JSON.stringify(h));
+      if (h.failures[0].indexOf("config.js (version ") !== 0 || h.failures[0].indexOf(LETRAS) !== -1)
+        throw new Error("wrong finding: " + h.failures[0]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+);
+
 console.log("\n" + ok + " ok, " + bad + " failed");
 if (bad) process.exitCode = 1;

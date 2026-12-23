@@ -134,6 +134,8 @@ t test_security_2
 echo "✓ seguridad 2 (20261123000800): perfiles:editar no equivale a dueño (subconjunto de los propios permisos; el creador y el perfil Dueño sí pueden todo), la prueba gratis también se recuerda por correo normalizado (Gmail sin puntos/+etiqueta) y sobrevive a eliminar la cuenta, ip_cliente prefiere cf-connecting-ip, la marca se valida (tipos, largos, < >, logo solo como referencia de Storage), tope de 5 empresas por creador"
 t test_security_3
 echo "✓ seguridad 3 (20261123000900): el perfil Dueño solo lo toca el dueño (aunque otro perfil cubra sus permisos), aceptar invitación revisa a quien invitó, +etiqueta fuera en todos los correos, ip_cliente usa el último x-forwarded-for y falla cerrado (cubo desconocida), marca con sitioWeb/email/teléfono válidos"
+t test_closed_doors
+echo "✓ closed doors: read from the catalog, so new tables and functions are covered: RLS everywhere, the browser writes no table, without a session only the legal texts and the deletion policy, every security definer has search_path; the owner of company B reads every table and gets no row of company A"
 echo "✓ eliminación: propietario, último gestor, aislamiento, Storage/Auth, reintentos y retención"
 echo "✓ panel: permisos, aislamiento, periodos, cobros, rutas y módulos"
 echo "✓ personalización de la ruta del chofer (20261121000100): vistas.ruta (modo lista/zona y cinco campos booleanos) se acepta y se guarda; modos, campos, claves y tipos inválidos se rechazan con 22023 sin cambiar la versión; la plantilla sigue validándose"

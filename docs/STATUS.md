@@ -7,7 +7,8 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 21 2026, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
+Last update: Dec 23 2026, third batch (thirteen ideas, section "Third batch" below): triage and session T1 done. Before that, on
+Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
 
@@ -142,6 +143,50 @@ installing it: it protects published artifacts against reverse engineering, but 
 nothing to hide in the build. Its fake keys would also trip our own no-secrets CI rule and GitHub push protection, and its
 `setup` registers an MCP server and skills in every agent it finds.
 
+## Third batch (Dec 23 2026, thirteen ideas)
+
+Source: Matías's document of Dec 23 ("Tercer lote", Spanish, in the project, not in the repo). **When he says "sigue", the next one is
+T2.** The code rename to English was checked first: finished, on `test` and `prod`.
+
+| Session | Ideas        | What                                                                                                | Why in this place                                | Effort | State                         |
+| ------- | ------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------ | ----------------------------- |
+| T1      | 6, 11        | Security: the gaps of the 27 checks, own break-in attempt, threat map, each rule tied to its proof  | What can leak data goes first                    | ~1 h   | Done, Dec 23                  |
+| T2      | 2            | Load test of today's app (100 sign-ups at once, before and after) and alerts                        | What can take the service down                   | ~2 h   | **Next**                      |
+| T3      | 12, 13, 5, 4 | Forms that say what is missing; sales page with presence, in CSS only                               | They touch forms and the same page               | ~2 h   | After T2                      |
+| T4      | 1, 7, 9      | Content: pillars, hooks, scripts, draft calendar, Instagram profile proposals, Matías's voice skill | Publishes nothing; the voice needs his own texts | ~1.5 h | The voice waits for his texts |
+| T5      | 3, 10        | Apple's current rules against `STORES.md`; audit of old rules                                       | Each one waits for a decision                    | ~1 h   | Waits (mobile app; model)     |
+
+| #   | Idea                        | Decision                    | Reason in one line                                                                                                                                           |
+| --- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Claude on Instagram         | Later, without the account  | The value is the content system; a third party's connector with access to the account isn't needed for drafts                                                |
+| 2   | Load test                   | Now (T2)                    | The Nov 27 one measured an app that asked every 20 s; that polling is gone, sign-up was never measured and there are no alerts                               |
+| 3   | 20 Apple rejections         | Web: done. Store: later     | Account deletion, visible contact, no AI and no filler text: checked on Dec 23. The list is applied when the mobile app is submitted                         |
+| 4   | Landing, WhatsApp, CRM      | Dropped, except the page    | Routero sells by direct sign-up; WhatsApp is already a link and the first contacts fit in the outreach sheet                                                 |
+| 5   | Middle plan                 | Almost done                 | The middle plan already stands out, the comparison is complete and the server sets the price. A fake anchor or a decoy plan: no                              |
+| 6   | 27 security checks          | Done (T1)                   | Most came from the Dec 9 audit; what was missing is below                                                                                                    |
+| 7   | Instagram profile           | Later (T4)                  | Proposals for Matías to choose; no results or testimonials, because there are none yet                                                                       |
+| 8   | BlogSEO                     | Dropped                     | US$97 a month with 0 paying customers, and Search Console has no data until the end of January (P19)                                                         |
+| 9   | Three skills                | Only the voice (T4)         | Marketing ones: already used on Dec 19. Remotion: the video exists already; its license is free up to 3 employees                                            |
+| 10  | Clean old rules             | Waits                       | The audit runs in Matías's Claude Code and he decides the model first                                                                                        |
+| 11  | Five security documents     | Done (T1), without new ones | Threat map and proof table inside `SECURITY.md` §7 and §8                                                                                                    |
+| 12  | Disabled buttons            | Later (T3)                  | Three to fix: save payment (`27-payments.js`), charge with an empty ticket (`21-pos.js`), add product (`11-common.js`). The others are paging or in progress |
+| 13  | Premium component libraries | Install none; effects in T3 | The site ships no JavaScript (`script-src 'none'`) and those libraries need it. What is worth it is recreated in CSS                                         |
+
+**T1, the 27 checks.** Pass with proof (`SECURITY.md` §7 and §8): sign-in, keys out of the browser, isolation, HTTPS and HSTS, hashed
+passwords (Supabase Auth), server validation, injected scripts, closed admin, own domain only, CSP, uploads, price from the server,
+signed webhooks, `.env` not served, history scanned (0 real keys, so nothing to rotate), dependencies (0 known vulnerabilities).
+Don't apply: cookies and forged requests (the session travels in a header, not in a cookie). Not verified:
+that recovery links expire and how many sign-in attempts Supabase Auth allows (they are dashboard settings; Supabase's defaults limit
+both, but nobody has recorded ours). Failed and fixed: three statements in the
+documents that the code contradicted (the documents were wrong), and `routero-pruebas` without the Dec 21 hardening migration.
+**Open, with its risk:**
+
+- Unusual sign-ins are recorded by Supabase but nobody is told: goes into T2 with the alerts.
+- Supabase's leaked-password check is off (needs Pro, decided "not yet"): a customer can reuse a stolen password.
+- `routero-pruebas` runs the Edge Functions from before the Dec 21 hardening; the signature check works (tested live). Redeploy
+  them before testing payments.
+- Dependabot is off and `npm audit` is not in CI: a vulnerable package would be noticed only by looking.
+
 ## Waiting for a signal (not done before it)
 
 | Prompt                    | Signal that triggers it                                                                                           |
@@ -204,6 +249,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-21 | B3      | Sign-in without tabs (link at the foot to switch), Routero logo, card at the bottom on phones; alpha borders, inner radius as a calculation, masked edges on scrolling tabs, `multiply` on product photos; rule 11 in `AGENTS.md`; 5 CSS rules in `DESIGN_SYSTEM.md` §5                                              | `verify.js` 9/9; full browser group 39/39 green locally (607 s); `e2e_accessibility` hung with the new scroll-linked mask until its wait skipped scroll-linked animations (they never finish)                                                                   |
 | 2026-12-21 | —       | Code translated to English with no behavior change: local identifiers, file and folder names, module API names, comments in every language, base docs. Data, tables, routes, storage keys, CSS classes and CLI flags kept on purpose                                                                                 | `41de1b6`, `e5e2874`, `15a2136`, `32e8425`, `8c42b1d`, `fcbd6e7` and later; `verify.js` 9/9 and full browser group 99/99 after each batch; SQL suite 87/87 checks like the baseline; [`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)                                   |
 | 2026-12-22 | —       | Published `test` → `prod` on Matías's "sube todo a prod", with migration `20261221000100` and the `eliminar-cuenta` function on `routero-produccion`. Fixed first: the function's new origin check refused the native apps                                                                                           | `prod` = `885b3d4`; CI and both Cloudflare Pages deploys green; 15 constraints; live JavaScript carries the new texts; the function answers 401 to the website and both apps without a session, 403 to a foreign origin. Not tested: a real sign-in or deletion |
+| 2026-12-23 | T1      | Security of the third batch: `test_closed_doors.sql` (catalog-wide), `verify-no-secrets.js --historial`, threat map and proof table in `SECURITY.md`, stale statements corrected; migration `20261221000100` applied on `routero-pruebas`                                                                            | 7 doors opened on purpose, 7 caught; 5,377 file versions, 0 real keys; 11 live requests on `routero-pruebas` and the public sites, all answered as expected                                                                                                     |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 
@@ -290,6 +336,10 @@ whenever something is installed.
 14. **Google / Apple sign-in: with the mobile app** (Matías, Dec 21: "eso lo haremos cuando tengamos la app movil"). Not before.
     Cost notes for that day: Apple Developer account (US$99/year, needed for iOS anyway); if the iPhone app offers Google, the
     store also requires Apple; account linking, recovery, legal texts and native return links. About one session plus tests.
+
+15. **Third batch:** (a) 5 to 10 texts written by him (messages, posts, emails) for the voice skill, and whether Routero has an
+    Instagram account; (b) for the audit of old rules: accept Opus 5.6 as the default (data retention, effort back to medium) or stay on
+    5.5; (c) mandatory 2FA in the GitHub organization, still not confirmed (item 0).
 
 ## Discarded and why
 

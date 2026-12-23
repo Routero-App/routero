@@ -12,7 +12,7 @@ security problem is reported privately to Matías (support email in `venta/confi
 - **Session:** lives in the tab's `sessionStorage` (`15-login.js`, `storage: window.sessionStorage`): it dies when the tab closes
   and does not stay on the disk of a shared computer. None of the company's data is stored on the device.
 - **Invitations:** by email, with a profile; they are accepted only if the session's confirmed email matches
-  (`20261205000800_routero_invitacion_por_correo.sql`). The token is stored as a hash.
+  (`20261205000800_routero_invitacion_por_correo.sql`). There is no code or token to steal or forward.
 - **Routero operator:** table `routero_private.operadores`; the `routero_operador_*` functions check it on the server. No operators
   are added without Matías (rule 4 of `AGENTS.md`).
 
@@ -69,8 +69,8 @@ cannot do; **the server is the one that decides**.
 1. No secret value in the repo, in a document, in a commit, in a screenshot or in the frontend. If one leaks: it is rotated and
    treated as compromised; deleting it from the file does not take it out of the history. CI enforces it on everything in git:
    `app/herramientas/verify-no-secrets.js` (test `test_no_secrets.js`) refuses `.env*` files (except `.env.example`), keys and
-   certificates, and values shaped like secrets, without showing them. It does not look at the history: GitHub's secret scanning
-   covers that once Matías turns it on. Also, `.claude/settings.json` denies Claude reading `.env` and `privado/` and doing a
+   certificates, and values shaped like secrets, without showing them. The history is covered by GitHub's secret
+   scanning with push protection (on since Dec 20 2026) and by `node app/herramientas/verify-no-secrets.js --historial` (§7). Also, `.claude/settings.json` denies Claude reading `.env` and `privado/` and doing a
    `git push` to `prod` or a forced one (a second-level barrier; the `prod` rule on GitHub is what really blocks).
 2. `service_role` and `sb_secret_` keys never reach the browser or a build variable.
 3. Every access rule is implemented on the server (RLS or a function). Hiding a button is not security.
@@ -81,7 +81,7 @@ cannot do; **the server is the one that decides**.
 
 ## 6. Gaps: what is an aspiration today, not reality
 
-- **Separate projects since Dec 19 2026 (Matías's OK):** `prod` (app.routerodispatch.com) uses `routero-produccion` (27 migrations,
+- **Separate projects since Dec 19 2026 (Matías's OK):** `prod` (app.routerodispatch.com) uses `routero-produccion` (every migration,
   4 legal texts 2026-12-03, deletion policy, deletion secrets in Vault, daily deletion task, Edge Function `eliminar-cuenta`; Auth
   with email confirmation, `app.routerodispatch.com` URLs, SMTP and Turnstile). `test` stays on `routero-pruebas`. Production
   started empty: the test accounts were not copied. The payment functions and their secrets are added when payments are switched
@@ -91,12 +91,10 @@ cannot do; **the server is the one that decides**.
   is **on in `prod`** (key in Cloudflare Pages' Production environment; Bot Protection with Turnstile in `routero-produccion`) and
   **off in `test`** (no key in Preview; `routero-pruebas` does not require it).
 - **Supabase leaked-password protection:** off (it needs the Pro plan). The minimum length is Supabase Auth's.
-- **The `prod` branch has no protection** on GitHub: any account with write access can publish. Rule 3 of `AGENTS.md` is a rule of
-  conduct today, not a lock. **Decided:** a ruleset that prevents deleting `prod` and rewriting its history; it does not require a
-  pull request, so as not to break publishing with `git push origin test:prod`. The cloud session cannot create it (the API refuses
-  it): Matías creates it in GitHub → Settings → Rules.
-- **HTML written as text:** 33 files with 2618 debt marks (`app/herramientas/html-debt.json`; it went down 16 marks in
-  `07-photos.js`, `10-app.js`, `12-printing.js` and `29-import.js`). Escaping protects today; converting to DOM removes the risk
+- **`prod` does not wait for CI:** since Dec 20 2026 the GitHub rulesets `prod`, `test` and `sin-ramas-nuevas` are active (only the
+  organization owner and the Claude app update `prod`; no delete, no force push), but none of them requires green checks. Whoever
+  publishes looks at CI with `herramientas/before-publishing.js`.
+- **HTML written as text:** 2,517 marks left on Dec 23 2026 (`app/herramientas/html-debt.json`; the count can only go down). Escaping protects today; converting to DOM removes the risk
   that a slip becomes XSS.
 - **Defensive Zero-Trust hardening (2026-12-21):**
   - Edge Functions (`stripe.mjs`, `borrado.mjs`, `eliminar-cuenta`): `Allow` on `405`, CORS by allow list (no `*`), `nosniff` and
@@ -112,3 +110,63 @@ cannot do; **the server is the one that decides**.
   record in the repo. **Decided:** it is reviewed (by Claude, with the Supabase tool, read-only) before every publish to `prod`, and
   the result goes in that publish's launch checklist.
 - The Dec 9 audit (14 tests) and its report are outside the repo, on purpose.
+
+## 7. Threat map (Dec 23 2026)
+
+Who would want to get in, what for, through where, and what stops them. "Proof" is a test that CI runs on every push unless it says
+otherwise. This repository is public: an open hole is reported privately, never listed here.
+
+What is worth stealing or breaking, in order: (1) each company's **customers, balances, prices and costs**; (2) the **record of sales
+and payments**, which is money; (3) **accounts** and the operator's account, which sees every company; (4) the **`prod` branch** and the
+server keys, which give all of the above; (5) the **domain and the email address** people trust.
+
+| Who                                            | What they would try                                                        | What stops them                                                                                             | Proof                                                                                                |
+| ---------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Anyone, without an account                     | Read tables or call functions with the public key                          | No grants for `anon`: only the published legal texts and the deletion policy                                | `test_closed_doors.sql`; live attempt on `routero-pruebas`: 401                                      |
+| Anyone, without an account                     | Guess passwords, or make the app send thousands of emails                  | Turnstile on the 4 forms and Supabase Auth's own limits                                                     | Configuration, checked by hand (`prod` only). No automatic proof                                     |
+| Another customer (a competitor with a trial)   | Read or change another company's data by changing an id                    | RLS by active membership, composite foreign keys, permission checked in every function                      | `test_closed_doors.sql` (every table), `test_security.sql` (every function), `test_unique_key.sql`   |
+| A salesperson or driver of the company         | See costs or other people's sales, void sales, give themselves permissions | Profile and scope decided by the server; the Owner profile is only touched by the owner                     | `test_profiles.sql`, `test_security_2.sql`, `test_security_3.sql`, `e2e_profiles.mts`                |
+| Someone who no longer works there              | Keep reading with the session still open on their phone                    | Every read and write asks for an **active** membership again                                                | `test_login.sql`, `test_claude.sql`, `test_logo_storage.sql`, `test_dispatch_credits.sql`            |
+| Whoever finds or steals a phone                | Open the app and see the customers                                         | The session dies with the tab and no company data is stored on the device. An unlocked phone is not covered | `e2e_login.mts` (nothing in `localStorage`, ever). To cut access from afar: deactivate the person    |
+| Whoever wants the plan for free                | Send another price, forge "paid", repeat an event                          | Price from the server, signed webhook with 5-minute tolerance, each event once                              | `test_stripe.js`, `test_stripe.sql`; live attempt on `routero-pruebas`: unsigned and forged both 400 |
+| Whoever plants code in a name or a file        | Run JavaScript in another person's session, upload a script as a photo     | Escaping, CSP with no inline scripts, private bucket that only accepts `<uuid>.webp/jpeg/png`               | `e2e_csp.mts`, `test_no_html.js`, `test_photo_storage.sql`, `test_adversarial_security.js`           |
+| Whoever gets into a developer's GitHub account | Publish changed code, look for keys                                        | Rulesets, minimum roles, no keys in the repo or its history, CI actions pinned by commit                    | Rulesets read by API on Dec 23; `test_no_secrets.js`. Organization 2FA: **not verified**             |
+| A poisoned npm package                         | Run in the build or reach the browser                                      | Few direct dependencies, exact versions with a lock, `npm ci`; the only library in the browser is vendored  | `npm audit` on Dec 23: 0. Not in CI, and Dependabot is off                                           |
+| Whoever impersonates Routero by email          | Ask customers for their password from `@routerodispatch.com`               | Nothing yet: the DMARC record is missing (`STATUS.md`, "Waiting on Matías" 13)                              | **Open**                                                                                             |
+
+**Break-in attempt of Dec 23 2026.** Two companies with sales on a disposable database with the same migrations: the owner of one read
+all the tables and got 0 rows of the other. The new test was proved by opening 7 doors on purpose (RLS off, a write grant, a leaky
+policy, a private table readable…): it caught all 7. Over the internet, on `routero-pruebas`: table without a session 401, operator
+function 401, checkout without a session 401, unsigned and forged webhook 400. On the public sites, only safe reads: `/.env` and
+`/.git/config` give 404 on the website and the app's own page on the app; both send CSP, HSTS and `X-Frame-Options: DENY`.
+**Not attempted:** password guessing and the production database's API.
+
+**History scan of Dec 23 2026:** 5,377 file versions from every branch and pull request, 0 real keys (only the fake ones in tests). To
+repeat it: `git fetch origin 'refs/pull/*/head:refs/pull/*/head' && node app/herramientas/verify-no-secrets.js --historial`.
+
+## 8. Each rule and its proof
+
+**Proved:** a test in CI breaks if the rule stops being true. **Configuration:** true on the date given, but nothing warns if somebody
+changes it. **Intention:** depends on people remembering it.
+
+| Rule                                                             | State                           | Proof                                                                                                                      |
+| ---------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| §1 Only email and password; confirmation required                | Configuration (Dec 19)          | Supabase Auth logs; `e2e_login_create.mts` only against a simulated Supabase                                               |
+| §1 Invitation only for the confirmed email                       | Proved                          | `test_email_invitation.sql`                                                                                                |
+| §1 Operator functions refuse everyone else                       | Proved                          | `test_subscriptions.sql`, `test_security.sql`                                                                              |
+| §2 The server decides what each profile can do                   | Proved                          | `test_profiles.sql`, `test_permissions.js` (same catalog on both sides)                                                    |
+| §3.1 Isolation per company                                       | Proved                          | `test_closed_doors.sql`, `test_security.sql`                                                                               |
+| §3.2 The client writes no table; `search_path` fixed             | Proved                          | `test_closed_doors.sql`                                                                                                    |
+| §3.3 Money validated on the server                               | Proved                          | `test_v2.sql`, `test_dispatch_credits.sql`                                                                                 |
+| §3.4 Price and payment status decided by the server              | Proved                          | `test_stripe.js`, `test_stripe.sql`                                                                                        |
+| §3.5 Private photos, limited name and company path               | Proved                          | `test_photo_storage.sql`, `test_logo_storage.sql`                                                                          |
+| §3.6 No new HTML in text                                         | Proved                          | `test_no_html.js`                                                                                                          |
+| §3.7 CSP and headers                                             | Proved, and read live on Dec 23 | `test_csp.js`, `e2e_csp.mts`, `e2e_sales_site.mts`                                                                         |
+| §3.8 Deletion deletes what it promises                           | Proved                          | `test_delete_account.sql`, `test_event_deletion.sql`                                                                       |
+| §5.1 No secrets in the repo                                      | Proved                          | `test_no_secrets.js`; GitHub push protection (read by API on Dec 23)                                                       |
+| §5.2 Secret keys never reach the browser                         | Proved                          | `verify-published-site.js` in the build, `test_csp.js`                                                                     |
+| §5.4 No change to Auth, RLS, payments or DNS without Matías's OK | Intention                       | A rule of conduct: a migration on `test` is only stopped by whoever reviews it                                             |
+| §5.6 Tests never touch a real server                             | Proved for the browser          | The walkthroughs fail on any request outside. The SQL ones depend on what `PGURL` is given                                 |
+| §6 CAPTCHA on in `prod`                                          | Configuration (Dec 19)          | The live CSP carries the Turnstile origin only when the build has the key (read on Dec 23)                                 |
+| §6 Auth settings reviewed before each publish                    | Intention                       | No record of it on the Dec 22 publish                                                                                      |
+| `routero-pruebas` equal to production                            | Configuration (Dec 23)          | It lacked migration `20261221000100`, applied on Dec 23. Its Edge Functions are still the ones before the Dec 21 hardening |

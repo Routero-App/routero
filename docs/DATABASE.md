@@ -2,7 +2,7 @@
 
 Taken from `supabase/migrations/` (the source of truth), not from what the frontend assumes. Supabase (PostgreSQL + Auth + Storage +
 Realtime + Edge Functions). Two projects: `routero-pruebas` (ref `fixeyuiplrixbinauwlg`), used by `test`, and
-`routero-produccion` (ref `nmecjumlqrandgsraisx`, created on Dec 19 2026 with the 27 migrations of this repository), used by `prod`
+`routero-produccion` (ref `nmecjumlqrandgsraisx`, created on Dec 19 2026 with every migration of this repository), used by `prod`
 (`SECURITY.md` §6). The repository is the source of truth: `routero-pruebas` has differences made by hand (`service_role`
 permissions, migration names that are not here); the production one was loaded only from `supabase/migrations/`.
 
@@ -57,7 +57,7 @@ Main relations: `empresas` 1—n everything else; `ventas` 1—n `lineas_venta`,
 - **Routero billing:** `planes`, `ofertas`, `ofertas_canjeadas`, `suscripciones` (plan, status, trial end, Stripe customer and
   subscription ids), `suscripcion_historial`, `suscripcion_pagos`, `pagos_retenidos`, `suscripcion_dispositivos`, `plan_historial`,
   `stripe_eventos` (webhook idempotency), `pagos` (the `habilitado` switch), `pruebas_usadas` (fingerprints).
-- **Team and access:** `invitaciones` (email, `token_hash`, expiry), `operadores` (who gets into the internal panel),
+- **Team and access:** `invitaciones` (email, profile, expiry), `operadores` (who gets into the internal panel),
   `permisos_catalogo` (the same catalog as `app/public/js/06-permissions.js`; `test_profiles.js` checks that they match), `bajas`.
 - **Integrity:** `contadores` (tickets and receipts), `operaciones_aplicadas`, `auditoria` (action, entity, reason), `costos` (cost
   per variant, kept apart so that whoever lacks `costos:ver` cannot read it).
@@ -74,16 +74,16 @@ Bucket `routero-fotos`: private, 60 KB per file, only `image/webp|jpeg|png` (`20
 
 ## 5. Sensitive data
 
-| Data                                                  | Where                                      | Protection                                                          |
-| ----------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
-| Contact details of each distributor's customers       | `clientes.datos`                           | RLS per company + permission                                        |
-| Costs                                                 | `routero_private.costos`                   | Only through a function, with `costos:ver`                          |
-| Invitee emails and invitation token                   | `routero_private.invitaciones` (hash only) | Closed to the client                                                |
-| Legal evidence                                        | `legal_aceptaciones`                       | Each person reads only their own                                    |
-| Account, email and IP fingerprints for the free trial | `routero_private.pruebas_usadas`           | Closed even to `service_role`; the IP one is deleted after 180 days |
-| Stripe ids                                            | `routero_private.suscripciones`            | Closed to the client                                                |
-| Photos and signatures                                 | Storage `routero-fotos`                    | Private bucket, no public URL                                       |
-| Accounts (email, password)                            | `auth.users` (Supabase Auth)               | Outside our schema                                                  |
+| Data                                                  | Where                            | Protection                                                          |
+| ----------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------- |
+| Contact details of each distributor's customers       | `clientes.datos`                 | RLS per company + permission                                        |
+| Costs                                                 | `routero_private.costos`         | Only through a function, with `costos:ver`                          |
+| Invitee emails (there is no invitation token)         | `routero_private.invitaciones`   | Closed to the client                                                |
+| Legal evidence                                        | `legal_aceptaciones`             | Each person reads only their own                                    |
+| Account, email and IP fingerprints for the free trial | `routero_private.pruebas_usadas` | Closed even to `service_role`; the IP one is deleted after 180 days |
+| Stripe ids                                            | `routero_private.suscripciones`  | Closed to the client                                                |
+| Photos and signatures                                 | Storage `routero-fotos`          | Private bucket, no public URL                                       |
+| Accounts (email, password)                            | `auth.users` (Supabase Auth)     | Outside our schema                                                  |
 
 ## 6. Access rules (summary)
 
@@ -119,5 +119,5 @@ Findings, not bugs in themselves, but they need to be known:
 ## 8. How to test it
 
 `PGTZ=UTC PGURL=postgres://postgres:PASSWORD@localhost:5432 bash supabase/tests/sql.sh` on a **disposable** PostgreSQL: it applies
-every migration in order and runs the 43 `test_*.sql` files plus four Node tests against PostgreSQL. Never against a hosted
+every migration in order and runs the 46 `test_*.sql` files plus four Node tests against PostgreSQL. Never against a hosted
 Supabase. See [`TESTING.md`](TESTING.md) §5 and `supabase/tests/README.md`.

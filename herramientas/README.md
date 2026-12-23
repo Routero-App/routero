@@ -11,6 +11,7 @@ notes; after that, run the script instead of redoing it.
 | `node venta/herramientas/screenshots.mts`                         | Retaking the 8 app screenshots of the sales site by hand (EN/ES)       | `npm ci` in `app/` and `venta/`, Chrome  |
 | `node app/native-app/scripts/store_screenshots.mts` (from `app/`) | The 30 App Store / Play screenshots (see `app/native-app/STORES.md`)   | same                                     |
 | `node herramientas/before-publishing.js`                          | Checking by hand what a test → prod publish carries and needs          | `git`; `gh` signed in for the CI check   |
+| `node app/herramientas/verify-no-secrets.js --historial`          | Searching the whole git history for leaked keys by hand                | `git`, a full clone                      |
 | `node herramientas/build-pages.js app\|venta`                     | Cloudflare Pages build shim (not a helper: Cloudflare runs it)         | —                                        |
 
 ## `verify.js` — every local check before pushing to `test`

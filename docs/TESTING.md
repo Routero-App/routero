@@ -98,7 +98,7 @@ The tests use hooks that the runtime recognizes: `window.LP_SIN_SW`, `LP_SIN_SPL
 
 ## 5. Database (`supabase/tests/`)
 
-`sql.sh` creates and drops two databases, each one with every migration in order: Routero's 43 `test_*.sql` files one after
+`sql.sh` creates and drops two databases, each one with every migration in order: Routero's 46 `test_*.sql` files one after
 another (isolation between companies, permissions, sales, payments, legal, profiles, customization, billing, account deletion and
 three security rounds) and a real concurrency test with parallel sessions. At the end it runs the four Node tests against
 PostgreSQL. Details: [`../supabase/tests/README.md`](../supabase/tests/README.md).
@@ -183,7 +183,7 @@ Routero's critical flows, with what protects them today. A regression in any of 
 
 | #   | Critical flow                                                                                                      | Protected today by                                                               | Gap                                                                  |
 | --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1   | A company never sees or touches another company's data                                                             | `test_security*.sql`, `test_findings.sql`, `test_empty_company.js`               | —                                                                    |
+| 1   | A company never sees or touches another company's data                                                             | `test_closed_doors.sql`, `test_security*.sql`, `test_empty_company.js`           | —                                                                    |
 | 2   | Each person sees only what their profile and their scope allow (salesperson, driver)                               | `test_profiles.sql`, `test_permissions.js`, `e2e_profiles.mts`                   | —                                                                    |
 | 3   | A sale's totals are exact in cents and the server refuses invalid amounts                                          | `test_logic.js`, `test_v2.sql`, `test_dispatch_credits.sql`, `CHECK` constraints | —                                                                    |
 | 4   | A sale, a payment or a delivery is never applied twice or lost                                                     | `test_entity_sync.js`, `test_retries.js`, `test_entity_sync_pg.js`               | No browser walkthrough that cuts the network in the middle of a sale |
@@ -200,8 +200,8 @@ No big-company strategy. In order:
 
 1. **Keep what already exists as the gate:** full CI on every push to `test` and `prod` (it already is). Nothing is removed or
    skipped.
-2. **Protect `prod` on GitHub** so that only what CI approved on `test` gets through (today the branch has no protection; it is
-   configuration, not a test).
+2. **Protect `prod` on GitHub** so that only what CI approved on `test` gets through (since Dec 20 2026 a ruleset limits who
+   updates it, but it does not require green checks).
 3. **A smoke walkthrough against a real test Supabase** after each publish: sign in with a test account, make a sale and a payment
    and void them. Today everything is simulated and nothing warns if the hosted project's configuration changes.
 4. **Close the two flaky ones** from section 9 before adding new walkthroughs.

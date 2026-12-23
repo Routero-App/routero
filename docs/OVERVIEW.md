@@ -16,7 +16,7 @@ without a card. 0 paying customers as of Dec 18 2026. Product and scope: [`PRD.m
 | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `app/`      | Next.js only as a static generator + ~59 classic scripts in `app/public/js/` sharing a global `LP`; no React in the browser |
 | `venta/`    | Sales website `routerodispatch.com`: 40 static bilingual pages, **no JavaScript**                                           |
-| `supabase/` | The whole back end: 27 migrations, RLS, SQL functions, 4 Edge Functions (Stripe ×3, eliminar-cuenta)                        |
+| `supabase/` | The whole back end: 29 migrations, RLS, SQL functions, 4 Edge Functions (Stripe ×3, eliminar-cuenta)                        |
 | Hosting     | Cloudflare Pages: `routero` (app) and `routero-venta` (website). DNS on Cloudflare                                          |
 | Native      | Capacitor + Codemagic (`app/native-app/`), built but not published                                                          |
 | CI          | GitHub Actions `pruebas.yml`: Node, PostgreSQL, ~39 walkthroughs in Chrome. It's the gate (rule 2)                          |

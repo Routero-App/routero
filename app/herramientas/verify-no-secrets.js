@@ -14,9 +14,12 @@
    in. Never add a real value there: if this check finds a real secret, the fix is to rotate it (it is already public) and remove
    it, not to list it. Adding an entry is reviewed like any other change to a rule.
 
-   Only the current files are checked, not git history: GitHub secret scanning covers history (it is a repository setting Matias turns
-   on). Use: node herramientas/verify-no-secrets.js   (from app/ or anywhere; exit 1 on any finding, which is printed by file,
-   line and kind, NEVER with the value). It runs in CI through tests/test_no_secrets.js. */
+   Use: node herramientas/verify-no-secrets.js   (from app/ or anywhere; exit 1 on any finding, which is printed by file,
+   line and kind, NEVER with the value). It runs in CI through tests/test_no_secrets.js.
+
+   --historial checks every version of every file reachable from any ref instead of the current files. It needs a full clone, and pull
+   request commits only count if their refs were fetched first (command in docs/SECURITY.md §7). It is not in CI: CI already refuses each
+   new commit, so this is for an audit or after adding a pattern. */
 const fs = require("node:fs");
 const path = require("node:path");
 const cp = require("node:child_process");
@@ -104,7 +107,59 @@ function verificar(files) {
   return failures;
 }
 
-if (require.main === module) {
+/* Fake values are excused in any path here: files were renamed over time and FAKES only names where they live today. */
+function checkHistory(root) {
+  const git = (args, input) => {
+    const r = cp.spawnSync("git", args, { cwd: root || ROOT, input, maxBuffer: 1024 * 1024 * 1024 });
+    if (r.status !== 0) throw new Error("git " + args[0] + " failed: " + (r.error || r.stderr));
+    return r.stdout;
+  };
+  if (git(["rev-parse", "--is-shallow-repository"]).toString().trim() === "true")
+    throw new Error("this is a shallow clone: run git fetch --unshallow first, or most of the history is not checked.");
+  const names = new Map();
+  git(["rev-list", "--objects", "--all"])
+    .toString()
+    .split("\n")
+    .forEach((line) => {
+      const i = line.indexOf(" ");
+      if (i > 0 && line.length > i + 1) names.set(line.slice(0, i), line.slice(i + 1));
+    });
+  const failures = [];
+  const out = git(["cat-file", "--batch"], [...names.keys()].join("\n") + "\n");
+  let versions = 0;
+  for (let i = 0; i < out.length;) {
+    const end = out.indexOf(10, i);
+    const [id, type, size] = out.toString("utf8", i, end).split(" ");
+    const body = out.subarray(end + 1, end + 1 + Number(size));
+    i = end + 1 + Number(size) + 1;
+    if (type !== "blob") continue;
+    versions++;
+    const where = names.get(id) + " (version " + id.slice(0, 10) + ")";
+    if (CREDENTIAL_FILE.test(names.get(id))) failures.push(where + ": credential file");
+    if (BINARY.test(names.get(id)) || body.includes(0)) continue;
+    let text = body.toString("utf8");
+    FAKES.forEach(([, value]) => {
+      text = text.split(value).join("x".repeat(value.length));
+    });
+    checkText(names.get(id), text).forEach((h) => failures.push(where + " " + h));
+  }
+  return { failures, versions };
+}
+
+if (require.main === module && process.argv.includes("--historial")) {
+  const { failures, versions } = checkHistory();
+  if (failures.length) {
+    console.error(
+      "✗ History: " +
+        failures.length +
+        " finding(s) in " +
+        versions +
+        " file versions (values not shown). A real one is already public: rotate it; rewriting history does not undo the leak\n  " +
+        failures.join("\n  ")
+    );
+    process.exitCode = 1;
+  } else console.log("✓ History: no credential files and no secret-looking values in " + versions + " file versions");
+} else if (require.main === module) {
   const failures = verificar();
   if (failures.length) {
     console.error(
@@ -116,6 +171,7 @@ if (require.main === module) {
 
 module.exports = {
   verificar,
+  revisarHistorial: checkHistory,
   revisarTexto: checkText,
   ARCHIVO_CREDENCIAL: CREDENTIAL_FILE,
   PATRONES: PATTERNS,

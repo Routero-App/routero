@@ -164,3 +164,17 @@ measured like this:
 3. Back in Search Console → Verify. Then: Sitemaps → submit the **full** address `https://routerodispatch.com/sitemap.xml` (on a
    Domain property, only `sitemap.xml` gives "Invalid sitemap address").
 4. Wait 4 to 6 weeks of data before P19 (long questions for SEO, `docs/STATUS.md`).
+
+## 8. When an alert arrives
+
+`.github/workflows/vigilancia.yml` runs `herramientas/watch-service.js` every 15 minutes: the app's page and code, the sales website,
+the sign-in service and the database. Three failures in a row open an issue, "Routero is not answering", which GitHub emails to whoever
+watches the repository (Watch → All activity, or Custom → Issues); it closes by itself when everything answers. GitHub only runs
+schedules from `prod`, so it starts with the first publish that carries it, and it can start some minutes late when GitHub is busy.
+
+| Part named in the alert   | Look at                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| App page, Sales website   | Cloudflare → Workers & Pages → the project → last deployment; go back with "Rollback to this deployment". https://www.cloudflarestatus.com |
+| Sign-in service, Database | Supabase → `routero-produccion`: paused project (Free pauses it after a week without use: Restore), then Logs. https://status.supabase.com |
+
+It doesn't see: an error inside one screen, a slow app, emails that don't arrive, or somebody guessing passwords.

@@ -626,6 +626,7 @@ LP.i18n.registrar("es", "Español", {
   "login.4": "Ya existe una cuenta con ese correo. Entre con su contraseña o use “Olvidé mi contraseña”.",
   "login.5": "La contraseña debe tener al menos 8 caracteres.",
   "login.6": "Demasiados intentos. Espere unos minutos y vuelva a probar.",
+  "login.lleno": "Routero está muy ocupado en este momento. Sus datos están bien: vuelva a intentar en unos minutos.",
   "login.7": "Esta invitación ya no es válida. Pídale al dueño que lo invite de nuevo.",
   "login.8": "Escriba el nombre de la empresa.",
   "login.9": "Esta cuenta ya tiene el máximo de empresas.",

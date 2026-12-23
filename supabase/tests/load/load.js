@@ -349,14 +349,13 @@ function opProduct(p) {
   return { name: "aplicar_producto", sql: (pp) => W.RPC.aplicar(pp, "productos", "00000000-0000-0000-0000-000000000000", 0, { nombre: "x" }) };
 }
 
-/** A person's life in the closed loop: poll timer + action timers (exponential think times), all divided by K. */
+/** A person's life in the closed loop: action timers (exponential think times), all divided by K. */
 function live(st, p, untilMs) {
   const R = W.ROLES[p.rol], timers = [];
   const every = (meanS, fn) => { if (!meanS) return; const tick = () => { if (stopping || now() > untilMs) return; fn(); timers.push(setTimeout(tick, expo(meanS * 1000 / K))); }; timers.push(setTimeout(tick, expo(meanS * 1000 / K))); };
   const act = (op) => { if (op) { p.ops.push(op); sync(st, p); } };
-  // first poll at a random phase of the interval, then every INTERVALO
-  const poll = () => { if (stopping || now() > untilMs) return; sync(st, p); timers.push(setTimeout(poll, W.CADENCE.pollSeconds * 1000 / K)); };
-  timers.push(setTimeout(poll, rnd() * W.CADENCE.pollSeconds * 1000 / K));
+  // the app opens with one cycle; after that it only syncs on its own writes and when Realtime wakes it
+  timers.push(setTimeout(() => { if (!stopping) sync(st, p); }, rnd() * W.CADENCE.openSeconds * 1000 / K));
   every(R.sale, () => act(opSale(p, R.salePaidShare, R.saleDeliveryShare)));
   every(R.abono, () => act(opAbono(p)));
   every(R.newCustomer, () => act(opCustomer(p, true)));

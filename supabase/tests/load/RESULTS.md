@@ -406,3 +406,46 @@ not used. Practical reading: on the free plan the short-burst numbers above cann
 `carga.limpiar()` removed the second seed (16,591 sales, 45 users, 7 companies…), `carga.huerfanos()` returned no rows and the counts
 equal those from before the phase; `VACUUM FULL` run. The migration stays applied on the test project.
 
+
+---
+
+# Phase 3: today's app, without the 20 s poll, and 100 sign-ups at once (23 Dec 2026, local)
+
+**Every number was MEASURED on one machine (4 vCPU), one run per row.** Phases 1 and 2 measured an app that asked the server every 20 s
+and lacked the indexes and the time-zone fix; all three changed since, so for daily use this phase replaces them.
+
+## P3.1 Daily use (same data as phase 1, database pinned to one core, think times ×10 compressed, 30 s steps)
+
+| People (real equiv.) | req/s | DB core CPU | `cambios_desde` p50 / p95 | `venta_confirmar` p95 | Errors | Result | Phase 1, original |
+|---|---|---|---|---|---|---|---|
+| 50 (500) | 22 | 19 % | 17 / 203 ms | 124 ms | 0 | ok | saturated (99.7 %) |
+| 100 (1,000) | 68 | 55 % | 42 / 400 ms | 191 ms | 0 | ok | not reached |
+| 200 (2,000) | 202 | 100 % | 247 / 820 ms | 2.3 s | 0 | **saturated** | not reached |
+| 320 (3,200) | 176 | 100 % | 1.2 / 2.6 s | 2.7 s | 0 | saturated | not reached |
+
+The hosted free instance was 3–4 times slower per request in phase 2, so its limit is lower than this one; it was not measured again.
+
+## P3.2 One hundred people create their account in the same second (`signup.sh`)
+
+Real Supabase Auth v2.200.0 and PostgREST 14.12 with the hosted sizes (Auth 10 connections, PostgREST 10), emails to a local sink that
+takes as long as the row says. "Inside" = email confirmed, company created and first sync finished.
+
+| Scenario | Form accepted | Form p50 / p95 | Inside | Errors |
+|---|---|---|---|---|
+| Instant email | 100 / 100 | 2.1 / 2.6 s | 100 | 0 |
+| 0.3 s per email | 100 / 100 | 3.5 / 5.0 s | 100 | 0 |
+| **1.5 s per email** | **50 / 100** | 5.8 / 9.0 s | 50 | 50 × HTTP 504 at 10 s; 5 people got an email for an account that doesn't exist |
+| 1.5 s per email, Auth with 20 connections | 100 / 100 | 6.4 / 9.6 s | 100 | 0 |
+| 1.5 s per email, Auth with 30 connections | 100 / 100 | 5.0 / 7.9 s | 100 | 0 |
+| 120 people, limit of 100 emails an hour (today's production setting) | 100 / 120 | 3.8 / 5.3 s | 100 | 20 × HTTP 429 |
+
+* **Routero's own part holds.** Creating the company, permissions, plan and first sync: p95 under 0.1 s each, 0 errors, as many
+  companies as people inside in every scenario.
+* **What breaks is the email.** Auth keeps a database connection busy while it sends each one and gives up after 10 s, so with 10
+  connections the limit is about 10 × 10 s ÷ seconds per email.
+* **Fixed in the app:** both refusals used to read "Too many attempts" or a generic error with the server's text. Now the person is told
+  Routero is busy and their details are fine, and the form keeps what they typed (`app/tests/test_login_resend.js`).
+* **Not applied, Matías's settings:** more Auth connections, a higher hourly email limit, a mail provider made for this.
+
+What this can't tell: how long Gmail takes per email and how many connections it accepts at once, the real network, Supabase's per-address
+limits (100 people behind 100 addresses don't reach them; 100 in one office would).

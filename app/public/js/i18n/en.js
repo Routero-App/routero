@@ -620,6 +620,7 @@ LP.i18n.registrar("en", "English", {
   "login.4": 'An account with that email already exists. Sign in with your password or use "Forgot my password".',
   "login.5": "The password must be at least 8 characters.",
   "login.6": "Too many attempts. Wait a few minutes and try again.",
+  "login.lleno": "Routero is very busy right now. Your details are fine: try again in a few minutes.",
   "login.7": "This invitation is no longer valid. Ask the owner to invite you again.",
   "login.8": "Enter the company name.",
   "login.9": "This account already has the maximum number of companies.",

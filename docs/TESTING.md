@@ -108,6 +108,9 @@ against the real schema, with exact totals, read-only and clear failures.
 
 These tests are the ones that protect Supabase's access rules. They are not removed.
 
+**Load** (`supabase/tests/load/`, by hand, never in CI and never against production): 100 sign-ups at once and a day of use, about 6
+minutes in all. Run it before an important launch; how, in its `README.md`, and the numbers to compare with, in `RESULTS.md` "Phase 3".
+
 ## 6. Sales website (`venta/tests/`)
 
 | File                  | What it protects                                                                                     |

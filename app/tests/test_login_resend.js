@@ -37,6 +37,7 @@ function mundo(opts) {
       },
       signUp: async function (args) {
         m.registro = args;
+        if (m.registroError) return { data: { user: null, session: null }, error: m.registroError };
         return { data: { user: { identities: [{}] }, session: null } };
       },
       resend: function (args) {
@@ -286,6 +287,21 @@ async function main() {
   assert(!/security purposes|once every/i.test(m.error()) && m.aviso() === "");
   assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "true", "after the limit the wait continues");
   console.log("✓ Server send limit: own message, no server text");
+
+  /* 3b) the sign-up itself, when the server can't take more: the person is told it isn't their fault and keeps what they typed */
+  for (var refusal of [
+    { name: "AuthApiError", status: 429, code: "over_email_send_rate_limit", message: "email rate limit exceeded" },
+    { name: "AuthRetryableFetchError", status: 504, message: "{}" },
+  ]) {
+    m = mundo();
+    m.registroError = refusal;
+    await newCompanyWithoutSession(m, "lleno@x.com");
+    assert.equal(m.error(), m.t_("login.lleno"), String(refusal.status));
+    assert.equal(m.nodo("#lg-correo").value, "lleno@x.com");
+    assert.equal(m.nodo("#lg-empresa").value, "Mi Empresa SA");
+    assert(!m.hay("#lg-reenviar"), "nobody is sent to wait for an email that never left");
+  }
+  console.log("✓ Sign-up refused because the service is full: honest message, the form keeps its data");
 
   /* 4) network failure (returned or thrown): message, and retry allowed right away */
   for (var mode of ["red", "lanza"]) {

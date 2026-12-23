@@ -9,7 +9,7 @@ const j = (o) => q(JSON.stringify(o)) + "::jsonb";
 
 // --- cadence, from app/public/js (file:line in README.md) ---
 const CADENCE = {
-  pollSeconds: 20,             // 04-entity-sync.js:30 INTERVALO = 20000 + :1527 setInterval(sincronizar, INTERVALO)
+  openSeconds: 20,             // hypothesis: everyone opens the app within these seconds at the start of a step
   pageSize: 200,               // 04-entity-sync.js:30 PAGINA = 200 (routero_cambios_desde p_limite)
   compactPage: 1000,           // 04-entity-sync.js:34 COMPACT_PAGE = 1000
   realtimeDelayMs: 250,        // Realtime delivery delay after a commit (assumed); every commit that bumps routero_senal wakes every device

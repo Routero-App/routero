@@ -1,0 +1,30 @@
+# Alert when Routero stops answering (herramientas/watch-service.js): opens an issue, GitHub emails it, and it closes by itself.
+# GitHub only runs schedules from the default branch (prod): on test this file does nothing until it is published.
+# It runs on a timer because an outage sends no event: nothing inside Routero can say that Routero is down.
+name: Vigilancia
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vigilancia
+
+jobs:
+  mirar:
+    name: ¿Responde Routero?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node herramientas/watch-service.js --aviso
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

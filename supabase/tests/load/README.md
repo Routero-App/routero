@@ -1,7 +1,8 @@
 # Routero database load harness (`supabase/tests/load/`)
 
 Measures the limits of the database layer (PostgreSQL + the `public.routero_*` RPCs) with a constant flow of requests
-(open loop) and a constant flow of simulated people (closed loop). Results of the first local run: `RESULTS.md`.
+(open loop) and a constant flow of simulated people (closed loop), and of the sign-up path (`signup.sh`: real Supabase Auth and PostgREST, local).
+Results of every run: `RESULTS.md`; the current ones are "Phase 3".
 
 **Never point it at a production project.** `run.sh` refuses any non-local host unless `CARGA_PERMITIR_REMOTO=1`, and a
 `*.supabase.co` host additionally needs `CARGA_SOY_PROYECTO_DE_PRUEBA=1`. `SEED_DB=1` drops and recreates a database.
@@ -14,8 +15,20 @@ Measures the limits of the database layer (PostgreSQL + the `public.routero_*` R
 | `load.js` | The driver: modes `baseline`, `people`, `rate`, `firstsync`; pool, sampling, statistics, JSON output |
 | `workload.js` | The workload definition: cadence, roles, the SQL of every request (the part to replay against another target) |
 | `pgwire.js` | Minimal PostgreSQL wire client (simple query, Unix socket/TCP, trust/md5/SCRAM, optional TLS) and a FIFO pool; no npm packages |
+| `signup.sh`, `signup.js` | Sign-up storm: N people create their account in the same second and enter an empty company. Downloads the official Auth and PostgREST images' binaries, starts its own PostgreSQL, sends every email to a local sink, cleans up |
 | `seed.sql` | Schema `carga` (who is who for the driver) + `carga.sembrar_empresa()` (bulk history of one company) + `carga.verificar()` |
 | `candidate_fix_company_zone.sql`, `candidate_indexes.sql` | Candidate fixes measured in the scratch database only. **Not migrations.** |
+
+## Before an important launch (about 6 minutes)
+
+```bash
+bash supabase/tests/load/signup.sh            # 100 sign-ups at once in four scenarios; needs PostgreSQL 16 installed and Internet the first time
+MAIL_MS=1500 AUTH_POOL=30 bash supabase/tests/load/signup.sh one      # one scenario: PEOPLE, MAIL_MS, AUTH_POOL, MAIL_PER_HOUR
+MODE=people STEPS=50,100,200 STEP_S=30 COMPRESS=10 bash supabase/tests/load/run.sh      # daily use, with the database of steps 1 and 2 below
+```
+
+Compare with `RESULTS.md` "Phase 3" and add the new numbers there. What must hold: every form accepted with an email of up to 0.3 s,
+as many companies as people inside, and no saturation at 100 people × 10.
 
 ## Running it
 
@@ -87,7 +100,7 @@ and the driver to `DRIVER_CPU` (1). Every number is therefore "per database core
 
 | What | Value | Source |
 |---|---|---|
-| Sync cycle | every 20 s, plus on every local write, on `online` and when the tab becomes visible | `app/public/js/04-entity-sync.js:30` (`INTERVALO = 20000`), `:1527` (`setInterval`), `:1523-1526`; `app/public/js/01-store.js:376` (save → `sincronizar`) |
+| Sync cycle | once on opening, on every local write, on `online` and when the tab becomes visible; no timer | `app/public/js/04-entity-sync.js` (`sync`, `online`, `visibilitychange`) |
 | One cycle | `routero_acceso_plan` → send the outbox (one RPC per op) → `routero_cambios_desde` pages of 200 until `hay_mas` is false | `04-entity-sync.js:1413-1431` (`ciclo`), `18-subscriptions.js:47`, `04-entity-sync.js:1153-1186` |
 | Realtime wake-up | every change of `public.routero_senal` (in publication `supabase_realtime`, migration line 4578) wakes **every device of the company** to run a cycle; cycles coalesce (one more at most while one runs) | `04-entity-sync.js:1507-1512`, `:1433-1444` (`sincronizar`/`otraVez`) |
 | Outbox → RPC | `venta.confirmar` → `routero_venta_confirmar`, `abono.registrar` → `routero_abono_registrar`, customers / stops / products / config → `routero_aplicar`, routes → `routero_ruta_guardar`, … | `04-entity-sync.js:563-573` |
@@ -107,15 +120,15 @@ Think times are not in the client (they are human). Working hypothesis used (`wo
 | Owner (`dueno`) | panel "hoy" every 5 min, panel "mes" every 15 min | 0 |
 | Driver (`chofer`) | marks a stop every 4 min | 0.25 |
 
-Requests per person per real minute: polling alone = 3 cycles × 2 RPCs = **6 req/min** (0.1 req/s). Each own write adds one RPC plus
-one cycle (2 RPCs). Each write anywhere in the company adds about 1–2 cycles (2–4 RPCs) on **every** online device of that company
-(Realtime). For a company of D devices doing W writes/min, read load from wake-ups ≈ 2–4 × D × W req/min: it grows with D².
+Requests: an idle person sends none. Each own write adds one RPC plus one cycle (2 RPCs), and each write anywhere in the company adds
+about 1–2 cycles (2–4 RPCs) on **every** online device of that company (Realtime). For a company of D devices doing W writes/min, read
+load from wake-ups ≈ 2–4 × D × W req/min: it grows with D².
 
-Open-loop mix (`rate` mode, `MIX=mixed`), from the model at the seeded population: acceso_plan 43 %, cambios_desde 43 %,
+Open-loop mix (`rate` mode, `MIX=mixed`), from the Nov 27 model, which still had a 20 s poll, at the seeded population: acceso_plan 43 %, cambios_desde 43 %,
 venta_confirmar 6 %, aplicar_parada 3 %, abono_registrar 1.5 %, aplicar_cliente 1 %, new customer 0.5 %, panel 1 %. In open loop
 each `cambios_desde` goes to a random person with that person's own cursor (so pages are realistic, sometimes larger).
 
-Time compression: `COMPRESS=10` divides every think time and the 20 s poll by 10, so one simulated person sends the requests of
+Time compression: `COMPRESS=10` divides every think time by 10, so one simulated person sends the requests of
 10 real people ("real-people equivalent" = people × COMPRESS). What it does not preserve: the number of distinct devices per
 company (Realtime fan-out per write is per device), and the per-device cursor lag.
 

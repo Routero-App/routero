@@ -87,6 +87,9 @@ LP.login = (function () {
       if (by.indexOf("characters") >= 0) return LP.t("login.debilCaracteres");
       return LP.t("login.5");
     }
+    // The hourly email limit belongs to the whole project: this person did nothing too many times (supabase/tests/load, "Phase 3").
+    if ((c === "over_email_send_rate_limit" && /email rate limit/i.test(t)) || (e && e.status === 504))
+      return LP.t("login.lleno");
     if (/rate limit|too many|over_.*_rate_limit/i.test(t + c)) return LP.t("login.6");
     if (/invitacion invalida/i.test(t)) return LP.t("login.7");
     if (/nombre invalido/i.test(t)) return LP.t("login.8");

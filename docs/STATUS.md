@@ -145,13 +145,13 @@ nothing to hide in the build. Its fake keys would also trip our own no-secrets C
 
 ## Third batch (Dec 23 2026, thirteen ideas)
 
-Source: Matías's document of Dec 23 ("Tercer lote", Spanish, in the project, not in the repo). **When he says "sigue", the next one is
-T2.** The code rename to English was checked first: finished, on `test` and `prod`.
+Source: Matías's document of Dec 23 ("Tercer lote", Spanish, in the project, not in the repo). **On Dec 23 he said to do them all, one
+after another; the next one is T3.** The code rename to English was checked first: finished, on `test` and `prod`.
 
 | Session | Ideas        | What                                                                                                | Why in this place                                | Effort | State                         |
 | ------- | ------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------ | ----------------------------- |
 | T1      | 6, 11        | Security: the gaps of the 27 checks, own break-in attempt, threat map, each rule tied to its proof  | What can leak data goes first                    | ~1 h   | Done, Dec 23                  |
-| T2      | 2            | Load test of today's app (100 sign-ups at once, before and after) and alerts                        | What can take the service down                   | ~2 h   | **Next**                      |
+| T2      | 2            | Load test of today's app (100 sign-ups at once, before and after) and alerts                        | What can take the service down                   | ~2 h   | Done, Dec 23                  |
 | T3      | 12, 13, 5, 4 | Forms that say what is missing; sales page with presence, in CSS only                               | They touch forms and the same page               | ~2 h   | After T2                      |
 | T4      | 1, 7, 9      | Content: pillars, hooks, scripts, draft calendar, Instagram profile proposals, Matías's voice skill | Publishes nothing; the voice needs his own texts | ~1.5 h | The voice waits for his texts |
 | T5      | 3, 10        | Apple's current rules against `STORES.md`; audit of old rules                                       | Each one waits for a decision                    | ~1 h   | Waits (mobile app; model)     |
@@ -159,7 +159,7 @@ T2.** The code rename to English was checked first: finished, on `test` and `pro
 | #   | Idea                        | Decision                    | Reason in one line                                                                                                                                           |
 | --- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | Claude on Instagram         | Later, without the account  | The value is the content system; a third party's connector with access to the account isn't needed for drafts                                                |
-| 2   | Load test                   | Now (T2)                    | The Nov 27 one measured an app that asked every 20 s; that polling is gone, sign-up was never measured and there are no alerts                               |
+| 2   | Load test                   | Done (T2)                   | Sign-up measured for the first time, daily use measured again without the 20 s poll, and an outage alert                                                     |
 | 3   | 20 Apple rejections         | Web: done. Store: later     | Account deletion, visible contact, no AI and no filler text: checked on Dec 23. The list is applied when the mobile app is submitted                         |
 | 4   | Landing, WhatsApp, CRM      | Dropped, except the page    | Routero sells by direct sign-up; WhatsApp is already a link and the first contacts fit in the outreach sheet                                                 |
 | 5   | Middle plan                 | Almost done                 | The middle plan already stands out, the comparison is complete and the server sets the price. A fake anchor or a decoy plan: no                              |
@@ -181,11 +181,19 @@ both, but nobody has recorded ours). Failed and fixed: three statements in the
 documents that the code contradicted (the documents were wrong), and `routero-pruebas` without the Dec 21 hardening migration.
 **Open, with its risk:**
 
-- Unusual sign-ins are recorded by Supabase but nobody is told: goes into T2 with the alerts.
+- Unusual sign-ins are recorded by Supabase but nobody is told. T2 left it out: failed sign-ins are only in Supabase's log, which Free
+  keeps for one day and doesn't send anywhere.
 - Supabase's leaked-password check is off (needs Pro, decided "not yet"): a customer can reuse a stolen password.
 - `routero-pruebas` runs the Edge Functions from before the Dec 21 hardening; the signature check works (tested live). Redeploy
   them before testing payments.
 - Dependabot is off and `npm audit` is not in CI: a vulnerable package would be noticed only by looking.
+
+**T2, load and alerts.** Numbers and method: `supabase/tests/load/RESULTS.md` "Phase 3". 100 sign-ups in the same second: 100 of 100
+inside with a normal email, 50 of 100 when each email takes 1.5 s, and 20 of 120 refused by the limit of 100 emails an hour. Everything
+that belongs to Routero (company, plan, first sync) answered in under 0.1 s with 0 errors. Daily use: comfortable at the equivalent of
+1,000 people, where in November it saturated at 500 (this machine; the hosted Free instance is slower).
+**Still weak:** sign-up depends on Gmail (speed and daily cap); nobody is told about errors inside a screen or failed sign-ins; the hosted
+instance wasn't measured again. **Proposed, not applied:** item 16.
 
 ## Waiting for a signal (not done before it)
 
@@ -250,6 +258,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-21 | —       | Code translated to English with no behavior change: local identifiers, file and folder names, module API names, comments in every language, base docs. Data, tables, routes, storage keys, CSS classes and CLI flags kept on purpose                                                                                 | `41de1b6`, `e5e2874`, `15a2136`, `32e8425`, `8c42b1d`, `fcbd6e7` and later; `verify.js` 9/9 and full browser group 99/99 after each batch; SQL suite 87/87 checks like the baseline; [`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)                                   |
 | 2026-12-22 | —       | Published `test` → `prod` on Matías's "sube todo a prod", with migration `20261221000100` and the `eliminar-cuenta` function on `routero-produccion`. Fixed first: the function's new origin check refused the native apps                                                                                           | `prod` = `885b3d4`; CI and both Cloudflare Pages deploys green; 15 constraints; live JavaScript carries the new texts; the function answers 401 to the website and both apps without a session, 403 to a foreign origin. Not tested: a real sign-in or deletion |
 | 2026-12-23 | T1      | Security of the third batch: `test_closed_doors.sql` (catalog-wide), `verify-no-secrets.js --historial`, threat map and proof table in `SECURITY.md`, stale statements corrected; migration `20261221000100` applied on `routero-pruebas`                                                                            | 7 doors opened on purpose, 7 caught; 5,377 file versions, 0 real keys; 11 live requests on `routero-pruebas` and the public sites, all answered as expected                                                                                                     |
+| 2026-12-23 | T2      | Load and alerts of the third batch: `signup.sh` (100 sign-ups against real Auth and PostgREST, local), daily use measured again, honest message when sign-up is full, `watch-service.js` + `vigilancia.yml`                                                                                                          | `RESULTS.md` "Phase 3", `test_watch_service.js`, `test_login_resend.js`                                                                                                                                                                                         |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 
@@ -337,9 +346,12 @@ whenever something is installed.
     Cost notes for that day: Apple Developer account (US$99/year, needed for iOS anyway); if the iPhone app offers Google, the
     store also requires Apple; account linking, recovery, legal texts and native return links. About one session plus tests.
 
-15. **Third batch:** (a) 5 to 10 texts written by him (messages, posts, emails) for the voice skill, and whether Routero has an
-    Instagram account; (b) for the audit of old rules: accept Opus 5.6 as the default (data retention, effort back to medium) or stay on
-    5.5; (c) mandatory 2FA in the GitHub organization, still not confirmed (item 0).
+15. **Third batch, answered on Dec 23:** he gave the texts for the voice skill (kept out of the repository);
+    Routero's Instagram is `routero.dispatch`; Opus 5.6 is the default for the audit of old rules; 2FA is **not** mandatory in the GitHub
+    organization. Still his: turn it on once Luis, Jacobo and Leo have it (whoever doesn't loses access).
+16. **Load and alerts (T2):** (a) publishing turns on the outage alert, which looks every 15 minutes; it is the one timer in the project
+    (rule 10), because an outage sends no event: publishing it needs his OK; (b) before a launch that could bring dozens of sign-ups at
+    once: in Supabase, raise the Auth connections from 10 to 20 and the emails per hour above 100. Not needed for today's volume.
 
 ## Discarded and why
 

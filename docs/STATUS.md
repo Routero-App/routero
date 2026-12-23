@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 23 2026, third batch (thirteen ideas, section "Third batch" below): triage and sessions T1 to T3 done. Before that, on
+Last update: Dec 23 2026, third batch (thirteen ideas, section "Third batch" below): sessions T1 to T5 done. Before that, on
 Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -146,37 +146,40 @@ nothing to hide in the build. Its fake keys would also trip our own no-secrets C
 ## Third batch (Dec 23 2026, thirteen ideas)
 
 Source: Matías's document of Dec 23 ("Tercer lote", Spanish, in the project, not in the repo). **On Dec 23 he said to do them all, one
-after another; the next one is T4.** The code rename to English was checked first: finished, on `test` and `prod`.
+after another: all five sessions are done; what is left waits for him.** The code rename to English was checked first: finished, on `test` and `prod`.
 
 | Session | Ideas        | What                                                                                                | Why in this place                                | Effort | State                         |
 | ------- | ------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------ | ----------------------------- |
 | T1      | 6, 11        | Security: the gaps of the 27 checks, own break-in attempt, threat map, each rule tied to its proof  | What can leak data goes first                    | ~1 h   | Done, Dec 23                  |
 | T2      | 2            | Load test of today's app (100 sign-ups at once, before and after) and alerts                        | What can take the service down                   | ~2 h   | Done, Dec 23                  |
 | T3      | 12, 13, 5, 4 | Forms that say what is missing; sales page with presence, in CSS only                               | They touch forms and the same page               | ~2 h   | Done, Dec 23                  |
-| T4      | 1, 7, 9      | Content: pillars, hooks, scripts, draft calendar, Instagram profile proposals, Matías's voice skill | Publishes nothing; the voice needs his own texts | ~1.5 h | The voice waits for his texts |
-| T5      | 3, 10        | Apple's current rules against `STORES.md`; audit of old rules                                       | Each one waits for a decision                    | ~1 h   | Waits (mobile app; model)     |
+| T4      | 1, 7, 9      | Content: pillars, hooks, scripts, draft calendar, Instagram profile proposals, Matías's voice skill | Publishes nothing; the voice needs his own texts | ~1.5 h | Done, Dec 23 (drafts)         |
+| T5      | 3, 10        | Apple's current rules against `STORES.md`; audit of old rules                                       | Each one waits for a decision                    | ~1 h   | Done, Dec 23; audit on his PC |
 
-| #   | Idea                        | Decision                    | Reason in one line                                                                                                                                                                          |
-| --- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Claude on Instagram         | Later, without the account  | The value is the content system; a third party's connector with access to the account isn't needed for drafts                                                                               |
-| 2   | Load test                   | Done (T2)                   | Sign-up measured for the first time, daily use measured again without the 20 s poll, and an outage alert                                                                                    |
-| 3   | 20 Apple rejections         | Web: done. Store: later     | Account deletion, visible contact, no AI and no filler text: checked on Dec 23. The list is applied when the mobile app is submitted                                                        |
-| 4   | Landing, WhatsApp, CRM      | Dropped, except the page    | Routero sells by direct sign-up; WhatsApp is already a link and the first contacts fit in the outreach sheet                                                                                |
-| 5   | Middle plan                 | Done, nothing added         | The middle plan already stands out, the comparison is complete and the server sets the price. A fake anchor or a decoy plan: no                                                             |
-| 6   | 27 security checks          | Done (T1)                   | Most came from the Dec 9 audit; what was missing is below                                                                                                                                   |
-| 7   | Instagram profile           | Later (T4)                  | Proposals for Matías to choose; no results or testimonials, because there are none yet                                                                                                      |
-| 8   | BlogSEO                     | Dropped                     | US$97 a month with 0 paying customers, and Search Console has no data until the end of January (P19)                                                                                        |
-| 9   | Three skills                | Only the voice (T4)         | Marketing ones: already used on Dec 19. Remotion: the video exists already; its license is free up to 3 employees                                                                           |
-| 10  | Clean old rules             | Waits                       | The audit runs in Matías's Claude Code and he decides the model first                                                                                                                       |
-| 11  | Five security documents     | Done (T1), without new ones | Threat map and proof table inside `SECURITY.md` §7 and §8                                                                                                                                   |
-| 12  | Disabled buttons            | Done (T3)                   | Four fixed: plan checkout (`19-billing.js`), save payment (`27-payments.js`), charge with an empty ticket (`21-pos.js`), add product (`11-common.js`). The others are paging or in progress |
-| 13  | Premium component libraries | Install none; effects done  | The site ships no JavaScript (`script-src 'none'`) and those libraries need it. What is worth it is recreated in CSS                                                                        |
+| #   | Idea                        | Decision                             | Reason in one line                                                                                                                                                                          |
+| --- | --------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Claude on Instagram         | Done (T4), without the account       | The value is the content system; a third party's connector with access to the account isn't needed for drafts                                                                               |
+| 2   | Load test                   | Done (T2)                            | Sign-up measured for the first time, daily use measured again without the 20 s poll, and an outage alert                                                                                    |
+| 3   | 20 Apple rejections         | Done (T5), for when the app goes out | Account deletion, visible contact, no AI and no filler text: checked on Dec 23. The table is in `STORES.md` §11: two false claims of the listing fixed, three points open                   |
+| 4   | Landing, WhatsApp, CRM      | Dropped, except the page             | Routero sells by direct sign-up; WhatsApp is already a link and the first contacts fit in the outreach sheet                                                                                |
+| 5   | Middle plan                 | Done, nothing added                  | The middle plan already stands out, the comparison is complete and the server sets the price. A fake anchor or a decoy plan: no                                                             |
+| 6   | 27 security checks          | Done (T1)                            | Most came from the Dec 9 audit; what was missing is below                                                                                                                                   |
+| 7   | Instagram profile           | Proposed (T4)                        | Proposals for Matías to choose; no results or testimonials, because there are none yet                                                                                                      |
+| 8   | BlogSEO                     | Dropped                              | US$97 a month with 0 paying customers, and Search Console has no data until the end of January (P19)                                                                                        |
+| 9   | Three skills                | Voice proposed (T4)                  | Marketing ones: already used on Dec 19. Remotion: the video exists already; its license is free up to 3 employees                                                                           |
+| 10  | Clean old rules             | Steps given (T5)                     | The audit runs in Matías's Claude Code; nothing changes without his approval                                                                                                                |
+| 11  | Five security documents     | Done (T1), without new ones          | Threat map and proof table inside `SECURITY.md` §7 and §8                                                                                                                                   |
+| 12  | Disabled buttons            | Done (T3)                            | Four fixed: plan checkout (`19-billing.js`), save payment (`27-payments.js`), charge with an empty ticket (`21-pos.js`), add product (`11-common.js`). The others are paging or in progress |
+| 13  | Premium component libraries | Install none; effects done           | The site ships no JavaScript (`script-src 'none'`) and those libraries need it. What is worth it is recreated in CSS                                                                        |
 
 **T3, measured.** Home page on a simulated slow phone (390 px, 1.6 Mbps, 150 ms, processor 4 times slower, median of 7 loads),
 before and after: main text painted at 0.67 s and 0.72 s; first load 169 and 199 KB; layout shift 0 and 0; frames while scrolling 17.6
 and 17.5 ms (95th percentile). The extra 30 KB are the receipt's two font files, which phones didn't load because the receipt was
 hidden there. Left out: text that fades in, counters, tilting cards, moving backgrounds and a marquee (they hide text, or decorate
 without telling anything). Checked by hand in Chromium only; browsers without scroll-driven animations show the finished drawing.
+
+**T4 and T5, proposed and not applied:** the Instagram profile, the January drafts and the voice skill are outside the repository and wait
+for Matías to choose; nothing was published. In T5 only documents changed (`STORES.md`, `STORE_LISTING.md`).
 
 **T1, the 27 checks.** Pass with proof (`SECURITY.md` §7 and §8): sign-in, keys out of the browser, isolation, HTTPS and HSTS, hashed
 passwords (Supabase Auth), server validation, injected scripts, closed admin, own domain only, CSP, uploads, price from the server,
@@ -361,6 +364,9 @@ whenever something is installed.
     on `routero-pruebas` now and on `routero-produccion` at the same moment as the publish to `prod`. Until a project has it,
     the app with this version refuses sign-in and sign-up there ("There are new documents"), because the server still requires
     2026-12-03. After it, everyone accepts the documents once more.
+18. **Third batch, his choices (T4, T5):** (a) Instagram: name, bio and highlights, and which drafts to record; (b) save or change the
+    voice skill; (c) run the audit of old rules on his PC. Before sending the app to Apple: two or three native features, the demo
+    account and an IPv6 test on a real iPhone (`app/native-app/STORES.md` §11).
 
 ## Discarded and why
 

@@ -79,7 +79,7 @@ Invitations no longer use a code or link: the invited person signs in with the i
 
 **Service worker.** Inside the app the files already travel in the package; a service worker would only keep old copies after an update. That is why: `www/` does not include `sw.js`, `js/99-boot.js` does not register it inside the app, and `17-native.js` deletes any service worker and cache left over from a previous version. On the web/PWA everything stays the same (`sw.js`'s `VERSION` was bumped to `routero-v1.5.3-nativa` and `js/17-native.js` was added to its list).
 
-**Starting without internet.** The app opens without a network (the files are inside). Data lives in the phone's IndexedDB and syncs with Supabase when there is a network. The **first** sign-in does need internet. To test on real devices: that iOS does not delete the app's local data (test with sync turned off and a phone with little free space).
+**Internet.** The app needs a connection (Wi-Fi or mobile data): the screens travel in the package, but nothing of the company is stored on the phone (`docs/ARCHITECTURE.md` §4). Working offline is planned, not built.
 
 **Star printing (PassPRNT).** Works the same as on the iPad: `js/receipt.js` opens `starpassprnt://v1/print/nopreview?…`. Star's app must be installed on the same phone (Star's Android manual uses the same `starpassprnt` scheme). Change: the `back` (return) parameter is now `app.routero://imprimir?lp_doc=…` because another app cannot open `capacitor://localhost`. `prepare-native.js` adds `LSApplicationQueriesSchemes = starpassprnt` on iOS and `<queries>` on Android. **To test with a real printer** (I could not): that the return shows "Printed ✓".
 **Known limit:** the letter-size route/load sheets (`window.print()` inside an iframe) **probably do not work** inside the iOS/Android WebView. Receipts no longer depend on that: see "System printing" below. For Apple's review, the receipt preview does work without a printer.
@@ -154,11 +154,11 @@ Sizes and memory limits: **check them in the form when uploading**, they change.
 
 ## 7. Apple 4.2 — "packaged website": the risk and how to reduce it
 
-**Risk: medium.** Guideline 4.2 asks that the app be more than "a packaged website"; Apple often rejects WebView wrappers with no features of their own. In Routero's favor: it is a **work tool** with real value outside the browser. Against: almost everything is web inside a WebView and the only Capacitor plugins are `app`, `splash-screen` and `status-bar`.
+**Risk: high until something native is added** (it was medium while the app worked offline; since it became online only, that argument is gone). Guideline 4.2 asks that the app be more than "a packaged website"; Apple often rejects WebView wrappers with no features of their own. In Routero's favor: it is a **work tool** with real value outside the browser. Against: almost everything is web inside a WebView and the only Capacitor plugins are `app`, `splash-screen` and `status-bar`.
 
 **What it has today (checked in the code):**
 
-1. Works **without internet** after the first sign-in: the files travel inside the package (no service worker in the app) and the data lives in the device's IndexedDB with a per-entity sync queue and conflicts (`js/01-store.js`, `js/04-entity-sync.js`).
+1. The screens travel **inside the package** instead of loading from a website; the data comes from the server and needs a connection.
 2. **Bluetooth thermal printing** on Star Micronics printers through the Star PassPRNT app (`starpassprnt://`), with return to the app through the own scheme `<appId>://imprimir` and detection that it is installed (`LSApplicationQueriesSchemes` / `<queries>`).
 3. **Own link scheme** (`<appId>://`) to come back from Supabase's recovery/confirmation email and from Star (`js/17-native.js`).
 4. System **camera / photos** picker for product photos and the logo; delivery signature on the touch screen.
@@ -189,7 +189,7 @@ Apple (guideline 2.1(a)) asks for an active test account or a full demo mode, an
 
 - A dedicated real email (for example `revision@…`) with a password **without** two-step verification, owner profile, **already confirmed**, and a demo company with data (use one of the new-company templates).
 - Do not delete it or change the password while a review is open. Write the credentials **only** in App Store Connect (Review notes) and Play Console (App access), not in the repository.
-- Note for Apple: "No printer is needed; the receipt preview shows the result. Printing uses the free Star PassPRNT app with Star Micronics printers over Bluetooth. The app works without internet after the first sign-in."
+- Note for Apple: "No printer is needed; the receipt preview shows the result. Printing uses the free Star PassPRNT app with Star Micronics printers over Bluetooth. The app needs an internet connection."
 
 ## 10. Calendar towards Dec 18, 2026 (today Nov 21)
 
@@ -210,7 +210,35 @@ Apple (guideline 2.1(a)) asks for an active test account or a full demo mode, an
 
 If the closed test does not start on Dec 1, move the Android target to January and tell La Popular to use the web/PWA in the meantime.
 
-## 11. Sources consulted (Nov 2026)
+## 11. Twenty common rejections, checked on Dec 23, 2026
+
+Against Apple's guidelines as published (last updated Oct 16, 2026). "Ready" means the code or the listing was checked; nothing here was
+tried on a real iPhone, and the app has not been submitted.
+
+| #   | Reason for rejection                    | Rule              | Routero today                                                                                                         |
+| --- | --------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 1   | The website wrapped in an app           | 4.2               | **Open, the biggest risk.** Add 2 or 3 native features from section 7 before sending                                  |
+| 2   | No demo access for the reviewer         | 2.1(a)            | **Open.** Create the demo account (section 9) with data already loaded                                                |
+| 3   | Promising what the app doesn't do       | 2.3.1(a)          | **Fixed today.** The listing and the reviewer notes said it works offline; it doesn't                                 |
+| 4   | Mentioning Android in the listing       | 2.3.10            | **Fixed today** in "What's new"                                                                                       |
+| 5   | No account deletion in the app          | 5.1.1(v)          | Ready: Settings → My account; the server part is active in production. Repeat it on the installed app before sending  |
+| 6   | Breaking on IPv6-only networks          | 2.5.5             | **To test** on a real iPhone (TestFlight)                                                                             |
+| 7   | Camera or photos without a reason       | 5.1.1(ii)         | Ready: the text says when and why, in both languages                                                                  |
+| 8   | Selling outside Apple's payment         | 3.1.1, 3.1.3      | Ready: plans and billing are hidden in the native app. **Check on each build**                                        |
+| 9   | Hidden features                         | 2.3.1(a), 2.5.19  | Nothing hidden on purpose. The notes must say that plans are managed on the website                                   |
+| 10  | Called a beta or a trial version        | 2.2               | Ready: the listing doesn't say it                                                                                     |
+| 11  | Placeholder text                        | 2.1(a)            | Ready: none found                                                                                                     |
+| 12  | Homemade rating prompt                  | 5.6.1             | Doesn't apply: there is none                                                                                          |
+| 13  | Only Google or social sign-in           | 4.8               | Doesn't apply: email and password. If Google comes, an equivalent private option such as Sign in with Apple comes too |
+| 14  | User data sent to an AI without consent | 5.1.2(i)          | Doesn't apply: Routero sends nothing to an AI                                                                         |
+| 15  | Tracking without Apple's prompt         | 5.1.2(i)          | Doesn't apply: no analytics and no ads                                                                                |
+| 16  | Title or sign-in screen as screenshots  | 2.3.3             | Ready: six real screens. **Retake them before sending** (they are from Nov 23)                                        |
+| 17  | Downloading code that changes the app   | 2.5.2             | Ready: the files travel in the package, no `server.url`                                                               |
+| 18  | No report button for user content       | 1.2               | Doesn't apply in our reading: content is private to each company, nothing is public                                   |
+| 19  | Hidden contact                          | 1.5               | Ready: public contact page as Support URL                                                                             |
+| 20  | Copied icon, stuffed name, fake reviews | 4.1, 2.3.7, 5.6.3 | Ready: own logo, the name is only "Routero", no reviews asked or bought                                               |
+
+## 12. Sources consulted (Nov 2026)
 
 - Capacitor 8: requirements — https://capacitorjs.com/docs/getting-started/environment-setup (Node 22+, Xcode 26+, Android Studio 2025.2.1+, SPM by default) · configuration — https://capacitorjs.com/docs/config (local schemes, `server.url` is not for production, `appId`). The _deep links_ page did not load; the own-scheme design is based on the `@capacitor/app` plugin (`appUrlOpen`, `getLaunchUrl`) and was tested only with Node tests, not on a phone.
 - Codemagic — https://docs.codemagic.io/yaml-code-signing/signing-ios/ · https://docs.codemagic.io/yaml-quick-start/first-signed-build/ · https://docs.codemagic.io/yaml-publishing/app-store-connect/ (key with the App Manager role, `submit_to_testflight`, `android_signing`, `google_play` with `track: internal`). Codemagic's Capacitor guide did not load.

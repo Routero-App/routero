@@ -1,6 +1,6 @@
 # Fichas de las tiendas — Routero (Apple App Store y Google Play)
 
-Borrador listo para copiar en App Store Connect y Play Console. Idioma principal: **inglés**; segundo: español. Fecha: 23 nov 2026.
+Borrador listo para copiar en App Store Connect y Play Console. Idioma principal: **inglés**; segundo: español. Fecha: 23 nov 2026; revisada el 23 dic 2026 (la app necesita internet: se quitó «sin conexión»).
 Regla de esta ficha: **solo se menciona lo que la app hace hoy** (comprobado en el código). Nada de datos de La Popular. Los límites de caracteres son los vigentes
 a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, texto promocional 170, descripción 4000; Google: nombre 30, descripción corta 80, completa 4000);
 **confírmelos en el formulario al pegar**.
@@ -17,21 +17,21 @@ a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, t
 
 ## 1. English (primary)
 
-| Field                                        | Value                                                                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App name (both stores, max 30)               | **Routero**                                                                                                                                                   |
-| Apple subtitle (max 30)                      | **Wholesale sales & delivery** (26)                                                                                                                           |
-| Google short description (max 80)            | **Sales, receipts, inventory and deliveries for distributors. Works offline.** (74)                                                                           |
-| Apple promotional text (max 170)             | Ring up sales, print receipts, track stock and plan the day's deliveries, even without a signal. Built for small distributors and their teams. (142)          |
-| Category                                     | Apple: **Business** (secondary: Productivity). Google: **Business**                                                                                           |
-| Keywords (Apple, max 100, comma-separated)   | `distributor,wholesale,delivery,route,invoice,receipt,inventory,POS,sales,driver,thermal printer` (95)                                                        |
-| Age rating                                   | Apple 4+ (no objectionable content; the app is for business use). Google: answer the questionnaire "No" to everything; target audience 18+ (not for children) |
-| Copyright (Apple)                            | `2026 Matias Velasquez`                                                                                                                                       |
-| Support URL                                  | `https://routerodispatch.com/contact/` (public contact page with `routero.support@gmail.com`; Spanish: `https://routerodispatch.com/es/contact/`)             |
-| Privacy policy URL                           | `https://app.routerodispatch.com/legal/privacidad.html` (bilingual page; final text must be published first, see STORES.md)                                   |
-| Account deletion URL (Google Play, required) | `https://app.routerodispatch.com/legal/eliminar-cuenta.html`                                                                                                  |
-| Contact email                                | `routero.support@gmail.com`                                                                                                                                   |
-| Marketing URL (optional)                     | leave empty                                                                                                                                                   |
+| Field                                        | Value                                                                                                                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App name (both stores, max 30)               | **Routero**                                                                                                                                                                  |
+| Apple subtitle (max 30)                      | **Wholesale sales & delivery** (26)                                                                                                                                          |
+| Google short description (max 80)            | **Sales, receipts, inventory and deliveries for wholesale distributors.** (69)                                                                                               |
+| Apple promotional text (max 170)             | Ring up sales, print receipts, track stock and plan the day's deliveries. The truck and the office see the same numbers. Built for small distributors and their teams. (166) |
+| Category                                     | Apple: **Business** (secondary: Productivity). Google: **Business**                                                                                                          |
+| Keywords (Apple, max 100, comma-separated)   | `distributor,wholesale,delivery,route,invoice,receipt,inventory,POS,sales,driver,thermal printer` (95)                                                                       |
+| Age rating                                   | Apple 4+ (no objectionable content; the app is for business use). Google: answer the questionnaire "No" to everything; target audience 18+ (not for children)                |
+| Copyright (Apple)                            | `2026 Matias Velasquez`                                                                                                                                                      |
+| Support URL                                  | `https://routerodispatch.com/contact/` (public contact page with `routero.support@gmail.com`; Spanish: `https://routerodispatch.com/es/contact/`)                            |
+| Privacy policy URL                           | `https://app.routerodispatch.com/legal/privacidad.html` (bilingual page; final text must be published first, see STORES.md)                                                  |
+| Account deletion URL (Google Play, required) | `https://app.routerodispatch.com/legal/eliminar-cuenta.html`                                                                                                                 |
+| Contact email                                | `routero.support@gmail.com`                                                                                                                                                  |
+| Marketing URL (optional)                     | leave empty                                                                                                                                                                  |
 
 ### Full description (English)
 
@@ -57,7 +57,7 @@ COLLECTIONS
 • Record cash, check, Zelle or card payments you receive and see who owes you and for how long. Routero records payments; it does not process them.
 
 BUILT FOR THE FIELD
-• Works without a signal: your data is saved on the device and syncs with your team when you are back online (the first sign-in needs internet).
+• Everyone sees the same numbers: each sale, payment and delivery is saved to your company's account as it happens (needs Wi-Fi or mobile data).
 • Print receipts to Star Micronics Bluetooth printers through the free Star PassPRNT app.
 • Roles and permissions for owners, dispatch, sales reps and drivers, each seeing only what they need.
 • Several companies under one account. English and Spanish.
@@ -70,21 +70,21 @@ Routero needs an account created by your business (sign in with your email and p
 
 ### What's new (first version)
 
-`First release of Routero for iPhone, iPad and Android.`
+`First release of Routero.` (the same text goes to both stores, and Apple rejects naming other platforms: 2.3.10)
 
 ---
 
 ## 2. Español (segundo idioma)
 
-| Campo                              | Valor                                                                                                                                                          |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nombre                             | **Routero**                                                                                                                                                    |
-| Subtítulo Apple (máx. 30)          | **Ventas y reparto mayorista** (26)                                                                                                                            |
-| Descripción corta Google (máx. 80) | **Ventas, recibos, inventario y entregas para distribuidores. Sin conexión.** (73)                                                                             |
-| Texto promocional Apple            | Registre ventas, imprima recibos, controle el inventario y organice las entregas del día, incluso sin señal. Hecha para pequeños distribuidores y sus equipos. |
-| Categoría                          | Negocios                                                                                                                                                       |
-| Palabras clave (máx. 100)          | `distribuidor,mayorista,entregas,ruta,factura,recibo,inventario,punto de venta,ventas,chofer,pedidos`                                                          |
-| URLs                               | las mismas de arriba (la política de privacidad es bilingüe)                                                                                                   |
+| Campo                              | Valor                                                                                                                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nombre                             | **Routero**                                                                                                                                                                  |
+| Subtítulo Apple (máx. 30)          | **Ventas y reparto mayorista** (26)                                                                                                                                          |
+| Descripción corta Google (máx. 80) | **Ventas, recibos, inventario y entregas para distribuidores mayoristas.** (70)                                                                                              |
+| Texto promocional Apple            | Registre ventas, imprima recibos, controle el inventario y organice las entregas del día. El camión y la oficina ven los mismos números. Para pequeños distribuidores. (166) |
+| Categoría                          | Negocios                                                                                                                                                                     |
+| Palabras clave (máx. 100)          | `distribuidor,mayorista,entregas,ruta,factura,recibo,inventario,punto de venta,ventas,chofer,pedidos`                                                                        |
+| URLs                               | las mismas de arriba (la política de privacidad es bilingüe)                                                                                                                 |
 
 ### Descripción completa (español)
 
@@ -110,7 +110,7 @@ COBROS
 • Registre pagos en efectivo, cheque, Zelle o tarjeta que usted recibe y vea quién le debe y desde cuándo. Routero registra los pagos; no los procesa.
 
 PENSADA PARA EL CAMPO
-• Funciona sin señal: sus datos se guardan en el dispositivo y se sincronizan con su equipo al volver la conexión (el primer inicio de sesión necesita internet).
+• Todos ven los mismos números: cada venta, pago y entrega se guarda en la cuenta de su empresa en el momento (necesita Wi-Fi o datos móviles).
 • Imprima recibos en impresoras Bluetooth Star Micronics con la app gratuita Star PassPRNT.
 • Perfiles y permisos para dueños, despacho, vendedores y choferes: cada uno ve solo lo que necesita.
 • Varias empresas en una misma cuenta. Inglés y español.
@@ -140,7 +140,7 @@ Demo account: <EMAIL> / <PASSWORD>   (to be entered only in App Store Connect)
 The demo company starts empty on a new device: on Home tap "Load test data" to fill it with made-up products, customers, sales and payments (stored only on this device).
 Where to look: Sell (point of sale) → add products → Collect; Customers; Catalog; Deliveries (plan by day and truck, driver mode); Sales → open a ticket → receipt preview.
 Printing: no printer is needed to review. The receipt preview shows the result. Printing opens the free Star PassPRNT app for Star Micronics Bluetooth printers (we do not request Bluetooth permission ourselves).
-Offline: after the first sign-in the app works without internet; changes sync when the connection returns.
+Internet: the app needs a connection (Wi-Fi or mobile data); every change is saved on the server as it happens.
 Account deletion (5.1.1(v)): Settings → My account → Delete my account (a company owner can also delete the company). Also available at https://app.routerodispatch.com/legal/eliminar-cuenta.html.
 Payments: the app does not sell anything and has no purchases, prices or payment links. The "payments" screens only record payments that the business received from its own customers. Accounts are created for the business outside the app (business-to-business service).
 Camera/photos: only used when the user picks a photo for a product or the company logo.

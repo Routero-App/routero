@@ -3,7 +3,7 @@
 Estado del repositorio **antes** de tocar nada. Todo lo que sigue se midió sobre el commit base; ninguna cifra es estimada.
 
 - **Fecha:** 1 de diciembre de 2026 (UTC).
-- **Commit base:** `25e8ab0d50d6da7ed2908dcfd4f9378c93f68320` (= `origin/prod` = `origin/test`).
+- **Commit base:** `e986185912a77927fee4c24003b3caba1490dd29` (= `origin/prod` = `origin/test`).
 - **Rama de trabajo:** `claude/optimistic-ptolemy-a5iodj` (la que fija la sesión; el encargo proponía `modernization/2026-11-30`).
 - **Entorno:** contenedor Linux x86-64, Node 22.23.5, npm 10.9.9, Python 3.13.18 con Playwright 1.63.0 (el mismo que usa CI),
   Chrome for Testing 158.0.8127.36 en `/usr/bin/google-chrome`, PostgreSQL 16.15 local y desechable.
@@ -182,7 +182,7 @@ legales no declaran icono, así que el navegador pide `/favicon.ico` por su cuen
 
 1. **`configDesarrollo()` no existe en esta rama.** El encargo pide tipar `configDesarrollo(): string | null` en `_document`. Esa
    función está en `origin/migrationNextClaude` (commits `c41217e` y `614fe9d`) y en `origin/reorganizar-app`, no en `prod`/`test`.
-   Esas ramas salen de `89d1870` y **no** tienen los 4 últimos commits de `prod` (`d91ea19`, `d53773b`, `721fadd`, `25e8ab0`:
+   Esas ramas salen de `4cb3133` y **no** tienen los 4 últimos commits de `prod` (`0722404`, `6155bc5`, `fb7f0e9`, `e986185`:
    borrado de cuenta con Stripe y política de privacidad 2026-11-30). Además, `614fe9d` cambia en `app/audit/images.json` la
    huella de `iconos/routero.svg` a `7c36c4ed…`, que es la del archivo con saltos de línea CRLF (un checkout de Windows); con saltos
    LF, que es lo que hay en Git y en CI, la huella es `191b96a7…` y `test_legal.js` fallaría. Se trabajó sobre la base oficial y en

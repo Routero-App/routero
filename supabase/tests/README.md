@@ -12,7 +12,7 @@ Everything here runs against a throwaway local PostgreSQL. Never point `PGURL` a
 | `test_rls_initplan.sql` | Policy `evidencia_propia` on `public.legal_aceptaciones` calls `(select auth.uid())` (evaluated once per statement, no bare `auth.uid()`), and still shows each user only their own rows (migration `20261203000200`, Supabase advisor `auth_rls_initplan`) |
 | `test_costs_cascade.sql` | `routero_private.costos` foreign key to `public.variantes` is ON DELETE CASCADE (deleting a variant deletes only its own cost row); `lineas_venta` and `movimientos` foreign keys to `variantes` stay NO ACTION (migration `20261203000400`) |
 | `test_no_pilot.sql` | The La Popular pilot is gone (migration `20261203000300`): no schema `lp_private`, no `public.lp_*` function, no `public.lp_sync_signal`; `routero_senal` and `routero_sync_compacto` remain |
-| `verify_schema.sh` | Proof that the single schema file equals the 40 original migrations (read from git history, commit `f850122`) plus `delta_keys.sql`. Needs the git history, so it runs in a clone, not in a plain copy of the files |
+| `verify_schema.sh` | Proof that the single schema file equals the 40 original migrations (read from git history, commit `35bd726`) plus `delta_keys.sql`. Needs the git history, so it runs in a clone, not in a plain copy of the files |
 | `delta_keys.sql` | Upgrade script for a database built from the 40 original migrations: primary key `(empresa_id, id)` → `(id)` plus `unique (empresa_id, id)` on 16 tables |
 
 The Node tests that drive the real client code against PostgreSQL live in `app/tests/` (`test_entity_sync_pg.js`, `test_bases_pg.js`, `test_templates_sql.js`, `test_compact_sync_pg.js`); `sql.sh` runs them at the end.

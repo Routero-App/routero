@@ -1,7 +1,7 @@
 # Routero at a glance (to start a session without exploring)
 
 A short snapshot of the project. If something here changes, it's updated in the same commit. Detail is in the base documents
-listed in [`AGENTS.md`](../AGENTS.md); the live plan is in [`STATUS.md`](STATUS.md). Last review: Dec 20 2026, `test` = `prod` = `8ae9529`.
+listed in [`AGENTS.md`](../AGENTS.md); the live plan is in [`STATUS.md`](STATUS.md). Last review: Dec 20 2026, `test` = `prod` = `86b5e35`.
 
 ## What it is
 

@@ -5,7 +5,7 @@ verificación que se corrió al cerrar cada fase (reconstruye desde limpio, comp
 donde se resumió una línea, se dice. La línea base completa está en [`BASELINE.md`](BASELINE.md).
 
 - **Rama:** `claude/optimistic-ptolemy-a5iodj`
-- **Commit base:** `25e8ab0` (= `origin/prod` = `origin/test`)
+- **Commit base:** `e986185` (= `origin/prod` = `origin/test`)
 - **Regla de trabajo:** una fase, un commit (el formato va en varios commits, uno por bloque, como pide el encargo).
 
 ## Fase 0. Línea base
@@ -40,7 +40,7 @@ sección 6 de `BASELINE.md`.
 
 | Ruta                                      | Evidencia                                                                                                                                                                                         |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/migracion-next/index.original.html` | Su propio README decía que nada lo usa. `git grep` no encontró ninguna referencia fuera de esa carpeta. Es idéntico byte a byte a `git show e3b43a5:app/index.html`, así que sigue en la historia |
+| `docs/migracion-next/index.original.html` | Su propio README decía que nada lo usa. `git grep` no encontró ninguna referencia fuera de esa carpeta. Es idéntico byte a byte a `git show 844fc55:app/index.html`, así que sigue en la historia |
 | `docs/migracion-next/README.md`           | Solo documentaba el archivo anterior. Su nota pasó a `app/README.md`, sección 3                                                                                                                   |
 
 ### Archivado
@@ -481,7 +481,7 @@ en `migrationNextClaude` (ver `BASELINE.md`, sección 6). Al traer ese commit, e
 
 ## Mezcla de `test` en la rama (cobro con Stripe)
 
-Mientras se trabajaba, `test` recibió dos commits (`7114af7` y `b567b14`: impuesto de venta en el cobro, versión fija de la API de
+Mientras se trabajaba, `test` recibió dos commits (`c526c72` y `4083f0c`: impuesto de venta en el cobro, versión fija de la API de
 Stripe, eventos de reembolso y disputa, y el botón "Manage billing"). El PR dejó de poder mezclarse y GitHub no corría CI sobre él.
 Se mezcló `origin/test` en la rama (commit `89a450b`), sin rebase ni push forzado.
 
@@ -627,14 +627,14 @@ falte (la prueba nueva garantiza que están al día). Queda anotado como decisi�
 
 ### Puerta 5
 
-Las cinco páginas, byte a byte (huella SHA-256 abreviada): ahora, en `HEAD`, en `app/out` y en la línea base original (`25e8ab0`).
+Las cinco páginas, byte a byte (huella SHA-256 abreviada): ahora, en `HEAD`, en `app/out` y en la línea base original (`e986185`).
 
 ```
-  terminos.html  ahora=a43a8a5fdef92ef4  HEAD=a43a8a5fdef92ef4  out=a43a8a5fdef92ef4  línea-base(25e8ab0)=a43a8a5fdef92ef4
-  privacidad.html  ahora=98db0822edf13fac  HEAD=98db0822edf13fac  out=98db0822edf13fac  línea-base(25e8ab0)=98db0822edf13fac
-  cookies.html  ahora=bd6156150935fe81  HEAD=bd6156150935fe81  out=bd6156150935fe81  línea-base(25e8ab0)=bd6156150935fe81
-  reembolsos.html  ahora=834f9882478ea636  HEAD=834f9882478ea636  out=834f9882478ea636  línea-base(25e8ab0)=834f9882478ea636
-  eliminar-cuenta.html  ahora=f41980423f5884de  HEAD=f41980423f5884de  out=f41980423f5884de  línea-base(25e8ab0)=f41980423f5884de
+  terminos.html  ahora=a43a8a5fdef92ef4  HEAD=a43a8a5fdef92ef4  out=a43a8a5fdef92ef4  línea-base(e986185)=a43a8a5fdef92ef4
+  privacidad.html  ahora=98db0822edf13fac  HEAD=98db0822edf13fac  out=98db0822edf13fac  línea-base(e986185)=98db0822edf13fac
+  cookies.html  ahora=bd6156150935fe81  HEAD=bd6156150935fe81  out=bd6156150935fe81  línea-base(e986185)=bd6156150935fe81
+  reembolsos.html  ahora=834f9882478ea636  HEAD=834f9882478ea636  out=834f9882478ea636  línea-base(e986185)=834f9882478ea636
+  eliminar-cuenta.html  ahora=f41980423f5884de  HEAD=f41980423f5884de  out=f41980423f5884de  línea-base(e986185)=f41980423f5884de
 ```
 
 Guion de verificación, desde limpio:
@@ -833,7 +833,7 @@ fue la medición anterior; no se añadió a la suite.
 
 ## Resumen final
 
-### Commits de la rama (sobre `25e8ab0`)
+### Commits de la rama (sobre `e986185`)
 
 | Commit                | Qué                                                                               |
 | --------------------- | --------------------------------------------------------------------------------- |
@@ -853,7 +853,7 @@ fue la medición anterior; no se añadió a la suite.
 
 ### Antes y después
 
-| Medida                                   | Línea base (`25e8ab0`)            | Ahora                                                                         |
+| Medida                                   | Línea base (`e986185`)            | Ahora                                                                         |
 | ---------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
 | Lo publicado (`dist/sitio`, 22 archivos) | —                                 | JS idéntico byte a byte; CSS solo con mayúsculas de colores (fase 3)          |
 | Páginas legales                          | —                                 | Idénticas byte a byte                                                         |

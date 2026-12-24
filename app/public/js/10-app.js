@@ -25,6 +25,9 @@ LP.ui = (function () {
       "</svg>"
     );
   }
+  function line(d) {
+    return svg('<path d="' + d + '"/>');
+  }
   var IC = {
     inicio: svg('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
     pos: svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/>'),
@@ -43,30 +46,32 @@ LP.ui = (function () {
     config: svg(
       '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
     ),
-    mas: svg('<path d="M12 5v14M5 12h14"/>'),
-    menos: svg('<path d="M5 12h14"/>'),
-    basura: svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
-    lapiz: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+    mas: line("M12 5v14M5 12h14"),
+    menos: line("M5 12h14"),
+    basura: line("M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"),
+    lapiz: line("M4 20h4L19 9l-4-4L4 16z"),
     imprimir: svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>'),
-    telefono: svg('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/>'),
+    telefono: line("M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"),
     mapa: svg(
       '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0112 2.5a7 7 0 017 7C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'
     ),
-    mensaje: svg('<path d="M4 4h16v12H8l-4 4z"/>'),
+    mensaje: line("M4 4h16v12H8l-4 4z"),
     buscar: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
-    cerrar: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
-    check: svg('<path d="M4 12l5 5L20 6"/>'),
+    cerrar: line("M6 6l12 12M18 6L6 18"),
+    check: line("M4 12l5 5L20 6"),
     alerta: svg('<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>'),
-    arriba: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
-    abajo: svg('<path d="M12 5v14M5 12l7 7 7-7"/>'),
+    arriba: line("M12 19V5M5 12l7-7 7 7"),
+    abajo: line("M12 5v14M5 12l7 7 7-7"),
+    desplegar: line("M6 9l6 6 6-6"),
+    borrarUltimo: line("M9 5h12v14H9l-7-7zM12 9l6 6M18 9l-6 6"),
     firma: svg('<path d="M3 17c3-6 5-9 7-9s-1 9 2 9 3-5 5-5 1 4 4 4"/><path d="M3 21h18"/>'),
-    menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
-    atras: svg('<path d="M15 5l-7 7 7 7"/>'),
+    menu: line("M4 6h16M4 12h16M4 18h16"),
+    atras: line("M15 5l-7 7 7 7"),
     camion: svg(
       '<path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/><circle cx="5" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'
     ),
-    descargar: svg('<path d="M12 3v12M6 11l6 6 6-6M4 21h16"/>'),
-    subir: svg('<path d="M12 21V9M6 13l6-6 6 6M4 3h16"/>'),
+    descargar: line("M12 3v12M6 11l6 6 6-6M4 21h16"),
+    subir: line("M12 21V9M6 13l6-6 6 6M4 3h16"),
     persona: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
   };
 

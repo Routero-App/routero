@@ -1819,6 +1819,7 @@ LP.i18n.registrar("en", "English", {
   "com.menos": "One {u} less",
   "com.mas": "One {u} more",
   "com.borrar": "Clear",
+  "com.borrarUltimo": "Delete last digit",
   "com.pxu": "Price per {u}",
   "com.pfijo": "Your role uses the agreed or list price",
   "asis.paso": "Step {n} of 4",

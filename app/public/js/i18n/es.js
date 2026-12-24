@@ -1828,6 +1828,7 @@ LP.i18n.registrar("es", "Español", {
   "com.menos": "Una {u} menos",
   "com.mas": "Una {u} más",
   "com.borrar": "Borrar",
+  "com.borrarUltimo": "Borrar el último dígito",
   "com.pxu": "Precio por {u}",
   "com.pfijo": "Su perfil usa el precio acordado o de lista",
   "asis.paso": "Paso {n} de 4",

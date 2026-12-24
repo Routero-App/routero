@@ -436,6 +436,22 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("#pos-lineas .lt-fila");
     assert.equal((await draft(pg))["lineas"][0]["cajas"], 4);
     step("New mode (default): a tap opens the quantity chooser; the line is added with the chosen quantity (4)");
+    await pg.locator("#pos-resultados .renglon-var").nth(1).click();
+    await pg.waitForSelector("#sv-agregar");
+    const keys = pg.locator(".modal .teclado button");
+    assert.deepEqual((await keys.allInnerTexts()).slice(0, 9), ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+    await keys.nth(0).click();
+    await keys.nth(1).click();
+    await pg.getByRole("button", { name: "Delete last digit" }).click();
+    assert.equal(await pg.inputValue("#sv-cajas"), "1", "the key takes away the last digit, not the whole number");
+    await pg.fill("#sv-cajas", "7");
+    await pg.press("#sv-cajas", "Enter");
+    await pg.waitForSelector("#sv-agregar", { state: "detached" });
+    assert.deepEqual(
+      (await draft(pg))["lineas"].map((l: { cajas: number }) => l.cajas),
+      [4, 7]
+    );
+    step("Quantity chooser: phone-order keypad, a key that deletes the last digit, and Enter adds the line once");
     await classic(pg);
     await go(pg, "pos/nueva");
     await pg.waitForTimeout(300);

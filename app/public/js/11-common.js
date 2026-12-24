@@ -479,9 +479,9 @@ LP.comun = (function () {
                 '<button type="button" data-k="' +
                 k +
                 '"' +
-                (k === "borrar" ? ' style="font-size:1rem"' : "") +
+                (k === "borrar" ? ' aria-label="' + esc(LP.t("com.borrarUltimo")) + '"' : "") +
                 ">" +
-                (k === "borrar" ? esc(LP.t("com.borrar")) : k) +
+                (k === "borrar" ? IC.borrarUltimo : k) +
                 "</button>"
               );
             })
@@ -601,6 +601,12 @@ LP.comun = (function () {
       // the first number tapped replaces the initial 1
       putBoxes(U.toInteger((justOpened ? "" : act) + k) || 0);
       justOpened = false;
+    });
+    body.addEventListener("keydown", function (ev) {
+      // Enter confirms, as in the dialog that edits a line
+      if (ev.key !== "Enter" || ev.target.tagName !== "INPUT") return;
+      ev.preventDefault();
+      m.el.querySelector("#sv-agregar").click();
     });
     body.addEventListener("input", function (ev) {
       if (ev.target.id === "sv-cajas") {

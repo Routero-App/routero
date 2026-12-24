@@ -440,7 +440,7 @@
       (paymentOpen ? "true" : "false") +
       '" aria-controls="pos-pago-detalle">' +
       '<span class="pp-texto"><span class="pp-metodo" id="pp-metodo"></span><span class="sub" id="pp-ahora"></span></span><span id="pp-flecha">' +
-      (paymentOpen ? IC.arriba : IC.abajo) +
+      IC.desplegar +
       "</span></button>" +
       '<div class="pos-pago-detalle" id="pos-pago-detalle"' +
       (paymentOpen ? "" : " hidden") +
@@ -924,7 +924,6 @@
       } else if (a === "pago-opciones") {
         paymentOpen = !paymentOpen;
         btn.setAttribute("aria-expanded", paymentOpen ? "true" : "false");
-        btn.querySelector("#pp-flecha").innerHTML = paymentOpen ? IC.arriba : IC.abajo;
         root.querySelector("#pos-pago-detalle").hidden = !paymentOpen;
       } else if (a === "mas-opciones") {
         moreOpen = !moreOpen;
@@ -1111,9 +1110,9 @@
             '<button type="button" data-k="' +
             k +
             '"' +
-            (k === "borrar" ? ' class="teclado-texto"' : "") +
+            (k === "borrar" ? ' aria-label="' + esc(LP.t("com.borrarUltimo")) + '"' : "") +
             ">" +
-            (k === "borrar" ? esc(LP.t("com.borrar")) : k) +
+            (k === "borrar" ? IC.borrarUltimo : k) +
             "</button>"
           );
         })

@@ -2232,6 +2232,9 @@ button.fila-lista {
   border-radius: var(--r2);
   cursor: pointer;
 }
+.pos-pago-resumen[aria-expanded="true"] #pp-flecha svg {
+  transform: rotate(180deg);
+}
 .pos-pago-resumen:hover {
   border-color: var(--acento);
 }
@@ -2427,8 +2430,11 @@ button.fila-lista {
 .pos-sub-grande {
   font-size: 1.5rem;
 }
-.teclado-texto {
-  font-size: 1rem;
+.teclado svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+  margin: auto;
 }
 .totales .t-fila {
   display: flex;

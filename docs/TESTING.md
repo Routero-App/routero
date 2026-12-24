@@ -117,6 +117,7 @@ minutes in all. Run it before an important launch; how, in its `README.md`, and 
 | --------------------- | ---------------------------------------------------------------------------------------------------- |
 | `test_web_content.js` | Bilingual content, drafts and dates, escaped HTML, forms only by email                               |
 | `test_site_cache.js`  | The CSS changes its address when its content changes                                                 |
+| `test_indexing.js`    | Sitemap pages exist and are indexable, own canonical, hreflang, final internal links, `email_off`    |
 | `e2e_sales_site.mts`  | The 40 pages: links, buttons to the app, axe-core, 360 px without overflow, 0 external requests, CSP |
 
 ## 7. Test company (`app/tests/test-data/`)

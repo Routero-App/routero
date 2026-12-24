@@ -7,7 +7,7 @@
 
 /** React writes no doctype. */
 const DOCTYPE = "<!doctype html>\n";
-/** React writes no comments. Pages with <pre>/<textarea> (the forms) keep them when minified; the rest drop them (minify.js). */
+/** React writes no comments. minify.js keeps these two on every page. */
 const EMAIL_OFF_ABRE = "<!--email_off-->";
 const EMAIL_OFF_CIERRA = "<!--/email_off-->";
 

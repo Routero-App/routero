@@ -2,7 +2,7 @@
 /* Minification of the sales website's output without dependencies (Node built-ins only).
    Only whitespace and comments are removed: strings, url(...) and the markup structure are kept as they are.
      minCSS(css)   → comments out, whitespace collapsed, no spaces next to { } ; , > ( ) ! (and after :), no ";" before "}"
-     minHTML(html) → comments out (not conditional ones), no indentation, no blank lines; pages with <pre>/<textarea> untouched */
+     minHTML(html) → comments out (not conditional ones nor email_off), no indentation, no blank lines; pages with <pre>/<textarea> untouched */
 const NO_SPACE_AFTER = "{};,>(:",
   NO_SPACE_BEFORE = "{};,>)!";
 
@@ -46,7 +46,7 @@ function minCSS(css) {
 function minHTML(html) {
   if (/<(pre|textarea)\b/i.test(html)) return html;
   return html
-    .replace(/<!--(?!\[if)[\s\S]*?-->/g, "")
+    .replace(/<!--(?!\[if|\/?email_off-->)[\s\S]*?-->/g, "")
     .replace(/^[ \t]+/gm, "")
     .replace(/[ \t]+$/gm, "")
     .replace(/\n{2,}/g, "\n");

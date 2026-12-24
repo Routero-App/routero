@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 23 2026, fourth batch (four ideas, section "Fourth batch" below): done, on `test`. Before that, the same day:
+Last update: Dec 23 2026, fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -319,6 +319,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-23 | T1      | Security of the third batch: `test_closed_doors.sql` (catalog-wide), `verify-no-secrets.js --historial`, threat map and proof table in `SECURITY.md`, stale statements corrected; migration `20261221000100` applied on `routero-pruebas`                                                                            | 7 doors opened on purpose, 7 caught; 5,377 file versions, 0 real keys; 11 live requests on `routero-pruebas` and the public sites, all answered as expected                                                                                                     |
 | 2026-12-23 | T2      | Load and alerts of the third batch: `signup.sh` (100 sign-ups against real Auth and PostgREST, local), daily use measured again, honest message when sign-up is full, `watch-service.js` + `vigilancia.yml`                                                                                                          | `RESULTS.md` "Phase 3", `test_watch_service.js`, `test_login_resend.js`                                                                                                                                                                                         |
 | 2026-12-23 | L4      | Fourth batch: lighter screenshots on the sales site, balances in one pass, first read in larger pages, three convention fixes in the point of sale; `measure-screens.mts` and `measure-pages.mts`                                                                                                                    | Before and after in "Fourth batch"; `e2e_pos`, `e2e_sales_site`, `test_logic.js`, SQL suite 88/88                                                                                                                                                               |
+| 2026-12-23 | —       | Published `test` → `prod` on Matías's choice "Publish everything": batches 3 and 4, legal version 2026-12-23 loaded on `routero-produccion`, outage alert on                                                                                                                                                         | `prod` = `42f671a`; CI green on that commit; both Cloudflare Pages deploys "success"; live app serves the new code and legal texts, hashes equal to the server's. Not tested: a real sign-in                                                                    |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 
@@ -408,13 +409,11 @@ whenever something is installed.
 15. **Third batch, answered on Dec 23:** he gave the texts for the voice skill (kept out of the repository);
     Routero's Instagram is `routero.dispatch`; Opus 5.6 is the default for the audit of old rules; 2FA is **not** mandatory in the GitHub
     organization. Still his: turn it on once Luis, Jacobo and Leo have it (whoever doesn't loses access).
-16. **Load and alerts (T2):** (a) publishing turns on the outage alert, which looks every 15 minutes; it is the one timer in the project
-    (rule 10), because an outage sends no event: publishing it needs his OK; (b) before a launch that could bring dozens of sign-ups at
+16. **Load and alerts (T2):** (a) the outage alert is on since the publish of Dec 23, with his OK; it looks every 15 minutes and is the one timer in
+    the project (rule 10), because an outage sends no event; (b) before a launch that could bring dozens of sign-ups at
     once: in Supabase, raise the Auth connections from 10 to 20 and the emails per hour above 100. Not needed for today's volume.
-17. **Legal version 2026-12-23** (offer: US$69 per month, US$138 for the two months; Dec 23): loaded on `routero-pruebas` on
-    Dec 23. Still to do: run `app/legal/activar-legales.sql` on `routero-produccion` at the same moment as the publish to `prod`.
-    Without it, the app with this version refuses sign-in and sign-up there ("There are new documents"), because that server still
-    requires 2026-12-03. After it, everyone accepts the documents once more.
+17. **Legal version 2026-12-23**: done. Live on `routero-produccion` since the publish of Dec 23 (late evening, New Jersey time);
+    everyone accepts the documents once more when they sign in.
 18. **Third batch, his choices (T4, T5):** (a) Instagram: name, bio and highlights, and which drafts to record; (b) save or change the
     voice skill; (c) run the audit of old rules on his PC. Before sending the app to Apple: two or three native features, the demo
     account and an IPv6 test on a real iPhone (`app/native-app/STORES.md` §11).

@@ -1,5 +1,5 @@
 /*
-  venta/herramientas/screenshots.mts — The app screenshots of the sales website (venta/public/img/app-*-{en,es}.webp), from a SIGNED-IN
+  venta/herramientas/screenshots.mts — The app screenshots of the sales website (venta/public/img/app-*-{en,es}.webp and .avif), from a SIGNED-IN
   test account, ONLY with invented material. It is a tool, not a test.
 
   Usage (from the repository root, after `npm ci --prefix app --workspaces=false` and `npm ci --prefix venta --workspaces=false`):
@@ -22,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
+import sharp, { type Sharp } from "sharp";
 import * as L from "../../app/tests/e2e_login.mts";
 import { buildNeutral } from "../../app/native-app/scripts/store_screenshots.mts";
 
@@ -40,6 +41,7 @@ const FORBIDDEN =
 // words that only appear when the English screen fell back to Spanish (checked on the English screenshots)
 const SPANISH = /\b(Cobrar|COBRAR|ninguna|parada entregada|Entregas|Clientes|Guardar|Cancelar)\b/;
 const QUALITY = 0.84;
+const SMALL_WIDTH = 1080; // the same as in src/site/pieces.tsx
 
 type Lang = "en" | "es";
 
@@ -145,6 +147,24 @@ async function webp(conv: Page, png: Buffer): Promise<Buffer> {
   return Buffer.from(b64, "base64");
 }
 
+/**
+ * The AVIF files the pages serve first (src/site/pieces.tsx, DemoImage), from the original PNG: full size, one phone screen wide, and for the
+ * point of sale the part the hero shows on a phone (its right side, 0.62 wide for each 1 of height, as .producto__pantalla in sitio.css).
+ * Full color resolution (4:4:4): with the usual half, small colored text blurs. Chrome can't encode AVIF; sharp comes with Next.js.
+ */
+async function avif(png: Buffer, name: string): Promise<number> {
+  const { width, height } = await sharp(png).metadata();
+  const write = (image: Sharp, file: string) =>
+    image.avif({ quality: 65, effort: 4, chromaSubsampling: "4:4:4" }).toFile(path.join(OUTPUT, file + ".avif"));
+  const { size } = await write(sharp(png), name);
+  if (width > SMALL_WIDTH) await write(sharp(png).resize({ width: SMALL_WIDTH }), `${name}-${SMALL_WIDTH}`);
+  if (name.startsWith("app-pos-")) {
+    const crop = Math.round(height * 0.62);
+    await write(sharp(png).extract({ left: width - crop, top: 0, width: crop, height }), name + "-phone");
+  }
+  return size;
+}
+
 type Hecha = { nombre: string; ancho: number; alto: number };
 
 async function save(pg: Page, conv: Page, name: string, language: Lang, clip?: typeof RECORTE): Promise<Hecha> {
@@ -161,13 +181,16 @@ async function save(pg: Page, conv: Page, name: string, language: Lang, clip?: t
   const png = await pg.screenshot(clip ? { type: "png", clip } : { type: "png" });
   const data = await webp(conv, png);
   fs.writeFileSync(path.join(OUTPUT, name + ".webp"), data);
+  const avifSize = await avif(png, name);
   const [width, height] = await conv.evaluate(async (d) => {
     const img = new Image();
     img.src = "data:image/webp;base64," + d;
     await img.decode();
     return [img.naturalWidth, img.naturalHeight];
   }, data.toString("base64"));
-  console.log(`  ✓ ${name}.webp ${width}×${height} (${Math.round(data.length / 1024)} KB)`);
+  console.log(
+    `  ✓ ${name}.webp ${width}×${height} (${Math.round(data.length / 1024)} KB, AVIF ${Math.round(avifSize / 1024)} KB)`
+  );
   return { nombre: name, ancho: width, alto: height };
 }
 

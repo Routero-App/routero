@@ -395,13 +395,14 @@
       return fields && typeof fields.searchText === "function" ? fields.searchText("clientes", c.campos) : "";
     }
     function paint() {
+      var owes = D.receivables();
       var r = all
         .filter(function (c) {
           if (filters.estado && c.estadoCliente !== filters.estado) return false;
           if (filters.zona && c.zona !== filters.zona) return false;
           if (filters.vendedor && c.vendedor !== filters.vendedor) return false;
           if (filters.tipo && c.tipo !== filters.tipo) return false;
-          if (filters.conSaldo && D.saldoCliente(c.id) <= 0) return false;
+          if (filters.conSaldo && owes(c.id).saldo <= 0) return false;
           return U.coincide(
             [c.nombre, c.contacto, c.direccion, c.telefono, c.telefono2, c.id, c.email, searchFieldValues(c)].join(" "),
             filters.q
@@ -437,7 +438,7 @@
           "</th></tr></thead><tbody>" +
           chunk
             .map(function (c) {
-              var s = D.saldoCliente(c.id);
+              var s = owes(c.id).saldo;
               return (
                 '<tr class="clic" data-id="' +
                 esc(c.id) +

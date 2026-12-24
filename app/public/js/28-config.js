@@ -1758,6 +1758,7 @@
   function exportCSV(type) {
     var rows;
     if (type === "clientes") {
+      var owes = D.receivables();
       rows = [
         [
           "ID",
@@ -1811,7 +1812,7 @@
             c.horaRecibir,
             c.avisoChofer,
             c.notas,
-            U.centsToText(D.saldoCliente(c.id)),
+            U.centsToText(owes(c.id).saldo),
           ].concat(LP.campos.celdas("clientes", c.campos));
         })
       );

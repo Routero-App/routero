@@ -10,6 +10,8 @@ notes; after that, run the script instead of redoing it.
 | `node herramientas/trial-summary.js`                              | Hand-written SQL every week to count signups, trials and first sales   | `psql` + a read-only URL, or a JSON file |
 | `node venta/herramientas/screenshots.mts`                         | Retaking the 8 app screenshots of the sales site by hand (EN/ES)       | `npm ci` in `app/` and `venta/`, Chrome  |
 | `node app/native-app/scripts/store_screenshots.mts` (from `app/`) | The 30 App Store / Play screenshots (see `app/native-app/STORES.md`)   | same                                     |
+| `node venta/herramientas/measure-pages.mts`                       | Timing the sales site and weighing its images by hand, before/after    | `node venta/build.js`, Chrome            |
+| `node app/herramientas/measure-screens.mts`                       | Timing each screen of the app with a company of real size              | The database of `supabase/tests/load/`   |
 | `node herramientas/before-publishing.js`                          | Checking by hand what a test → prod publish carries and needs          | `git`; `gh` signed in for the CI check   |
 | `node herramientas/watch-service.js`                              | Opening the app and the website to see if they answer                  | Internet; GitHub runs it every 15 min    |
 | `bash supabase/tests/load/signup.sh`                              | Trying 100 sign-ups at once on a throwaway copy of the server          | PostgreSQL 16; see its folder's README   |

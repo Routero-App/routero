@@ -2,7 +2,7 @@
    (The pages of the collections, the demo and the forms are in experience.tsx.) Each component writes the content of <main>. */
 import { Fragment } from "react";
 import { usePage } from "./context.tsx";
-import { CtaBand, Screenshot, WithNodes, Email, Offer, Receipt } from "./pieces.tsx";
+import { CtaBand, DemoImage, Screenshot, WithNodes, Email, Offer, Receipt } from "./pieces.tsx";
 import { money, routeFor as rutaDe } from "./texts.ts";
 import type { Block, LegalKey, LegalDocument, PlanId, Inline } from "./types.ts";
 
@@ -61,13 +61,12 @@ export function Home() {
                   <span>{"Routero / " + t("nav.features")}</span>{" "}
                   <span className="producto__estado">{t("hero.offline")}</span>
                 </div>
-                <img
+                <DemoImage
+                  demo={cover}
                   className="producto__pantalla"
-                  src={cover.image[lang]}
-                  width={cover.width}
-                  height={cover.height}
-                  fetchPriority="high"
-                  alt={cover.alt[lang]}
+                  main
+                  phoneCrop
+                  sizes="(min-width: 64rem) 60vw, 90vw"
                 />
               </div>
             )}
@@ -136,10 +135,10 @@ export function Home() {
           </h2>
           <p className="intro">{t("shots.p")}</p>
           <div className="galeria">
-            <Screenshot slug="pos" clase="captura--pos" />
-            <Screenshot slug="driver" clase="captura--movil" />
-            <Screenshot slug="deliveries" clase="captura--med" />
-            <Screenshot slug="payments" clase="captura--med" />
+            <Screenshot slug="pos" clase="captura--pos" sizes="(min-width: 64rem) 52rem, 82vw" />
+            <Screenshot slug="driver" clase="captura--movil" sizes="17rem" />
+            <Screenshot slug="deliveries" clase="captura--med" sizes="(min-width: 40rem) 42vw, 82vw" />
+            <Screenshot slug="payments" clase="captura--med" sizes="(min-width: 40rem) 42vw, 82vw" />
           </div>
         </div>
       </section>

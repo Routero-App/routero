@@ -47,7 +47,7 @@ LP.syncEntidad = (function () {
   // Compact first sync (COMPACT_SYNC.md). RECENT_DAYS is the product choice of what "recent" means: every report preset
   // (today, this week, this month, last month: at most 62 days back) stays complete; older periods show a notice and a button.
   var RECENT_DAYS = 90,
-    COMPACT_PAGE = 1000;
+    COMPACT_PAGE = 2000;
   var historyPage = null,
     historyInProgress = null;
   var text = "";
@@ -2330,13 +2330,28 @@ LP.syncEntidad = (function () {
     },
   };
 
-  function applyChanges(changes, T) {
-    var ix = { movimientos: {}, ventas: {} };
-    D()
-      .movimientos()
-      .forEach(function (m) {
-        ix.movimientos[m.id] = true;
+  /** Ids of the movements on the device, kept between pages: the first sync applies one page after another onto a list that only grows.
+      A list changed by anyone else (another array, length or last movement) is read again from the start. */
+  var movementIds = { list: null, count: 0, last: null, ids: {} };
+  function knownMovements() {
+    var l = D().movimientos(),
+      x = movementIds;
+    if (x.list !== l || x.count !== l.length || x.last !== l[l.length - 1]) {
+      x.ids = {};
+      l.forEach(function (m) {
+        x.ids[m.id] = true;
       });
+    }
+    return x.ids;
+  }
+  function rememberMovements() {
+    var l = D().movimientos();
+    movementIds.list = l;
+    movementIds.count = l.length;
+    movementIds.last = l[l.length - 1];
+  }
+  function applyChanges(changes, T) {
+    var ix = { movimientos: knownMovements(), ventas: {} };
     // rows with the same revision arrive sorted by entity name: movements go last so that the
     // presentation (and its sale) already exists when they're added to the stock
     var atEnd = function (f) {
@@ -2352,6 +2367,7 @@ LP.syncEntidad = (function () {
       if (h) h(f, T, ix);
       if (f.entidad === "productos" || f.entidad === "variantes") D().invalidate(); // the presentation index is rebuilt with the new one
     });
+    rememberMovements();
   }
 
   /** The rows of refused operations, read again by id (same visibility as the incremental read). Returns the rows applied. */

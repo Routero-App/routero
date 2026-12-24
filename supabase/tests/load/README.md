@@ -107,7 +107,7 @@ and the driver to `DRIVER_CPU` (1). Every number is therefore "per database core
 | Sale payload | 3–8 lines (`id, variante_id, cantidad, precio_centavos, datos`), optional `pago`, optional `asignar` (truck + driver + day + stop) | `04-entity-sync.js:428-465` (`opVenta`) |
 | Payment of a balance | one `routero_abono_registrar` per ticket | `04-entity-sync.js:468-482` |
 | Stop marked | `routero_aplicar('paradas', {estado, recibido_por, entregado_en})` | `04-entity-sync.js:533-559` |
-| First sync | `routero_sync_compacto(…, 'inicial', …)` pages of 1000 until `siguiente` is null | `04-entity-sync.js:34`, `:1236-1270`, `COMPACT_SYNC.md` |
+| First sync | `routero_sync_compacto(…, 'inicial', …)` pages of 2000 until `siguiente` is null | `04-entity-sync.js:50`, `:1236-1270`, `COMPACT_SYNC.md` |
 | App start | `routero_mis_membresias`, `routero_personalizacion` | `15-login.js:409`, `:557` |
 | Owner panel | `routero_panel(empresa, periodo)` | `20-panel.js:75` |
 

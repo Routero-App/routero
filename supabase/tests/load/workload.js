@@ -11,7 +11,7 @@ const j = (o) => q(JSON.stringify(o)) + "::jsonb";
 const CADENCE = {
   openSeconds: 20,             // hypothesis: everyone opens the app within these seconds at the start of a step
   pageSize: 200,               // 04-entity-sync.js:30 PAGINA = 200 (routero_cambios_desde p_limite)
-  compactPage: 1000,           // 04-entity-sync.js:34 COMPACT_PAGE = 1000
+  compactPage: 2000,           // 04-entity-sync.js:50 COMPACT_PAGE = 2000
   realtimeDelayMs: 250,        // Realtime delivery delay after a commit (assumed); every commit that bumps routero_senal wakes every device
 };
 // Per role: mean seconds between actions (exponential), REAL time. Defaults are the product's working hypothesis, see README.md.

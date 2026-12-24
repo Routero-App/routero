@@ -105,7 +105,7 @@ function setup(language) {
   const voc = () => "Customer";
   voc.nuevo = () => "New Customer";
   ctx.LP = {
-    datos: { config: () => cfg, clientes: () => records, ventas: () => [], saldoCliente: () => 0 },
+    datos: { config: () => cfg, clientes: () => records, ventas: () => [], receivables: () => () => ({ saldo: 0 }) },
     ui: {
       IC: { buscar: "", mas: "", subir: "", basura: "" },
       encabezado: () => {},

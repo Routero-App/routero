@@ -11,7 +11,7 @@ page by page. In the load test a company with 2,709 sales needed 49 pages, ~12.7
 
 ## What the first sync sends
 
-`routero_sync_compacto(p_empresa, 'inicial', ...)` sends the current state, in pages of up to 1,000 rows, with the same row shape as
+`routero_sync_compacto(p_empresa, 'inicial', ...)` sends the current state, in pages of up to 2,000 rows (the server's maximum; 1,000 until Dec 23 2026), with the same row shape as
 `routero_cambios_desde` (so the same appliers are used):
 
 - config, every customer, the catalog (costs only with `costos:ver`), trucks, bases;

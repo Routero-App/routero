@@ -350,17 +350,17 @@
     var debtors = [],
       portfolio = 0,
       credit = 0,
-      withCredit = [];
+      withCredit = [],
+      owes = D.receivables();
     D.clientes().forEach(function (c) {
-      var s = D.saldoCliente(c.id),
-        f = D.customerCredit(c.id);
-      if (s > 0) {
-        portfolio += s;
-        debtors.push({ c: c, s: s, d: D.customerAge(c.id), n: D.salesWithBalance(c.id).length });
+      var x = owes(c.id);
+      if (x.saldo > 0) {
+        portfolio += x.saldo;
+        debtors.push({ c: c, s: x.saldo, d: x.dias, n: x.ventas.length, cobrable: x.cobrable });
       }
-      if (f > 0) {
-        credit += f;
-        withCredit.push({ c: c, f: f, abiertos: D.salesWithBalance(c.id).length });
+      if (x.favor > 0) {
+        credit += x.favor;
+        withCredit.push({ c: c, f: x.favor, abiertos: x.ventas.length });
       }
     });
     debtors.sort(function (a, b) {
@@ -430,7 +430,7 @@
                 '<span class="rojo negrita num" style="font-size:1.125rem">' +
                 U.dinero(x.s) +
                 "</span>" +
-                (LP.permisos.puede("cobro:registrar") && D.ventasCobrables(x.c.id).length
+                (LP.permisos.puede("cobro:registrar") && x.cobrable
                   ? '<button type="button" class="btn btn-ok" data-cobrar="' +
                     esc(x.c.id) +
                     '">' +

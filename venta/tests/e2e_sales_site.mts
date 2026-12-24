@@ -449,6 +449,30 @@ async function main(): Promise<void> {
   }
   step("Mobile 360 px: no page overflows horizontally");
 
+  // the screenshots: AVIF in the size of the screen, the main one never deferred, WebP for a browser without AVIF
+  for (const route of ["/", "/es/", "/demo/", "/es/demo/"]) {
+    await pm.goto(origin + route, { waitUntil: "load" });
+    const shots = await pm.evaluate(async () => {
+      const all = [...document.querySelectorAll<HTMLImageElement>("main picture img")];
+      const main = all.map((i) => ({ lazy: i.loading === "lazy", high: i.fetchPriority === "high" }));
+      all.forEach((i) => (i.loading = "eager"));
+      await Promise.all(all.map((i) => i.decode()));
+      return all.map((i, n) => ({
+        ...main[n],
+        file: i.currentSrc.split("/").at(-1)!,
+        backup: i.getAttribute("src")!,
+        space: i.hasAttribute("width") && i.hasAttribute("height"),
+      }));
+    });
+    assert.ok(shots.length >= 4, route + ": " + shots.length);
+    shots.forEach((s, n) => {
+      assert.ok(/\.avif$/.test(s.file) && /\.webp$/.test(s.backup) && s.space, JSON.stringify([route, s]));
+      assert.ok(n === 0 ? s.high && !s.lazy : s.lazy && !s.high, JSON.stringify([route, n, s]));
+      assert.ok(!/app-(pos|deliveries|payments)-e[ns]\.avif$/.test(s.file), route + " full size on a phone: " + s.file);
+    });
+  }
+  step("Phone: every screenshot is a phone-size AVIF with a WebP behind; only the first one loads at once");
+
   if (screenshots) {
     const output = path.join(SALE, "capturas-revision");
     fs.mkdirSync(output, { recursive: true });

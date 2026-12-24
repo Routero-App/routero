@@ -905,9 +905,33 @@ LP.datos = (function () {
   function sales() {
     return db.ventas;
   }
+  /**
+   * Position of each sale, because the first sync looks one up for every line, payment and movement it receives. db.ventas is changed
+   * from several places (this file, 04-entity-sync.js), so nobody has to remember to invalidate it: a list that only grew is indexed from
+   * where it was left, and any other change (another array, a shorter one, another sale in the last known place) starts it over.
+   */
+  var saleIndex = { list: null, count: 0, last: null, at: new Map() };
   function sale(id) {
-    for (var i = 0; i < db.ventas.length; i++) if (db.ventas[i].id === id) return db.ventas[i];
-    return null;
+    var l = db.ventas,
+      x = saleIndex;
+    function restart() {
+      x.list = l;
+      x.count = 0;
+      x.at.clear();
+    }
+    function extend() {
+      for (; x.count < l.length; x.count++) if (!x.at.has(l[x.count].id)) x.at.set(l[x.count].id, x.count);
+      x.last = l.length ? l[l.length - 1] : null;
+    }
+    if (x.list !== l || l.length < x.count || (x.count && l[x.count - 1] !== x.last)) restart();
+    extend();
+    var i = x.at.get(id);
+    if (i !== undefined && l[i].id !== id) {
+      restart();
+      extend();
+      i = x.at.get(id);
+    }
+    return i === undefined ? null : l[i];
   }
   function saleByTicket(t) {
     t = Number(t);
@@ -1516,38 +1540,39 @@ LP.datos = (function () {
     if (s <= 0) return "Pagado";
     return salePaid(v.id) > 0 ? "Parcial" : "Pendiente";
   }
+  function oldestFirst(a, b) {
+    return a.fecha < b.fecha ? -1 : 1;
+  }
   /** A customer's sales with a balance, oldest first. */
   function salesWithBalance(customerId) {
     return db.ventas
       .filter(function (v) {
         return v.clienteId === customerId && saleBalance(v) > 0;
       })
-      .sort(function (a, b) {
-        return a.fecha < b.fecha ? -1 : 1;
-      });
+      .sort(oldestFirst);
   }
   /**
    * A customer's sales with a balance that THIS person can collect: those in their sales scope (or, for a driver, those on their routes).
    * The server rejects collecting any other, so a payment from the customer record is only split among these.
    */
   function collectibleSales(customerId) {
-    var l = salesWithBalance(customerId);
-    if (!LP.permisos || !LP.permisos.puedeCobrar) return l;
-    return l.filter(function (v) {
-      return LP.permisos.puedeCobrar(v);
-    });
+    return salesWithBalance(customerId).filter(collectible);
+  }
+  function collectible(v) {
+    return !LP.permisos || !LP.permisos.puedeCobrar || LP.permisos.puedeCobrar(v);
+  }
+  /** The part of a payment that was not applied to standing tickets. */
+  function paymentCredit(p) {
+    return p.aplicaciones.reduce(function (rest, a) {
+      var v = sale(a.ventaId);
+      return v && v.estado !== "anulada" ? rest - a.monto : rest;
+    }, p.monto);
   }
   /** Dinero a favor del cliente: pagos (no anulados) que no quedaron aplicados a tickets abiertos. */
   function customerCredit(customerId) {
     var s = 0;
     db.pagos.forEach(function (p) {
-      if (p.anulado || p.clienteId !== customerId) return;
-      var applied = 0;
-      p.aplicaciones.forEach(function (a) {
-        var v = sale(a.ventaId);
-        if (v && v.estado !== "anulada") applied += a.monto;
-      });
-      s += p.monto - applied;
+      if (!p.anulado && p.clienteId === customerId) s += paymentCredit(p);
     });
     return s;
   }
@@ -1562,6 +1587,33 @@ LP.datos = (function () {
   function customerAge(customerId) {
     var l = salesWithBalance(customerId);
     return l.length ? U.daysSince(l[0].fecha) : 0;
+  }
+  /**
+   * What every customer owes, read in one pass. For screens that show many customers: asking one by one (saldoCliente) goes through every
+   * sale and payment again for each. Returns a function: customer id → { ventas (with a balance, oldest first), saldo, favor, dias, cobrable }.
+   */
+  function receivables() {
+    var by = new Map();
+    function of(id) {
+      if (!by.has(id)) by.set(id, { ventas: [], saldo: 0, favor: 0, dias: 0, cobrable: false });
+      return by.get(id);
+    }
+    db.ventas.forEach(function (v) {
+      var s = saleBalance(v);
+      if (s <= 0) return;
+      of(v.clienteId).ventas.push(v);
+      of(v.clienteId).saldo += s;
+    });
+    db.pagos.forEach(function (p) {
+      if (!p.anulado) of(p.clienteId).favor += paymentCredit(p);
+    });
+    by.forEach(function (x) {
+      x.ventas.sort(oldestFirst);
+      x.saldo -= x.favor;
+      x.dias = x.ventas.length ? U.daysSince(x.ventas[0].fecha) : 0;
+      x.cobrable = x.ventas.some(collectible);
+    });
+    return of;
   }
   /** Splits an amount over the oldest tickets first. */
   function distributePayment(customerId, amount) {
@@ -2236,6 +2288,7 @@ LP.datos = (function () {
     saldoCliente: customerBalance,
     customerCredit: customerCredit,
     customerAge: customerAge,
+    receivables: receivables,
     distributePayment: distributePayment,
     registrarPago: recordPayment,
     canVoidPayment: canVoidPayment,

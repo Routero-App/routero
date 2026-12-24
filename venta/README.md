@@ -29,7 +29,7 @@ venta/
   i18n/en.json es.json The website's own dictionaries (it doesn't use the app's); the build fails if they don't have the same keys
   public/css/sitio.css Styles (our own fonts, no external resources)
   public/fonts/        Bricolage Grotesque and Routero Mono (a subset of IBM Plex Mono with a slashed zero; OFL license)
-  public/img/          Screenshots (app-*-en/es.webp), og.png, favicon.ico
+  public/img/          Screenshots (app-*-en/es: AVIF, a 1080 px AVIF for phones, WebP behind), og.png, favicon.ico
   data/planes.json     Plans and prices GENERATED from the consolidated schema (`supabase/migrations/20261125000500_routero_esquema.sql`; don't edit by hand)
   herramientas/        generar-planes.js, screenshots.mts, og.py
   PAYMENTS.md          Design of billing with Stripe Checkout (not implemented)
@@ -47,7 +47,7 @@ cd venta && npm ci                                 # installs Next.js (once)
 npm run dev                                        # preview with next dev (http://localhost:3000; copies the shared icons to public/, ignored by git)
 node venta/build.js                                # builds venta/dist/  (next build + preparing the published folder)
 node venta/herramientas/generar-planes.js          # regenerates data/planes.json from the schema in supabase/migrations (--verificar to only check)
-node venta/herramientas/screenshots.mts            # regenerates public/img/app-*.webp (and their size in content/demos/*.json) with a signed-in test account, simulated Supabase and made-up material (fixed seed)
+node venta/herramientas/screenshots.mts            # regenerates public/img/app-*.webp and .avif (and their size in content/demos/*.json) with a signed-in test account, simulated Supabase and made-up material (fixed seed)
 python3 venta/herramientas/og.py                   # regenerates public/img/og.png (after building)
 node venta/tests/run.js                            # Node tests
 node venta/tests/e2e_sales_site.mts [--capturas]   # test in Chrome (Playwright comes with npm ci; needs Google Chrome)

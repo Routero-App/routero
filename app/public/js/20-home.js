@@ -309,7 +309,8 @@
     });
 
     var pendingOnes = [],
-      served = [];
+      served = [],
+      owes = collectionsOn ? D.receivables() : null;
 
     customers.forEach(function (c) {
       if (!c || c.id === "CL-0000") return;
@@ -319,7 +320,7 @@
       if (restricted && currentSeller && c.vendedor && c.vendedor !== currentSeller) return;
 
       var todayInfo = salesByCustomer[c.id] || null;
-      var balance = collectionsOn ? Math.max(0, D.saldoCliente(c.id)) : 0;
+      var balance = owes ? Math.max(0, owes(c.id).saldo) : 0;
       var item = {
         cliente: c,
         saldo: balance,
@@ -420,6 +421,7 @@
     var debtors = [];
     var vencidas30 = 0;
     if (currentRep.cartera) {
+      var owes = D.receivables();
       debtors = currentRep.cartera.clientes
         .map(function (c) {
           var cli = D.cliente(c.clave);
@@ -432,7 +434,7 @@
             saldo: c.total,
             dias: c.dias,
             tickets: c.tickets,
-            cobrable: !!(LP.permisos.puede("cobro:registrar") && D.ventasCobrables(c.clave).length),
+            cobrable: !!(LP.permisos.puede("cobro:registrar") && owes(c.clave).cobrable),
           };
         })
         .sort(function (a, b) {

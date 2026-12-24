@@ -270,8 +270,10 @@ function loadDashboard(options = {}) {
       meta: () => "2026-12-02",
       cajasVenta: (v) => (v.lineas || []).reduce((s, l) => s + (l.cajas || l.cantidad || 0), 0),
       saldoVenta: saleBalance,
-      saldoCliente: customerBalance,
-      ventasCobrables: (cid) => sales.filter((v) => v.clienteId === cid && saleBalance(v) > 0),
+      receivables: () => (cid) => ({
+        saldo: customerBalance(cid),
+        cobrable: sales.some((v) => v.clienteId === cid && saleBalance(v) > 0),
+      }),
       faltantes: () =>
         options.faltantes || [
           {

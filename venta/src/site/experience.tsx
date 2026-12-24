@@ -3,7 +3,7 @@
    e-mail draft (mailto:): nothing is sent or stored by the site. */
 import type { InputHTMLAttributes } from "react";
 import { usePage } from "./context.tsx";
-import { Phone, WhatsApp } from "./pieces.tsx";
+import { DemoImage, Phone, WhatsApp } from "./pieces.tsx";
 import { translate } from "./texts.ts";
 import type { Guide, Entry } from "./types.ts";
 
@@ -447,9 +447,13 @@ export function DemoPage() {
         <div className="envoltura">
           <h2 className="titulo-seccion">{par("From the sale to the delivery", "De la venta a la entrega")}</h2>
           <div className="demo-grid">
-            {ctx.contenido.demos.map((r) => (
+            {ctx.contenido.demos.map((r, i) => (
               <figure key={r.slug} className={"demo-pantalla demo-pantalla--" + r.slug}>
-                <img src={r.image[lang]} alt={r.alt[lang]} width={r.width} height={r.height} loading="lazy" />
+                <DemoImage
+                  demo={r}
+                  main={i === 0}
+                  sizes={r.slug === "driver" ? "14rem" : "(min-width: 40rem) 46vw, calc(100vw - 2.5rem)"}
+                />
                 <figcaption>{r.title[lang]}</figcaption>
               </figure>
             ))}

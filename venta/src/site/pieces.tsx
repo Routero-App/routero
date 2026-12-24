@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { usePage } from "./context.tsx";
 import { splitAt } from "./texts.ts";
+import type { Demo } from "./types.ts";
 
 /** <a href="mailto:SOPORTE">SOPORTE</a> (inside the Cloudflare email_off comments the page is wrapped in: wrapper.ts) */
 export function Email() {
@@ -157,15 +158,61 @@ export function Receipt() {
   );
 }
 
+/** Width in pixels of the small AVIF of the wide screenshots: one phone screen (up to 3 pixels per point). herramientas/screenshots.mts makes it. */
+export const SMALL_WIDTH = 1080;
+
+/**
+ * A screenshot's image: AVIF in two widths, and the WebP for browsers without AVIF. `sizes` is how wide the page shows it. `phoneCrop`: phones
+ * get the file with only the part the hero shows there. `main`: the first image of the page, which is never deferred.
+ */
+export function DemoImage({
+  demo,
+  sizes,
+  className,
+  main = false,
+  phoneCrop = false,
+}: {
+  demo: Demo;
+  sizes: string;
+  className?: string;
+  main?: boolean;
+  phoneCrop?: boolean;
+}) {
+  const { lang } = usePage().ayudas;
+  const webp = demo.image[lang];
+  const file = webp.replace(/\.webp$/, "");
+  const full = `${file}.avif ${demo.width}w`;
+  return (
+    <picture>
+      {phoneCrop && <source type="image/avif" media="(max-width: 39.99rem)" srcSet={`${file}-phone.avif`} />}
+      <source
+        type="image/avif"
+        srcSet={demo.width > SMALL_WIDTH ? `${file}-${SMALL_WIDTH}.avif ${SMALL_WIDTH}w, ${full}` : full}
+        sizes={sizes}
+      />
+      <img
+        className={className}
+        src={webp}
+        width={demo.width}
+        height={demo.height}
+        alt={demo.alt[lang]}
+        decoding={main ? undefined : "async"}
+        loading={main ? undefined : "lazy"}
+        fetchPriority={main ? "high" : undefined}
+      />
+    </picture>
+  );
+}
+
 /** A screenshot of the demos collection (nothing when the record is not published). `slug` is the record's slug. */
-export function Screenshot({ slug, clase: className }: { slug: string; clase: string }) {
+export function Screenshot({ slug, clase: className, sizes }: { slug: string; clase: string; sizes: string }) {
   const { ctx, ayudas: hints } = usePage();
   const r = ctx.contenido.demos.find((d) => d.slug === slug);
   if (!r) return null;
   const { lang } = hints;
   return (
     <figure className={"captura " + className}>
-      <img src={r.image[lang]} width={r.width} height={r.height} loading="lazy" decoding="async" alt={r.alt[lang]} />
+      <DemoImage demo={r} sizes={sizes} />
       <figcaption>{r.title[lang]}</figcaption>
     </figure>
   );

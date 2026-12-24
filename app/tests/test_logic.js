@@ -735,6 +735,74 @@ check("aplicarAFavor(): the payment of a voided ticket is applied to the open ti
     igual(D.saldoCliente("CL-1003"), 5000);
   });
 });
+check("receivables() says the same as asking customer by customer: partial, voided, credit, nothing owed", function () {
+  var LP = newContext(),
+    D = LP.datos;
+  return D.iniciar().then(function () {
+    var x = varDe(LP, "Coca-Cola"),
+      cs = D.clientes()
+        .filter(function (c) {
+          return c.id !== "CL-0000";
+        })
+        .slice(0, 4);
+    function sell(c, boxes, day) {
+      var v = D.registrarVenta(
+        { tipo: "venta", clienteId: c.id, lineas: [line(LP, x, boxes)] },
+        { metodo: "Crédito" }
+      ).venta;
+      v.fecha = day + "T12:00:00.000Z"; // the oldest goes first, whatever the order they were saved in
+      return v;
+    }
+    sell(cs[0], 2, "2026-11-20");
+    sell(cs[0], 1, "2026-10-01");
+    D.registrarPago({ clienteId: cs[0].id, monto: 100, metodo: "Efectivo" });
+    D.anularVenta(sell(cs[1], 3, "2026-11-01").id, "test");
+    var paid = sell(cs[2], 1, "2026-11-02");
+    D.registrarPago({ clienteId: cs[2].id, monto: paid.total + 500, metodo: "Efectivo", aFavor: true });
+    var owes = D.receivables();
+    D.clientes().forEach(function (c) {
+      var r = owes(c.id);
+      igual(r.saldo, D.saldoCliente(c.id), "saldo " + c.id);
+      igual(r.favor, D.customerCredit(c.id), "favor " + c.id);
+      igual(r.dias, D.customerAge(c.id), "dias " + c.id);
+      igual(r.cobrable, D.ventasCobrables(c.id).length > 0, "cobrable " + c.id);
+      igual(
+        r.ventas.map(function (v) {
+          return v.id;
+        }),
+        D.salesWithBalance(c.id).map(function (v) {
+          return v.id;
+        }),
+        "ventas " + c.id
+      );
+    });
+    igual(owes(cs[0].id).ventas.length, 2);
+    igual(owes(cs[2].id).favor, 500);
+    cierto(owes(cs[1].id).saldo === 0, "a voided sale is not owed");
+  });
+});
+check("venta(id) follows the list however it changes: added, removed, replaced, reordered", function () {
+  var D = newContext().datos,
+    l = D.ventas();
+  function at(id) {
+    var v = D.venta(id);
+    return v && v.n;
+  }
+  l.length = 0;
+  l.push({ id: "a", n: 1 }, { id: "b", n: 2 }, { id: "c", n: 3 });
+  igual([at("a"), at("b"), at("c"), at("z")], [1, 2, 3, null]);
+  l.push({ id: "d", n: 4 });
+  igual(at("d"), 4);
+  l.splice(1, 1);
+  igual([at("a"), at("b"), at("c"), at("d")], [1, null, 3, 4]);
+  l.splice(0, 1); // same length as before the push: only the last one tells the difference
+  l.push({ id: "e", n: 5 });
+  igual([at("a"), at("c"), at("d"), at("e")], [null, 3, 4, 5]);
+  l[0] = { id: "c", n: 33 };
+  igual(at("c"), 33);
+  l.reverse();
+  igual([at("c"), at("d"), at("e")], [33, 4, 5]);
+});
 check("plural()", function () {
   var U = newContext().util;
   igual(U.plural(1, "parada", "paradas"), "1 parada");

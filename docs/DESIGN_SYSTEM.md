@@ -86,6 +86,9 @@ Its own palette, more marketing-like: `--tinta #112b46`, blue `#174cdb` (the var
 turquoise `#19b8aa`, `--menta #e7f6f4`. Main font Bricolage Grotesque; mono Routero Mono (the same as the app). Maximum width
 `71rem`. No JavaScript: every visual state is CSS.
 
+App screenshots go through `DemoImage` (`venta/src/site/pieces.tsx`): AVIF in two widths with the WebP behind, reserved size, the
+page's first one with high priority and the rest lazy. The files come from `venta/herramientas/screenshots.mts`, never by hand.
+
 ## 4. Accessibility (part of the system, not an extra)
 
 - Per-person settings: text at 115/130/150 %, high contrast, reduced motion, large buttons (`18-accessibility.js`,
@@ -132,13 +135,18 @@ Permanent CSS rules (Dec 21 2026). What the code already follows is noted; new w
   jumps. Chosen Dec 20 and kept.
 - **Product photos on white use `mix-blend-mode: multiply`** (`.foto-mini img`, light theme only): the photo's white background
   melts into the tile.
+- **One drawing, one meaning.** A chevron (`IC.desplegar`) opens and closes; full arrows (`IC.arriba` / `IC.abajo`) only move or
+  reorder. A key that deletes the last digit is a backspace (`IC.borrarUltimo`, with `aria-label`); the word "Clear" is only for
+  emptying everything. Enter confirms in dialogs that add or edit a line; not in "Record payment", because it is money.
+- **An icon of a single path is written `line("M…")`**, not as `<path>` markup (`10-app.js`).
 - **Focus is as visible as hover**: global `--foco` ring (`accessibility.css`), never removed by a rule.
 
 ## 6. Motion
 
 A pill that glides in `.segmentado`, busy buttons, a help popover that originates at its button, a 4-bar password meter (level +
 short tip). What was discarded on purpose ("squash" switch, hold to confirm, magnetic button, etc.) and why is in the project's
-memory; it is not proposed again without new data. Tests: `app/tests/e2e_motion.mts`, `e2e_password.mts`.
+memory; it is not proposed again without new data. **No animation library** (GSAP, Motion and Anime.js compared on Dec 23 2026,
+`STATUS.md` "Fourth batch"): CSS and the browser's own animations cover what exists. Tests: `app/tests/e2e_motion.mts`, `e2e_password.mts`.
 
 Dec 21 2026 review (23 micro-interactions, one by one) in `STATUS.md`, "Second batch". A rule that doesn't change: no animation
 delays an action or shows progress that doesn't exist, and with reduced motion nothing moves that doesn't need to.

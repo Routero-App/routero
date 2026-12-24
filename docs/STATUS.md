@@ -7,8 +7,8 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 23 2026, third batch (thirteen ideas, section "Third batch" below): sessions T1 to T5 done. Before that, on
-Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
+Last update: Dec 23 2026, fourth batch (four ideas, section "Fourth batch" below): done, on `test`. Before that, the same day:
+third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
 
@@ -204,6 +204,56 @@ that belongs to Routero (company, plan, first sync) answered in under 0.1 s with
 **Still weak:** sign-up depends on Gmail (speed and daily cap); nobody is told about errors inside a screen or failed sign-ins; the hosted
 instance wasn't measured again. **Proposed, not applied:** item 16.
 
+## Fourth batch (Dec 23 2026, four ideas)
+
+Source: Matías's document of Dec 23 ("Cuarto lote", Spanish, in the project, not in the repo). Done in one go: speed (ideas 1 and 3),
+then interface (2 and 4). The code rename to English was checked first: finished, on `test` and `prod`.
+
+| #   | Idea                 | Decision                | Reason in one line                                                                                                        |
+| --- | -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lighter images       | Done, sales site        | The site sent the same large WebP to every screen; the app's photos are already small and kept in memory                  |
+| 2   | External consistency | Done, three small fixes | The point of sale had three clashes; dates, phones, number pad order, Escape and button order were already the usual ones |
+| 3   | Five speed fixes     | Two applied of five     | Measured first: the slowness was in the app's own repeated work and in the number of trips, not in the database           |
+| 4   | Animation library    | Install none            | What exists is CSS and the browser's own animations; the site ships no JavaScript                                         |
+
+**Idea 3, measured.** The real app in Chrome against a local PostgreSQL with invented companies (`supabase/tests/load`), processor 4
+times slower and 120 ms added per request; old and new code run one after the other on the same machine (median of 3 runs on the small
+company, 2 on the medium one). Repeat it with `app/herramientas/measure-screens.mts`.
+
+| Wait                           | Small (200 customers, 2,000 sales) | Medium (1,000 customers, 20,000 sales) | What was done                                                                                 |
+| ------------------------------ | ---------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Sign in until the first screen | 2.98 → 2.33 s                      | 23.7 → 12.9 s                          | First read in pages of 2,000 rows (the server's own maximum) and no re-indexing on every page |
+| Payments                       | 0.20 → 0.16 s                      | 2.49 → 0.62 s                          | Balances of every customer in one pass (`receivables()`), not one search per customer         |
+| Home                           | 0.11 → 0.11 s                      | 0.57 → 0.28 s                          | Same                                                                                          |
+| Other screens; saving a sale   | under 0.2 s; 0.01 s                | under 0.25 s; 0.02 s                   | Nothing: no problem to fix                                                                    |
+
+- **Repeated queries (N+1):** none against the server; the one found was inside the app (above) and is fixed.
+- **Indexes:** none missing. Daily requests take 1 to 12 ms on the medium company, the dashboard 84 ms and the driver's sync 59 ms.
+- **Cache:** none added. The app already keeps the company in memory and changes arrive by event.
+- **Lazy images:** on the sales site (idea 1). The app asks for 10 to 15 small photos when the point of sale opens, once.
+- **Instant response:** it already existed: a sale is drawn at once and sent through the queue. Not extended to anything.
+
+**Idea 1, measured** (`venta/herramientas/measure-pages.mts`; simulated slow phone, 390 px at 3x, 1.6 Mbps, 150 ms, median of 5):
+
+| Page          | Images on first load | Images, whole page | Main content painted | Layout shift |
+| ------------- | -------------------- | ------------------ | -------------------- | ------------ |
+| Home, phone   | 119 → 29 KB          | 248 → 142 KB       | 0.77 → 0.74 s        | 0.008, equal |
+| Demo, phone   | 248 → 115 KB         | 248 → 115 KB       | 2.00 → 0.94 s        | 0, equal     |
+| Home, desktop | 119 → 47 KB          | 248 → 115 KB       | 0.12 → 0.08 s        | equal        |
+
+AVIF with the WebP behind for old browsers; no new dependency (`sharp` comes with Next.js). Old and new screenshots were compared side by side.
+
+**Idea 2, fixed:** (a) the number pad key that said "Clear" deleted only the last digit: it is now the usual backspace; (b) the payment
+summary opened with a full arrow, which elsewhere means "move": it is now a chevron that turns; (c) Enter confirms when adding a product, as
+it already did when editing one. Left as it is on purpose: Enter does nothing in "Record payment", because it is money.
+
+**Idea 4, compared** (minified and compressed): GSAP 3.15.1, 27.7 KB, free also for commercial use but under its own license, not open source;
+Motion 15.0.3, 31.0 KB or 3.3 KB in its mini version, MIT; Anime.js 5.1.0, 14.5 KB, MIT. If a real need appears one day: Motion mini.
+
+**Not applied, for when it hurts:** (a) the driver's sync reads a whole year of routes each time (59 ms today); (b) a company with 20,000
+sales still waits about 13 s on a slow phone the first time it opens: going lower means loading old sales later, a change of
+architecture; (c) Payments draws every debtor without pages. Not tested: a real phone, Safari, and the hosted server.
+
 ## Waiting for a signal (not done before it)
 
 | Prompt                    | Signal that triggers it                                                                                           |
@@ -268,6 +318,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-22 | —       | Published `test` → `prod` on Matías's "sube todo a prod", with migration `20261221000100` and the `eliminar-cuenta` function on `routero-produccion`. Fixed first: the function's new origin check refused the native apps                                                                                           | `prod` = `61852cd`; CI and both Cloudflare Pages deploys green; 15 constraints; live JavaScript carries the new texts; the function answers 401 to the website and both apps without a session, 403 to a foreign origin. Not tested: a real sign-in or deletion |
 | 2026-12-23 | T1      | Security of the third batch: `test_closed_doors.sql` (catalog-wide), `verify-no-secrets.js --historial`, threat map and proof table in `SECURITY.md`, stale statements corrected; migration `20261221000100` applied on `routero-pruebas`                                                                            | 7 doors opened on purpose, 7 caught; 5,377 file versions, 0 real keys; 11 live requests on `routero-pruebas` and the public sites, all answered as expected                                                                                                     |
 | 2026-12-23 | T2      | Load and alerts of the third batch: `signup.sh` (100 sign-ups against real Auth and PostgREST, local), daily use measured again, honest message when sign-up is full, `watch-service.js` + `vigilancia.yml`                                                                                                          | `RESULTS.md` "Phase 3", `test_watch_service.js`, `test_login_resend.js`                                                                                                                                                                                         |
+| 2026-12-23 | L4      | Fourth batch: lighter screenshots on the sales site, balances in one pass, first read in larger pages, three convention fixes in the point of sale; `measure-screens.mts` and `measure-pages.mts`                                                                                                                    | Before and after in "Fourth batch"; `e2e_pos`, `e2e_sales_site`, `test_logic.js`, SQL suite 88/88                                                                                                                                                               |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 
@@ -378,4 +429,5 @@ whenever something is installed.
 - P17 social buttons: there are no social networks. If Matías creates profiles, it comes in as an S4 detail, never its own session.
 - Batch 2: BLA (public repo, nothing to obfuscate), a standalone showreel (the finish goes into the launch video), a brand moment
   on the site (no JS on purpose, and mobile is the limit), 20 of the 23 micro-interactions (reason for each in "Second batch").
+- Batch 4: animation libraries (nothing they would do that CSS doesn't already), indexes and cache (the measurement shows no need).
 - P20 in its full form: agreement, brief, monthly report and package menu are freelance pieces, not a subscription's.

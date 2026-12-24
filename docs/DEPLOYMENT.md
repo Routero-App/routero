@@ -71,8 +71,11 @@ only for routes that don't exist.
 In each project: **Custom domains → Set up a custom domain**.
 
 - `routero` → `app.routerodispatch.com` (CNAME record `app` → `routero-wws.pages.dev`).
-- `routero-venta` → `routerodispatch.com` (root domain: the domain must be in Cloudflare as a zone for the flattened CNAME; if
-  wanted, also add `www.routerodispatch.com` and redirect it to the root with a Cloudflare redirect rule).
+- `routero-venta` → `routerodispatch.com` (root domain: the domain must be in Cloudflare as a zone for the flattened CNAME).
+- `www.routerodispatch.com` is also attached to `routero-venta`, so it serves a second copy of every page unless a redirect rule
+  sends it to the root. A `_redirects` file can't do it: it doesn't match by host name. In Cloudflare, zone `routerodispatch.com` →
+  Rules → Redirect Rules: wildcard `http*://www.routerodispatch.com/*` → `https://routerodispatch.com/${2}`, 301, preserve query
+  string. **Not created yet** (checked on Dec 24, 2026).
 
 Cloudflare issues the certificates on its own. The `*.pages.dev` addresses keep working.
 

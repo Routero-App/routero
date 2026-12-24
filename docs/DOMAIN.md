@@ -3,7 +3,8 @@
 The code already points to the new domain. What is left can only be done in the dashboards.
 
 - Web app: https://app.routerodispatch.com
-- Sales website: https://routerodispatch.com (`www` redirects to the root)
+- Sales website: https://routerodispatch.com. `www` still serves a copy of the site (checked on Dec 24, 2026) until the
+  redirect rule in [`DEPLOYMENT.md`](DEPLOYMENT.md) §3 is created in Cloudflare
 - Support: routero.support@gmail.com (unchanged)
 
 ## Supabase for routero-pruebas (Authentication → URL Configuration)

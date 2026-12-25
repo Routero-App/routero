@@ -449,3 +449,44 @@ takes as long as the row says. "Inside" = email confirmed, company created and f
 
 What this can't tell: how long Gmail takes per email and how many connections it accepts at once, the real network, Supabase's per-address
 limits (100 people behind 100 addresses don't reach them; 100 in one office would).
+
+
+---
+
+# Phase 4: 1,000 people at once, before and after "one message per operation" (24 and 25 Dec 2026, local)
+
+**Every number was MEASURED on one machine (4 vCPU), one 40 s run per row** (the half-core rows twice, with different random seeds).
+Real Supabase images: PostgreSQL 17.6, PostgREST 14.12, Auth 2.200.0 and Realtime 2.51.11, the first three sharing one processor cap.
+143 invented companies (5, 15 or 50 people), 1,000 devices already open, each with its live channel, normal working pace.
+
+**The cause.** Every row a sale writes took its revision with its own UPDATE of `routero_senal`, and each UPDATE is a Realtime message to
+every device of the company: 7 for a 3-line sale, 16 for 7 lines with payment, 19 for 8 lines with payment and delivery. Migration
+`20261225000100` makes it 1 in the three cases (`supabase/tests/test_one_signal.sql`).
+
+| Processor (live channels without the Free limit) | Code | Messages/s | Processor used | Colleague sees the change p50 / p95 | Changes that arrived in the run | Sale saved p50 / p95 | Sales waiting for a resend at the end |
+|---|---|---|---|---|---|---|---|
+| 1 core | before | 522 | 1.00 (full) | 7.8 / 12.9 s | 1,486 of 1,541 | 37 / 614 ms | 0 of 129 |
+| 1 core | after | 52 | 0.61 | **0.4 / 1.5 s** | 1,552 of 1,552 | 32 / 944 ms | 0 of 129 |
+| 2 cores | before | 519 | 1.31 | 1.7 / 3.9 s | 1,363 of 1,363 | 24 / 269 ms | 2 of 134 |
+| 2 cores | after | 42 | 0.49 | **0.2 / 0.3 s** | 1,360 of 1,360 | 19 / 64 ms | 0 of 128 |
+| Half a core | before | 111 and 172 | full | 11.8 / 32.4 and 9.1 / 30.3 s | 917 of 1,366 and 1,195 of 1,570 | 0.3 / 2.8 and 0.4 / 1.9 s | 4 of 134 and 3 of 138 |
+| Half a core | after | 41 and 52 | full | 2.7 / 10.5 and 5.4 / 10.7 s | 1,011 of 1,215 and 1,180 of 1,340 | **0.9 / 7.0 and 1.4 / 7.7 s** | **8 of 127 and 18 of 130** |
+| 1 core, 4 times the pace | before | 344 | full | 10.5 / 32.5 s | 3,679 of 5,686 | 53 / 406 ms | 0 of 536 |
+| 1 core, 4 times the pace | after | 135 | full | 5.7 / 16.7 s | 4,905 of 5,353 | **0.4 / 3.7 s** | **19 of 564** |
+
+* **Below the limit it is better in everything that matters:** a colleague sees a sale in under half a second instead of 8, with less
+  processor.
+* **With the processor already full, saving a sale is slower than before.** The old flood of messages held the updates back, and
+  that left room for the sales; now every colleague reads at the same moment and competes with them. It happened in both half-core
+  runs and at 4 times the pace. No sale was lost or duplicated: the refused ones stay on the device and are resent by themselves.
+* **Today's Free plan** (0.27 of a core, 200 live devices): at the normal pace, sale p50 0.7 to 0.5 s and p95 2.0 to 2.5 s; at twice the
+  pace both versions refuse sales. The plan is the limit there, not the messages.
+
+**Resending.** With the real client code: a sale refused with a 504 used to stay on the device until another action or message (20 simulated
+minutes, 0 requests); now it is sent by itself when the wait ends (45 s in a real-time run). `app/tests/test_retries.js`.
+
+**Tried in the harness, not in the app:** each device waiting a random 0 to 3 s before reading. With 1 core, sales were saved in 22 / 43 ms
+(p50 / p95) and colleagues saw them in 1.4 / 2.9 s; with half a core it didn't help (one run: sales 2.2 / 10.3 s, 16 of 139 waiting). What is
+missing with a full processor is capacity or a cheaper read, not order.
+
+What this can't tell: the hosted server's real speed, the network, or a real phone.

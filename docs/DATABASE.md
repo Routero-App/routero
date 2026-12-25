@@ -24,7 +24,10 @@ they were when the code was translated to English (see [`GLOSSARY_ES_EN.md`](GLO
   (`routero_private.operaciones_aplicadas`).
 - **Incremental reads:** every row carries `revision`; the client asks for `routero_cambios_desde(cursor)` and the first time
   `routero_sync_compacto` (`app/public/js/COMPACT_SYNC.md`). `public.routero_senal` (one row per company, only the revision) goes
-  through Realtime to announce that there are changes: the data never travels through Realtime.
+  through Realtime to announce that there are changes: the data never travels through Realtime. Each operation moves that row
+  **once**, by a block of 100 revisions, and its rows take theirs from the block (`routero_private.siguiente_revision`,
+  `20261225000100`): one message per sale instead of one per row. Revisions are unique and increasing per company, but not
+  consecutive; an operation that writes to the tables without `reclamar_op` still gets its own block.
 
 ## 2. Business tables (`public`)
 
@@ -114,10 +117,11 @@ Findings, not bugs in themselves, but they need to be known:
   `20261203000300_routero_sin_piloto.sql`. A new database creates and drops them; nothing remains, but the consolidated file still
   names the pilot (`docs/CONTRIBUTING.md`, §7).
 - The comment in `20261127000100_routero_sondeo_ligero.sql` describes a poll every 20 s; today the client syncs on the Realtime
-  signal and on the person's own action (rule 10), and the 20,000 in `04-entity-sync.js` is the base wait between retries.
+  signal and on the person's own action (rule 10), and the 20,000 in `04-entity-sync.js` is the base wait before resending work the
+  server refused for being overloaded.
 
 ## 8. How to test it
 
 `PGTZ=UTC PGURL=postgres://postgres:PASSWORD@localhost:5432 bash supabase/tests/sql.sh` on a **disposable** PostgreSQL: it applies
-every migration in order and runs the 46 `test_*.sql` files plus four Node tests against PostgreSQL. Never against a hosted
+every migration in order and runs the 47 `test_*.sql` files plus four Node tests against PostgreSQL. Never against a hosted
 Supabase. See [`TESTING.md`](TESTING.md) §5 and `supabase/tests/README.md`.

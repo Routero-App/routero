@@ -64,8 +64,8 @@ same snapshot while the tab is open; the incremental read does not start before 
 app, Dec 3 2026): every opening of the company starts a new first sync, and `LP.syncEntidad.abrir()` rejects — the login screen stays —
 until that first read has completed.
 
-The pages are separate calls, so the "snapshot" is not one database snapshot; it does not need to be. Every write takes its revision
-from `routero_senal` with a row lock held until commit, so when the first call reads `tope` every row with a revision `<= tope` is
+The pages are separate calls, so the "snapshot" is not one database snapshot; it does not need to be. Every write takes its revisions
+from `routero_senal` (a block per operation) with a row lock held until commit, so when the first call reads `tope` every row with a revision `<= tope` is
 already committed, and every later write gets a revision `> tope` and comes again through `routero_cambios_desde(tope)`, in its current
 state. A row that changes between two pages is "recent" (its revision is `> tope`), so a sale never misses its lines and payments, and
 a route never misses a stop. Tombstones up to `tope` are not needed (those rows are already gone from the tables); tombstones after it

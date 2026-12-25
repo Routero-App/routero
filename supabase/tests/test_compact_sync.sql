@@ -161,6 +161,7 @@ begin
       where e->>'entidad' = 'movimientos' and e->'fila'->>'variante_id' = pg_temp.id('d9',1)::text) = 99, '2c aggregate + recent rows = 99 (server total)');
   -- an old-dated movement written AFTER the snapshot (revision > tope): not in the aggregate of that tope, but cambios_desde(tope) sends it
   reset role;
+  perform routero_private.bloquear_senal(ea); -- a later write is another operation, with its own block of revisions
   insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo,creado_en) values (ea,pg_temp.id('6a',7),pg_temp.id('d9',1),7,'entrada',now()-interval '400 days');
   set local role authenticated; perform pg_temp.como(pg_temp.u(1));
   r := public.routero_sync_compacto(ea, 'inicial', t, (x->>'corte')::date, 90, 'existencias', null, 1000);

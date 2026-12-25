@@ -23,6 +23,8 @@
      routero_cambios_desde from the snapshot revision. Older history loads on demand (loadHistory).
    - Triggers (events only, no polling): on opening, with every write, when the connection returns, when the tab becomes
      visible again, with the Realtime signal (routero_senal) and when the indicator is tapped.
+     One timer exists, resendWhenWaitEnds: only for this person's own unsent work after the server refused it for being
+     overloaded, because no event tells a device that the server has room again. Without unsent work it is never set.
      There is ONE Realtime subscription: other screens (the dashboard) hook in with alSenal(fn).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
@@ -50,7 +52,8 @@ LP.syncEntidad = (function () {
     COMPACT_PAGE = 2000;
   var historyPage = null,
     historyInProgress = null;
-  var text = "";
+  var text = "",
+    resendTimer = 0;
 
   function D() {
     return LP.datos;
@@ -2918,6 +2921,8 @@ LP.syncEntidad = (function () {
         lastError = "";
         cycleError = null;
         retries.exito();
+        clearTimeout(resendTimer);
+        resendTimer = 0;
         if (n) refreshScreen();
         if (!expect || !n) break;
       }
@@ -2926,10 +2931,17 @@ LP.syncEntidad = (function () {
       if (e.status === 401 || /^PGRST30[12]$/.test(e.code)) requestSession();
       lastError = e.message;
       cycleError = e;
-      retries.fallo(e); // overload (429/5xx/57014/timeouts): the next triggers (Realtime signal, user action, reconnect) are skipped until the backoff ends; queued ops stay "pendiente"
+      retries.fallo(e); // overload (429/5xx/57014/timeouts): the next triggers (Realtime signal, user action, reconnect) are skipped until the backoff ends; queued ops stay "pendiente" and resendWhenWaitEnds sends them
     } finally {
       show();
     }
+  }
+  function resendWhenWaitEnds() {
+    if (resendTimer || !retries.enEspera() || !accounts().pendientes) return;
+    resendTimer = setTimeout(function () {
+      resendTimer = 0;
+      sync();
+    }, retries.restante());
   }
   /** Syncs now. If a cycle is already running, asks for another when it finishes and returns the same promise. */
   function sync() {
@@ -2938,7 +2950,10 @@ LP.syncEntidad = (function () {
       again = true;
       return running;
     }
-    if (retries.enEspera()) return Promise.resolve(); // server overloaded: signals, reconnects and writes wait for the backoff
+    if (retries.enEspera()) {
+      resendWhenWaitEnds(); // server overloaded: signals, reconnects and writes wait for the backoff
+      return Promise.resolve();
+    }
     running = (async function () {
       try {
         while (historyPage) {
@@ -2954,6 +2969,7 @@ LP.syncEntidad = (function () {
         } while (again && ctx() && !retries.enEspera());
       } finally {
         running = null;
+        resendWhenWaitEnds();
       }
     })();
     return running;

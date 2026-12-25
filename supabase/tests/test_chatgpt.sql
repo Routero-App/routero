@@ -58,14 +58,14 @@ begin
     update public.clientes set datos='{}';
     raise exception 'escritura directa permitida';
   exception when insufficient_privilege then null; end;
-  -- Since 20261118000100 every row change takes the next company revision through a trigger, so the signal is no
-  -- longer the constant 2 after the first change: it must move by exactly one and match the revision in the answer.
+  -- Every operation moves the signal once, by its own block of 100 revisions (20261225000100), and the resend moves nothing:
+  -- it must advance by exactly one block and match the revision in the answer.
   rev0 := (select revision from public.routero_senal where empresa_id=a);
   x := public.routero_aplicar(a,op,'clientes',ca,1,'{"nombre":"Prueba"}');
   if x->>'estado' <> 'aplicada' or x->>'version' <> '2'
     or public.routero_aplicar(a,op,'clientes',ca,1,'{"nombre":"Prueba"}') <> x
-    or (select revision from public.routero_senal where empresa_id=a) <> rev0 + 1
-    or (x->>'revision')::bigint <> rev0 + 1 then
+    or (select revision from public.routero_senal where empresa_id=a) <> rev0 + 100
+    or (x->>'revision')::bigint <> rev0 + 100 then
     raise exception 'version o reintento incorrecto';
   end if;
   if public.routero_aplicar(a,gen_random_uuid(),'clientes',ca,1,'{"nombre":"Viejo"}')->>'estado'

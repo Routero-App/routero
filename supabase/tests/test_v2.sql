@@ -322,10 +322,10 @@ begin
   c := public.routero_cambios_desde(ea, rev_senal + 5, 10);
   if c->>'estado' <> 'cursor_invalido' then raise exception '7h cursor futuro'; end if;
   perform pg_temp.falla(format($f$select public.routero_cambios_desde(%L,-1,10)$f$, ea), '22023');
-  -- a new change advances the cursor and is the only thing that arrives
+  -- a new change advances the cursor by its block of 100 revisions (20261225000100) and is the only thing that arrives
   perform public.routero_aplicar(ea, gen_random_uuid(), 'clientes', pg_temp.id('c1',1), 1, '{"telefono":"555"}');
   c := public.routero_cambios_desde(ea, rev_senal, 10);
-  if jsonb_array_length(c->'cambios') <> 1 or c->'cambios'->0->>'entidad' <> 'clientes' or (c->>'revision')::bigint <> rev_senal + 1 then raise exception '7i cambio incremental: %', c; end if;
+  if jsonb_array_length(c->'cambios') <> 1 or c->'cambios'->0->>'entidad' <> 'clientes' or (c->>'revision')::bigint <> rev_senal + 100 then raise exception '7i cambio incremental: %', c; end if;
   -- seller: no routes, stops or config; sees sales
   perform pg_temp.como(pg_temp.u(3));
   c := public.routero_cambios_desde(ea, 0, 500);

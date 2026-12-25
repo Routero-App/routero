@@ -95,9 +95,11 @@ In Routero mode (`15-login.js` and `04-entity-sync.js`):
    `public/js/COMPACT_SYNC.md`) and then by cursor (`routero_cambios_desde`).
 2. Every write is sent **right away** as an operation with its own identifier to `routero_aplicar` or to that action's function
    (`routero_venta_confirmar`, `routero_abono_registrar`…). Retries use the same identifier, so the server never applies anything
-   twice (`routero_private.operaciones_aplicadas`).
+   twice (`routero_private.operaciones_aplicadas`). If the server refuses one for being overloaded, the app sends it again by itself when
+   the wait between retries ends (40 s, doubling up to 5 min). That is the only timer: it exists only while this person has unsent
+   work, and it never asks for other people's changes.
 3. Other people's changes arrive by **event**: a single Realtime subscription to `routero_senal` (only the revision, never the
-   data), returning to the tab, reconnecting or the person's own action. There is no polling (rule 10 of `AGENTS.md`).
+   data; one message per operation, however many rows it writes), returning to the tab, reconnecting or the person's own action. There is no polling (rule 10 of `AGENTS.md`).
 4. The real security is on the server (read-only RLS + functions; see [`SECURITY.md`](SECURITY.md)). The client only hides what
    cannot be done.
 

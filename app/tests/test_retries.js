@@ -2,7 +2,8 @@
    tests/test_retries.js — Backoff on server overload (pure Node)
    Usage: node tests/test_retries.js
    Covers LP.util.isOverload / indicatedWait / createRetries (js/02-util.js) and that a 504, a 57014 or a 429 when sending a
-   queued operation leaves it "pendiente" (never "rechazada") and slows the following cycles (js/04-entity-sync.js).
+   queued operation leaves it "pendiente" (never "rechazada"), slows the following cycles and is resent by itself when the
+   wait ends (js/04-entity-sync.js).
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -186,7 +187,7 @@ var P1 = A.P1,
   C1 = A.C1,
   COMPANY = A.EMP;
 function server() {
-  var s = { llamadas: [], falla: null, ventas: 0 };
+  var s = { llamadas: [], opIds: [], falla: null, ventas: 0 };
   var rows = [
     {
       entidad: "productos",
@@ -227,6 +228,9 @@ function server() {
         return {
           abortSignal: async function () {
             s.llamadas.push(name);
+            if (args.p_op) s.opIds.push(args.p_op);
+            if (name === "routero_cambios_desde" && s.lecturaFalla)
+              return Object.assign({ data: null }, s.lecturaFalla);
             if (name === "routero_cambios_desde")
               return {
                 data: { estado: "ok", revision: 3, hay_mas: false, cambios: args.p_revision >= 3 ? [] : rows },
@@ -372,6 +376,98 @@ test("A running cycle is not duplicated: two triggers in a row share the same ru
     p2 = m.S.sincronizar();
   assert.equal(p1, p2);
   await p1;
+});
+
+/* ---------------- The refused sale is resent by itself (nobody touches the device) ---------------- */
+// Timers of the resend's size (the shortest wait is 32 s) are kept in a list and fired by hand; the rest run for real.
+function waits(m, rel) {
+  var list = [],
+    set = m.ctx.setTimeout,
+    clear = m.ctx.clearTimeout;
+  m.ctx.setTimeout = function (fn, ms) {
+    if (!(ms >= 20000)) return set.apply(null, arguments);
+    var t = { fn: fn, ms: ms };
+    list.push(t);
+    return t;
+  };
+  m.ctx.clearTimeout = function (t) {
+    if (list.indexOf(t) >= 0) list.splice(list.indexOf(t), 1);
+    else clear(t);
+  };
+  return {
+    list: list,
+    fire: async function () {
+      var t = list.shift();
+      rel.avanzar(t.ms);
+      t.fn();
+      await A.reposo(m);
+    },
+  };
+}
+async function withWaits() {
+  var m = await A.arrancar(A.nuevoMundo({ srv: server(), sinCompacto: true }));
+  await m.S.sincronizar();
+  await A.reposo(m);
+  var rel = clock(m);
+  return { m: m, rel: rel, w: waits(m, rel) };
+}
+async function sell(m) {
+  A.ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
+  await A.asentar(m);
+  await A.reposo(m);
+}
+test("A refused sale is resent by itself, once and with the same op_id, when the wait ends", async function () {
+  var x = await withWaits(),
+    m = x.m;
+  m.srv.falla = CASOS[0][1];
+  await sell(m);
+  assert.equal(x.w.list.length, 1, "one timer");
+  assert.ok(x.w.list[0].ms >= 32000 && x.w.list[0].ms <= 48000, "the backoff's own wait: " + x.w.list[0].ms);
+  for (var i = 0; i < 5; i++) await m.S.sincronizar();
+  assert.equal(x.w.list.length, 1, "other triggers during the wait don't add timers");
+  m.srv.falla = null;
+  await x.w.fire();
+  assert.equal(m.srv.ventas, 1);
+  assert.equal(A.ops(m).length, 0);
+  assert.equal(m.srv.opIds.length, 2);
+  assert.equal(m.srv.opIds[0], m.srv.opIds[1], "same op_id: the server can't register the sale twice");
+  assert.equal(x.w.list.length, 0, "nothing left scheduled");
+});
+test("If the server keeps refusing, each resend waits longer and the sale stays pending", async function () {
+  var x = await withWaits(),
+    m = x.m,
+    seen = [];
+  m.srv.falla = CASOS[0][1];
+  await sell(m);
+  for (var i = 0; i < 4; i++) {
+    seen.push(x.w.list[0].ms);
+    await x.w.fire();
+    assert.equal(x.w.list.length, 1);
+    assert.equal(A.ops(m)[0].estado, "pendiente");
+  }
+  assert.ok(seen[1] > seen[0] && seen[2] > seen[1] && seen[3] > seen[2], seen.join(" < "));
+  assert.equal(m.srv.opIds.length, 5, "one attempt per wait");
+});
+test("Overload with nothing unsent sets no timer; a sale made during the wait does", async function () {
+  var x = await withWaits(),
+    m = x.m;
+  m.srv.lecturaFalla = CASOS[0][1];
+  await m.S.sincronizar();
+  await A.reposo(m);
+  assert.equal(x.w.list.length, 0, "reading is not retried on a timer");
+  m.srv.lecturaFalla = null;
+  await sell(m);
+  assert.equal(m.srv.ventas, 0, "it respects the wait");
+  assert.equal(x.w.list.length, 1);
+  await x.w.fire();
+  assert.equal(m.srv.ventas, 1);
+});
+test("A final rejection is not resent", async function () {
+  var x = await withWaits();
+  x.m.srv.falla = { error: { message: "variante invalida", code: "22023" }, status: 400 };
+  await sell(x.m);
+  assert.equal(A.ops(x.m)[0].estado, "rechazada");
+  assert.equal(x.w.list.length, 0);
 });
 
 (async function () {

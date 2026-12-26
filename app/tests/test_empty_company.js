@@ -310,7 +310,7 @@ check("Test material: generic, local, marked demo, with no server operations or 
       lineas: [{ productoId: D.productos()[0].id, varianteId: v1.id, descripcion: "x", cajas: 2, precio: v1.precio }],
       entrega: { fecha: "2030-01-01", camionId: "" },
     },
-    { metodo: "Efectivo", recibido: 5000 }
+    { metodo: "Efectivo", recibido: 100 }
   );
   assert.equal(r.venta.demo, true);
   assert.equal(r.venta.ticket, 90007);
@@ -326,7 +326,12 @@ check("Test material: generic, local, marked demo, with no server operations or 
   D.guardarCliente(realCustomers(D)[0]);
   D.recibirMercancia([{ varianteId: v1.id, cajas: 3, costo: 100 }], "entrada de prueba");
   D.ajustarExistencia(v1.id, 50, "conteo");
-  D.registrarPago({ clienteId: r.venta.clienteId, monto: 100, metodo: "Efectivo" });
+  D.registrarPago({
+    clienteId: r.venta.clienteId,
+    monto: 100,
+    metodo: "Efectivo",
+    aplicaciones: [{ ventaId: r.venta.id, ticket: r.venta.ticket, monto: 100 }],
+  });
   assert.equal(D.pagos()[D.pagos().length - 1].demo, true);
   D.anularVenta(r.venta.id, "prueba");
   D.actualizarEntrega(D.ventas()[0].id, { estado: "entregado" });

@@ -586,8 +586,8 @@ check(
   async function () {
     var before = summary(COMP, "0"),
       n = 0;
-    assert.notEqual(COMP.S.historyNotice(), "");
-    assert.equal(COMP.S.historyNotice("2999-01-01"), "", "no notice for a period inside the window");
+    assert.ok(COMP.S.historyNotice(), "the notice shows while history is missing");
+    assert.equal(COMP.S.historyNotice("2999-01-01"), null, "no notice for a period inside the window");
     COMP.srv.reiniciarCuenta();
     var ok = await COMP.S.loadHistory(function (k) {
       n = k;
@@ -620,7 +620,7 @@ check(
     A.eq(b, a, "everything the same, including every sale and payment");
     A.eq(b.existencias, before.existencias, "stock unchanged by the history");
     assert.equal(COMP.S.historial(), null);
-    assert.equal(COMP.S.historyNotice(), "");
+    assert.equal(COMP.S.historyNotice(), null);
     await COMP.S.sincronizar();
     A.eq(summary(COMP, "0"), a, "a later sync changes nothing");
   }

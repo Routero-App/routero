@@ -331,6 +331,7 @@ files.forEach(function (f) {
     if (!/[A-Za-záéíóúñÁÉÍÓÚÑ]{2}/.test(t)) return;
     if (/^\s*(https?:|\/|\.\/|#)/.test(t)) return;
     if (/\bLP\.t\(/.test(t)) return;
+    if (/\b(class|style):\s*$/.test(s.slice(0, l.ini))) return; // dom(tag, { class: "..." }): CSS names, never shown
     if (!huele(t)) return;
     if (permitido(f, t.trim()) || permitido(f, t)) return;
     if (process.env.I18N_VOLCAR) {

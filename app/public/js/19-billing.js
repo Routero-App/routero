@@ -5,7 +5,6 @@ var LP = (window.LP = window.LP || {});
 LP.billingUI = (function () {
   "use strict";
   var active = null,
-    esc = LP.util.esc,
     support = "routero.support@gmail.com";
   function t(k, p) {
     return LP.t("bill." + k, p);
@@ -111,22 +110,14 @@ LP.billingUI = (function () {
     if (!a) return;
     a.revision++;
     if (a.auth) a.auth.unsubscribe();
-    a.el.innerHTML = "";
+    dom.fill(a.el);
   }
   function field(id, key, placeholder, extra) {
-    return (
-      '<div class="campo' +
-      (extra ? " fact-wide" : "") +
-      '"><label for="' +
-      id +
-      '">' +
-      esc(t(key)) +
-      "</label>" +
-      '<input disabled id="' +
-      id +
-      '" placeholder="' +
-      esc(placeholder) +
-      '" autocomplete="off"></div>'
+    return dom(
+      "div",
+      { class: "campo" + (extra ? " fact-wide" : "") },
+      dom("label", { for: id }, t(key)),
+      dom("input", { disabled: true, id: id, placeholder: placeholder, autocomplete: "off" })
     );
   }
   function fns(p) {
@@ -139,48 +130,38 @@ LP.billingUI = (function () {
     ].forEach(function (m) {
       if (p.modulos.indexOf(m[0]) >= 0) keys.push(m[1]);
     });
-    return keys
-      .map(function (k) {
-        return "<li>" + esc(t("feature." + k)) + "</li>";
-      })
-      .join("");
+    return keys.map(function (k) {
+      return dom("li", null, t("feature." + k));
+    });
   }
   function card(p, a) {
-    return (
-      '<label class="fact-plan" data-fact-card="' +
-      esc(p.id) +
-      '"><input type="radio" name="fact-plan" value="' +
-      esc(p.id) +
-      '"' +
-      (a.plan === p.id ? " checked" : "") +
-      ">" +
-      (p.id === "distribucion" ? '<span class="fact-tag">' + esc(t("recommended")) + "</span>" : "") +
-      "<strong>" +
-      esc(name(p)) +
-      "</strong>" +
-      (p.propio ? '<span class="fact-tag">' + esc(t("yourPrice")) + "</span>" : "") +
-      (a.pagos && a.ciclo === "anual" && cents(p.anual_centavos)
-        ? '<span class="fact-price"><b>' +
-          esc(money(p.anual_centavos, p.moneda)) +
-          "</b><small>" +
-          esc(t("perYear")) +
-          "</small></span>"
-        : '<span class="fact-price"><b>' +
-          esc(money(p.mensual_centavos, p.moneda)) +
-          "</b><small>" +
-          esc(t("perMonth")) +
-          "</small></span>") +
-      '<span class="sub">' +
-      esc(p.usuarios === null ? t("teamCustom") : t("team", { n: p.usuarios })) +
-      "</span>" +
-      (p.id === a.actual.plan_id ? '<span class="fact-current sub">' + esc(t("current")) + "</span>" : "") +
-      "<ul>" +
-      fns(p) +
-      "</ul></label>"
+    return dom(
+      "label",
+      { class: "fact-plan", "data-fact-card": p.id },
+      dom("input", { type: "radio", name: "fact-plan", value: p.id, checked: a.plan === p.id }),
+      p.id === "distribucion" ? dom("span", { class: "fact-tag" }, t("recommended")) : null,
+      dom("strong", null, name(p)),
+      p.propio ? dom("span", { class: "fact-tag" }, t("yourPrice")) : null,
+      a.pagos && a.ciclo === "anual" && cents(p.anual_centavos)
+        ? dom(
+            "span",
+            { class: "fact-price" },
+            dom("b", null, money(p.anual_centavos, p.moneda)),
+            dom("small", null, t("perYear"))
+          )
+        : dom(
+            "span",
+            { class: "fact-price" },
+            dom("b", null, money(p.mensual_centavos, p.moneda)),
+            dom("small", null, t("perMonth"))
+          ),
+      dom("span", { class: "sub" }, p.usuarios === null ? t("teamCustom") : t("team", { n: p.usuarios })),
+      p.id === a.actual.plan_id ? dom("span", { class: "fact-current sub" }, t("current")) : null,
+      dom("ul", null, fns(p))
     );
   }
   function line(k, v) {
-    return '<div class="fact-line"><dt>' + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>";
+    return dom("div", { class: "fact-line" }, dom("dt", null, k), dom("dd", null, v));
   }
   function chosen(a) {
     return a.planes.filter(function (p) {
@@ -195,48 +176,57 @@ LP.billingUI = (function () {
     a.el.querySelectorAll("[data-fact-card]").forEach(function (el) {
       el.classList.toggle("fact-selected", el.getAttribute("data-fact-card") === a.plan);
     });
-    a.el.querySelector("#fact-summary").innerHTML =
-      "<h2>" +
-      esc(t("summary")) +
-      "</h2><p><strong>" +
-      esc(name(p)) +
-      "</strong></p><dl>" +
-      line(t("monthly"), money(total.mensual, m)) +
-      (total.alta ? line(t("activation"), money(total.alta, m)) : "") +
-      line(t("assisted"), a.asistencia ? money(total.asistencia, m) : t("notSelected")) +
-      line(t("beforeTax"), money(total.antesImpuestos, m)) +
-      line(t("tax"), t("taxLater")) +
-      "</dl>" +
-      '<div class="fact-repeat"><span>' +
-      esc(t("recurring")) +
-      "</span><strong>" +
-      esc(money(total.mensual, m)) +
-      "</strong> " +
-      esc(t("perMonth")) +
-      "</div>" +
-      '<p class="sub">' +
-      esc(t("finalTotal")) +
-      '</p><div class="fact-terms"><p class="sub">' +
-      esc(t("consentPreview")) +
-      "</p>" +
-      '<label><input type="checkbox" disabled><span>' +
-      esc(t("termsPrefix")) +
-      ' <a href="legal/terminos.html" target="_blank" rel="noopener">' +
-      esc(t("terms")) +
-      "</a></span></label>" +
-      '<label><input type="checkbox" disabled><span>' +
-      esc(t("privacyPrefix")) +
-      ' <a href="legal/privacidad.html" target="_blank" rel="noopener">' +
-      esc(t("privacy")) +
-      "</a></span></label>" +
-      '<label><input type="checkbox" disabled><span>' +
-      esc(t("recurringConsent")) +
-      "</span></label></div>" +
-      '<button type="button" class="btn btn-primario" id="fact-review">' +
-      esc(t("review")) +
-      '</button><p class="sub mt-s">' +
-      esc(t("noCharge")) +
-      "</p>";
+    dom.fill(a.el.querySelector("#fact-summary"), [
+      dom("h2", null, t("summary")),
+      dom("p", null, dom("strong", null, name(p))),
+      dom(
+        "dl",
+        null,
+        line(t("monthly"), money(total.mensual, m)),
+        total.alta ? line(t("activation"), money(total.alta, m)) : null,
+        line(t("assisted"), a.asistencia ? money(total.asistencia, m) : t("notSelected")),
+        line(t("beforeTax"), money(total.antesImpuestos, m)),
+        line(t("tax"), t("taxLater"))
+      ),
+      dom(
+        "div",
+        { class: "fact-repeat" },
+        dom("span", null, t("recurring")),
+        dom("strong", null, money(total.mensual, m)),
+        " " + t("perMonth")
+      ),
+      dom("p", { class: "sub" }, t("finalTotal")),
+      dom(
+        "div",
+        { class: "fact-terms" },
+        dom("p", { class: "sub" }, t("consentPreview")),
+        dom(
+          "label",
+          null,
+          dom("input", { type: "checkbox", disabled: true }),
+          dom(
+            "span",
+            null,
+            t("termsPrefix") + " ",
+            dom("a", { href: "legal/terminos.html", target: "_blank", rel: "noopener" }, t("terms"))
+          )
+        ),
+        dom(
+          "label",
+          null,
+          dom("input", { type: "checkbox", disabled: true }),
+          dom(
+            "span",
+            null,
+            t("privacyPrefix") + " ",
+            dom("a", { href: "legal/privacidad.html", target: "_blank", rel: "noopener" }, t("privacy"))
+          )
+        ),
+        dom("label", null, dom("input", { type: "checkbox", disabled: true }), dom("span", null, t("recurringConsent")))
+      ),
+      dom("button", { type: "button", class: "btn btn-primario", id: "fact-review" }, t("review")),
+      dom("p", { class: "sub mt-s" }, t("noCharge")),
+    ]);
     a.el.querySelector("#fact-review").onclick = function () {
       review(a);
     };
@@ -247,40 +237,36 @@ LP.billingUI = (function () {
       total = totals(p, a.asistencia);
     LP.ui.modal({
       titulo: t("reviewTitle"),
-      html:
-        "<p>" +
-        esc(t("reviewIntro")) +
-        "</p><dl>" +
-        line(t("selectedPlan"), name(p)) +
-        line(t("beforeTax"), money(total.antesImpuestos, p.moneda)) +
-        line(t("recurring"), money(total.mensual, p.moneda) + " " + t("perMonth")) +
-        '</dl><p class="sub">' +
-        esc(t("unchanged")) +
-        "</p>",
+      contenido: [
+        dom("p", null, t("reviewIntro")),
+        dom(
+          "dl",
+          null,
+          line(t("selectedPlan"), name(p)),
+          line(t("beforeTax"), money(total.antesImpuestos, p.moneda)),
+          line(t("recurring"), money(total.mensual, p.moneda) + " " + t("perMonth"))
+        ),
+        dom("p", { class: "sub" }, t("unchanged")),
+      ],
       botones: [{ texto: t("backPreview") }],
     });
   }
   function consents(a) {
     var link = function (href, k) {
-      return ' <a href="' + href + '" target="_blank" rel="noopener">' + esc(t(k)) + "</a>";
+      return [" ", dom("a", { href: href, target: "_blank", rel: "noopener" }, t(k))];
     };
     return [
-      ["terminos", esc(t("termsPrefix")) + link("legal/terminos.html", "terms")],
-      ["privacidad", esc(t("privacyPrefix")) + link("legal/privacidad.html", "privacy")],
-      ["recurrente", esc(t(a.ciclo === "anual" ? "recurringConsentYear" : "recurringConsentLive"))],
-    ]
-      .map(function (c) {
-        return (
-          '<label><input type="checkbox" data-fact-consent="' +
-          c[0] +
-          '"' +
-          (a.cons[c[0]] ? " checked" : "") +
-          "><span>" +
-          c[1] +
-          "</span></label>"
-        );
-      })
-      .join("");
+      ["terminos", [t("termsPrefix"), link("legal/terminos.html", "terms")]],
+      ["privacidad", [t("privacyPrefix"), link("legal/privacidad.html", "privacy")]],
+      ["recurrente", t(a.ciclo === "anual" ? "recurringConsentYear" : "recurringConsentLive")],
+    ].map(function (c) {
+      return dom(
+        "label",
+        null,
+        dom("input", { type: "checkbox", "data-fact-consent": c[0], checked: a.cons[c[0]] }),
+        dom("span", null, c[1])
+      );
+    });
   }
   function ready(a) {
     var p = chosen(a);
@@ -299,7 +285,7 @@ LP.billingUI = (function () {
       p = chosen(a);
     return !!(o && p && p.id === o.plan_id && a.ciclo === "mensual" && p.en_linea);
   }
-  function offerHtml(a, p) {
+  function offerNode(a, p) {
     var o = a.oferta,
       v = {
         total: money(o.monto_centavos, p.moneda),
@@ -307,14 +293,16 @@ LP.billingUI = (function () {
         months: o.meses,
         monthly: money(p.mensual_centavos, p.moneda),
       };
-    return (
-      '<div class="fact-offer"><label><input type="checkbox" id="fact-offer"' +
-      (a.usarOferta ? " checked" : "") +
-      "><span><strong>" +
-      esc(t("offerLabel", v)) +
-      '</strong></span></label><p class="sub">' +
-      esc(t("offerNote", v)) +
-      "</p></div>"
+    return dom(
+      "div",
+      { class: "fact-offer" },
+      dom(
+        "label",
+        null,
+        dom("input", { type: "checkbox", id: "fact-offer", checked: a.usarOferta }),
+        dom("span", null, dom("strong", null, t("offerLabel", v)))
+      ),
+      dom("p", { class: "sub" }, t("offerNote", v))
     );
   }
   function purchaseSummary(a) {
@@ -329,47 +317,43 @@ LP.billingUI = (function () {
       el.classList.toggle("fact-selected", el.getAttribute("data-fact-card") === a.plan);
     });
     var box = a.el.querySelector("#fact-summary");
-    box.innerHTML =
-      "<h2>" +
-      esc(t("summary")) +
-      "</h2><p><strong>" +
-      esc(name(p)) +
-      "</strong></p>" +
-      (offer ? offerHtml(a, p) : "") +
-      "<dl>" +
-      line(t(total.anual ? "yearly" : "monthly"), money(total.recurrente, m)) +
-      (total.alta ? line(t("activation"), money(total.alta, m)) : "") +
-      line(t("assisted"), a.asistencia ? money(total.asistencia, m) : t("notSelected")) +
-      (withOffer
-        ? line(t("offerToday"), money(a.oferta.monto_centavos + total.alta + total.asistencia, m))
-        : line(t("beforeTax"), money(total.antesImpuestos, m))) +
-      line(t("tax"), t("taxStripe")) +
-      "</dl>" +
-      (p.persona_extra_centavos !== null && p.usuarios !== null
-        ? '<p class="sub">' +
-          esc(t("extraInfo", { n: p.usuarios, amount: money(p.persona_extra_centavos, m) })) +
-          "</p>"
-        : "") +
-      '<div class="fact-terms">' +
-      consents(a) +
-      "</div>" +
-      (online
-        ? '<button type="button" class="btn btn-primario" id="fact-pay"' +
-          (a.enviando ? " disabled" : "") +
-          (a.enviando ? ' aria-busy="true"' : "") +
-          ">" +
-          esc(t(a.enviando ? "redirecting" : "pay")) +
-          '</button><p class="sub mt-s">' +
-          esc(t("stripeNote")) +
-          "</p>"
-        : '<p role="status">' +
-          esc(t("notOnline")) +
-          ' <a href="mailto:' +
-          esc(support) +
-          '">' +
-          esc(support) +
-          "</a></p>") +
-      '<p role="alert" class="fact-err" id="fact-err"></p>';
+    dom.fill(box, [
+      dom("h2", null, t("summary")),
+      dom("p", null, dom("strong", null, name(p))),
+      offer ? offerNode(a, p) : null,
+      dom(
+        "dl",
+        null,
+        line(t(total.anual ? "yearly" : "monthly"), money(total.recurrente, m)),
+        total.alta ? line(t("activation"), money(total.alta, m)) : null,
+        line(t("assisted"), a.asistencia ? money(total.asistencia, m) : t("notSelected")),
+        withOffer
+          ? line(t("offerToday"), money(a.oferta.monto_centavos + total.alta + total.asistencia, m))
+          : line(t("beforeTax"), money(total.antesImpuestos, m)),
+        line(t("tax"), t("taxStripe"))
+      ),
+      p.persona_extra_centavos !== null && p.usuarios !== null
+        ? dom("p", { class: "sub" }, t("extraInfo", { n: p.usuarios, amount: money(p.persona_extra_centavos, m) }))
+        : null,
+      dom("div", { class: "fact-terms" }, consents(a)),
+      online
+        ? [
+            dom(
+              "button",
+              {
+                type: "button",
+                class: "btn btn-primario",
+                id: "fact-pay",
+                disabled: a.enviando,
+                "aria-busy": a.enviando ? "true" : null,
+              },
+              t(a.enviando ? "redirecting" : "pay")
+            ),
+            dom("p", { class: "sub mt-s" }, t("stripeNote")),
+          ]
+        : dom("p", { role: "status" }, t("notOnline") + " ", dom("a", { href: "mailto:" + (support || "") }, support)),
+      dom("p", { role: "alert", class: "fact-err", id: "fact-err" }),
+    ]);
     var of = box.querySelector("#fact-offer");
     if (of)
       of.onchange = function () {
@@ -489,73 +473,101 @@ LP.billingUI = (function () {
     if (a.ciclo === "anual" && !yearlyPossible) a.ciclo = "mensual";
     var sub = document.getElementById("subtitulo");
     if (sub && sub.textContent === t("subtitle")) sub.textContent = t("subtitleLive");
-    a.el.innerHTML =
-      '<div class="facturacion">' +
-      (a.facturacion
-        ? '<div class="fact-aviso" role="status">' +
-          LP.ui.IC.pagos +
-          "<span>" +
-          esc(t("manageInfo")) +
-          '</span> <button type="button" class="btn" id="fact-portal">' +
-          esc(t("manage")) +
-          "</button></div>"
-        : "") +
-      '<div class="fact-intro"><h2>' +
-      esc(t("intro")) +
-      '</h2><p class="sub">' +
-      esc(t("introLive")) +
-      "</p></div>" +
-      '<div class="fact-layout"><div class="fact-main"><fieldset class="fact-section"><legend>' +
-      esc(t("choose")) +
-      "</legend>" +
-      '<div class="fact-cycle" role="radiogroup" aria-label="' +
-      esc(t("cycle")) +
-      '">' +
-      '<label><input type="radio" name="fact-ciclo" value="mensual"' +
-      (a.ciclo !== "anual" ? " checked" : "") +
-      "> " +
-      esc(t("cycleMonthly")) +
-      "</label>" +
-      '<label><input type="radio" name="fact-ciclo" value="anual"' +
-      (a.ciclo === "anual" ? " checked" : "") +
-      (yearlyPossible ? "" : " disabled") +
-      "> " +
-      esc(t("cycleYearly")) +
-      "</label></div>" +
-      '<div class="fact-plans">' +
-      a.planes
-        .map(function (x) {
-          return card(x, a);
-        })
-        .join("") +
-      '</div><div class="fact-setup"><input id="fact-assisted" type="checkbox"' +
-      (a.asistencia ? " checked" : "") +
-      (!available ? " disabled" : "") +
-      ">" +
-      '<label for="fact-assisted"><strong>' +
-      esc(
-        available ? t("assistedPrice", { amount: money(p.asistencia_centavos, p.moneda) }) : t("assistedUnavailable")
-      ) +
-      '</strong><span class="sub">' +
-      esc(t("assistedInfo")) +
-      "</span></label></div></fieldset>" +
-      '<section class="fact-section"><h2>' +
-      esc(t("howPay")) +
-      '</h2><div class="fact-method">' +
-      LP.ui.IC.pagos +
-      "<span>" +
-      esc(t("stripeInfo")) +
-      "</span></div></section></div>" +
-      '<aside class="fact-summary"><section class="fact-section" id="fact-summary" aria-live="polite"></section>' +
-      '<section class="fact-section"><h2>' +
-      esc(t("help")) +
-      '</h2><p class="sub">' +
-      esc(t("helpInfo")) +
-      '</p><a href="mailto:' +
-      esc(support) +
-      '">' +
-      esc(support) +
-      "</a></section></aside></div></div>";
+    dom.fill(
+      a.el,
+      dom(
+        "div",
+        { class: "facturacion" },
+        a.facturacion
+          ? dom(
+              "div",
+              { class: "fact-aviso", role: "status" },
+              LP.ui.IC.pagos,
+              dom("span", null, t("manageInfo")),
+              " ",
+              dom("button", { type: "button", class: "btn", id: "fact-portal" }, t("manage"))
+            )
+          : null,
+        dom("div", { class: "fact-intro" }, dom("h2", null, t("intro")), dom("p", { class: "sub" }, t("introLive"))),
+        dom(
+          "div",
+          { class: "fact-layout" },
+          dom(
+            "div",
+            { class: "fact-main" },
+            dom(
+              "fieldset",
+              { class: "fact-section" },
+              dom("legend", null, t("choose")),
+              dom(
+                "div",
+                { class: "fact-cycle", role: "radiogroup", "aria-label": t("cycle") },
+                dom(
+                  "label",
+                  null,
+                  dom("input", { type: "radio", name: "fact-ciclo", value: "mensual", checked: a.ciclo !== "anual" }),
+                  " " + t("cycleMonthly")
+                ),
+                dom(
+                  "label",
+                  null,
+                  dom("input", {
+                    type: "radio",
+                    name: "fact-ciclo",
+                    value: "anual",
+                    checked: a.ciclo === "anual",
+                    disabled: !yearlyPossible,
+                  }),
+                  " " + t("cycleYearly")
+                )
+              ),
+              dom(
+                "div",
+                { class: "fact-plans" },
+                a.planes.map(function (x) {
+                  return card(x, a);
+                })
+              ),
+              dom(
+                "div",
+                { class: "fact-setup" },
+                dom("input", { id: "fact-assisted", type: "checkbox", checked: a.asistencia, disabled: !available }),
+                dom(
+                  "label",
+                  { for: "fact-assisted" },
+                  dom(
+                    "strong",
+                    null,
+                    available
+                      ? t("assistedPrice", { amount: money(p.asistencia_centavos, p.moneda) })
+                      : t("assistedUnavailable")
+                  ),
+                  dom("span", { class: "sub" }, t("assistedInfo"))
+                )
+              )
+            ),
+            dom(
+              "section",
+              { class: "fact-section" },
+              dom("h2", null, t("howPay")),
+              dom("div", { class: "fact-method" }, LP.ui.IC.pagos, dom("span", null, t("stripeInfo")))
+            )
+          ),
+          dom(
+            "aside",
+            { class: "fact-summary" },
+            dom("section", { class: "fact-section", id: "fact-summary", "aria-live": "polite" }),
+            dom(
+              "section",
+              { class: "fact-section" },
+              dom("h2", null, t("help")),
+              dom("p", { class: "sub" }, t("helpInfo")),
+              dom("a", { href: "mailto:" + (support || "") }, support)
+            )
+          )
+        )
+      )
+    );
     a.el.querySelectorAll('[name="fact-plan"]').forEach(function (b) {
       b.onchange = function () {
         a.plan = b.value;
@@ -592,66 +604,86 @@ LP.billingUI = (function () {
     var p = chosen(a),
       available = p.asistencia_centavos !== null;
     if (!available) a.asistencia = false;
-    a.el.innerHTML =
-      '<div class="facturacion"><div class="fact-aviso" role="status">' +
-      LP.ui.IC.alerta +
-      "<span>" +
-      esc(t("preview")) +
-      "</span></div>" +
-      '<div class="fact-intro"><h2>' +
-      esc(t("intro")) +
-      '</h2><p class="sub">' +
-      esc(t("introSub")) +
-      "</p></div>" +
-      '<div class="fact-layout"><div class="fact-main"><fieldset class="fact-section"><legend>' +
-      esc(t("choose")) +
-      '</legend><div class="fact-plans">' +
-      a.planes
-        .map(function (p) {
-          return card(p, a);
-        })
-        .join("") +
-      '</div><div class="fact-setup"><input id="fact-assisted" type="checkbox"' +
-      (a.asistencia ? " checked" : "") +
-      (!available ? " disabled" : "") +
-      ">" +
-      '<label for="fact-assisted"><strong>' +
-      esc(
-        available ? t("assistedPrice", { amount: money(p.asistencia_centavos, p.moneda) }) : t("assistedUnavailable")
-      ) +
-      '</strong><span class="sub">' +
-      esc(t("assistedInfo")) +
-      "</span></label></div></fieldset>" +
-      '<section class="fact-section" aria-labelledby="fact-details-title"><h2 id="fact-details-title">' +
-      esc(t("details")) +
-      '</h2><p class="sub mb">' +
-      esc(t("detailsPreview")) +
-      "</p>" +
-      '<div class="fact-fields">' +
-      field("fact-business", "business", t("sampleBusiness"), true) +
-      field("fact-email", "email", "billing@example.com", true) +
-      field("fact-country", "country", t("sampleCountry"), false) +
-      field("fact-zip", "zip", t("zip"), false) +
-      "</div>" +
-      '<div class="fact-method mt">' +
-      LP.ui.IC.pagos +
-      "<span>" +
-      esc(t("card")) +
-      '</span></div><div class="fact-fields">' +
-      field("fact-card", "cardNumber", "•••• •••• •••• ••••", true) +
-      field("fact-expiry", "expiry", t("expiryHint"), false) +
-      field("fact-cvc", "cvc", "•••", false) +
-      "</div></section></div>" +
-      '<aside class="fact-summary"><section class="fact-section" id="fact-summary" aria-live="polite"></section>' +
-      '<section class="fact-section"><h2>' +
-      esc(t("help")) +
-      '</h2><p class="sub">' +
-      esc(t("helpInfo")) +
-      '</p><a href="mailto:' +
-      esc(support) +
-      '">' +
-      esc(support) +
-      "</a></section></aside></div></div>";
+    dom.fill(
+      a.el,
+      dom(
+        "div",
+        { class: "facturacion" },
+        dom("div", { class: "fact-aviso", role: "status" }, LP.ui.IC.alerta, dom("span", null, t("preview"))),
+        dom("div", { class: "fact-intro" }, dom("h2", null, t("intro")), dom("p", { class: "sub" }, t("introSub"))),
+        dom(
+          "div",
+          { class: "fact-layout" },
+          dom(
+            "div",
+            { class: "fact-main" },
+            dom(
+              "fieldset",
+              { class: "fact-section" },
+              dom("legend", null, t("choose")),
+              dom(
+                "div",
+                { class: "fact-plans" },
+                a.planes.map(function (p) {
+                  return card(p, a);
+                })
+              ),
+              dom(
+                "div",
+                { class: "fact-setup" },
+                dom("input", { id: "fact-assisted", type: "checkbox", checked: a.asistencia, disabled: !available }),
+                dom(
+                  "label",
+                  { for: "fact-assisted" },
+                  dom(
+                    "strong",
+                    null,
+                    available
+                      ? t("assistedPrice", { amount: money(p.asistencia_centavos, p.moneda) })
+                      : t("assistedUnavailable")
+                  ),
+                  dom("span", { class: "sub" }, t("assistedInfo"))
+                )
+              )
+            ),
+            dom(
+              "section",
+              { class: "fact-section", "aria-labelledby": "fact-details-title" },
+              dom("h2", { id: "fact-details-title" }, t("details")),
+              dom("p", { class: "sub mb" }, t("detailsPreview")),
+              dom(
+                "div",
+                { class: "fact-fields" },
+                field("fact-business", "business", t("sampleBusiness"), true),
+                field("fact-email", "email", "billing@example.com", true),
+                field("fact-country", "country", t("sampleCountry"), false),
+                field("fact-zip", "zip", t("zip"), false)
+              ),
+              dom("div", { class: "fact-method mt" }, LP.ui.IC.pagos, dom("span", null, t("card"))),
+              dom(
+                "div",
+                { class: "fact-fields" },
+                field("fact-card", "cardNumber", "•••• •••• •••• ••••", true),
+                field("fact-expiry", "expiry", t("expiryHint"), false),
+                field("fact-cvc", "cvc", "•••", false)
+              )
+            )
+          ),
+          dom(
+            "aside",
+            { class: "fact-summary" },
+            dom("section", { class: "fact-section", id: "fact-summary", "aria-live": "polite" }),
+            dom(
+              "section",
+              { class: "fact-section" },
+              dom("h2", null, t("help")),
+              dom("p", { class: "sub" }, t("helpInfo")),
+              dom("a", { href: "mailto:" + (support || "") }, support)
+            )
+          )
+        )
+      )
+    );
     a.el.querySelectorAll('[name="fact-plan"]').forEach(function (b) {
       b.onchange = function () {
         a.plan = b.value;
@@ -693,7 +725,7 @@ LP.billingUI = (function () {
   }
   async function load(a) {
     var revision = ++a.revision;
-    a.el.innerHTML = '<p role="status">' + esc(t("loading")) + "</p>";
+    dom.fill(a.el, dom("p", { role: "status" }, t("loading")));
     try {
       var d = await LP.suscripciones.rpc("routero_catalogo_planes", { p_empresa: a.empresa });
       if (!same(a) || revision !== a.revision) return;
@@ -706,16 +738,16 @@ LP.billingUI = (function () {
       if (!same(a) || revision !== a.revision) return;
       if (a.oferta && !before) a.usarOferta = true;
       if (!a.planes.length) {
-        a.el.innerHTML =
-          '<section class="tarjeta fact-error"><h2>' +
-          esc(t("emptyTitle")) +
-          "</h2><p>" +
-          esc(t("empty")) +
-          '</p><a href="mailto:' +
-          esc(support) +
-          '">' +
-          esc(support) +
-          "</a></section>";
+        dom.fill(
+          a.el,
+          dom(
+            "section",
+            { class: "tarjeta fact-error" },
+            dom("h2", null, t("emptyTitle")),
+            dom("p", null, t("empty")),
+            dom("a", { href: "mailto:" + (support || "") }, support)
+          )
+        );
         return;
       }
       if (!chosen(a))
@@ -731,14 +763,17 @@ LP.billingUI = (function () {
       paintData(a);
     } catch (e) {
       if (!same(a) || revision !== a.revision) return;
-      a.el.innerHTML =
-        '<section class="tarjeta fact-error"><p role="alert">' +
-        esc(t("unavailable")) +
-        '</p><button type="button" class="btn" id="fact-retry">' +
-        esc(t("retry")) +
-        '</button> <a href="#/plan">' +
-        esc(t("backPlan")) +
-        "</a></section>";
+      dom.fill(
+        a.el,
+        dom(
+          "section",
+          { class: "tarjeta fact-error" },
+          dom("p", { role: "alert" }, t("unavailable")),
+          dom("button", { type: "button", class: "btn", id: "fact-retry" }, t("retry")),
+          " ",
+          dom("a", { href: "#/plan" }, t("backPlan"))
+        )
+      );
       a.el.querySelector("#fact-retry").onclick = function () {
         load(a);
       };
@@ -746,10 +781,10 @@ LP.billingUI = (function () {
   }
   function paint(el) {
     close();
-    LP.ui.encabezado(t("title"), t("subtitle"), '<a class="btn" href="#/plan">' + esc(t("backPlan")) + "</a>");
+    LP.ui.encabezado(t("title"), t("subtitle"), dom("a", { class: "btn", href: "#/plan" }, t("backPlan")));
     var s = session();
     if (native() || !s || !LP.permisos.puede("ver:plan")) {
-      el.innerHTML = '<p role="status">' + esc(t(native() ? "native" : "denied")) + "</p>";
+      dom.fill(el, dom("p", { role: "status" }, t(native() ? "native" : "denied")));
       return;
     }
     var a = (active = {

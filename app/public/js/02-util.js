@@ -19,20 +19,52 @@ LP.util = (function () {
     return (prefix || "") + t + r;
   }
 
+  /* ---------------- Building the page ---------------- */
+
+  /** @type {Record<string, number>} */
+  var SVG_TAGS = { svg: 1, path: 1, rect: 1, circle: 1, title: 1 };
+  /** Attributes that are on when present: a falsy value leaves them out. @type {Record<string, number>} */
+  var ON_OFF = { checked: 1, disabled: 1, hidden: 1, multiple: 1, open: 1, readonly: 1, required: 1, selected: 1 };
+
   /**
-   * Escapes text to put it in HTML. ALWAYS use it with user data.
-   * @param {unknown} v  Any value: null and undefined give ""; anything else is converted with String().
-   * @returns {string}
+   * Builds an element: dom("p", { class: "sub" }, "Total: ", dom("b", null, total)).
+   * @param {string} tag
+   * @param {Record<string, unknown>|null} [attrs]  null and undefined leave the attribute out; any other value is written as text.
+   * @param {...unknown} content  Nodes, texts, numbers or lists of them. null, undefined, false and true add nothing.
+   * @returns {Element}
    */
-  function esc(v) {
-    if (v === null || v === undefined) return "";
-    return String(v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  function dom(tag, attrs) {
+    var el = SVG_TAGS[tag] ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (name) {
+      var value = attrs[name];
+      if (ON_OFF[name]) {
+        if (value) el.setAttribute(name, "");
+      } else if (value !== null && value !== undefined) el.setAttribute(name, String(value));
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
   }
+  /**
+   * @param {Node} el
+   * @param {any} content
+   */
+  function add(el, content) {
+    if (Array.isArray(content))
+      content.forEach(function (c) {
+        add(el, c);
+      });
+    else if (content !== null && content !== undefined && typeof content !== "boolean" && content !== "")
+      el.appendChild(typeof content === "object" ? content : document.createTextNode(String(content)));
+  }
+  /**
+   * Replaces what an element contains (same kinds of content as dom()).
+   * @param {Element} el
+   * @param {any} [content]
+   */
+  dom.fill = function (el, content) {
+    el.textContent = "";
+    add(el, content);
+  };
 
   /* ---------------- Dinero ---------------- */
 
@@ -896,7 +928,7 @@ LP.util = (function () {
     indicatedWait: indicatedWait,
     createRetries: createRetries,
     id: id,
-    esc: esc,
+    dom: dom,
     dinero: money,
     centsToText: centsToText,
     aCentavos: toCents,
@@ -950,4 +982,4 @@ LP.util = (function () {
  * Global shortcut for escaping (used a lot in the templates).
  * @type {(v: unknown) => string}
  */
-var esc = LP.util.esc;
+var dom = LP.util.dom;

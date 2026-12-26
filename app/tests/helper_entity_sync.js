@@ -7,7 +7,8 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm"),
-  assert = require("node:assert/strict");
+  assert = require("node:assert/strict"),
+  DOM = require("./helper_fake_dom");
 var randomUUID = require("node:crypto").randomUUID;
 var ROOT = path.join(__dirname, "..");
 
@@ -69,6 +70,8 @@ function newWorld(opts) {
     crypto: { randomUUID: randomUUID },
     navigator: { onLine: true },
     document: {
+      createElement: DOM.elemento,
+      createTextNode: DOM.texto,
       getElementById: function () {
         return null;
       },

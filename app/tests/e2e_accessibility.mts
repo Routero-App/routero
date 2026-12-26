@@ -570,14 +570,14 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       const c = document.createElement("div");
       c.id = "prueba-estados";
       c.className = "contenido";
-      c.innerHTML =
-        ["Pagado ok", "Parcial aviso", "Pendiente peligro", "Nuevo info", "Otro neutro"]
-          .map((s) => {
-            const p = s.split(" ");
-            return LP.ui.insignia(p[0], p[1]);
-          })
-          .join("") +
-        '<span class="semaforo verde">A</span><span class="semaforo ambar">B</span><span class="semaforo rojo">C</span><div class="aviso-caja peligro"><span>x</span></div>';
+      ["Pagado ok", "Parcial aviso", "Pendiente peligro", "Nuevo info", "Otro neutro"].forEach((s) => {
+        const p = s.split(" ");
+        c.append(LP.ui.insignia(p[0], p[1]));
+      });
+      c.insertAdjacentHTML(
+        "beforeend",
+        '<span class="semaforo verde">A</span><span class="semaforo ambar">B</span><span class="semaforo rojo">C</span><div class="aviso-caja peligro"><span>x</span></div>'
+      );
       document.getElementById("contenido")!.appendChild(c);
     });
     const before = await pg.evaluate(SYMBOL);

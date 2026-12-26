@@ -1,7 +1,8 @@
 # Compact first sync (Notion task #11)
 
 Code: `js/04-entity-sync.js` (section "Compact first sync and older history"), server: `supabase/migrations/20261126000100_routero_sync_compacto.sql`
-(`routero_sync_compacto`). Tests: `supabase/tests/test_compact_sync.sql`, `tests/test_compact_sync.js`,
+(`routero_sync_compacto`), rewritten to cost the server a third by `20261226000200_routero_primera_lectura_mas_barata.sql` (same rows;
+numbers in `supabase/tests/load/RESULTS.md`, phase 6). Tests: `supabase/tests/test_compact_sync.sql`, `tests/test_compact_sync.js`,
 `tests/test_compact_sync_pg.js` (large history, prints the sizes), `tests/e2e_compact_sync.mts` (browser, simulated Supabase).
 
 ## Problem

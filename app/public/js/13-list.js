@@ -13,7 +13,6 @@ LP.lista = (function () {
   var U = LP.util,
     ui = LP.ui,
     IC = LP.ui.IC,
-    esc = U.esc,
     D = null;
   var PER_PAGE = 50;
   var ORDERS = LP.i18n.vivo(function () {
@@ -264,12 +263,12 @@ LP.lista = (function () {
     return [p.nombre, v.tamano, v.sabor].filter(Boolean).join(" · ");
   }
   /** 48 px thumbnail (presentation photo → product photo → neutral placeholder). See js/07-photos.js */
-  function photoHtml(p, v, size) {
-    return LP.fotos.miniaturaHtml(p, v, size || 48);
+  function photoNode(p, v, size) {
+    return LP.fotos.miniaturaNode(p, v, size || 48);
   }
-  function stockHtml(v) {
+  function stockNode(v) {
     var st = data().stockState(v);
-    return st === "apagado" || st === "sincargar" ? "" : LP.comun.stockText(v);
+    return st === "apagado" || st === "sincargar" ? null : LP.comun.stockText(v);
   }
 
   /** What's shown in each row (Customize → Views): photo, stock, price and SKU. Without op.mostrar, everything as always (no SKU). */
@@ -284,70 +283,67 @@ LP.lista = (function () {
   }
 
   /** Card for the "Grid with photos" view: large photo, name and price. */
-  function cardHtml(x, op) {
+  function cardNode(x, op) {
     var p = x.p,
       v = x.v,
       c = LP.comun,
       m = what(op),
       pp = op && op.clienteId ? data().precioPara(op.clienteId, v.id) : null;
-    return (
-      '<button type="button" class="fila-lista renglon-var tarjeta-var" data-v="' +
-      esc(v.id) +
-      '">' +
-      (m.foto ? photoHtml(p, v, 96) : "") +
-      '<span class="nombre-fila">' +
-      esc(lineName(p, v)) +
-      "</span>" +
-      (m.sku && v.sku ? '<span class="sub">SKU ' + esc(v.sku) + "</span>" : "") +
-      (m.precio
-        ? '<span class="negrita">' + c.priceHtml(v, pp && pp.especial ? pp.precio : undefined) + "</span>"
-        : "") +
-      (m.existencias ? '<span class="sub">' + stockHtml(v) + "</span>" : "") +
-      "</button>"
+    return dom(
+      "button",
+      { type: "button", class: "fila-lista renglon-var tarjeta-var", "data-v": v.id },
+      m.foto ? photoNode(p, v, 96) : null,
+      dom("span", { class: "nombre-fila" }, lineName(p, v)),
+      m.sku && v.sku ? dom("span", { class: "sub" }, "SKU ", v.sku) : null,
+      m.precio ? dom("span", { class: "negrita" }, c.priceNode(v, pp && pp.especial ? pp.precio : undefined)) : null,
+      m.existencias ? dom("span", { class: "sub" }, stockNode(v)) : null
     );
   }
 
-  function lineHtml(x, op) {
+  function lineNode(x, op) {
     var p = x.p,
       v = x.v,
       c = LP.comun,
       m = what(op);
     var pp = op && op.clienteId ? data().precioPara(op.clienteId, v.id) : null;
-    var badge =
-      (p.demo ? ui.insignia(LP.t("com.1l"), "neutro") + " " : "") +
-      (p.activo === false || v.activo === false ? ui.insignia(LP.t("lista.e"), "neutro") + " " : "") +
-      (p.aplicaSodaTax && op && op.mostrarSoda ? ui.insignia(LP.t("lista.d"), "naranja") + " " : "");
-    var sub =
-      badge +
-      esc(p.categoria) +
-      (m.sku && v.sku ? " " + LP.t("lista.f") + " " + esc(v.sku) : "") +
-      (v.unidades ? " · " + v.unidades + " u/" + esc(LP.voc("unidad")) : "") +
-      (x.vend
-        ? " · " + U.plural(x.vend, LP.voc("unidad"), LP.voc("unidad", { plural: true })) + " " + LP.t("lista.g")
-        : "");
-    var body =
-      (m.foto ? photoHtml(p, v) : "") +
-      '<div class="crece"><div class="nombre-fila">' +
-      esc(lineName(p, v)) +
-      '</div><div class="sub">' +
-      sub +
-      "</div></div>" +
-      '<div class="derecha">' +
-      (m.precio ? '<div class="negrita">' + c.priceHtml(v, pp && pp.especial ? pp.precio : undefined) + "</div>" : "") +
-      (m.existencias ? '<div class="sub">' + stockHtml(v) + "</div>" : "") +
-      "</div>";
-    if (op && op.href)
-      return (
-        '<a class="fila-lista renglon-var" data-v="' + esc(v.id) + '" href="' + esc(op.href(x)) + '">' + body + "</a>"
-      );
-    return '<button type="button" class="fila-lista renglon-var" data-v="' + esc(v.id) + '">' + body + "</button>";
+    var badge = [
+      p.demo ? [ui.insignia(LP.t("com.1l"), "neutro"), " "] : null,
+      p.activo === false || v.activo === false ? [ui.insignia(LP.t("lista.e"), "neutro"), " "] : null,
+      p.aplicaSodaTax && op && op.mostrarSoda ? [ui.insignia(LP.t("lista.d"), "naranja"), " "] : null,
+    ];
+    var sub = [
+      badge,
+      p.categoria,
+      (m.sku && v.sku ? " " + LP.t("lista.f") + " " + (v.sku || "") : "") +
+        (v.unidades ? " · " + v.unidades + " u/" + LP.voc("unidad") : "") +
+        (x.vend
+          ? " · " + U.plural(x.vend, LP.voc("unidad"), LP.voc("unidad", { plural: true })) + " " + LP.t("lista.g")
+          : ""),
+    ];
+    var body = [
+      m.foto ? photoNode(p, v) : null,
+      dom(
+        "div",
+        { class: "crece" },
+        dom("div", { class: "nombre-fila" }, lineName(p, v)),
+        dom("div", { class: "sub" }, sub)
+      ),
+      dom(
+        "div",
+        { class: "derecha" },
+        m.precio ? dom("div", { class: "negrita" }, c.priceNode(v, pp && pp.especial ? pp.precio : undefined)) : null,
+        m.existencias ? dom("div", { class: "sub" }, stockNode(v)) : null
+      ),
+    ];
+    if (op && op.href) return dom("a", { class: "fila-lista renglon-var", "data-v": v.id, href: op.href(x) }, body);
+    return dom("button", { type: "button", class: "fila-lista renglon-var", "data-v": v.id }, body);
   }
 
   /* ---------- componente ---------- */
   /**
    * mount(el, op)  op = { ctx, clienteId, especiales, verInactivos, q, idQ, placeholder, ayudaVacio, vacioNuevo ({icono, titulo, texto, accion} for the first-use empty state),
    *   alElegir({producto, variante}), alElegirProducto(p), href(x),
-   *   htmlProducto(p, vars), hrefProducto, mostrarSoda }
+   *   nodosProducto(p, vars), hrefProducto, mostrarSoda }
    * Devuelve { pintar, preferencias }.
    */
   function mount(el, op) {
@@ -362,101 +358,78 @@ LP.lista = (function () {
     }
     var idQ = op.idQ || "li-q";
     var cats = data().config().categorias || [];
-    el.innerHTML =
-      '<div class="lista-barra">' +
-      '<div class="fila fila-busqueda" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' +
-      IC.buscar +
-      '<input type="search" id="' +
-      idQ +
-      '" placeholder="' +
-      esc(op.placeholder || LP.t("lista.h")) +
-      '" value="' +
-      esc(state.q) +
-      '" autocomplete="off" aria-label="' +
-      esc(LP.t("pos.1k")) +
-      '"></div>' +
-      "</div>" +
-      '<div class="chips mt-s" id="li-cats" role="group" aria-label="' +
-      esc(LP.t("lista.i")) +
-      '"></div>' +
-      '<div class="chips mt-s" id="li-filtros">' +
-      '<select class="chip" id="li-orden" aria-label="' +
-      esc(LP.t("lista.j")) +
-      '">' +
-      ORDERS.filter(function (o) {
-        return o[0] !== "existencias" || LP.pers.modulo("inventario");
-      })
-        .map(function (o) {
-          return (
-            '<option value="' +
-            o[0] +
-            '"' +
-            (pr.orden === o[0] ? " selected" : "") +
-            ">" +
-            LP.t("lista.k") +
-            " " +
-            o[1] +
-            "</option>"
-          );
-        })
-        .join("") +
-      "</select>" +
-      '<select class="chip" id="li-tam" aria-label="' +
-      esc(LP.t("lista.l")) +
-      '"><option value="">' +
-      LP.t("lista.m") +
-      "</option>" +
-      sizes()
-        .map(function (t) {
-          return '<option value="' + esc(t) + '"' + (pr.tam === t ? " selected" : "") + ">" + esc(t) + "</option>";
-        })
-        .join("") +
-      "</select>" +
-      (LP.pers.modulo("inventario")
-        ? '<button type="button" class="chip" id="li-stock" aria-pressed="false">' + LP.t("lista.n") + "</button>"
-        : "") +
-      '<button type="button" class="chip" id="li-agrupar" aria-pressed="false">' +
-      LP.t("lista.o") +
-      "</button>" +
-      (op.especiales
-        ? SPECIAL.filter(function (f) {
-            return (
-              (f[0] !== "bajo" || LP.pers.modulo("inventario")) && (f[0] !== "soda" || LP.pers.modulo("impuestos"))
-            );
-          })
-            .map(function (f) {
-              return '<button type="button" class="chip" data-esp="' + f[0] + '">' + esc(f[1]) + "</button>";
+    dom.fill(el, [
+      dom(
+        "div",
+        { class: "lista-barra" },
+        dom(
+          "div",
+          { class: "fila fila-busqueda", style: "flex-wrap:nowrap" },
+          dom(
+            "div",
+            { class: "buscador", style: "flex:1" },
+            IC.buscar,
+            dom("input", {
+              type: "search",
+              id: idQ,
+              placeholder: op.placeholder || LP.t("lista.h"),
+              value: state.q,
+              autocomplete: "off",
+              "aria-label": LP.t("pos.1k"),
             })
-            .join("")
-        : "") +
-      (op.extrasHtml || "") +
-      "</div></div>" +
-      '<div id="li-res"></div>';
+          )
+        ),
+        dom("div", { class: "chips mt-s", id: "li-cats", role: "group", "aria-label": LP.t("lista.i") }),
+        dom(
+          "div",
+          { class: "chips mt-s", id: "li-filtros" },
+          dom(
+            "select",
+            { class: "chip", id: "li-orden", "aria-label": LP.t("lista.j") },
+            ORDERS.filter(function (o) {
+              return o[0] !== "existencias" || LP.pers.modulo("inventario");
+            }).map(function (o) {
+              return dom("option", { value: o[0], selected: pr.orden === o[0] }, LP.t("lista.k") + " ", o[1]);
+            })
+          ),
+          dom(
+            "select",
+            { class: "chip", id: "li-tam", "aria-label": LP.t("lista.l") },
+            dom("option", { value: "" }, LP.t("lista.m")),
+            sizes().map(function (t) {
+              return dom("option", { value: t, selected: pr.tam === t }, t);
+            })
+          ),
+          LP.pers.modulo("inventario")
+            ? dom("button", { type: "button", class: "chip", id: "li-stock", "aria-pressed": "false" }, LP.t("lista.n"))
+            : null,
+          dom("button", { type: "button", class: "chip", id: "li-agrupar", "aria-pressed": "false" }, LP.t("lista.o")),
+          op.especiales
+            ? SPECIAL.filter(function (f) {
+                return (
+                  (f[0] !== "bajo" || LP.pers.modulo("inventario")) && (f[0] !== "soda" || LP.pers.modulo("impuestos"))
+                );
+              }).map(function (f) {
+                return dom("button", { type: "button", class: "chip", "data-esp": f[0] }, f[1]);
+              })
+            : null,
+          op.extrasNode || null
+        )
+      ),
+      dom("div", { id: "li-res" }),
+    ]);
     var res = el.querySelector("#li-res"),
       qEl = el.querySelector("#" + idQ);
     LP.fotos.enlazar(el); // tapping a thumbnail opens the viewer without touching the row
 
     function paintCats() {
-      var h =
-        '<button type="button" class="chip' +
-        (!pr.cat ? " activo" : "") +
-        '" data-cat="">' +
-        LP.t("com.m") +
-        "</button>" +
-        cats
-          .map(function (c, i) {
-            return (
-              '<button type="button" class="chip' +
-              (pr.cat === c ? " activo" : "") +
-              '" data-cat="' +
-              i +
-              '">' +
-              esc(c) +
-              "</button>"
-            );
-          })
-          .join("");
-      el.querySelector("#li-cats").innerHTML = h;
+      var h = [
+        dom("button", { type: "button", class: "chip" + (!pr.cat ? " activo" : ""), "data-cat": "" }, LP.t("com.m")),
+        cats.map(function (c, i) {
+          return dom("button", { type: "button", class: "chip" + (pr.cat === c ? " activo" : ""), "data-cat": i }, c);
+        }),
+      ];
+      dom.fill(el.querySelector("#li-cats"), h);
       var bs = el.querySelector("#li-stock");
       if (bs) {
         bs.classList.toggle("activo", pr.stock);
@@ -534,18 +507,18 @@ LP.lista = (function () {
         return;
       }
       if (pr.agrupar) {
-        h = '<p class="sub mt-s">' + U.plural(total, unit[0], unit[1]) + "</p>" + op.htmlProducto(chunk);
+        h = [dom("p", { class: "sub mt-s" }, U.plural(total, unit[0], unit[1])), op.nodosProducto(chunk)];
       } else if (op.vista === "cuadricula") {
-        h =
-          '<p class="sub mt-s" id="li-cuenta">' +
-          U.plural(total, unit[0], unit[1]) +
-          '</p><div class="lista-cuadricula">' +
-          chunk
-            .map(function (x) {
-              return cardHtml(x, op);
+        h = [
+          dom("p", { class: "sub mt-s", id: "li-cuenta" }, U.plural(total, unit[0], unit[1])),
+          dom(
+            "div",
+            { class: "lista-cuadricula" },
+            chunk.map(function (x) {
+              return cardNode(x, op);
             })
-            .join("") +
-          "</div>";
+          ),
+        ];
       } else if (op.vista === "categorias") {
         // by category: a header every time the category changes (sorting by category groups them; with another sort they repeat)
         var cat = null,
@@ -553,29 +526,27 @@ LP.lista = (function () {
         chunk.forEach(function (x) {
           if (x.p.categoria !== cat) {
             cat = x.p.categoria;
-            parts.push('<div class="lista-cat-titulo">' + esc(cat || LP.t("lista.s")) + "</div>");
+            parts.push(dom("div", { class: "lista-cat-titulo" }, cat || LP.t("lista.s")));
           }
-          parts.push(lineHtml(x, op));
+          parts.push(lineNode(x, op));
         });
-        h =
-          '<p class="sub mt-s" id="li-cuenta">' +
-          U.plural(total, unit[0], unit[1]) +
-          '</p><div class="lista-filas lista-plana lista-por-categorias">' +
-          parts.join("") +
-          "</div>";
+        h = [
+          dom("p", { class: "sub mt-s", id: "li-cuenta" }, U.plural(total, unit[0], unit[1])),
+          dom("div", { class: "lista-filas lista-plana lista-por-categorias" }, parts),
+        ];
       } else {
-        h =
-          '<p class="sub mt-s" id="li-cuenta">' +
-          U.plural(total, unit[0], unit[1]) +
-          '</p><div class="lista-filas lista-plana">' +
-          chunk
-            .map(function (x) {
-              return lineHtml(x, op);
+        h = [
+          dom("p", { class: "sub mt-s", id: "li-cuenta" }, U.plural(total, unit[0], unit[1])),
+          dom(
+            "div",
+            { class: "lista-filas lista-plana" },
+            chunk.map(function (x) {
+              return lineNode(x, op);
             })
-            .join("") +
-          "</div>";
+          ),
+        ];
       }
-      res.innerHTML = h + LP.comun.paginador(state.pagina, total, PER_PAGE);
+      dom.fill(res, [h, LP.comun.paginador(state.pagina, total, PER_PAGE)]);
       res.setAttribute("data-ms", String(Date.now() - t0));
     }
 

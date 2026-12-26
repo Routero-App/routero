@@ -3,7 +3,7 @@ var assert = require("node:assert/strict"),
   vm = require("node:vm"),
   fs = require("node:fs"),
   path = require("node:path");
-var ctx = { LP: { util: { esc: String } }, Intl: Intl, console: console };
+var ctx = { LP: { util: {} }, Intl: Intl, console: console };
 ctx.window = ctx;
 ctx.addEventListener = function () {};
 vm.createContext(ctx);

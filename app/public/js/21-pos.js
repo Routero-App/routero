@@ -249,7 +249,7 @@
         voc("vendedor", { mayus: true }) +
         ": " +
         (cfg.vendedorActual || "—"),
-      '<button type="button" class="btn btn-secundario" data-a="vaciar">' + IC.basura + LP.t("pos.i") + "</button>",
+      dom("button", { type: "button", class: "btn btn-secundario", "data-a": "vaciar" }, IC.basura, LP.t("pos.i")),
       function (btn, a) {
         if (a === "vaciar") clear();
       }
@@ -257,34 +257,46 @@
 
     /* Two panels: products on the left; customer, ticket lines and the total box on the right.
        On narrow screens only one of "productos" / "carrito" shows at a time (data-vista), with a bar to switch. */
-    root.innerHTML =
-      '<div class="pos' +
-      (moreOpen ? " pos-mas-abierto" : "") +
-      '" id="pos" data-vista="' +
-      mobileView +
-      '">' +
-      '<section class="pos-izq" aria-label="' +
-      esc(voc("producto", { plural: true, mayus: true })) +
-      '"><div id="pos-resultados" class="pos-lista"></div></section>' +
-      '<div class="pos-derecha">' +
-      '<section class="pos-cliente-caja" aria-label="' +
-      esc(voc("cliente", { mayus: true })) +
-      '"><p class="a11y-solo-lector">' +
-      esc(voc("cliente", { mayus: true })) +
-      " " +
-      LP.t("pos.33") +
-      '</p><div id="pos-cliente"></div></section>' +
-      '<section class="pos-carrito" aria-label="' +
-      esc(LP.t("pos.cart")) +
-      '">' +
-      cartHeaderHtml(sale) +
-      '<div class="lineas-ticket" id="pos-lineas"></div></section>' +
-      totalsHtml(sale, pp, cfg) +
-      "</div>" +
-      '<div class="pos-barra-movil" id="pos-barra-movil"><div class="pbm-info"><span id="pbm-cuenta" class="sub"></span><span class="monto" id="pbm-total"></span></div>' +
-      '<button type="button" class="btn btn-primario" data-a="ver-carrito">' +
-      LP.t("pos.ver") +
-      "</button></div></div>";
+    dom.fill(
+      root,
+      dom(
+        "div",
+        { class: "pos" + (moreOpen ? " pos-mas-abierto" : ""), id: "pos", "data-vista": mobileView },
+        dom(
+          "section",
+          { class: "pos-izq", "aria-label": voc("producto", { plural: true, mayus: true }) },
+          dom("div", { id: "pos-resultados", class: "pos-lista" })
+        ),
+        dom(
+          "div",
+          { class: "pos-derecha" },
+          dom(
+            "section",
+            { class: "pos-cliente-caja", "aria-label": voc("cliente", { mayus: true }) },
+            dom("p", { class: "a11y-solo-lector" }, voc("cliente", { mayus: true }), " " + LP.t("pos.33")),
+            dom("div", { id: "pos-cliente" })
+          ),
+          dom(
+            "section",
+            { class: "pos-carrito", "aria-label": LP.t("pos.cart") },
+            cartHeaderNode(sale),
+            dom("div", { class: "lineas-ticket", id: "pos-lineas" })
+          ),
+          totalsNode(sale, pp, cfg)
+        ),
+        dom(
+          "div",
+          { class: "pos-barra-movil", id: "pos-barra-movil" },
+          dom(
+            "div",
+            { class: "pbm-info" },
+            dom("span", { id: "pbm-cuenta", class: "sub" }),
+            dom("span", { class: "monto", id: "pbm-total" })
+          ),
+          dom("button", { type: "button", class: "btn btn-primario", "data-a": "ver-carrito" }, LP.t("pos.ver"))
+        )
+      )
+    );
     var cartHeader = root.querySelector(".pos-carrito-cab");
     if (cartHeader && LP.guia && LP.guia.panelButton) {
       cartHeader.appendChild(LP.guia.panelButton("posTicket", LP.t("pos.cart")));
@@ -314,169 +326,278 @@
   }
 
   /** Ticket header: sale/quote switch, line count and (narrow screens) the way back to the products. */
-  function cartHeaderHtml(sale) {
-    return (
-      '<div class="pos-carrito-cab"><button type="button" class="btn btn-chico solo-estrecho" data-a="ver-productos">' +
-      IC.atras +
-      esc(voc("producto", { plural: true, mayus: true })) +
-      "</button>" +
-      (mod("cotizaciones")
-        ? '<div class="segmentado" role="group" aria-label="' +
-          esc(LP.t("pos.j")) +
-          '">' +
-          '<button type="button" data-tipo="venta" class="' +
-          (sale ? "activo" : "") +
-          '">' +
-          LP.t("sy.w") +
-          "</button>" +
-          '<button type="button" data-tipo="cotizacion" class="' +
-          (!sale ? "activo" : "") +
-          '"' +
-          (b.editandoId ? " disabled" : "") +
-          ">" +
-          LP.t("imp.3") +
-          "</button></div>"
-        : "") +
-      '<span class="seccion-titulo crece derecha" id="pos-cuenta"></span></div>'
+  function cartHeaderNode(sale) {
+    return dom(
+      "div",
+      { class: "pos-carrito-cab" },
+      dom(
+        "button",
+        { type: "button", class: "btn btn-chico solo-estrecho", "data-a": "ver-productos" },
+        IC.atras,
+        voc("producto", { plural: true, mayus: true })
+      ),
+      mod("cotizaciones")
+        ? dom(
+            "div",
+            { class: "segmentado", role: "group", "aria-label": LP.t("pos.j") },
+            dom("button", { type: "button", "data-tipo": "venta", class: sale ? "activo" : "" }, LP.t("sy.w")),
+            dom(
+              "button",
+              { type: "button", "data-tipo": "cotizacion", class: !sale ? "activo" : "", disabled: b.editandoId },
+              LP.t("imp.3")
+            )
+          )
+        : null,
+      dom("span", { class: "seccion-titulo crece derecha", id: "pos-cuenta" })
     );
   }
 
   /** Total box (always visible, bottom of the right panel): warnings, "more options", payment, total and the collect button. */
-  function totalsHtml(sale, pp, cfg) {
-    return (
-      '<div class="pos-total" id="pos-totales">' +
-      '<div class="pos-avisos"><div id="pos-aviso-zona"></div><div id="t-minimo"></div><div id="pos-aviso-pago"></div><div id="pos-aviso-sinlista"></div></div>' +
-      '<div class="pos-mas-panel" id="pos-mas-panel"' +
-      (moreOpen ? "" : " hidden") +
-      ">" +
-      moreHtml(sale, pp, cfg) +
-      "</div>" +
-      (sale ? paymentHtml() : "") +
-      '<div class="pos-total-fijo"><div class="t-total">' +
-      '<button type="button" class="btn btn-secundario pos-mas-btn" id="pos-mas" data-a="mas-opciones" aria-expanded="' +
-      (moreOpen ? "true" : "false") +
-      '" aria-controls="pos-mas-panel">' +
-      (moreOpen ? IC.menos : IC.mas) +
-      " " +
-      LP.t("pos.mas") +
-      "</button>" +
-      '<div class="t-monto-col"><span class="etq">' +
-      LP.t("pos.34") +
-      '</span><span class="monto" id="t-total"></span><div class="saldo-linea" id="t-saldo"></div></div></div>' +
-      '<button type="button" class="btn btn-primario btn-enorme" id="pos-cobrar" data-a="cobrar"></button></div></div>'
+  function totalsNode(sale, pp, cfg) {
+    return dom(
+      "div",
+      { class: "pos-total", id: "pos-totales" },
+      dom(
+        "div",
+        { class: "pos-avisos" },
+        dom("div", { id: "pos-aviso-zona" }),
+        dom("div", { id: "t-minimo" }),
+        dom("div", { id: "pos-aviso-pago" }),
+        dom("div", { id: "pos-aviso-sinlista" })
+      ),
+      dom("div", { class: "pos-mas-panel", id: "pos-mas-panel", hidden: !moreOpen }, moreNode(sale, pp, cfg)),
+      sale ? paymentNode() : null,
+      dom(
+        "div",
+        { class: "pos-total-fijo" },
+        dom(
+          "div",
+          { class: "t-total" },
+          dom(
+            "button",
+            {
+              type: "button",
+              class: "btn btn-secundario pos-mas-btn",
+              id: "pos-mas",
+              "data-a": "mas-opciones",
+              "aria-expanded": moreOpen ? "true" : "false",
+              "aria-controls": "pos-mas-panel",
+            },
+            moreOpen ? IC.menos : IC.mas,
+            " " + LP.t("pos.mas")
+          ),
+          dom(
+            "div",
+            { class: "t-monto-col" },
+            dom("span", { class: "etq" }, LP.t("pos.34")),
+            dom("span", { class: "monto", id: "t-total" }),
+            dom("div", { class: "saldo-linea", id: "t-saldo" })
+          )
+        ),
+        dom("button", { type: "button", class: "btn btn-primario btn-enorme", id: "pos-cobrar", "data-a": "cobrar" })
+      )
     );
   }
 
   /** Behind "More options": breakdown and tax lines, other charges, discount, delivery and notes. */
-  function moreHtml(sale, pp, cfg) {
-    return (
-      '<div class="totales"><div class="t-fila"><span>' +
-      LP.t("com.17") +
-      '</span><span class="monto" id="t-sub"></span></div>' +
-      '<div class="t-fila"><label for="pos-otros">' +
-      LP.t("pos.k") +
-      '</label><div class="entrada-dinero pos-ancho-dinero"><input class="entrada" id="pos-otros" inputmode="decimal" value="' +
-      (b.otrosCargos ? U.centsToText(b.otrosCargos) : "") +
-      '" placeholder="0.00"></div></div>' +
-      (!pp
-        ? ""
-        : '<div class="t-fila"><label for="pos-desc">' +
-          LP.t("pos.l") +
-          '</label><div class="fila pos-descuento"><div class="segmentado"><button type="button" data-dm="$" class="' +
-          (b.descuentoModo !== "%" ? "activo" : "") +
-          '">$</button><button type="button" data-dm="%" class="' +
-          (b.descuentoModo === "%" ? "activo" : "") +
-          '">%</button></div>' +
-          '<input class="entrada" id="pos-desc" inputmode="decimal" value="' +
-          (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centsToText(b.descuentoValor)) : "") +
-          '" placeholder="0"></div></div>') +
-      (mod("impuestos")
-        ? '<div class="t-fila"><span>' +
-          LP.t("pos.m") +
-          esc(cfg.impuestos.ivaPct) +
-          "%)" +
-          (cfg.impuestos.ivaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + "</span>") +
-          '</span><span class="monto" id="t-iva"></span></div>' +
-          '<div class="t-fila"><span>' +
-          esc(LP.marca.taxName(cfg)) +
-          (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + "</span>") +
-          '</span><span class="monto" id="t-soda"></span></div>'
-        : "") +
-      '<div class="t-fila"><span>' +
-      LP.t("pos.o") +
-      " " +
-      esc(voc("unidad", { plural: true })) +
-      '</span><span class="monto" id="t-cajas"></span></div></div>' +
-      (sale && mod("entregas")
-        ? '<div class="pos-grupo"><p class="seccion-titulo">' +
-          LP.t("pos.p") +
-          '</p><div class="mini-campos">' +
-          '<div class="campo"><label for="pos-fecha">' +
-          LP.t("pos.q") +
-          '</label><input type="date" id="pos-fecha" value="' +
-          esc(b.entrega.fecha) +
-          '"></div>' +
-          (mod("camiones")
-            ? '<div class="campo"><label for="pos-camion">' +
-              esc(voc("vehiculo", { mayus: true })) +
-              '</label><select id="pos-camion"></select></div>'
-            : "") +
-          "</div></div>"
-        : "") +
-      '<div class="pos-grupo"><div class="campo"><label for="pos-notas">' +
-      LP.t("pos.u") +
-      '</label><textarea id="pos-notas" rows="2" placeholder="' +
-      esc(LP.t("pos.notph", { x: voc("pedido") })) +
-      '">' +
-      esc(b.notas) +
-      "</textarea></div></div>"
-    );
+  function moreNode(sale, pp, cfg) {
+    return [
+      dom(
+        "div",
+        { class: "totales" },
+        dom(
+          "div",
+          { class: "t-fila" },
+          dom("span", null, LP.t("com.17")),
+          dom("span", { class: "monto", id: "t-sub" })
+        ),
+        dom(
+          "div",
+          { class: "t-fila" },
+          dom("label", { for: "pos-otros" }, LP.t("pos.k")),
+          dom(
+            "div",
+            { class: "entrada-dinero pos-ancho-dinero" },
+            dom("input", {
+              class: "entrada",
+              id: "pos-otros",
+              inputmode: "decimal",
+              value: b.otrosCargos ? U.centsToText(b.otrosCargos) : "",
+              placeholder: "0.00",
+            })
+          )
+        ),
+        !pp
+          ? null
+          : dom(
+              "div",
+              { class: "t-fila" },
+              dom("label", { for: "pos-desc" }, LP.t("pos.l")),
+              dom(
+                "div",
+                { class: "fila pos-descuento" },
+                dom(
+                  "div",
+                  { class: "segmentado" },
+                  dom(
+                    "button",
+                    { type: "button", "data-dm": "$", class: b.descuentoModo !== "%" ? "activo" : "" },
+                    "$"
+                  ),
+                  dom("button", { type: "button", "data-dm": "%", class: b.descuentoModo === "%" ? "activo" : "" }, "%")
+                ),
+                dom("input", {
+                  class: "entrada",
+                  id: "pos-desc",
+                  inputmode: "decimal",
+                  value: b.descuentoValor
+                    ? b.descuentoModo === "%"
+                      ? b.descuentoValor
+                      : U.centsToText(b.descuentoValor)
+                    : "",
+                  placeholder: "0",
+                })
+              )
+            ),
+        mod("impuestos")
+          ? [
+              dom(
+                "div",
+                { class: "t-fila" },
+                dom(
+                  "span",
+                  null,
+                  LP.t("pos.m"),
+                  cfg.impuestos.ivaPct,
+                  "%)",
+                  cfg.impuestos.ivaActivo ? null : [" ", dom("span", { class: "terc" }, LP.t("pos.n"))]
+                ),
+                dom("span", { class: "monto", id: "t-iva" })
+              ),
+              dom(
+                "div",
+                { class: "t-fila" },
+                dom(
+                  "span",
+                  null,
+                  LP.marca.taxName(cfg),
+                  cfg.impuestos.sodaActivo ? null : [" ", dom("span", { class: "terc" }, LP.t("pos.n"))]
+                ),
+                dom("span", { class: "monto", id: "t-soda" })
+              ),
+            ]
+          : null,
+        dom(
+          "div",
+          { class: "t-fila" },
+          dom("span", null, LP.t("pos.o") + " ", voc("unidad", { plural: true })),
+          dom("span", { class: "monto", id: "t-cajas" })
+        )
+      ),
+      sale && mod("entregas")
+        ? dom(
+            "div",
+            { class: "pos-grupo" },
+            dom("p", { class: "seccion-titulo" }, LP.t("pos.p")),
+            dom(
+              "div",
+              { class: "mini-campos" },
+              dom(
+                "div",
+                { class: "campo" },
+                dom("label", { for: "pos-fecha" }, LP.t("pos.q")),
+                dom("input", { type: "date", id: "pos-fecha", value: b.entrega.fecha })
+              ),
+              mod("camiones")
+                ? dom(
+                    "div",
+                    { class: "campo" },
+                    dom("label", { for: "pos-camion" }, voc("vehiculo", { mayus: true })),
+                    dom("select", { id: "pos-camion" })
+                  )
+                : null
+            )
+          )
+        : null,
+      dom(
+        "div",
+        { class: "pos-grupo" },
+        dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "pos-notas" }, LP.t("pos.u")),
+          dom("textarea", { id: "pos-notas", rows: "2", placeholder: LP.t("pos.notph", { x: voc("pedido") }) }, b.notas)
+        )
+      ),
+    ];
   }
 
   /** Payment: a summary line (method and amount collected now) that opens the method buttons, amount received, reference and change. */
-  function paymentHtml() {
-    return (
-      '<div class="pos-pago"><button type="button" class="pos-pago-resumen" id="pos-pago-toggle" data-a="pago-opciones" aria-expanded="' +
-      (paymentOpen ? "true" : "false") +
-      '" aria-controls="pos-pago-detalle">' +
-      '<span class="pp-texto"><span class="pp-metodo" id="pp-metodo"></span><span class="sub" id="pp-ahora"></span></span><span id="pp-flecha">' +
-      IC.desplegar +
-      "</span></button>" +
-      '<div class="pos-pago-detalle" id="pos-pago-detalle"' +
-      (paymentOpen ? "" : " hidden") +
-      ">" +
-      '<div class="metodos" id="pos-metodos" role="group" aria-label="' +
-      esc(LP.t("pos.r")) +
-      '">' +
-      METHODS.filter(function (m) {
-        return m !== "Crédito" || mod("cobros");
-      })
-        .map(function (m) {
-          return (
-            '<button type="button" data-m="' +
-            m +
-            '" class="' +
-            (b.pago.metodo === m ? "activo" : "") +
-            '" aria-pressed="' +
-            (b.pago.metodo === m ? "true" : "false") +
-            '">' +
-            esc(LP.t.val(m)) +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</div>" +
-      '<div class="mini-campos" id="pos-pago-campos"><div class="campo"><label for="pos-recibido" id="pos-recibido-etq">' +
-      LP.t("pos.s") +
-      '</label><div class="entrada-dinero"><input id="pos-recibido" inputmode="decimal" placeholder="0.00"></div></div>' +
-      '<div class="campo" id="pos-ref-campo"><label for="pos-ref">' +
-      LP.t("pos.t") +
-      '</label><input id="pos-ref" value="' +
-      esc(b.pago.referencia) +
-      '" placeholder="' +
-      esc(LP.t("pos.refph")) +
-      '"></div></div>' +
-      '<div id="pos-cambio"></div></div></div>'
+  function paymentNode() {
+    return dom(
+      "div",
+      { class: "pos-pago" },
+      dom(
+        "button",
+        {
+          type: "button",
+          class: "pos-pago-resumen",
+          id: "pos-pago-toggle",
+          "data-a": "pago-opciones",
+          "aria-expanded": paymentOpen ? "true" : "false",
+          "aria-controls": "pos-pago-detalle",
+        },
+        dom(
+          "span",
+          { class: "pp-texto" },
+          dom("span", { class: "pp-metodo", id: "pp-metodo" }),
+          dom("span", { class: "sub", id: "pp-ahora" })
+        ),
+        dom("span", { id: "pp-flecha" }, IC.desplegar)
+      ),
+      dom(
+        "div",
+        { class: "pos-pago-detalle", id: "pos-pago-detalle", hidden: !paymentOpen },
+        dom(
+          "div",
+          { class: "metodos", id: "pos-metodos", role: "group", "aria-label": LP.t("pos.r") },
+          METHODS.filter(function (m) {
+            return m !== "Crédito" || mod("cobros");
+          }).map(function (m) {
+            return dom(
+              "button",
+              {
+                type: "button",
+                "data-m": m,
+                class: b.pago.metodo === m ? "activo" : "",
+                "aria-pressed": b.pago.metodo === m ? "true" : "false",
+              },
+              LP.t.val(m)
+            );
+          })
+        ),
+        dom(
+          "div",
+          { class: "mini-campos", id: "pos-pago-campos" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pos-recibido", id: "pos-recibido-etq" }, LP.t("pos.s")),
+            dom(
+              "div",
+              { class: "entrada-dinero" },
+              dom("input", { id: "pos-recibido", inputmode: "decimal", placeholder: "0.00" })
+            )
+          ),
+          dom(
+            "div",
+            { class: "campo", id: "pos-ref-campo" },
+            dom("label", { for: "pos-ref" }, LP.t("pos.t")),
+            dom("input", { id: "pos-ref", value: b.pago.referencia, placeholder: LP.t("pos.refph") })
+          )
+        ),
+        dom("div", { id: "pos-cambio" })
+      )
     );
   }
 
@@ -499,23 +620,27 @@
     var balance = D.saldoCliente(c.id);
     var el = root.querySelector("#pos-cliente");
     if (!el) return;
-    el.innerHTML =
-      '<button type="button" class="cliente-sel" data-a="cliente" id="pos-btn-cliente">' +
-      IC.persona +
-      '<div class="crece"><div class="cs-nombre">' +
-      esc(LP.t.val(c.nombre)) +
-      '</div><div class="sub">' +
-      esc([c.direccion, mod("zonas") && c.zona, c.id].filter(Boolean).join(" · ")) +
-      "</div>" +
-      (!mod("cobros")
-        ? ""
-        : balance > 0
-          ? '<div class="rojo negrita sub">' + LP.t("com.e") + " " + U.dinero(balance) + " " + LP.t("pos.w") + "</div>"
-          : "") +
-      (c.formaPago === "Solo efectivo" ? '<div class="mt-s">' + ui.insignia(LP.t("pos.y"), "peligro") + "</div>" : "") +
-      '</div><span class="sub">' +
-      LP.t("pos.z") +
-      "</span></button>";
+    dom.fill(
+      el,
+      dom(
+        "button",
+        { type: "button", class: "cliente-sel", "data-a": "cliente", id: "pos-btn-cliente" },
+        IC.persona,
+        dom(
+          "div",
+          { class: "crece" },
+          dom("div", { class: "cs-nombre" }, LP.t.val(c.nombre)),
+          dom("div", { class: "sub" }, [c.direccion, mod("zonas") && c.zona, c.id].filter(Boolean).join(" · ")),
+          !mod("cobros")
+            ? null
+            : balance > 0
+              ? dom("div", { class: "rojo negrita sub" }, LP.t("com.e") + " " + U.dinero(balance) + " " + LP.t("pos.w"))
+              : null,
+          c.formaPago === "Solo efectivo" ? dom("div", { class: "mt-s" }, ui.insignia(LP.t("pos.y"), "peligro")) : null
+        ),
+        dom("span", { class: "sub" }, LP.t("pos.z"))
+      )
+    );
   }
 
   function paintTrucks() {
@@ -524,54 +649,49 @@
     var cams = D.config().camiones || [];
     if (b.entrega.auto || b.entrega.camionId === null)
       b.entrega.camionId = D.suggestTruck(b.entrega.fecha, customer().zona);
-    s.innerHTML =
-      '<option value="">' +
-      LP.t("app.r") +
-      "</option>" +
-      cams
-        .map(function (c) {
-          var n = D.truckBoxes(c.id, b.entrega.fecha, b.editandoId);
-          return (
-            '<option value="' +
-            esc(c.id) +
-            '"' +
-            (c.id === b.entrega.camionId ? " selected" : "") +
-            ">" +
-            esc(c.nombre) +
-            " (" +
-            n +
-            "/" +
-            c.capacidad +
-            ")" +
-            (b.entrega.auto && c.id === b.entrega.camionId ? " " + LP.t("pos.12") : "") +
-            "</option>"
-          );
-        })
-        .join("");
+    dom.fill(s, [
+      dom("option", { value: "" }, LP.t("app.r")),
+      cams.map(function (c) {
+        var n = D.truckBoxes(c.id, b.entrega.fecha, b.editandoId);
+        return dom(
+          "option",
+          { value: c.id, selected: c.id === b.entrega.camionId },
+          c.nombre,
+          " (",
+          n,
+          "/",
+          c.capacidad,
+          ")" + (b.entrega.auto && c.id === b.entrega.camionId ? " " + LP.t("pos.12") : "")
+        );
+      }),
+    ]);
     var z = customer().zona,
       av = root.querySelector("#pos-aviso-zona");
     if (mod("zonas") && z && !D.zoneLeavesThatDay(z, b.entrega.fecha)) {
       var next = D.nextZoneDelivery(z, U.addDays(b.entrega.fecha, -1));
-      av.innerHTML =
-        '<div class="aviso-caja aviso mt-s">' +
-        IC.alerta +
-        '<span style="flex:1">' +
-        LP.t("pos.13") +
-        " " +
-        esc(z) +
-        " " +
-        LP.t("pos.14") +
-        " " +
-        esc(U.dayName(U.diaSemana(b.entrega.fecha)).toLowerCase()) +
-        LP.t("pos.15") +
-        " " +
-        esc(U.longDate(next)) +
-        '.</span><button type="button" class="btn btn-chico" data-a="usar-fecha" data-f="' +
-        next +
-        '">' +
-        LP.t("pos.16") +
-        "</button></div>";
-    } else av.innerHTML = "";
+      dom.fill(
+        av,
+        dom(
+          "div",
+          { class: "aviso-caja aviso mt-s" },
+          IC.alerta,
+          dom(
+            "span",
+            { style: "flex:1" },
+            LP.t("pos.13") + " ",
+            z,
+            " " + LP.t("pos.14") + " " + U.dayName(U.diaSemana(b.entrega.fecha)).toLowerCase() + LP.t("pos.15") + " ",
+            U.longDate(next),
+            "."
+          ),
+          dom(
+            "button",
+            { type: "button", class: "btn btn-chico", "data-a": "usar-fecha", "data-f": next },
+            LP.t("pos.16")
+          )
+        )
+      );
+    } else dom.fill(av);
   }
 
   /** Ticket lines: each one shows quantity × price and the line total; tapping it opens the line editor. `nueva` = index to scroll into view. */
@@ -584,7 +704,7 @@
         LP.comun.vacio({ icono: "recibo", titulo: LP.t("vacio.ticket.t"), texto: LP.t("vacio.ticket.x") })
       );
     } else {
-      el.innerHTML = b.lineas.map(lineHtml).join("");
+      dom.fill(el, b.lineas.map(lineNode));
       if (newOne !== undefined) {
         var row = el.querySelector('.lt-fila[data-i="' + newOne + '"]');
         if (row) {
@@ -596,67 +716,70 @@
     paintTotals();
   }
 
-  function lineHtml(l, i) {
+  function lineNode(l, i) {
     var x = D.variante(l.varianteId);
     // if ounces/units were filled in the Catalog, the line takes them
     if (x && !l.oz && x.variante.oz) l.oz = x.variante.oz;
     if (x && !l.unidades && x.variante.unidades) l.unidades = x.variante.unidades;
-    var brand = l.especial ? '<span class="insignia info">' + LP.t("pos.1c") + "</span>" : "";
+    var brand = l.especial ? [dom("span", { class: "insignia info" }, LP.t("pos.1c"))] : [];
     var own = ownPrice(b.clienteId, l.varianteId);
-    if (own) brand += (brand ? " " : "") + '<span class="insignia aviso">' + LP.t("psl.insignia") + "</span>";
+    if (own) brand.push(brand.length ? " " : null, dom("span", { class: "insignia aviso" }, LP.t("psl.insignia")));
     var imp = D.config().impuestos;
     if (imp.sodaActivo && l.aplicaSodaTax && (!l.oz || !l.unidades)) {
-      brand +=
-        (brand ? " " : "") +
-        '<span class="insignia aviso">' +
-        LP.t("pos.1e") +
-        " " +
-        (!l.oz && !l.unidades ? LP.t("pos.1f") : !l.oz ? "onzas" : LP.t("pos.1g")) +
-        " " +
-        LP.t("pos.1h") +
-        '</span> <a href="#/catalogo/' +
-        esc(l.productoId) +
-        '" class="sub">' +
-        LP.t("pos.1i") +
-        "</a>";
+      brand.push(
+        brand.length ? " " : null,
+        dom(
+          "span",
+          { class: "insignia aviso" },
+          LP.t("pos.1e") +
+            " " +
+            (!l.oz && !l.unidades ? LP.t("pos.1f") : !l.oz ? "onzas" : LP.t("pos.1g")) +
+            " " +
+            LP.t("pos.1h")
+        ),
+        " ",
+        dom("a", { href: "#/catalogo/" + (l.productoId || ""), class: "sub" }, LP.t("pos.1i"))
+      );
     }
     var fixed = !canPrice() && !own; // price read-only for this role
-    return (
-      '<div class="lt-fila' +
-      (!l.precio ? " lt-sin-precio" : "") +
-      '" data-i="' +
-      i +
-      '">' +
-      '<button type="button" class="lt-abrir" data-a="editar" aria-haspopup="dialog">' +
-      '<span class="lt-desc">' +
-      esc(l.descripcion) +
-      "</span>" +
-      '<span class="lt-det num"><span class="lt-cant">' +
-      l.cajas +
-      '</span> × <span class="lt-precio' +
-      (l.especial ? " especial" : "") +
-      '"' +
-      (fixed ? " data-precio-fijo" : "") +
-      ">" +
-      (l.precio ? U.dinero(l.precio) : esc(LP.t("pos.precio"))) +
-      "</span></span>" +
-      '<span class="lt-sub" data-sub="' +
-      i +
-      '">' +
-      U.dinero(l.cajas * l.precio) +
-      "</span></button>" +
-      '<button type="button" class="btn-icono peligro" data-a="quitar" aria-label="' +
-      esc(LP.t("com.quitar", { x: l.descripcion })) +
-      '">' +
-      IC.basura +
-      "</button>" +
-      (brand || own
-        ? '<div class="lt-marcas">' +
-          brand +
-          (own ? '<div class="sub" data-sin-lista>' + esc(LP.t("psl.linea", { p: voc("producto") })) + "</div>" : "") +
-          "</div>"
-        : "") +
-      "</div>"
+    return dom(
+      "div",
+      { class: "lt-fila" + (!l.precio ? " lt-sin-precio" : ""), "data-i": i },
+      dom(
+        "button",
+        { type: "button", class: "lt-abrir", "data-a": "editar", "aria-haspopup": "dialog" },
+        dom("span", { class: "lt-desc" }, l.descripcion),
+        dom(
+          "span",
+          { class: "lt-det num" },
+          dom("span", { class: "lt-cant" }, l.cajas),
+          " × ",
+          dom(
+            "span",
+            { class: "lt-precio" + (l.especial ? " especial" : ""), "data-precio-fijo": fixed ? "" : null },
+            l.precio ? U.dinero(l.precio) : LP.t("pos.precio")
+          )
+        ),
+        dom("span", { class: "lt-sub", "data-sub": i }, U.dinero(l.cajas * l.precio))
+      ),
+      dom(
+        "button",
+        {
+          type: "button",
+          class: "btn-icono peligro",
+          "data-a": "quitar",
+          "aria-label": LP.t("com.quitar", { x: l.descripcion }),
+        },
+        IC.basura
+      ),
+      brand.length || own
+        ? dom(
+            "div",
+            { class: "lt-marcas" },
+            brand,
+            own ? dom("div", { class: "sub", "data-sin-lista": "" }, LP.t("psl.linea", { p: voc("producto") })) : null
+          )
+        : null
     );
   }
 
@@ -699,48 +822,45 @@
         texto: LP.t("vacio.pos.x"),
         accion: { texto: "+ " + voc.nuevo("producto"), href: "#/catalogo/nuevo" },
       },
-      htmlProducto: function (ps) {
-        return (
-          '<div class="resultados-productos">' +
-          ps
-            .map(function (g) {
-              var p = g.p,
-                act = g.vars;
-              var stock = act.reduce(function (s, v) {
-                return s + (v.existencias || 0);
-              }, 0);
-              var loaded =
-                mod("inventario") &&
-                LP.pers.posView().existencias &&
-                D.inventoryControl() &&
-                act.some(function (v) {
-                  return D.inventoryLoaded(v.id);
-                });
-              return (
-                '<button type="button" class="tarjeta-producto" data-p="' +
-                esc(p.id) +
-                '"><span class="tp-nombre">' +
-                esc(p.nombre) +
-                "</span>" +
-                '<span class="tp-det">' +
-                esc(p.categoria) +
-                " · " +
-                U.plural(act.length, LP.t("lista.p"), LP.t("pl.presentaciones")) +
-                "</span>" +
-                (loaded
-                  ? '<span class="tp-det">' +
-                    (stock > 0
+      nodosProducto: function (ps) {
+        return dom(
+          "div",
+          { class: "resultados-productos" },
+          ps.map(function (g) {
+            var p = g.p,
+              act = g.vars;
+            var stock = act.reduce(function (s, v) {
+              return s + (v.existencias || 0);
+            }, 0);
+            var loaded =
+              mod("inventario") &&
+              LP.pers.posView().existencias &&
+              D.inventoryControl() &&
+              act.some(function (v) {
+                return D.inventoryLoaded(v.id);
+              });
+            return dom(
+              "button",
+              { type: "button", class: "tarjeta-producto", "data-p": p.id },
+              dom("span", { class: "tp-nombre" }, p.nombre),
+              dom(
+                "span",
+                { class: "tp-det" },
+                p.categoria,
+                " · " + U.plural(act.length, LP.t("lista.p"), LP.t("pl.presentaciones"))
+              ),
+              loaded
+                ? dom(
+                    "span",
+                    { class: "tp-det" },
+                    stock > 0
                       ? U.plural(stock, voc("unidad"), voc("unidad", { plural: true })) + " " + LP.t("pos.1o")
-                      : LP.t("com.7")) +
-                    "</span>"
-                  : "") +
-                '<span class="tp-precio">' +
-                LP.comun.productPriceHtml(p) +
-                "</span></button>"
-              );
-            })
-            .join("") +
-          "</div>"
+                      : LP.t("com.7")
+                  )
+                : null,
+              dom("span", { class: "tp-precio" }, LP.comun.productPriceNode(p))
+            );
+          })
         );
       },
     });
@@ -761,36 +881,42 @@
     put("#t-total", U.dinero(t.total));
     put("#t-cajas", String(t.cajas));
     var min = root.querySelector("#t-minimo");
-    min.innerHTML =
+    dom.fill(
+      min,
       sale && mod("pedidoMinimo") && t.cajas > 0 && t.cajas < cfg.pedidoMinimoCajas
-        ? '<div class="aviso-caja aviso">' +
-          IC.alerta +
-          "<span>" +
-          esc(voc("pedido", { mayus: true })) +
-          " " +
-          LP.t("ini.9") +
-          " " +
-          cfg.pedidoMinimoCajas +
-          " " +
-          esc(voc("unidad", { plural: true })) +
-          " " +
-          LP.t("pos.falt", { n: cfg.pedidoMinimoCajas - t.cajas }) +
-          "</span></div>"
-        : "";
+        ? dom(
+            "div",
+            { class: "aviso-caja aviso" },
+            IC.alerta,
+            dom(
+              "span",
+              null,
+              voc("pedido", { mayus: true }),
+              " " + LP.t("ini.9") + " ",
+              cfg.pedidoMinimoCajas,
+              " ",
+              voc("unidad", { plural: true }),
+              " " + LP.t("pos.falt", { n: cfg.pedidoMinimoCajas - t.cajas })
+            )
+          )
+        : null
+    );
     var received = receivedAmount(t);
     var balanceEl = root.querySelector("#t-saldo");
     var button = root.querySelector("#pos-cobrar");
     if (!sale) {
-      balanceEl.innerHTML = '<span class="sub">' + LP.t("pos.1q") + "</span>";
+      dom.fill(balanceEl, dom("span", { class: "sub" }, LP.t("pos.1q")));
       button.textContent = LP.t("pos.1r");
     } else {
       var remains = Math.max(0, t.total - received);
-      balanceEl.innerHTML =
+      dom.fill(
+        balanceEl,
         remains > 0
-          ? '<span class="rojo">' + LP.t("pos.1s") + " " + U.dinero(remains) + "</span>"
+          ? dom("span", { class: "rojo" }, LP.t("pos.1s") + " " + U.dinero(remains))
           : t.total > 0
-            ? '<span class="verde">' + LP.t("pos.1t") + "</span>"
-            : "";
+            ? dom("span", { class: "verde" }, LP.t("pos.1t"))
+            : null
+      );
       button.textContent =
         b.pago.metodo === "Crédito" || received <= 0
           ? LP.t("pos.1u") + " " + U.dinero(t.total)
@@ -818,36 +944,46 @@
       if (ref) ref.classList.toggle("oculto", b.pago.metodo === "Efectivo");
       var cam = root.querySelector("#pos-cambio");
       if (cam) {
-        if (b.pago.metodo === "Crédito") cam.innerHTML = '<div class="aviso-caja info">' + LP.t("pos.1y") + "</div>";
+        if (b.pago.metodo === "Crédito") dom.fill(cam, dom("div", { class: "aviso-caja info" }, LP.t("pos.1y")));
         else if (b.pago.metodo === "Efectivo" && received > t.total && t.total > 0)
-          cam.innerHTML =
-            '<div class="aviso-caja ok" style="font-size:1.25rem;font-weight:800">' +
-            LP.t("pos.1z") +
-            " " +
-            U.dinero(received - t.total) +
-            "</div>";
+          dom.fill(
+            cam,
+            dom(
+              "div",
+              { class: "aviso-caja ok", style: "font-size:1.25rem;font-weight:800" },
+              LP.t("pos.1z") + " " + U.dinero(received - t.total)
+            )
+          );
         else if (received > t.total)
-          cam.innerHTML = '<div class="aviso-caja aviso">' + LP.t("pos.20") + U.dinero(t.total) + ").</div>";
+          dom.fill(cam, dom("div", { class: "aviso-caja aviso" }, LP.t("pos.20") + U.dinero(t.total) + ")."));
         else if (received < t.total && received > 0)
-          cam.innerHTML =
-            '<div class="aviso-caja aviso">' + LP.t("pos.21") + " " + U.dinero(t.total - received) + ".</div>";
-        else cam.innerHTML = "";
+          dom.fill(
+            cam,
+            dom("div", { class: "aviso-caja aviso" }, LP.t("pos.21") + " " + U.dinero(t.total - received) + ".")
+          );
+        else dom.fill(cam);
       }
     }
     var c = customer(),
       av = root.querySelector("#pos-aviso-pago");
-    av.innerHTML =
+    dom.fill(
+      av,
       sale && c.formaPago === "Solo efectivo" && (b.pago.metodo !== "Efectivo" || received < t.total)
-        ? '<div class="aviso-caja peligro">' + IC.alerta + "<span>" + LP.t("pos.22") + "</span></div>"
-        : "";
+        ? dom("div", { class: "aviso-caja peligro" }, IC.alerta, dom("span", null, LP.t("pos.22")))
+        : null
+    );
     var own = ownPriceNotice(reviewPrices(b).propias);
-    root.querySelector("#pos-aviso-sinlista").innerHTML = own
-      ? '<div class="aviso-caja aviso" role="alert" data-aviso-sin-lista>' +
-        IC.alerta +
-        "<span>" +
-        esc(own) +
-        "</span></div>"
-      : "";
+    dom.fill(
+      root.querySelector("#pos-aviso-sinlista"),
+      own
+        ? dom(
+            "div",
+            { class: "aviso-caja aviso", role: "alert", "data-aviso-sin-lista": "" },
+            IC.alerta,
+            dom("span", null, own)
+          )
+        : null
+    );
     put("#pbm-cuenta", U.plural(b.lineas.length, LP.t("pl.producto"), LP.t("pl.productos")));
     put("#pbm-total", U.dinero(t.total));
   }
@@ -911,7 +1047,7 @@
         moreOpen = !moreOpen;
         btn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
         var ico = btn.querySelector("svg");
-        if (ico) ico.outerHTML = moreOpen ? IC.menos : IC.mas;
+        if (ico) ico.replaceWith(moreOpen ? IC.menos : IC.mas);
         root.querySelector("#pos-mas-panel").hidden = !moreOpen;
         root.querySelector("#pos").classList.toggle("pos-mas-abierto", moreOpen);
       } else if (a === "usar-fecha") {
@@ -1062,101 +1198,117 @@
   /* ------------------------------------------------------------------
      Editor for a ticket line (dialog): quantity, price (only if the rules allow it), live total, remove
      ------------------------------------------------------------------ */
-  function lineEditorHtml(l, x, pe, editable, own) {
+  function lineEditorNode(l, x, pe, editable, own) {
     var missing = !l.precio;
-    return (
-      '<div class="rejilla r2"><div><p class="seccion-titulo">' +
-      esc(voc("unidad", { plural: true, mayus: true })) +
-      "</p>" +
-      '<div class="cant-grande"><button type="button" data-c="-1" aria-label="' +
-      esc(LP.t("com.menos", { u: voc("unidad") })) +
-      '">' +
-      IC.menos +
-      "</button>" +
-      '<input type="text" inputmode="numeric" pattern="[0-9]*" id="le-cajas" value="' +
-      l.cajas +
-      '" aria-label="' +
-      esc(voc("unidad", { plural: true, mayus: true })) +
-      '"' +
-      (editable && missing ? "" : " data-autofocus") +
-      ">" +
-      '<button type="button" data-c="1" aria-label="' +
-      esc(LP.t("com.mas", { u: voc("unidad") })) +
-      '">' +
-      IC.mas +
-      "</button></div>" +
-      '<div class="teclado mt-s">' +
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, "borrar", 0, "+10"]
-        .map(function (k) {
-          return (
-            '<button type="button" data-k="' +
-            k +
-            '"' +
-            (k === "borrar" ? ' aria-label="' + esc(LP.t("com.borrarUltimo")) + '"' : "") +
-            ">" +
-            (k === "borrar" ? IC.borrarUltimo : k) +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</div></div>" +
-      '<div><p class="seccion-titulo">' +
-      LP.t("com.y") +
-      " " +
-      esc(voc("unidad")) +
-      "</p>" +
-      '<div class="campo"><div class="entrada-dinero' +
-      (missing ? " resaltar-precio" : "") +
-      '">' +
-      '<input type="text" inputmode="decimal" id="le-precio" value="' +
-      (l.precio ? U.centsToText(l.precio) : "") +
-      '" placeholder="0.00" aria-label="' +
-      esc(LP.t("com.pxu", { u: voc("unidad") })) +
-      '"' +
-      (editable
-        ? missing
-          ? " data-autofocus"
-          : ""
-        : ' readonly data-precio-fijo title="' + esc(LP.t("com.pfijo")) + '"') +
-      "></div>" +
-      (missing && editable
-        ? '<div class="aviso-caja aviso mt-s"' +
-          (own ? " data-aviso-sin-lista" : "") +
-          ">" +
-          IC.alerta +
-          "<span>" +
-          (own
-            ? esc(LP.t("psl.linea", { p: voc("producto") }))
-            : LP.t("com.s") +
-              " " +
-              voc("producto") +
-              " " +
-              LP.t("com.z") +
-              " " +
-              LP.t("com.10") +
-              " " +
-              voc("unidad") +
-              " " +
-              LP.t("com.11")) +
-          "</span></div>"
-        : "") +
-      (!missing && own
-        ? '<div class="aviso-caja aviso mt-s" data-aviso-sin-lista>' +
-          IC.alerta +
-          "<span>" +
-          esc(LP.t("psl.linea", { p: voc("producto") })) +
-          "</span></div>"
-        : "") +
-      (l.especial
-        ? '<div class="aviso-caja info mt-s">' + LP.t("com.14") + " " + esc(voc("cliente")) + ".</div>"
-        : "") +
-      "</div>" +
-      (LP.pers.modulo("inventario") && x
-        ? '<div class="mt"><div class="sub">' + LP.t("com.16") + " " + LP.comun.stockText(x.variante) + "</div></div>"
-        : "") +
-      '<div class="mt"><div class="sub">' +
-      LP.t("com.17") +
-      '</div><div id="le-sub" class="negrita azul num pos-sub-grande"></div></div></div></div>'
+    return dom(
+      "div",
+      { class: "rejilla r2" },
+      dom(
+        "div",
+        null,
+        dom("p", { class: "seccion-titulo" }, voc("unidad", { plural: true, mayus: true })),
+        dom(
+          "div",
+          { class: "cant-grande" },
+          dom(
+            "button",
+            { type: "button", "data-c": "-1", "aria-label": LP.t("com.menos", { u: voc("unidad") }) },
+            IC.menos
+          ),
+          dom("input", {
+            type: "text",
+            inputmode: "numeric",
+            pattern: "[0-9]*",
+            id: "le-cajas",
+            value: l.cajas,
+            "aria-label": voc("unidad", { plural: true, mayus: true }),
+            "data-autofocus": editable && missing ? null : "",
+          }),
+          dom("button", { type: "button", "data-c": "1", "aria-label": LP.t("com.mas", { u: voc("unidad") }) }, IC.mas)
+        ),
+        dom(
+          "div",
+          { class: "teclado mt-s" },
+          [1, 2, 3, 4, 5, 6, 7, 8, 9, "borrar", 0, "+10"].map(function (k) {
+            return dom(
+              "button",
+              { type: "button", "data-k": k, "aria-label": k === "borrar" ? LP.t("com.borrarUltimo") : null },
+              k === "borrar" ? IC.borrarUltimo : k
+            );
+          })
+        )
+      ),
+      dom(
+        "div",
+        null,
+        dom("p", { class: "seccion-titulo" }, LP.t("com.y") + " ", voc("unidad")),
+        dom(
+          "div",
+          { class: "campo" },
+          dom(
+            "div",
+            { class: "entrada-dinero" + (missing ? " resaltar-precio" : "") },
+            dom("input", {
+              type: "text",
+              inputmode: "decimal",
+              id: "le-precio",
+              value: l.precio ? U.centsToText(l.precio) : "",
+              placeholder: "0.00",
+              "aria-label": LP.t("com.pxu", { u: voc("unidad") }),
+              "data-autofocus": editable ? (missing ? "" : null) : null,
+              readonly: !editable,
+              "data-precio-fijo": editable ? null : "",
+              title: editable ? null : LP.t("com.pfijo"),
+            })
+          ),
+          missing && editable
+            ? dom(
+                "div",
+                { class: "aviso-caja aviso mt-s", "data-aviso-sin-lista": own ? "" : null },
+                IC.alerta,
+                dom(
+                  "span",
+                  null,
+                  own
+                    ? LP.t("psl.linea", { p: voc("producto") })
+                    : LP.t("com.s") +
+                        " " +
+                        voc("producto") +
+                        " " +
+                        LP.t("com.z") +
+                        " " +
+                        LP.t("com.10") +
+                        " " +
+                        voc("unidad") +
+                        " " +
+                        LP.t("com.11")
+                )
+              )
+            : null,
+          !missing && own
+            ? dom(
+                "div",
+                { class: "aviso-caja aviso mt-s", "data-aviso-sin-lista": "" },
+                IC.alerta,
+                dom("span", null, LP.t("psl.linea", { p: voc("producto") }))
+              )
+            : null,
+          l.especial ? dom("div", { class: "aviso-caja info mt-s" }, LP.t("com.14") + " ", voc("cliente"), ".") : null
+        ),
+        LP.pers.modulo("inventario") && x
+          ? dom(
+              "div",
+              { class: "mt" },
+              dom("div", { class: "sub" }, LP.t("com.16") + " ", LP.comun.stockText(x.variante))
+            )
+          : null,
+        dom(
+          "div",
+          { class: "mt" },
+          dom("div", { class: "sub" }, LP.t("com.17")),
+          dom("div", { id: "le-sub", class: "negrita azul num pos-sub-grande" })
+        )
+      )
     );
   }
 
@@ -1174,7 +1326,7 @@
     var m = ui.modal({
       titulo: l.descripcion,
       tam: "grande",
-      html: lineEditorHtml(l, x, pe, editable, own),
+      contenido: lineEditorNode(l, x, pe, editable, own),
       botones: (op.nuevo
         ? []
         : [

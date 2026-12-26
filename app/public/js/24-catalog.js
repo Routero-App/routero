@@ -47,7 +47,9 @@
     }).length;
     if (lowOnes) r.push(ui.insignia(LP.t("com.a"), "aviso"));
     if (exhausted) r.push(ui.insignia(LP.t("com.7"), "peligro"));
-    return r.join(" ");
+    return r.map(function (b, i) {
+      return [i ? " " : null, b];
+    });
   }
 
   /* ---------------- Lista ---------------- */
@@ -67,10 +69,12 @@
     function manualCopy() {
       ui.modal({
         titulo: LP.t("cat.3"),
-        html:
-          '<div class="campo"><label for="k-whatsapp-texto">' +
-          LP.t("cat.5") +
-          '</label><textarea id="k-whatsapp-texto" rows="10" readonly></textarea></div>',
+        contenido: dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "k-whatsapp-texto" }, LP.t("cat.5")),
+          dom("textarea", { id: "k-whatsapp-texto", rows: "10", readonly: true })
+        ),
         alMontar: function (el) {
           el.querySelector("#k-whatsapp-texto").value = text;
         },
@@ -86,8 +90,8 @@
     }, manualCopy);
   }
 
-  function photoHtml(p, size) {
-    return LP.fotos.miniaturaHtml(p, null, size);
+  function photoNode(p, size) {
+    return LP.fotos.miniaturaNode(p, null, size);
   }
 
   function list(el, q) {
@@ -112,24 +116,26 @@
         nWithout +
         " " +
         LP.t("cat.1"),
-      '<button type="button" class="btn btn-secundario" data-a="copiar-lista">' +
-        LP.t("cat.7") +
-        "</button>" +
-        (edit
-          ? '<a class="btn btn-primario" href="#/catalogo/nuevo">' + IC.mas + esc(LP.voc.nuevo("producto")) + "</a>"
-          : ""),
+      [
+        dom("button", { type: "button", class: "btn btn-secundario", "data-a": "copiar-lista" }, LP.t("cat.7")),
+        edit
+          ? dom("a", { class: "btn btn-primario", href: "#/catalogo/nuevo" }, IC.mas, LP.voc.nuevo("producto"))
+          : null,
+      ],
       function (btn, a) {
         if (a === "copiar-lista") copyList(all);
       }
     );
-    el.innerHTML =
-      '<div id="k-montaje"></div>' +
-      (edit && LP.pers.modulo("importar")
-        ? '<div class="chips mt-s"><a class="chip" href="#/config/importar-productos">' +
-          IC.subir +
-          LP.t("pers.11") +
-          "</a></div>"
-        : "");
+    dom.fill(el, [
+      dom("div", { id: "k-montaje" }),
+      edit && LP.pers.modulo("importar")
+        ? dom(
+            "div",
+            { class: "chips mt-s" },
+            dom("a", { class: "chip", href: "#/config/importar-productos" }, IC.subir, LP.t("pers.11"))
+          )
+        : null,
+    ]);
     LP.lista.mount(el.querySelector("#k-montaje"), {
       ctx: "catalogo",
       idQ: "k-q",
@@ -148,11 +154,14 @@
         texto: LP.t("vacio.cat.x"),
         accion: { texto: "+ " + LP.voc.nuevo("producto"), href: "#/catalogo/nuevo" },
       },
-      htmlProducto: function (ps) {
-        return (
-          '<div class="tarjeta mt-s"><div class="lista-filas">' +
-          ps
-            .map(function (g) {
+      nodosProducto: function (ps) {
+        return dom(
+          "div",
+          { class: "tarjeta mt-s" },
+          dom(
+            "div",
+            { class: "lista-filas" },
+            ps.map(function (g) {
               var p = g.p,
                 act = g.vars.filter(function (v) {
                   return v.activo !== false;
@@ -169,34 +178,40 @@
                 act.some(function (v) {
                   return D.inventoryLoaded(v.id);
                 });
-              return (
-                "<" +
-                (edit ? 'a href="#/catalogo/' + esc(p.id) + '"' : "div") +
-                ' class="fila-lista">' +
-                photoHtml(p, 56) +
-                '<div class="crece"><div class="nombre-fila">' +
-                esc(p.nombre) +
-                '</div><div class="sub">' +
-                esc(p.categoria) +
-                " · " +
-                U.plural(act.length, LP.t("lista.p"), LP.t("pl.presentaciones")) +
-                (sizes.length ? " · " + esc(sizes.slice(0, 4).join(", ")) + (sizes.length > 4 ? "…" : "") : "") +
-                "</div>" +
-                '<div class="mt-s">' +
-                productBadges(p) +
-                '</div></div><div class="derecha"><div class="negrita">' +
-                C.productPriceHtml(p) +
-                '</div><div class="sub">' +
-                (loaded && LP.pers.modulo("inventario")
-                  ? U.plural(stock, LP.voc("unidad"), LP.voc("unidad", { plural: true }))
-                  : "") +
-                "</div></div></" +
-                (edit ? "a" : "div") +
-                ">"
-              );
+              var content = [
+                photoNode(p, 56),
+                dom(
+                  "div",
+                  { class: "crece" },
+                  dom("div", { class: "nombre-fila" }, p.nombre),
+                  dom(
+                    "div",
+                    { class: "sub" },
+                    p.categoria,
+                    " · " +
+                      U.plural(act.length, LP.t("lista.p"), LP.t("pl.presentaciones")) +
+                      (sizes.length ? " · " + sizes.slice(0, 4).join(", ") + (sizes.length > 4 ? "…" : "") : "")
+                  ),
+                  dom("div", { class: "mt-s" }, productBadges(p))
+                ),
+                dom(
+                  "div",
+                  { class: "derecha" },
+                  dom("div", { class: "negrita" }, C.productPriceNode(p)),
+                  dom(
+                    "div",
+                    { class: "sub" },
+                    loaded && LP.pers.modulo("inventario")
+                      ? U.plural(stock, LP.voc("unidad"), LP.voc("unidad", { plural: true }))
+                      : ""
+                  )
+                ),
+              ];
+              return edit
+                ? dom("a", { href: "#/catalogo/" + (p.id || ""), class: "fila-lista" }, content)
+                : dom("div", { class: "fila-lista" }, content);
             })
-            .join("") +
-          "</div></div>"
+          )
         );
       },
     });
@@ -255,103 +270,136 @@
       newOne
         ? LP.t("cat.8")
         : p.categoria + " · " + U.plural(p.variantes.length, LP.t("lista.p"), LP.t("pl.presentaciones")),
-      '<a class="btn btn-secundario" href="#/catalogo">' + IC.atras + LP.t("perm.e") + "</a>"
+      dom("a", { class: "btn btn-secundario", href: "#/catalogo" }, IC.atras, LP.t("perm.e"))
     );
-    el.innerHTML =
-      (!newOne
-        ? '<div class="grupo-botones mb"><a class="btn" href="#/catalogo/nuevo?de=' +
-          esc(p.id) +
-          '">' +
-          LP.t("perf.7") +
-          "</a>" +
-          '<button type="button" class="btn ' +
-          (p.activo === false ? "" : "btn-peligro-borde") +
-          '" data-a="activo">' +
-          (p.activo === false ? LP.t("cat.9") : LP.t("cat.a")) +
-          "</button></div>"
-        : "") +
-      '<fieldset class="seccion"><legend>' +
-      LP.t("pers.c") +
-      '</legend><div class="rejilla r2">' +
-      '<div class="campo"><label for="pf-nombre" class="obligatorio">' +
-      LP.t("cli.g") +
-      '</label><input id="pf-nombre" name="nombre" value="' +
-      esc(p.nombre) +
-      '"' +
-      (newOne ? " data-autofocus" : "") +
-      ' placeholder="' +
-      esc(LP.t("cat.ejm")) +
-      '"></div>' +
-      '<div class="campo"><label for="pf-cat" class="obligatorio">' +
-      LP.t("com.l") +
-      '</label><select id="pf-cat" name="categoria">' +
-      ui.opciones(cfg.categorias, p.categoria) +
-      '<option value="__nueva">' +
-      LP.t("cat.f") +
-      '</option></select><input id="pf-cat-nueva" class="entrada oculto mt-s" placeholder="' +
-      esc(LP.t("cat.g")) +
-      '"></div>' +
-      '<div class="campo"><label for="pf-notas">' +
-      LP.t("pos.u") +
-      '</label><input id="pf-notas" name="notas" value="' +
-      esc(p.notas) +
-      '"></div>' +
-      // no "photo link" field: the app only shows pictures it keeps itself (security policy, img-src), so a link to another site
-      // never loaded (tester, Dec 10). A photo comes from the device, below.
-      '<div class="campo"><span class="etiqueta">' +
-      LP.t("cat.i") +
-      '</span><div class="fila"><span id="pf-foto-vista"></span>' +
-      (LP.fotos.canEdit()
-        ? '<button type="button" class="btn" data-a="foto-producto">' +
-          LP.t("cat.j") +
-          '</button><button type="button" class="btn btn-secundario" data-a="quitar-foto-producto">' +
-          LP.t("cat.k") +
-          "</button>"
-        : "") +
-      '</div><span class="ayuda">' +
-      LP.t("cat.l") +
-      "</span></div>" +
-      '<div class="campo"><span class="etiqueta">' +
-      LP.t("cat.m") +
-      '</span><label class="casilla"><input type="checkbox" id="pf-soda"' +
-      (p.aplicaSodaTax ? " checked" : "") +
-      "> " +
-      LP.t("cat.n") +
-      "</label></div>" +
-      "</div></fieldset>" +
-      LP.campos.formHtml("productos", p.campos, { deshabilitado: !LP.permisos.puede("catalogo:editar") }) +
-      '<fieldset class="seccion"><legend>' +
-      LP.t("cat.o") +
-      '</legend><p class="sub mb">' +
-      LP.t("cat.p") +
-      '</p><div class="rejilla r2">' +
-      '<div class="campo"><span class="etiqueta">' +
-      LP.t("cat.q") +
-      '</span><div class="chips-edit" id="pf-tamanos"></div></div>' +
-      '<div class="campo"><span class="etiqueta">' +
-      LP.t("cat.r") +
-      '</span><div class="chips-edit" id="pf-sabores"></div></div></div>' +
-      '<div class="fila mt"><button type="button" class="btn btn-azul" data-a="combinar">' +
-      LP.t("cat.s") +
-      '</button><button type="button" class="btn" data-a="agregar-una">' +
-      IC.mas +
-      LP.t("cat.t") +
-      '</button><span class="sub" id="pf-combi-info"></span></div></fieldset>' +
-      '<fieldset class="seccion"><legend>' +
-      LP.t("cat.u") +
-      '<span id="pf-nvar">0</span>)</legend><p class="sub mb">' +
-      LP.t("cat.v") +
-      " " +
-      U.dinero(cfg.margenPorCaja) +
-      " " +
-      LP.t("cat.w") +
-      "</p>" +
-      '<div id="pf-var" class="lista-variantes"></div></fieldset>' +
-      '<div class="fila" style="justify-content:flex-end"><a class="btn btn-grande" href="#/catalogo">' +
-      LP.t("app.a") +
-      '</a><button type="button" class="btn btn-primario btn-grande" data-a="guardar">' +
-      LP.t("cat.x") +
-      "</button></div>";
+    dom.fill(el, [
+      !newOne
+        ? dom(
+            "div",
+            { class: "grupo-botones mb" },
+            dom("a", { class: "btn", href: "#/catalogo/nuevo?de=" + (p.id || "") }, LP.t("perf.7")),
+            dom(
+              "button",
+              { type: "button", class: "btn " + (p.activo === false ? "" : "btn-peligro-borde"), "data-a": "activo" },
+              p.activo === false ? LP.t("cat.9") : LP.t("cat.a")
+            )
+          )
+        : null,
+      dom(
+        "fieldset",
+        { class: "seccion" },
+        dom("legend", null, LP.t("pers.c")),
+        dom(
+          "div",
+          { class: "rejilla r2" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pf-nombre", class: "obligatorio" }, LP.t("cli.g")),
+            dom("input", {
+              id: "pf-nombre",
+              name: "nombre",
+              value: p.nombre,
+              "data-autofocus": newOne ? "" : null,
+              placeholder: LP.t("cat.ejm"),
+            })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pf-cat", class: "obligatorio" }, LP.t("com.l")),
+            dom(
+              "select",
+              { id: "pf-cat", name: "categoria" },
+              ui.opciones(cfg.categorias, p.categoria),
+              dom("option", { value: "__nueva" }, LP.t("cat.f"))
+            ),
+            dom("input", { id: "pf-cat-nueva", class: "entrada oculto mt-s", placeholder: LP.t("cat.g") })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pf-notas" }, LP.t("pos.u")),
+            dom("input", { id: "pf-notas", name: "notas", value: p.notas })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("span", { class: "etiqueta" }, LP.t("cat.i")),
+            dom(
+              "div",
+              { class: "fila" },
+              dom("span", { id: "pf-foto-vista" }),
+              LP.fotos.canEdit()
+                ? [
+                    dom("button", { type: "button", class: "btn", "data-a": "foto-producto" }, LP.t("cat.j")),
+                    dom(
+                      "button",
+                      { type: "button", class: "btn btn-secundario", "data-a": "quitar-foto-producto" },
+                      LP.t("cat.k")
+                    ),
+                  ]
+                : null
+            ),
+            dom("span", { class: "ayuda" }, LP.t("cat.l"))
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("span", { class: "etiqueta" }, LP.t("cat.m")),
+            dom(
+              "label",
+              { class: "casilla" },
+              dom("input", { type: "checkbox", id: "pf-soda", checked: p.aplicaSodaTax }),
+              " " + LP.t("cat.n")
+            )
+          )
+        )
+      ),
+      LP.campos.formNode("productos", p.campos, { deshabilitado: !LP.permisos.puede("catalogo:editar") }),
+      dom(
+        "fieldset",
+        { class: "seccion" },
+        dom("legend", null, LP.t("cat.o")),
+        dom("p", { class: "sub mb" }, LP.t("cat.p")),
+        dom(
+          "div",
+          { class: "rejilla r2" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("span", { class: "etiqueta" }, LP.t("cat.q")),
+            dom("div", { class: "chips-edit", id: "pf-tamanos" })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("span", { class: "etiqueta" }, LP.t("cat.r")),
+            dom("div", { class: "chips-edit", id: "pf-sabores" })
+          )
+        ),
+        dom(
+          "div",
+          { class: "fila mt" },
+          dom("button", { type: "button", class: "btn btn-azul", "data-a": "combinar" }, LP.t("cat.s")),
+          dom("button", { type: "button", class: "btn", "data-a": "agregar-una" }, IC.mas, LP.t("cat.t")),
+          dom("span", { class: "sub", id: "pf-combi-info" })
+        )
+      ),
+      dom(
+        "fieldset",
+        { class: "seccion" },
+        dom("legend", null, LP.t("cat.u"), dom("span", { id: "pf-nvar" }, "0"), ")"),
+        dom("p", { class: "sub mb" }, LP.t("cat.v") + " " + U.dinero(cfg.margenPorCaja) + " " + LP.t("cat.w")),
+        dom("div", { id: "pf-var", class: "lista-variantes" })
+      ),
+      dom(
+        "div",
+        { class: "fila", style: "justify-content:flex-end" },
+        dom("a", { class: "btn btn-grande", href: "#/catalogo" }, LP.t("app.a")),
+        dom("button", { type: "button", class: "btn btn-primario btn-grande", "data-a": "guardar" }, LP.t("cat.x"))
+      ),
+    ]);
 
     /* --- size/flavor chips --- */
     function chips(cont, items) {
@@ -359,25 +407,22 @@
       function paintChips() {
         if (painting) return;
         painting = true;
-        cont.innerHTML =
-          items
-            .map(function (t, i) {
-              return (
-                '<span class="chip-x">' +
-                esc(t) +
-                '<button type="button" data-x="' +
-                i +
-                '" aria-label="' +
-                esc(LP.t("com.quitar", { x: t })) +
-                '">×</button></span>'
-              );
-            })
-            .join("") +
-          '<input type="text" enterkeyhint="done" placeholder="' +
-          (items.length ? LP.t("cat.y") : cont.id === "pf-tamanos" ? LP.t("cat.z") : LP.t("cat.10")) +
-          '" aria-label="' +
-          (cont.id === "pf-tamanos" ? LP.t("cat.11") : LP.t("cat.12")) +
-          '">';
+        dom.fill(cont, [
+          items.map(function (t, i) {
+            return dom(
+              "span",
+              { class: "chip-x" },
+              t,
+              dom("button", { type: "button", "data-x": i, "aria-label": LP.t("com.quitar", { x: t }) }, "×")
+            );
+          }),
+          dom("input", {
+            type: "text",
+            enterkeyhint: "done",
+            placeholder: items.length ? LP.t("cat.y") : cont.id === "pf-tamanos" ? LP.t("cat.z") : LP.t("cat.10"),
+            "aria-label": cont.id === "pf-tamanos" ? LP.t("cat.11") : LP.t("cat.12"),
+          }),
+        ]);
         var inp = cont.querySelector("input");
         inp.addEventListener("keydown", function (ev) {
           if (ev.key === "Enter" || ev.key === ",") {
@@ -419,7 +464,7 @@
 
     /* --- product photo --- */
     function productPhotoView() {
-      el.querySelector("#pf-foto-vista").innerHTML = LP.fotos.miniaturaHtml(p, null, 96);
+      dom.fill(el.querySelector("#pf-foto-vista"), LP.fotos.miniaturaNode(p, null, 96));
     }
     LP.fotos.enlazar(el);
     productPhotoView();
@@ -439,129 +484,150 @@
     function varField(i, k, label, value, extra) {
       extra = extra || {};
       var id = "pv-" + i + "-" + k;
-      return (
-        '<div class="campo ' +
-        (extra.clase || "") +
-        '"><label for="' +
-        id +
-        '">' +
-        esc(label) +
-        "</label>" +
-        '<input id="' +
-        id +
-        '" data-i="' +
-        i +
-        '" data-k="' +
-        k +
-        '" value="' +
-        esc(value === null || value === undefined ? "" : value) +
-        '"' +
-        (extra.modo ? ' inputmode="' + extra.modo + '"' : "") +
-        (extra.ph ? ' placeholder="' + esc(extra.ph) + '"' : "") +
-        (extra.resaltar ? ' class="resaltar-precio"' : "") +
-        ">" +
-        (extra.ayuda || "") +
-        "</div>"
+      return dom(
+        "div",
+        { class: "campo " + (extra.clase || "") },
+        dom("label", { for: id }, label),
+        dom("input", {
+          id: id,
+          "data-i": i,
+          "data-k": k,
+          value: value === null || value === undefined ? "" : value,
+          inputmode: extra.modo ? extra.modo : null,
+          placeholder: extra.ph ? extra.ph : null,
+          class: extra.resaltar ? "resaltar-precio" : null,
+        }),
+        extra.ayuda || null
       );
     }
     /** Each presentation is a two-row card (no sideways scrolling). */
     function paintVariants() {
       el.querySelector("#pf-nvar").textContent = p.variantes.length;
-      tb.innerHTML = p.variantes.length
-        ? p.variantes
-            .map(function (v, i) {
+      dom.fill(
+        tb,
+        p.variantes.length
+          ? p.variantes.map(function (v, i) {
               var withoutP = !v.precio;
-              return (
-                '<div class="var-tarjeta' +
-                (v.activo === false ? " inactiva" : "") +
-                (highlightV && v.id === highlightV ? " resaltada" : "") +
-                '" data-fila="' +
-                i +
-                '">' +
-                '<div class="var-r1">' +
-                varField(i, "tamano", LP.t("lista.l"), v.tamano, { ph: LP.t("cat.z") }) +
-                varField(i, "sabor", LP.t("cat.14"), v.sabor, { ph: LP.t("cat.10") }) +
-                varField(i, "unidades", LP.t("cat.ucaja"), v.unidades, { modo: "numeric" }) +
-                varField(i, "oz", LP.t("cat.15"), v.oz, { modo: "decimal" }) +
-                varField(i, "sku", "SKU", v.sku) +
-                "</div>" +
-                '<div class="var-r2">' +
-                varField(i, "precio", LP.t("cat.16"), v.precio ? U.centsToText(v.precio) : "", {
-                  modo: "decimal",
-                  ph: LP.t("cat.17"),
-                  resaltar: withoutP,
-                  ayuda: withoutP
-                    ? '<span class="precio-por-definir" style="font-size:0.75rem">' + LP.t("com.3") + "</span>"
-                    : "",
-                }) +
-                (LP.permisos.puede("costos:ver")
-                  ? varField(
-                      i,
-                      "costo",
-                      LP.t("cat.18"),
-                      v.costo !== null && v.costo !== undefined ? U.centsToText(v.costo) : "",
-                      {
-                        modo: "decimal",
-                        ayuda:
-                          '<button type="button" class="btn btn-chico" data-a="sugerido" data-i="' +
-                          i +
-                          '">' +
-                          LP.t("cat.19") +
-                          "</button>",
-                      }
+              return dom(
+                "div",
+                {
+                  class:
+                    "var-tarjeta" +
+                    (v.activo === false ? " inactiva" : "") +
+                    (highlightV && v.id === highlightV ? " resaltada" : ""),
+                  "data-fila": i,
+                },
+                dom(
+                  "div",
+                  { class: "var-r1" },
+                  varField(i, "tamano", LP.t("lista.l"), v.tamano, { ph: LP.t("cat.z") }),
+                  varField(i, "sabor", LP.t("cat.14"), v.sabor, { ph: LP.t("cat.10") }),
+                  varField(i, "unidades", LP.t("cat.ucaja"), v.unidades, { modo: "numeric" }),
+                  varField(i, "oz", LP.t("cat.15"), v.oz, { modo: "decimal" }),
+                  varField(i, "sku", "SKU", v.sku)
+                ),
+                dom(
+                  "div",
+                  { class: "var-r2" },
+                  varField(i, "precio", LP.t("cat.16"), v.precio ? U.centsToText(v.precio) : "", {
+                    modo: "decimal",
+                    ph: LP.t("cat.17"),
+                    resaltar: withoutP,
+                    ayuda: withoutP
+                      ? dom("span", { class: "precio-por-definir", style: "font-size:0.75rem" }, LP.t("com.3"))
+                      : null,
+                  }),
+                  LP.permisos.puede("costos:ver")
+                    ? varField(
+                        i,
+                        "costo",
+                        LP.t("cat.18"),
+                        v.costo !== null && v.costo !== undefined ? U.centsToText(v.costo) : "",
+                        {
+                          modo: "decimal",
+                          ayuda: dom(
+                            "button",
+                            { type: "button", class: "btn btn-chico", "data-a": "sugerido", "data-i": i },
+                            LP.t("cat.19")
+                          ),
+                        }
+                      )
+                    : null,
+                  v._nueva
+                    ? varField(i, "_inicial", LP.t("cat.1a"), v._inicial || "", { modo: "numeric" })
+                    : dom(
+                        "div",
+                        { class: "campo" },
+                        dom("span", { class: "etiqueta" }, LP.t("cat.1b")),
+                        dom(
+                          "div",
+                          { class: "valor-fijo num" },
+                          (v.existencias || 0) + " ",
+                          dom("span", { class: "sub" }, LP.t("cat.2d"))
+                        )
+                      ),
+                  varField(i, "minimo", LP.t("ini.p"), v.minimo || "", { modo: "numeric" }),
+                  dom(
+                    "div",
+                    { class: "campo" },
+                    dom("span", { class: "etiqueta" }, LP.t("cat.1c")),
+                    dom(
+                      "label",
+                      { class: "casilla-celda" },
+                      dom("input", {
+                        type: "checkbox",
+                        "data-i": i,
+                        "data-k": "activo",
+                        checked: v.activo !== false,
+                        "aria-label": LP.t("cat.act"),
+                      })
                     )
-                  : "") +
-                (v._nueva
-                  ? varField(i, "_inicial", LP.t("cat.1a"), v._inicial || "", { modo: "numeric" })
-                  : '<div class="campo"><span class="etiqueta">' +
-                    LP.t("cat.1b") +
-                    '</span><div class="valor-fijo num">' +
-                    (v.existencias || 0) +
-                    ' <span class="sub">' +
-                    LP.t("cat.2d") +
-                    "</span></div></div>") +
-                varField(i, "minimo", LP.t("ini.p"), v.minimo || "", { modo: "numeric" }) +
-                '<div class="campo"><span class="etiqueta">' +
-                LP.t("cat.1c") +
-                '</span><label class="casilla-celda"><input type="checkbox" data-i="' +
-                i +
-                '" data-k="activo"' +
-                (v.activo !== false ? " checked" : "") +
-                ' aria-label="' +
-                esc(LP.t("cat.act")) +
-                '"></label></div>' +
-                '<div class="campo"><span class="etiqueta">&nbsp;</span><button type="button" class="btn-icono peligro" data-a="borrar-var" data-i="' +
-                i +
-                '" aria-label="' +
-                esc(LP.t("cat.qpres")) +
-                '">' +
-                IC.basura +
-                "</button></div>" +
-                "</div>" +
-                (LP.fotos.canEdit()
-                  ? '<div class="var-foto fila mt-s"><span class="etiqueta">' +
-                    LP.t("fotos.1") +
-                    "</span>" +
-                    LP.fotos.miniaturaHtml(p, v, 48) +
-                    '<button type="button" class="btn btn-chico" data-a="foto-var" data-i="' +
-                    i +
-                    '">' +
-                    LP.t("cat.j") +
-                    "</button>" +
-                    '<button type="button" class="btn btn-chico btn-secundario" data-a="quitar-foto-var" data-i="' +
-                    i +
-                    '">' +
-                    LP.t("cat.k") +
-                    "</button>" +
-                    '<span class="sub">' +
-                    (LP.fotos.validar(v.foto) ? LP.t("cat.1d") : LP.t("cat.1e")) +
-                    "</span></div>"
-                  : "") +
-                "</div>"
+                  ),
+                  dom(
+                    "div",
+                    { class: "campo" },
+                    dom("span", { class: "etiqueta" }, "\u00a0"),
+                    dom(
+                      "button",
+                      {
+                        type: "button",
+                        class: "btn-icono peligro",
+                        "data-a": "borrar-var",
+                        "data-i": i,
+                        "aria-label": LP.t("cat.qpres"),
+                      },
+                      IC.basura
+                    )
+                  )
+                ),
+                LP.fotos.canEdit()
+                  ? dom(
+                      "div",
+                      { class: "var-foto fila mt-s" },
+                      dom("span", { class: "etiqueta" }, LP.t("fotos.1")),
+                      LP.fotos.miniaturaNode(p, v, 48),
+                      dom(
+                        "button",
+                        { type: "button", class: "btn btn-chico", "data-a": "foto-var", "data-i": i },
+                        LP.t("cat.j")
+                      ),
+                      dom(
+                        "button",
+                        {
+                          type: "button",
+                          class: "btn btn-chico btn-secundario",
+                          "data-a": "quitar-foto-var",
+                          "data-i": i,
+                        },
+                        LP.t("cat.k")
+                      ),
+                      dom("span", { class: "sub" }, LP.fotos.validar(v.foto) ? LP.t("cat.1d") : LP.t("cat.1e"))
+                    )
+                  : null
               );
             })
-            .join("")
-        : ui.vacio(LP.t("cat.1f"), LP.t("cat.1g"));
+          : ui.vacio(LP.t("cat.1f"), LP.t("cat.1g"))
+      );
       variantHints();
     }
     /** "?" buttons (DOM calls) on the pack fields that are hard to understand: what each one is and what it feeds. */

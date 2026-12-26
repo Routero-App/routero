@@ -1,15 +1,17 @@
 /* Small fake DOM for the Node tests that run js/15-login.js in a vm (no browser, no dependency).
    Elements form a real tree: createElement, append/appendChild/insertBefore/removeChild/remove, attributes, className/classList,
    textContent, isConnected, contains, closest, querySelector(All) with simple selectors (tag, #id, .class, [attr], [attr="v"],
-   comma lists, no combinators). innerHTML reads back the tree as markup (tests match on it); setting it still parses tags (only the
-   app's remaining HTML-string screens use that; rule 9 debt) into flat children that carry their attributes and inner text.
+   comma lists, no combinators). innerHTML only reads back the tree as markup (tests match on it): the app never writes it (rule 9).
    Uso: var dom = require("./helper_fake_dom"); var body = dom.elemento("body"); ctx.document = dom.documento(body); */
 "use strict";
+var fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm");
 
 var VACIOS = { input: 1, img: 1, br: 1, hr: 1, meta: 1, link: 1 };
 
 function escAttr(v) {
-  return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function matches(el, sel) {
@@ -151,7 +153,7 @@ function element(label) {
     get innerHTML() {
       return this.childNodes
         .map(function (n) {
-          if (n.nodeType === 3) return n.data.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+          if (n.nodeType === 3) return n.data.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
           var a = Object.keys(n.attrs)
             .map(function (k) {
               return " " + k + (n.attrs[k] === "" ? "" : '="' + escAttr(n.attrs[k]) + '"');
@@ -161,39 +163,6 @@ function element(label) {
           return "<" + t + a + ">" + (VACIOS[t] ? "" : n.innerHTML + "</" + t + ">");
         })
         .join("");
-    },
-    /* Legacy HTML strings: every tag becomes a flat child with its attributes and the text right after it. */
-    set innerHTML(h) {
-      this.childNodes.slice().forEach(this.removeChild, this);
-      var re = /<([a-z0-9]+)([^>]*)>([^<]*)/gi,
-        m;
-      while ((m = re.exec(h))) {
-        var n = element(m[1]),
-          ra = /([\w-]+)(?:="([^"]*)")?/g,
-          a;
-        while ((a = ra.exec(m[2])))
-          n.setAttribute(
-            a[1],
-            a[2] === undefined
-              ? ""
-              : a[2]
-                  .replace(/&quot;/g, '"')
-                  .replace(/&lt;/g, "<")
-                  .replace(/&amp;/g, "&")
-          );
-        if (m[3]) n.appendChild(text(m[3].replace(/&lt;/g, "<").replace(/&amp;/g, "&")));
-        this.appendChild(n);
-      }
-    },
-    insertAdjacentHTML: function (where, h) {
-      var tmp = element("div");
-      tmp.innerHTML = h;
-      var p = this.parentNode,
-        self = this;
-      tmp.childNodes.slice().forEach(function (n) {
-        if (where === "beforebegin") p.insertBefore(n, self);
-        else self.appendChild(n);
-      });
     },
   };
   ["id", "type", "className", "name", "placeholder", "autocomplete", "href", "role"].forEach(function (k) {
@@ -270,4 +239,24 @@ function doc(body) {
   };
 }
 
-module.exports = { elemento: element, documento: doc, texto: text };
+/* What dom() (js/02-util.js) accepts as content, read back as markup: a node, a text or a list of them. */
+function markup(content) {
+  var box = element("div");
+  (function add(c) {
+    if (Array.isArray(c)) c.forEach(add);
+    else if (c !== null && c !== undefined && c !== false) box.append(c);
+  })(content);
+  return box.innerHTML;
+}
+
+/* The real dom() of js/02-util.js building on the given document, for the files that find it as a page global. */
+function realDom(document) {
+  var ctx = { console: console, document: document, LP: {} };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  require("./helper_i18n").preparar(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-util.js"), "utf8"), ctx);
+  return ctx.LP.util.dom;
+}
+
+module.exports = { dom: realDom, elemento: element, documento: doc, texto: text, marcado: markup };

@@ -8,7 +8,8 @@
 "use strict";
 var fs = require("fs"),
   path = require("path"),
-  vm = require("vm");
+  vm = require("vm"),
+  DOM = require("./helper_fake_dom");
 var ROOT = path.join(__dirname, "..");
 var ok = 0,
   bad = 0,
@@ -24,6 +25,9 @@ function cierto(c, m) {
   if (!c) throw new Error(m || "false condition");
 }
 
+function thumbnail(F, p, v, size) {
+  return DOM.marcado(F.miniaturaNode(p, v, size));
+}
 function context(op) {
   op = op || {};
   var ctx = {
@@ -38,6 +42,7 @@ function context(op) {
   };
   if (op.sinFotos) ctx.LP_SIN_FOTOS = true;
   ctx.window = ctx;
+  ctx.document = Object.assign(DOM.documento(DOM.elemento("body")), { addEventListener: function () {} });
   ctx.LP_SIN_ASISTENTE = true;
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx);
@@ -123,19 +128,19 @@ check("single file: package paths are not requested (LP_SIN_FOTOS), but own phot
   igual(F.fuente({ foto: "datos-empresas/x/fotos/p.webp" }, { foto: PNG1 }), PNG1);
   igual(F.fuente({ foto: PNG1 }, {}), PNG1);
   cierto(
-    /sin-foto/.test(F.miniaturaHtml({ nombre: "A", foto: "datos-empresas/x/fotos/p.webp" }, {}, 48)),
+    /sin-foto/.test(thumbnail(F, { nombre: "A", foto: "datos-empresas/x/fotos/p.webp" }, {}, 48)),
     "marcador neutro"
   );
 });
-check("miniaturaHtml(): lazy, async, fixed size and escapes the name", function () {
+check("miniaturaNode(): lazy, async, fixed size and escapes the name", function () {
   var F = context().fotos;
-  var h = F.miniaturaHtml({ nombre: 'A"<b>', foto: "datos-empresas/x/fotos/p.webp" }, {}, 48);
+  var h = thumbnail(F, { nombre: 'A"<b>', foto: "datos-empresas/x/fotos/p.webp" }, {}, 48);
   cierto(
     /loading="lazy"/.test(h) && /decoding="async"/.test(h) && /width="48"/.test(h) && /height="48"/.test(h),
     "atributos"
   );
   cierto(h.indexOf('A"<b>') < 0 && h.indexOf("&lt;b&gt;") > 0, "escapado");
-  cierto(/class="foto-mini sin-foto"/.test(F.miniaturaHtml({ nombre: "B" }, {}, 48)), "marcador sin foto");
+  cierto(/class="foto-mini sin-foto"/.test(thumbnail(F, { nombre: "B" }, {}, 48)), "marcador sin foto");
 });
 
 /* ---------- seed merging ---------- */

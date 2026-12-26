@@ -248,6 +248,8 @@ The web app works online only: nothing is stored on the device. When you open yo
 
 If the signal drops, the chip turns red (**Offline**): what you try to save waits in this tab and goes out as soon as the connection returns, and the browser warns you if you try to close the tab with changes still waiting. Closing the tab anyway loses them, so wait for the signal or keep the tab open. Prices or customers changed in the office reach you as soon as you are back online.
 
+If the button next to it says **No live updates**, you are online and what you save is saved, but changes made by other people don't appear by themselves: reload the page to see them.
+
 **Working without signal (coming soon)**
 
 Offline use — selling and collecting with no connection and syncing later — is planned for the iPad and Android apps. It is not available in the web app.

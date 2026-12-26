@@ -173,13 +173,6 @@ LP.a11y = (function () {
 
   /* ---------------- What follows needs the page ---------------- */
   var counter = 0;
-  function esc(v) {
-    return LP.util && LP.util.esc
-      ? LP.util.esc(v)
-      : String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
-          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-        });
-  }
   function by(id) {
     return document.getElementById(id);
   }
@@ -187,9 +180,26 @@ LP.a11y = (function () {
     return [].slice.call((root || document).querySelectorAll(sel));
   }
 
-  var ICON =
-    '<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-    '<circle cx="12" cy="4.5" r="1.8"/><path d="M4.5 8.5l7.5 1.2 7.5-1.2M12 9.7V15M12 15l-3 5.5M12 15l3 5.5"/></svg>';
+  function icon() {
+    return dom(
+      "svg",
+      {
+        class: "ic",
+        width: "22",
+        height: "22",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "aria-hidden": "true",
+        focusable: "false",
+      },
+      dom("circle", { cx: "12", cy: "4.5", r: "1.8" }),
+      dom("path", { d: "M4.5 8.5l7.5 1.2 7.5-1.2M12 9.7V15M12 15l-3 5.5M12 15l3 5.5" })
+    );
+  }
 
   /* ---------- Settings panel (in Settings and in a window) ---------- */
   var ROWS = [
@@ -206,68 +216,68 @@ LP.a11y = (function () {
     var n = ++counter,
       p = "a11y" + n + "-",
       a = give();
-    el.innerHTML =
-      '<div class="a11y-panel"><fieldset class="a11y-grupo"><legend>' +
-      esc(t("a11y.text")) +
-      "</legend>" +
-      '<div class="a11y-pasos">' +
-      STEPS.map(function (v) {
-        return (
-          '<label class="chip a11y-paso' +
-          (a.texto === v ? " activo" : "") +
-          '"><input type="radio" class="a11y-radio" name="' +
-          p +
-          'texto" value="' +
-          v +
-          '"' +
-          (a.texto === v ? " checked" : "") +
-          "><span>" +
-          v +
-          "%</span></label>"
-        );
-      }).join("") +
-      '</div><p class="ayuda" id="' +
-      p +
-      'texto-ayuda">' +
-      esc(t("a11y.text.help")) +
-      '</p><p class="a11y-muestra">' +
-      esc(t("a11y.sample")) +
-      "</p></fieldset>" +
-      ROWS.map(function (f) {
-        var extra =
-          f[0] === "movimiento" && deviceWantsReducedMotion()
-            ? '<p class="ayuda a11y-dispositivo">' + esc(t("a11y.motion.device")) + "</p>"
-            : "";
-        return (
-          '<div class="a11y-fila"><label class="casilla" for="' +
-          p +
-          f[0] +
-          '"><input type="checkbox" id="' +
-          p +
-          f[0] +
-          '" data-k="' +
-          f[0] +
-          '" aria-describedby="' +
-          p +
-          f[0] +
-          '-ayuda"' +
-          (a[f[0]] ? " checked" : "") +
-          "><span>" +
-          esc(t(f[1])) +
-          "</span></label>" +
-          '<p class="ayuda" id="' +
-          p +
-          f[0] +
-          '-ayuda">' +
-          esc(t(f[2])) +
-          "</p>" +
-          extra +
-          "</div>"
-        );
-      }).join("") +
-      '<div class="fila-entre mt"><button type="button" class="btn" data-a11y-reiniciar>' +
-      esc(t("a11y.reset")) +
-      '</button><span class="sub a11y-guardado" role="status" aria-live="polite"></span></div></div>';
+    dom.fill(
+      el,
+      dom(
+        "div",
+        { class: "a11y-panel" },
+        dom(
+          "fieldset",
+          { class: "a11y-grupo" },
+          dom("legend", null, t("a11y.text")),
+          dom(
+            "div",
+            { class: "a11y-pasos" },
+            STEPS.map(function (v) {
+              return dom(
+                "label",
+                { class: "chip a11y-paso" + (a.texto === v ? " activo" : "") },
+                dom("input", {
+                  type: "radio",
+                  class: "a11y-radio",
+                  name: p + "texto",
+                  value: v,
+                  checked: a.texto === v,
+                }),
+                dom("span", null, v, "%")
+              );
+            })
+          ),
+          dom("p", { class: "ayuda", id: p + "texto-ayuda" }, t("a11y.text.help")),
+          dom("p", { class: "a11y-muestra" }, t("a11y.sample"))
+        ),
+        ROWS.map(function (f) {
+          var extra =
+            f[0] === "movimiento" && deviceWantsReducedMotion()
+              ? dom("p", { class: "ayuda a11y-dispositivo" }, t("a11y.motion.device"))
+              : null;
+          return dom(
+            "div",
+            { class: "a11y-fila" },
+            dom(
+              "label",
+              { class: "casilla", for: "" + p + f[0] },
+              dom("input", {
+                type: "checkbox",
+                id: "" + p + f[0],
+                "data-k": f[0],
+                "aria-describedby": "" + p + f[0] + "-ayuda",
+                checked: a[f[0]],
+              }),
+              dom("span", null, t(f[1]))
+            ),
+            dom("p", { class: "ayuda", id: "" + p + f[0] + "-ayuda" }, t(f[2])),
+            extra
+          );
+        }),
+        dom(
+          "div",
+          { class: "fila-entre mt" },
+          dom("button", { type: "button", class: "btn", "data-a11y-reiniciar": "" }, t("a11y.reset")),
+          dom("span", { class: "sub a11y-guardado", role: "status", "aria-live": "polite" })
+        )
+      )
+    );
     var panelEl = el.querySelector(".a11y-panel");
     var pIntro = document.createElement("p");
     pIntro.className = "sub";
@@ -367,7 +377,7 @@ LP.a11y = (function () {
     if (!LP.ui || !LP.ui.modal) return null;
     var m = LP.ui.modal({
       titulo: t("a11y.title"),
-      html: '<div class="a11y-modal"></div>',
+      contenido: dom("div", { class: "a11y-modal" }),
       botones: [{ texto: t("a11y.done"), clase: "btn-primario" }],
     });
     paint(m.el.querySelector(".a11y-modal"), false);
@@ -502,7 +512,7 @@ LP.a11y = (function () {
     all("th", root).forEach(function (th) {
       // button column without a title: a text only for screen readers
       if (!th.textContent.trim() && !th.querySelector("img,svg"))
-        th.innerHTML = '<span class="a11y-solo-lector">' + esc(t("a11y.actions")) + "</span>";
+        dom.fill(th, dom("span", { class: "a11y-solo-lector" }, t("a11y.actions")));
     });
     var hs = all("h1,h2,h3,h4,h5,h6", root);
     var h1 = by("titulo");
@@ -584,7 +594,7 @@ LP.a11y = (function () {
       b.type = "button";
       b.id = "a11y-abrir";
       b.className = "btn-a11y";
-      b.innerHTML = ICON + "<span>" + esc(t("a11y.title")) + "</span>";
+      dom.fill(b, [icon(), dom("span", null, t("a11y.title"))]);
       b.addEventListener("click", function () {
         document.body.classList.remove("cajon-abierto");
         open();
@@ -602,7 +612,7 @@ LP.a11y = (function () {
       f.className = "a11y-login-boton";
       f.hidden = true;
       f.setAttribute("aria-label", t("a11y.open"));
-      f.innerHTML = ICON;
+      dom.fill(f, icon());
       f.addEventListener("click", open);
       document.body.appendChild(f);
     }
@@ -610,8 +620,10 @@ LP.a11y = (function () {
     if (!by("a11y-aviso")) {
       var d = document.createElement("div");
       d.className = "a11y-solo-lector";
-      d.innerHTML =
-        '<div id="a11y-aviso" role="status" aria-live="polite"></div><div id="a11y-alerta" role="alert" aria-live="assertive"></div>';
+      dom.fill(d, [
+        dom("div", { id: "a11y-aviso", role: "status", "aria-live": "polite" }),
+        dom("div", { id: "a11y-alerta", role: "alert", "aria-live": "assertive" }),
+      ]);
       document.body.appendChild(d);
     }
     var layer = by("capa-modales");

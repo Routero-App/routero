@@ -78,11 +78,7 @@ function mundo() {
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx);
   ctx.LP = {
-    util: {
-      esc: function (s) {
-        return String(s).replace(/"/g, "&quot;");
-      },
-    },
+    util: {},
     login: {
       activo: true,
       sesion: function () {

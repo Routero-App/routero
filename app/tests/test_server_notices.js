@@ -90,7 +90,7 @@ function loadApp(language, withContainer) {
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx, language);
-  ctx.LP.util = { esc: String };
+  ctx.LP.util = {};
   ctx.esc = String;
   vm.runInContext(fs.readFileSync(path.join(JS, "10-app.js"), "utf8"), ctx, { filename: "10-app.js" });
   return { LP: ctx.LP, toasts: toasts };
@@ -193,7 +193,7 @@ function text(t) {
       ROUTERO: { url: "https://simulado.invalid", publishableKey: "fake" },
       supabase: { createClient: () => sb },
       LP: {
-        util: { esc: String },
+        util: {},
         permisos: { poner: function () {}, puede: () => true, inicio: () => "inicio" },
         pers: {
           paraServidor: (x) => x || {},
@@ -231,6 +231,7 @@ function text(t) {
     vm.runInContext(fs.readFileSync(path.join(JS, "15-captcha.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-login.js"), "utf8"), ctx);
     m.ctx = ctx;
+    ctx.dom = DOM.dom(ctx.document);
     m.L = ctx.LP.login;
     m.L.iniciar();
     await new Promise((r) => setTimeout(r, 20));

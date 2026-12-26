@@ -48,8 +48,9 @@ inconsistent, the choice is marked **(chosen)**: it's the majority convention, n
 - A one-line `/** … */` comment above each public function; `// @ts-check` + JSDoc in the modules already in
   `tsconfig.runtime.json`.
 - **Money in whole cents, always.** Formatting only with `LP.util.dinero`.
-- **UI without HTML as text:** DOM (`createElement`, `textContent`, `append`). The old code with `innerHTML` is debt that only
-  goes down (rule 9). User text: `textContent`, never markup.
+- **UI without HTML as text** (rule 9): `dom("p", { class: "sub" }, "Total: ", dom("b", null, total))` builds an element and
+  `dom.fill(el, content)` replaces what one contains (`js/02-util.js`). Content is a node, a text or a list of them; `null` adds
+  nothing. A node can only be in one place: to show the same piece twice, build it twice (a function, not a variable).
 - Dialogs and notices: `LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.toast`, `LP.ui.avisoServidor`. Never `alert/confirm/prompt`.
 - DOM ids, classes and `data-*` attributes are a contract: the tests use them (they stay Spanish for now; see the glossary).
 

@@ -1254,7 +1254,7 @@ LP.i18n.registrar("en", "English", {
   "pag.q": "Total receivables (to collect)",
   "pag.r": "Overdue (more than 30 days)",
   "pag.t": "Customers with a balance (oldest first)",
-  "pag.u": "Green &lt; 7 days · Amber 7–30 · Red &gt; 30",
+  "pag.u": "Green < 7 days · Amber 7–30 · Red > 30",
   "pag.10": "Payment history",
   "pag.11": "Search customer, receipt or reference…",
   "pag.12": "Method: all",

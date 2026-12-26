@@ -2809,20 +2809,19 @@ LP.syncEntidad = (function () {
    */
   function historyNotice(since) {
     var h = history();
-    if (!h || (since && since >= h.desde)) return "";
+    if (!h || (since && since >= h.desde)) return null;
     var U = LP.util,
-      ic = LP.ui && LP.ui.IC ? LP.ui.IC.alerta || "" : "";
-    return (
-      '<div class="aviso-caja aviso mb" data-historial-aviso>' +
-      ic +
-      '<span class="crece">' +
-      U.esc(LP.t("sy.hist.aviso", { fecha: U.shortDate(h.desde) })) +
-      "</span>" +
-      '<button type="button" class="btn btn-chico" data-historial-cargar' +
-      (h.cargando ? " disabled" : "") +
-      ">" +
-      U.esc(LP.t(h.cargando ? "sy.hist.cargando" : "sy.hist.cargar")) +
-      "</button></div>"
+      ic = LP.ui && LP.ui.IC ? LP.ui.IC.alerta || null : null;
+    return dom(
+      "div",
+      { class: "aviso-caja aviso mb", "data-historial-aviso": "" },
+      ic,
+      dom("span", { class: "crece" }, LP.t("sy.hist.aviso", { fecha: U.shortDate(h.desde) })),
+      dom(
+        "button",
+        { type: "button", class: "btn btn-chico", "data-historial-cargar": "", disabled: h.cargando },
+        LP.t(h.cargando ? "sy.hist.cargando" : "sy.hist.cargar")
+      )
     );
   }
   function onHistoryPress(ev) {
@@ -3175,55 +3174,55 @@ LP.syncEntidad = (function () {
   });
   function panel() {
     if (!LP.ui || !session()) return;
-    var esc = LP.util.esc,
-      c = queue(),
+    var c = queue(),
       s = session();
     var own = c.ops.filter(function (o) {
       return o.empresa_id === s.empresaId && o.usuario_id === s.usuarioId;
     });
     function row(o) {
-      var deactivated = !!(o.servidor && o.servidor.baja), // the row was deleted on the server: only "keep the server's" makes sense
-        closing = "</button>";
+      var deactivated = !!(o.servidor && o.servidor.baja); // the row was deleted on the server: only "keep the server's" makes sense
       var state =
         o.estado === "conflicto"
           ? LP.t(deactivated ? "sy.bajaServidor" : "sy.13")
           : o.estado === "rechazada"
-            ? LP.t("sy.14") + " " + esc(o.error || "")
+            ? LP.t("sy.14") + " " + o.error || ""
             : bloqueada(o)
               ? LP.t("sy.15")
-              : LP.t.val("Pendiente") + (o.error ? " · " + esc(o.error) : "");
-      var buttons = "";
+              : LP.t.val("Pendiente") + (o.error ? " · " + o.error : "");
+      var buttons = [];
       if (o.estado === "conflicto" && o.servidor && RESENDABLE[o.accion])
-        buttons +=
-          '<button type="button" class="btn btn-chico" data-r="servidor" data-op="' +
-          o.op_id +
-          '">' +
-          LP.t("sy.16") +
-          closing +
-          (deactivated
-            ? ""
-            : '<button type="button" class="btn btn-chico" data-r="mio" data-op="' +
-              o.op_id +
-              '">' +
-              LP.t("sy.17") +
-              closing);
+        buttons.push(
+          dom(
+            "button",
+            { type: "button", class: "btn btn-chico", "data-r": "servidor", "data-op": o.op_id },
+            LP.t("sy.16")
+          ),
+          deactivated
+            ? null
+            : dom(
+                "button",
+                { type: "button", class: "btn btn-chico", "data-r": "mio", "data-op": o.op_id },
+                LP.t("sy.17")
+              )
+        );
       if (o.estado !== "pendiente")
-        buttons +=
-          '<button type="button" class="btn btn-chico" data-r="descartar" data-op="' +
-          o.op_id +
-          '">' +
-          LP.t("sy.18") +
-          closing;
-      return (
-        '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' +
-        esc(ACTION_NAME[o.accion] || o.accion) +
-        " · " +
-        esc(o.entidad) +
-        '</div><div class="sub">' +
-        state +
-        "</div></div>" +
-        buttons +
-        "</div>"
+        buttons.push(
+          dom(
+            "button",
+            { type: "button", class: "btn btn-chico", "data-r": "descartar", "data-op": o.op_id },
+            LP.t("sy.18")
+          )
+        );
+      return dom(
+        "div",
+        { class: "fila-lista" },
+        dom(
+          "div",
+          { class: "crece" },
+          dom("div", { class: "nombre-fila" }, ACTION_NAME[o.accion] || o.accion, " · ", o.entidad),
+          dom("div", { class: "sub" }, state)
+        ),
+        buttons
       );
     }
     var sl = Object.keys(c.soloLocal)
@@ -3233,28 +3232,25 @@ LP.syncEntidad = (function () {
       .join(", ");
     var m = LP.ui.modal({
       titulo: LP.t("sy.19"),
-      html:
-        '<p role="status" id="sync-status">' +
-        esc(text) +
-        "</p>" +
-        (liveOff ? '<p class="aviso-caja aviso">' + LP.t("sy.liveLong") + "</p>" : "") +
-        (own.length
-          ? '<div class="lista-filas">' + own.map(row).join("") + "</div>"
-          : '<p class="sub">' + LP.t("sy.1a") + "</p>") +
-        (accounts().ajenas ? '<p class="aviso-caja aviso">' + LP.t("sy.1b") + "</p>" : "") +
-        (sl ? '<p class="sub mt">' + LP.t("sy.1c") + " " + esc(sl) + ".</p>" : "") +
-        (c.avisos.length
-          ? '<h4 class="mt">' +
-            LP.t("sy.1d") +
-            "</h4><ul>" +
-            c.avisos
-              .slice(-5)
-              .map(function (a) {
-                return "<li>" + esc(a.texto) + "</li>";
-              })
-              .join("") +
-            "</ul>"
-          : ""),
+      contenido: [
+        dom("p", { role: "status", id: "sync-status" }, text),
+        liveOff ? dom("p", { class: "aviso-caja aviso" }, LP.t("sy.liveLong")) : null,
+        own.length ? dom("div", { class: "lista-filas" }, own.map(row)) : dom("p", { class: "sub" }, LP.t("sy.1a")),
+        accounts().ajenas ? dom("p", { class: "aviso-caja aviso" }, LP.t("sy.1b")) : null,
+        sl ? dom("p", { class: "sub mt" }, LP.t("sy.1c") + " ", sl, ".") : null,
+        c.avisos.length
+          ? [
+              dom("h4", { class: "mt" }, LP.t("sy.1d")),
+              dom(
+                "ul",
+                null,
+                c.avisos.slice(-5).map(function (a) {
+                  return dom("li", null, a.texto);
+                })
+              ),
+            ]
+          : null,
+      ],
       botones: [
         {
           texto: LP.t("sy.1e"),

@@ -40,35 +40,36 @@
       ui.encabezado(
         LP.t("sy.12"),
         LP.t("inv.7") + " " + LP.voc("unidad", { plural: true }) + " " + LP.t("inv.8"),
-        '<button type="button" class="btn btn-primario" data-a="recibir">' +
-          IC.descargar +
-          LP.t("inv.9") +
-          "</button>" +
-          '<button type="button" class="btn" data-a="ajuste">' +
-          LP.t("inv.a") +
-          '</button><button type="button" class="btn" data-a="devolucion">' +
-          LP.t("inv.6") +
-          "</button>",
+        [
+          dom(
+            "button",
+            { type: "button", class: "btn btn-primario", "data-a": "recibir" },
+            IC.descargar,
+            LP.t("inv.9")
+          ),
+          dom("button", { type: "button", class: "btn", "data-a": "ajuste" }, LP.t("inv.a")),
+          dom("button", { type: "button", class: "btn", "data-a": "devolucion" }, LP.t("inv.6")),
+        ],
         function (b, a) {
           if (a === "recibir") receive();
           else if (a === "ajuste") setting();
           else if (a === "devolucion") refund();
         }
       );
-      el.innerHTML =
-        '<div class="pestanas" role="tablist">' +
-        TABS.map(function (p) {
-          return (
-            '<button type="button" role="tab" class="' +
-            (p[0] === tab ? "activo" : "") +
-            '" data-tab="' +
-            p[0] +
-            '">' +
-            esc(p[1]) +
-            "</button>"
-          );
-        }).join("") +
-        '</div><div id="inv-cuerpo"></div>';
+      dom.fill(el, [
+        dom(
+          "div",
+          { class: "pestanas", role: "tablist" },
+          TABS.map(function (p) {
+            return dom(
+              "button",
+              { type: "button", role: "tab", class: p[0] === tab ? "activo" : "", "data-tab": p[0] },
+              p[1]
+            );
+          })
+        ),
+        dom("div", { id: "inv-cuerpo" }),
+      ]);
       ui.al(el, "click", "[data-tab]", function (b) {
         ui.ir("inventario/" + b.getAttribute("data-tab"));
       });
@@ -94,53 +95,65 @@
         }
       });
     });
-    el.innerHTML =
-      (D.inventoryControl() ? "" : '<div class="aviso-caja info mb">' + LP.t("inv.b") + "</div>") +
-      '<div class="rejilla r3 mb"><div class="tarjeta indicador"><span class="etq">' +
-      LP.t("inv.c") +
-      '</span><span class="valor">' +
-      totalBoxes +
-      "</span></div>" +
-      '<div class="tarjeta indicador col-costo"><span class="etq">' +
-      LP.t("inv.d") +
-      '</span><span class="valor">' +
-      U.dinero(totalValue) +
-      '</span><span class="det">' +
-      LP.t("inv.e") +
-      "</span></div>" +
-      '<a class="tarjeta indicador" href="#/inventario/faltantes"><span class="etq">' +
-      LP.t("inv.f") +
-      '</span><span class="valor' +
-      (D.faltantes().length ? " ambar" : "") +
-      '">' +
-      D.faltantes().length +
-      "</span></a></div>" +
-      '<div class="fila" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' +
-      IC.buscar +
-      '<input type="search" id="ix-q" placeholder="' +
-      esc(LP.t("inv.g")) +
-      '" value="' +
-      esc(fx.q) +
-      '"></div></div>' +
-      '<div class="chips mt-s" id="ix-f"><select class="chip" data-f="cat" aria-label="' +
-      esc(LP.t("com.l")) +
-      '">' +
-      ui.opciones(cfg.categorias, fx.cat, LP.t("inv.h")) +
-      "</select>" +
-      '<select class="chip" data-f="solo" aria-label="' +
-      esc(LP.t("login.n")) +
-      '">' +
-      ui.opciones(
-        [
-          { v: "con", t: LP.t("lista.n") },
-          { v: "bajo", t: LP.t("inv.i") },
-          { v: "neg", t: LP.t("inv.j") },
-        ],
-        fx.solo,
-        LP.t("inv.k")
-      ) +
-      "</select></div>" +
-      '<div class="tarjeta mt" id="ix-tabla"></div>';
+    dom.fill(el, [
+      D.inventoryControl() ? null : dom("div", { class: "aviso-caja info mb" }, LP.t("inv.b")),
+      dom(
+        "div",
+        { class: "rejilla r3 mb" },
+        dom(
+          "div",
+          { class: "tarjeta indicador" },
+          dom("span", { class: "etq" }, LP.t("inv.c")),
+          dom("span", { class: "valor" }, totalBoxes)
+        ),
+        dom(
+          "div",
+          { class: "tarjeta indicador col-costo" },
+          dom("span", { class: "etq" }, LP.t("inv.d")),
+          dom("span", { class: "valor" }, U.dinero(totalValue)),
+          dom("span", { class: "det" }, LP.t("inv.e"))
+        ),
+        dom(
+          "a",
+          { class: "tarjeta indicador", href: "#/inventario/faltantes" },
+          dom("span", { class: "etq" }, LP.t("inv.f")),
+          dom("span", { class: "valor" + (D.faltantes().length ? " ambar" : "") }, D.faltantes().length)
+        )
+      ),
+      dom(
+        "div",
+        { class: "fila", style: "flex-wrap:nowrap" },
+        dom(
+          "div",
+          { class: "buscador", style: "flex:1" },
+          IC.buscar,
+          dom("input", { type: "search", id: "ix-q", placeholder: LP.t("inv.g"), value: fx.q })
+        )
+      ),
+      dom(
+        "div",
+        { class: "chips mt-s", id: "ix-f" },
+        dom(
+          "select",
+          { class: "chip", "data-f": "cat", "aria-label": LP.t("com.l") },
+          ui.opciones(cfg.categorias, fx.cat, LP.t("inv.h"))
+        ),
+        dom(
+          "select",
+          { class: "chip", "data-f": "solo", "aria-label": LP.t("login.n") },
+          ui.opciones(
+            [
+              { v: "con", t: LP.t("lista.n") },
+              { v: "bajo", t: LP.t("inv.i") },
+              { v: "neg", t: LP.t("inv.j") },
+            ],
+            fx.solo,
+            LP.t("inv.k")
+          )
+        )
+      ),
+      dom("div", { class: "tarjeta mt", id: "ix-tabla" }),
+    ]);
     el.prepend(
       C.filaAyudas([
         ["invExistencias", LP.t("ayuda.invExistencias.t")],
@@ -164,57 +177,70 @@
         });
       });
       var chunk = r.slice(pageX * PER_PAGE, (pageX + 1) * PER_PAGE);
-      el.querySelector("#ix-tabla").innerHTML = r.length
-        ? '<p class="sub mb">' +
-          U.plural(r.length, LP.t("lista.p"), LP.t("pl.presentaciones")) +
-          '</p><div class="tabla-env"><table class="tabla"><thead><tr><th>' +
-          LP.t("pers.c") +
-          '</th><th class="num">' +
-          LP.t("cat.1b") +
-          '</th><th class="num ocultar-movil">' +
-          LP.t("ini.p") +
-          '</th><th class="num ocultar-movil col-costo">' +
-          LP.t("inv.l") +
-          '</th><th class="num ocultar-movil col-costo">' +
-          LP.t("inv.m") +
-          "</th><th>" +
-          LP.t("asis.f") +
-          "</th><th></th></tr></thead><tbody>" +
-          chunk
-            .map(function (x) {
-              var e = x.v.existencias || 0;
-              var state = C.stockBadge(x.v);
-              return (
-                '<tr><td><div class="nombre-fila">' +
-                esc(x.p.nombre) +
-                '</div><div class="sub">' +
-                esc(C.etiquetaVariante(x.v)) +
-                "</div></td>" +
-                '<td class="num negrita' +
-                (e < 0 ? " rojo" : "") +
-                '">' +
-                e +
-                '</td><td class="num ocultar-movil">' +
-                (x.v.minimo || 0) +
-                '</td><td class="num ocultar-movil">' +
-                (x.v.costo ? U.dinero(x.v.costo) : "—") +
-                "</td>" +
-                '<td class="num ocultar-movil">' +
-                (x.v.costo && e > 0 ? U.dinero(x.v.costo * e) : "—") +
-                "</td><td>" +
-                state +
-                "</td>" +
-                '<td><button type="button" class="btn btn-chico" data-ajustar="' +
-                esc(x.v.id) +
-                '">' +
-                LP.t("inv.n") +
-                "</button></td></tr>"
-              );
-            })
-            .join("") +
-          "</tbody></table></div>" +
-          C.paginador(pageX, r.length, PER_PAGE)
-        : "";
+      dom.fill(
+        el.querySelector("#ix-tabla"),
+        r.length
+          ? [
+              dom("p", { class: "sub mb" }, U.plural(r.length, LP.t("lista.p"), LP.t("pl.presentaciones"))),
+              dom(
+                "div",
+                { class: "tabla-env" },
+                dom(
+                  "table",
+                  { class: "tabla" },
+                  dom(
+                    "thead",
+                    null,
+                    dom(
+                      "tr",
+                      null,
+                      dom("th", null, LP.t("pers.c")),
+                      dom("th", { class: "num" }, LP.t("cat.1b")),
+                      dom("th", { class: "num ocultar-movil" }, LP.t("ini.p")),
+                      dom("th", { class: "num ocultar-movil col-costo" }, LP.t("inv.l")),
+                      dom("th", { class: "num ocultar-movil col-costo" }, LP.t("inv.m")),
+                      dom("th", null, LP.t("asis.f")),
+                      dom("th")
+                    )
+                  ),
+                  dom(
+                    "tbody",
+                    null,
+                    chunk.map(function (x) {
+                      var e = x.v.existencias || 0;
+                      var state = C.stockBadge(x.v);
+                      return dom(
+                        "tr",
+                        null,
+                        dom(
+                          "td",
+                          null,
+                          dom("div", { class: "nombre-fila" }, x.p.nombre),
+                          dom("div", { class: "sub" }, C.etiquetaVariante(x.v))
+                        ),
+                        dom("td", { class: "num negrita" + (e < 0 ? " rojo" : "") }, e),
+                        dom("td", { class: "num ocultar-movil" }, x.v.minimo || 0),
+                        dom("td", { class: "num ocultar-movil" }, x.v.costo ? U.dinero(x.v.costo) : "—"),
+                        dom("td", { class: "num ocultar-movil" }, x.v.costo && e > 0 ? U.dinero(x.v.costo * e) : "—"),
+                        dom("td", null, state),
+                        dom(
+                          "td",
+                          null,
+                          dom(
+                            "button",
+                            { type: "button", class: "btn btn-chico", "data-ajustar": x.v.id },
+                            LP.t("inv.n")
+                          )
+                        )
+                      );
+                    })
+                  )
+                )
+              ),
+              C.paginador(pageX, r.length, PER_PAGE),
+            ]
+          : null
+      );
       if (!r.length)
         el.querySelector("#ix-tabla").replaceChildren(
           C.emptyListing(
@@ -264,19 +290,21 @@
     var m = ui.modal({
       titulo: LP.t("inv.9"),
       tam: "grande",
-      html:
-        '<div class="campo"><label for="rm-nota">' +
-        LP.t("inv.r") +
-        '</label><input id="rm-nota" placeholder="' +
-        esc(LP.t("inv.s")) +
-        '" value=""></div>' +
-        '<div class="fila-entre mt"><p class="seccion-titulo" style="margin:0">' +
-        LP.t("inv.t") +
-        '</p><button type="button" class="btn btn-azul" id="rm-agregar">' +
-        IC.mas +
-        LP.t("inv.u") +
-        "</button></div>" +
-        '<div id="rm-lineas" class="mt-s"></div>',
+      contenido: [
+        dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "rm-nota" }, LP.t("inv.r")),
+          dom("input", { id: "rm-nota", placeholder: LP.t("inv.s"), value: "" })
+        ),
+        dom(
+          "div",
+          { class: "fila-entre mt" },
+          dom("p", { class: "seccion-titulo", style: "margin:0" }, LP.t("inv.t")),
+          dom("button", { type: "button", class: "btn btn-azul", id: "rm-agregar" }, IC.mas, LP.t("inv.u"))
+        ),
+        dom("div", { id: "rm-lineas", class: "mt-s" }),
+      ],
       botones: [
         { texto: LP.t("app.a") },
         {
@@ -310,53 +338,84 @@
     });
     function paint() {
       var c = m.el.querySelector("#rm-lineas");
-      c.innerHTML = lines.length
-        ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>' +
-          LP.t("pers.c") +
-          "</th><th>" +
-          LP.t("pers.5") +
-          '</th><th class="col-costo">' +
-          LP.t("inv.y") +
-          "</th><th></th></tr></thead><tbody>" +
-          lines
-            .map(function (l, i) {
-              var x = D.variante(l.varianteId);
-              return (
-                '<tr><td><div class="nombre-fila">' +
-                esc(x.producto.nombre) +
-                '</div><div class="sub">' +
-                esc(C.etiquetaVariante(x.variante)) +
-                " " +
-                LP.t("inv.z") +
-                " " +
-                (x.variante.existencias || 0) +
-                "</div></td>" +
-                '<td class="c-num"><input data-i="' +
-                i +
-                '" data-k="cajas" inputmode="numeric" value="' +
-                (l.cajas || "") +
-                '" aria-label="' +
-                esc(LP.t("inv.caj")) +
-                '"></td>' +
-                '<td class="c-dinero col-costo"><input data-i="' +
-                i +
-                '" data-k="costo" inputmode="decimal" value="' +
-                (l.costo !== null && l.costo !== undefined ? U.centsToText(l.costo) : "") +
-                '" aria-label="' +
-                esc(LP.t("inv.cost")) +
-                '"></td>' +
-                '<td><button type="button" class="btn-icono peligro" data-q="' +
-                i +
-                '" aria-label="' +
-                esc(LP.t("inv.quit")) +
-                '">' +
-                IC.basura +
-                "</button></td></tr>"
-              );
-            })
-            .join("") +
-          "</tbody></table></div>"
-        : '<p class="sub">' + LP.t("inv.10") + "</p>";
+      dom.fill(
+        c,
+        lines.length
+          ? dom(
+              "div",
+              { class: "tabla-env" },
+              dom(
+                "table",
+                { class: "tabla tabla-variantes" },
+                dom(
+                  "thead",
+                  null,
+                  dom(
+                    "tr",
+                    null,
+                    dom("th", null, LP.t("pers.c")),
+                    dom("th", null, LP.t("pers.5")),
+                    dom("th", { class: "col-costo" }, LP.t("inv.y")),
+                    dom("th")
+                  )
+                ),
+                dom(
+                  "tbody",
+                  null,
+                  lines.map(function (l, i) {
+                    var x = D.variante(l.varianteId);
+                    return dom(
+                      "tr",
+                      null,
+                      dom(
+                        "td",
+                        null,
+                        dom("div", { class: "nombre-fila" }, x.producto.nombre),
+                        dom(
+                          "div",
+                          { class: "sub" },
+                          C.etiquetaVariante(x.variante),
+                          " " + LP.t("inv.z") + " " + (x.variante.existencias || 0)
+                        )
+                      ),
+                      dom(
+                        "td",
+                        { class: "c-num" },
+                        dom("input", {
+                          "data-i": i,
+                          "data-k": "cajas",
+                          inputmode: "numeric",
+                          value: l.cajas || "",
+                          "aria-label": LP.t("inv.caj"),
+                        })
+                      ),
+                      dom(
+                        "td",
+                        { class: "c-dinero col-costo" },
+                        dom("input", {
+                          "data-i": i,
+                          "data-k": "costo",
+                          inputmode: "decimal",
+                          value: l.costo !== null && l.costo !== undefined ? U.centsToText(l.costo) : "",
+                          "aria-label": LP.t("inv.cost"),
+                        })
+                      ),
+                      dom(
+                        "td",
+                        null,
+                        dom(
+                          "button",
+                          { type: "button", class: "btn-icono peligro", "data-q": i, "aria-label": LP.t("inv.quit") },
+                          IC.basura
+                        )
+                      )
+                    );
+                  })
+                )
+              )
+            )
+          : dom("p", { class: "sub" }, LP.t("inv.10"))
+      );
     }
     m.el.querySelector("#rm-lineas").addEventListener("input", function (ev) {
       var i = ev.target.getAttribute("data-i");
@@ -406,24 +465,28 @@
     function open(x) {
       ui.modal({
         titulo: LP.t("inv.12"),
-        html:
-          '<p class="negrita">' +
-          esc(D.descripcion(x.producto, x.variante)) +
-          '</p><p class="sub">' +
-          LP.t("inv.13") +
-          " <b>" +
-          (x.variante.existencias || 0) +
-          "</b> " +
-          LP.t("inv.25") +
-          "</p>" +
-          '<div class="campo mt"><label for="aj-conteo">' +
-          LP.t("inv.14") +
-          '</label><input id="aj-conteo" inputmode="numeric" data-autofocus></div>' +
-          '<div class="campo mt"><label for="aj-nota">' +
-          LP.t("inv.15") +
-          '</label><input id="aj-nota" placeholder="' +
-          esc(LP.t("inv.16")) +
-          '"></div>',
+        contenido: [
+          dom("p", { class: "negrita" }, D.descripcion(x.producto, x.variante)),
+          dom(
+            "p",
+            { class: "sub" },
+            LP.t("inv.13") + " ",
+            dom("b", null, x.variante.existencias || 0),
+            " " + LP.t("inv.25")
+          ),
+          dom(
+            "div",
+            { class: "campo mt" },
+            dom("label", { for: "aj-conteo" }, LP.t("inv.14")),
+            dom("input", { id: "aj-conteo", inputmode: "numeric", "data-autofocus": "" })
+          ),
+          dom(
+            "div",
+            { class: "campo mt" },
+            dom("label", { for: "aj-nota" }, LP.t("inv.15")),
+            dom("input", { id: "aj-nota", placeholder: LP.t("inv.16") })
+          ),
+        ],
         botones: [
           { texto: LP.t("app.a") },
           {
@@ -456,18 +519,21 @@
       alElegir: function (x) {
         ui.modal({
           titulo: LP.t("inv.1c"),
-          html:
-            '<p class="negrita">' +
-            esc(D.descripcion(x.producto, x.variante)) +
-            "</p>" +
-            '<div class="campo mt"><label for="dv-cajas">' +
-            LP.t("inv.1d") +
-            '</label><input id="dv-cajas" inputmode="numeric" data-autofocus></div>' +
-            '<div class="campo mt"><label for="dv-nota">' +
-            LP.t("inv.1e") +
-            '</label><input id="dv-nota" placeholder="' +
-            esc(LP.t("inv.1f")) +
-            '"></div>',
+          contenido: [
+            dom("p", { class: "negrita" }, D.descripcion(x.producto, x.variante)),
+            dom(
+              "div",
+              { class: "campo mt" },
+              dom("label", { for: "dv-cajas" }, LP.t("inv.1d")),
+              dom("input", { id: "dv-cajas", inputmode: "numeric", "data-autofocus": "" })
+            ),
+            dom(
+              "div",
+              { class: "campo mt" },
+              dom("label", { for: "dv-nota" }, LP.t("inv.1e")),
+              dom("input", { id: "dv-nota", placeholder: LP.t("inv.1f") })
+            ),
+          ],
           botones: [
             { texto: LP.t("app.a") },
             {
@@ -492,37 +558,53 @@
 
   /* ---------------- Movimientos ---------------- */
   function movements(el) {
-    el.innerHTML =
-      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(fm.desde) : "") +
-      '<div class="buscador">' +
-      IC.buscar +
-      '<input type="search" id="im-q" placeholder="' +
-      esc(LP.t("inv.1j")) +
-      '" value="' +
-      esc(fm.q) +
-      '"></div>' +
-      '<div class="chips mt-s" id="im-f"><select class="chip" data-f="tipo" aria-label="' +
-      esc(LP.t("ven.7")) +
-      '">' +
-      ui.opciones(
-        Object.keys(TYPES).map(function (k) {
-          return { v: k, t: TYPES[k][0] };
-        }),
-        fm.tipo,
-        LP.t("ven.8")
-      ) +
-      "</select>" +
-      '<label class="chip">' +
-      LP.t("com.4") +
-      ' <input type="date" data-f="desde" value="' +
-      esc(fm.desde) +
-      '" style="border:0;background:transparent;min-height:40px"></label>' +
-      '<label class="chip">' +
-      LP.t("ven.2") +
-      ' <input type="date" data-f="hasta" value="' +
-      esc(fm.hasta) +
-      '" style="border:0;background:transparent;min-height:40px"></label></div>' +
-      '<div class="tarjeta mt" id="im-tabla"></div>';
+    dom.fill(el, [
+      LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(fm.desde) : null,
+      dom(
+        "div",
+        { class: "buscador" },
+        IC.buscar,
+        dom("input", { type: "search", id: "im-q", placeholder: LP.t("inv.1j"), value: fm.q })
+      ),
+      dom(
+        "div",
+        { class: "chips mt-s", id: "im-f" },
+        dom(
+          "select",
+          { class: "chip", "data-f": "tipo", "aria-label": LP.t("ven.7") },
+          ui.opciones(
+            Object.keys(TYPES).map(function (k) {
+              return { v: k, t: TYPES[k][0] };
+            }),
+            fm.tipo,
+            LP.t("ven.8")
+          )
+        ),
+        dom(
+          "label",
+          { class: "chip" },
+          LP.t("com.4") + " ",
+          dom("input", {
+            type: "date",
+            "data-f": "desde",
+            value: fm.desde,
+            style: "border:0;background:transparent;min-height:40px",
+          })
+        ),
+        dom(
+          "label",
+          { class: "chip" },
+          LP.t("ven.2") + " ",
+          dom("input", {
+            type: "date",
+            "data-f": "hasta",
+            value: fm.hasta,
+            style: "border:0;background:transparent;min-height:40px",
+          })
+        )
+      ),
+      dom("div", { class: "tarjeta mt", id: "im-tabla" }),
+    ]);
     el.prepend(C.filaAyudas([["invMovimientos", LP.t("ayuda.invMovimientos.t")]]));
     function paint() {
       var r = D.movimientos()
@@ -540,48 +622,62 @@
         .slice()
         .reverse();
       var chunk = r.slice(pageM * PER_PAGE, (pageM + 1) * PER_PAGE);
-      el.querySelector("#im-tabla").innerHTML = r.length
-        ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
-          LP.t("pos.q") +
-          "</th><th>" +
-          LP.t("pers.c") +
-          "</th><th>" +
-          LP.t("ven.7") +
-          '</th><th class="num">' +
-          LP.t("pers.5") +
-          '</th><th class="ocultar-movil">' +
-          LP.t("inv.15") +
-          "</th></tr></thead><tbody>" +
-          chunk
-            .map(function (m) {
-              var x = D.variante(m.varianteId),
-                t = TYPES[m.tipo] || [m.tipo, "neutro"];
-              return (
-                "<tr><td>" +
-                esc(U.shortDate(m.fecha)) +
-                '<div class="sub">' +
-                esc(U.hora(m.fecha)) +
-                "</div></td><td>" +
-                esc(x ? D.descripcion(x.producto, x.variante) : LP.t("inv.pb")) +
-                '<div class="sub solo-movil">' +
-                esc(m.nota) +
-                "</div></td>" +
-                "<td>" +
-                ui.insignia(t[0], t[1]) +
-                '</td><td class="num negrita ' +
-                (m.cajas < 0 ? "rojo" : "verde") +
-                '">' +
-                (m.cajas > 0 ? "+" : "") +
-                m.cajas +
-                '</td><td class="ocultar-movil sub">' +
-                esc(m.nota) +
-                "</td></tr>"
-              );
-            })
-            .join("") +
-          "</tbody></table></div>" +
-          C.paginador(pageM, r.length, PER_PAGE)
-        : "";
+      dom.fill(
+        el.querySelector("#im-tabla"),
+        r.length
+          ? [
+              dom(
+                "div",
+                { class: "tabla-env" },
+                dom(
+                  "table",
+                  { class: "tabla" },
+                  dom(
+                    "thead",
+                    null,
+                    dom(
+                      "tr",
+                      null,
+                      dom("th", null, LP.t("pos.q")),
+                      dom("th", null, LP.t("pers.c")),
+                      dom("th", null, LP.t("ven.7")),
+                      dom("th", { class: "num" }, LP.t("pers.5")),
+                      dom("th", { class: "ocultar-movil" }, LP.t("inv.15"))
+                    )
+                  ),
+                  dom(
+                    "tbody",
+                    null,
+                    chunk.map(function (m) {
+                      var x = D.variante(m.varianteId),
+                        t = TYPES[m.tipo] || [m.tipo, "neutro"];
+                      return dom(
+                        "tr",
+                        null,
+                        dom("td", null, U.shortDate(m.fecha), dom("div", { class: "sub" }, U.hora(m.fecha))),
+                        dom(
+                          "td",
+                          null,
+                          x ? D.descripcion(x.producto, x.variante) : LP.t("inv.pb"),
+                          dom("div", { class: "sub solo-movil" }, m.nota)
+                        ),
+                        dom("td", null, ui.insignia(t[0], t[1])),
+                        dom(
+                          "td",
+                          { class: "num negrita " + (m.cajas < 0 ? "rojo" : "verde") },
+                          m.cajas > 0 ? "+" : "",
+                          m.cajas
+                        ),
+                        dom("td", { class: "ocultar-movil sub" }, m.nota)
+                      );
+                    })
+                  )
+                )
+              ),
+              C.paginador(pageM, r.length, PER_PAGE),
+            ]
+          : null
+      );
       if (!r.length)
         el.querySelector("#im-tabla").replaceChildren(
           C.emptyListing(
@@ -625,56 +721,72 @@
   /* ---------------- Faltantes ---------------- */
   function missingOnes(el) {
     var r = D.faltantes();
-    el.innerHTML =
-      '<div class="grupo-botones mb"><button type="button" class="btn" data-a="csv"' +
-      (r.length ? "" : " disabled") +
-      ">" +
-      IC.descargar +
-      LP.t("inv.1m") +
-      '</button><button type="button" class="btn" data-a="imprimir"' +
-      (r.length ? "" : " disabled") +
-      ">" +
-      IC.imprimir +
-      LP.t("inv.1n") +
-      "</button></div>" +
-      '<div class="tarjeta">' +
-      (r.length
-        ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
-          LP.t("pers.c") +
-          '</th><th class="num">' +
-          LP.t("inv.1o") +
-          '</th><th class="num">' +
-          LP.t("ini.p") +
-          '</th><th class="num">' +
-          LP.t("inv.1p") +
-          '</th><th class="num ocultar-movil">' +
-          LP.t("inv.l") +
-          "</th></tr></thead><tbody>" +
-          r
-            .map(function (x) {
-              var e = x.variante.existencias || 0;
-              return (
-                '<tr><td><div class="nombre-fila">' +
-                esc(x.producto.nombre) +
-                '</div><div class="sub">' +
-                esc(C.etiquetaVariante(x.variante)) +
-                '</div></td><td class="num negrita' +
-                (e < 0 ? " rojo" : "") +
-                '">' +
-                e +
-                '</td><td class="num">' +
-                (x.variante.minimo || 0) +
-                '</td><td class="num negrita">' +
-                Math.max(x.falta, e < 0 ? -e : 0) +
-                '</td><td class="num ocultar-movil">' +
-                (x.variante.costo ? U.dinero(x.variante.costo) : "—") +
-                "</td></tr>"
-              );
-            })
-            .join("") +
-          "</tbody></table></div>"
-        : "") +
-      "</div>";
+    dom.fill(el, [
+      dom(
+        "div",
+        { class: "grupo-botones mb" },
+        dom(
+          "button",
+          { type: "button", class: "btn", "data-a": "csv", disabled: !r.length },
+          IC.descargar,
+          LP.t("inv.1m")
+        ),
+        dom(
+          "button",
+          { type: "button", class: "btn", "data-a": "imprimir", disabled: !r.length },
+          IC.imprimir,
+          LP.t("inv.1n")
+        )
+      ),
+      dom(
+        "div",
+        { class: "tarjeta" },
+        r.length
+          ? dom(
+              "div",
+              { class: "tabla-env" },
+              dom(
+                "table",
+                { class: "tabla" },
+                dom(
+                  "thead",
+                  null,
+                  dom(
+                    "tr",
+                    null,
+                    dom("th", null, LP.t("pers.c")),
+                    dom("th", { class: "num" }, LP.t("inv.1o")),
+                    dom("th", { class: "num" }, LP.t("ini.p")),
+                    dom("th", { class: "num" }, LP.t("inv.1p")),
+                    dom("th", { class: "num ocultar-movil" }, LP.t("inv.l"))
+                  )
+                ),
+                dom(
+                  "tbody",
+                  null,
+                  r.map(function (x) {
+                    var e = x.variante.existencias || 0;
+                    return dom(
+                      "tr",
+                      null,
+                      dom(
+                        "td",
+                        null,
+                        dom("div", { class: "nombre-fila" }, x.producto.nombre),
+                        dom("div", { class: "sub" }, C.etiquetaVariante(x.variante))
+                      ),
+                      dom("td", { class: "num negrita" + (e < 0 ? " rojo" : "") }, e),
+                      dom("td", { class: "num" }, x.variante.minimo || 0),
+                      dom("td", { class: "num negrita" }, Math.max(x.falta, e < 0 ? -e : 0)),
+                      dom("td", { class: "num ocultar-movil" }, x.variante.costo ? U.dinero(x.variante.costo) : "—")
+                    );
+                  })
+                )
+              )
+            )
+          : null
+      ),
+    ]);
     if (!r.length)
       el.querySelector(".tarjeta").append(
         C.vacio({ icono: "caja", titulo: LP.t("vacio.falt.t"), texto: LP.t("vacio.falt.x") })
@@ -716,39 +828,38 @@
       } else {
         LP.impresion.letterSheet(
           LP.t("inv.2"),
-          "<table><tr><th>" +
-            LP.t("com.l") +
-            "</th><th>" +
-            LP.t("pers.c") +
-            "</th><th>" +
-            LP.t("sy.11") +
-            "</th><th class=n>" +
-            LP.t("inv.1o") +
-            "</th><th class=n>" +
-            LP.t("ini.p") +
-            "</th><th class=n>" +
-            LP.t("inv.1p") +
-            "</th><th>✓</th></tr>" +
-            rows()
-              .map(function (f) {
-                return (
-                  "<tr><td>" +
-                  esc(f[0]) +
-                  "</td><td>" +
-                  esc(f[1]) +
-                  "</td><td>" +
-                  esc(f[2]) +
-                  "</td><td class=n>" +
-                  f[3] +
-                  "</td><td class=n>" +
-                  f[4] +
-                  "</td><td class=n><b>" +
-                  f[5] +
-                  "</b></td><td style='width:40px'></td></tr>"
+          dom(
+            "table",
+            null,
+            dom(
+              "tbody",
+              null,
+              dom(
+                "tr",
+                null,
+                dom("th", null, LP.t("com.l")),
+                dom("th", null, LP.t("pers.c")),
+                dom("th", null, LP.t("sy.11")),
+                dom("th", { class: "n" }, LP.t("inv.1o")),
+                dom("th", { class: "n" }, LP.t("ini.p")),
+                dom("th", { class: "n" }, LP.t("inv.1p")),
+                dom("th", null, "✓")
+              ),
+              rows().map(function (f) {
+                return dom(
+                  "tr",
+                  null,
+                  dom("td", null, f[0]),
+                  dom("td", null, f[1]),
+                  dom("td", null, f[2]),
+                  dom("td", { class: "n" }, f[3]),
+                  dom("td", { class: "n" }, f[4]),
+                  dom("td", { class: "n" }, dom("b", null, f[5])),
+                  dom("td", { style: "width:40px" })
                 );
               })
-              .join("") +
-            "</table>"
+            )
+          )
         );
       }
     });
@@ -764,121 +875,169 @@
       days.push(f);
       f = U.proximoDiaHabil(f);
     }
-    var h =
-      '<div class="tarjeta"><div class="tarjeta-cab"><h3>' +
-      LP.t("inv.1t") +
-      '</h3><a class="btn btn-chico" href="#/config/camiones">' +
-      LP.t("inv.1u") +
-      "</a></div>" +
-      ((cfg.camiones || []).length
-        ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
-          LP.t("sy.o") +
-          "</th>" +
-          days
-            .map(function (d) {
-              return "<th>" + esc(U.shortDayName(U.diaSemana(d)) + " " + U.shortDate(d).slice(0, 5)) + "</th>";
-            })
-            .join("") +
-          "</tr></thead><tbody>" +
-          cfg.camiones
-            .map(function (c) {
-              return (
-                '<tr><td class="nombre-fila">' +
-                esc(c.nombre) +
-                '<div class="sub">' +
-                LP.t("inv.1v") +
-                " " +
-                c.capacidad +
-                "</div></td>" +
-                days
-                  .map(function (d) {
-                    var n = D.truckBoxes(c.id, d);
-                    var pct = c.capacidad ? (n * 100) / c.capacidad : 0;
-                    return (
-                      '<td style="min-width:110px"><a href="#/entregas?fecha=' +
-                      d +
-                      '" style="color:inherit;text-decoration:none"><div class="num negrita' +
-                      (n > c.capacidad ? " rojo" : "") +
-                      '">' +
-                      n +
-                      " / " +
-                      c.capacidad +
-                      (n > c.capacidad ? " " + LP.t("inv.1w") : "") +
-                      "</div>" +
-                      '<div class="barra-progreso' +
-                      (n > c.capacidad ? " pasado" : pct > 90 ? " casi" : "") +
-                      '"><div style="width:' +
-                      Math.min(100, pct) +
-                      '%"></div></div></a></td>'
+    var h = [
+      dom(
+        "div",
+        { class: "tarjeta" },
+        dom(
+          "div",
+          { class: "tarjeta-cab" },
+          dom("h3", null, LP.t("inv.1t")),
+          dom("a", { class: "btn btn-chico", href: "#/config/camiones" }, LP.t("inv.1u"))
+        ),
+        (cfg.camiones || []).length
+          ? dom(
+              "div",
+              { class: "tabla-env" },
+              dom(
+                "table",
+                { class: "tabla" },
+                dom(
+                  "thead",
+                  null,
+                  dom(
+                    "tr",
+                    null,
+                    dom("th", null, LP.t("sy.o")),
+                    days.map(function (d) {
+                      return dom("th", null, U.shortDayName(U.diaSemana(d)) + " " + U.shortDate(d).slice(0, 5));
+                    })
+                  )
+                ),
+                dom(
+                  "tbody",
+                  null,
+                  cfg.camiones.map(function (c) {
+                    return dom(
+                      "tr",
+                      null,
+                      dom(
+                        "td",
+                        { class: "nombre-fila" },
+                        c.nombre,
+                        dom("div", { class: "sub" }, LP.t("inv.1v") + " ", c.capacidad)
+                      ),
+                      days.map(function (d) {
+                        var n = D.truckBoxes(c.id, d);
+                        var pct = c.capacidad ? (n * 100) / c.capacidad : 0;
+                        return dom(
+                          "td",
+                          { style: "min-width:110px" },
+                          dom(
+                            "a",
+                            { href: "#/entregas?fecha=" + d, style: "color:inherit;text-decoration:none" },
+                            dom(
+                              "div",
+                              { class: "num negrita" + (n > c.capacidad ? " rojo" : "") },
+                              n,
+                              " / ",
+                              c.capacidad,
+                              n > c.capacidad ? " " + LP.t("inv.1w") : ""
+                            ),
+                            dom(
+                              "div",
+                              { class: "barra-progreso" + (n > c.capacidad ? " pasado" : pct > 90 ? " casi" : "") },
+                              dom("div", { style: "width:" + Math.min(100, pct) + "%" })
+                            )
+                          )
+                        );
+                      })
                     );
                   })
-                  .join("") +
-                "</tr>"
-              );
-            })
-            .join("") +
-          "</tbody></table></div>"
-        : '<p class="sub">' + LP.t("inv.1x") + "</p>") +
-      "</div>";
+                )
+              )
+            )
+          : dom("p", { class: "sub" }, LP.t("inv.1x"))
+      ),
+    ];
     var today = U.hoy(),
       monday = U.addDays(today, -(U.diaSemana(today) - 1));
-    h +=
-      '<div class="tarjeta"><div class="tarjeta-cab"><h3>' +
-      LP.t("inv.1y") +
-      '</h3><a class="btn btn-chico" href="#/config/vendedores">' +
-      LP.t("inv.1z") +
-      "</a></div>" +
-      '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
-      LP.t("pers.a") +
-      '</th><th class="num">' +
-      LP.t("panel.p") +
-      '</th><th class="num">' +
-      LP.t("inv.20") +
-      '</th><th class="num">' +
-      LP.t("inv.21") +
-      '</th><th class="num">' +
-      LP.t("inv.22") +
-      '</th><th class="num">' +
-      LP.t("inv.23") +
-      "</th></tr></thead><tbody>" +
-      cfg.vendedores
-        .map(function (vn) {
-          var vs = D.ventas().filter(function (v) {
-            return v.tipo === "venta" && v.estado !== "anulada" && v.vendedor === vn && U.dateKey(v.fecha) >= monday;
-          });
-          var vh = vs.filter(function (v) {
-            return U.dateKey(v.fecha) === today;
-          });
-          return (
-            '<tr><td class="nombre-fila">' +
-            esc(vn) +
-            (vn === cfg.vendedorActual ? " " + ui.insignia(LP.t("inv.24"), "naranja") : "") +
-            '</td><td class="num negrita">' +
-            U.dinero(
-              vh.reduce(function (s, v) {
-                return s + v.total;
-              }, 0)
-            ) +
-            '</td><td class="num">' +
-            vh.length +
-            '</td><td class="num negrita">' +
-            U.dinero(
-              vs.reduce(function (s, v) {
-                return s + v.total;
-              }, 0)
-            ) +
-            '</td><td class="num">' +
-            vs.length +
-            '</td><td class="num">' +
-            vs.reduce(function (s, v) {
-              return s + D.cajasVenta(v);
-            }, 0) +
-            "</td></tr>"
-          );
-        })
-        .join("") +
-      "</tbody></table></div></div>";
-    el.innerHTML = h;
+    h.push(
+      dom(
+        "div",
+        { class: "tarjeta" },
+        dom(
+          "div",
+          { class: "tarjeta-cab" },
+          dom("h3", null, LP.t("inv.1y")),
+          dom("a", { class: "btn btn-chico", href: "#/config/vendedores" }, LP.t("inv.1z"))
+        ),
+        dom(
+          "div",
+          { class: "tabla-env" },
+          dom(
+            "table",
+            { class: "tabla" },
+            dom(
+              "thead",
+              null,
+              dom(
+                "tr",
+                null,
+                dom("th", null, LP.t("pers.a")),
+                dom("th", { class: "num" }, LP.t("panel.p")),
+                dom("th", { class: "num" }, LP.t("inv.20")),
+                dom("th", { class: "num" }, LP.t("inv.21")),
+                dom("th", { class: "num" }, LP.t("inv.22")),
+                dom("th", { class: "num" }, LP.t("inv.23"))
+              )
+            ),
+            dom(
+              "tbody",
+              null,
+              cfg.vendedores.map(function (vn) {
+                var vs = D.ventas().filter(function (v) {
+                  return (
+                    v.tipo === "venta" && v.estado !== "anulada" && v.vendedor === vn && U.dateKey(v.fecha) >= monday
+                  );
+                });
+                var vh = vs.filter(function (v) {
+                  return U.dateKey(v.fecha) === today;
+                });
+                return dom(
+                  "tr",
+                  null,
+                  dom(
+                    "td",
+                    { class: "nombre-fila" },
+                    vn,
+                    vn === cfg.vendedorActual ? [" ", ui.insignia(LP.t("inv.24"), "naranja")] : null
+                  ),
+                  dom(
+                    "td",
+                    { class: "num negrita" },
+                    U.dinero(
+                      vh.reduce(function (s, v) {
+                        return s + v.total;
+                      }, 0)
+                    )
+                  ),
+                  dom("td", { class: "num" }, vh.length),
+                  dom(
+                    "td",
+                    { class: "num negrita" },
+                    U.dinero(
+                      vs.reduce(function (s, v) {
+                        return s + v.total;
+                      }, 0)
+                    )
+                  ),
+                  dom("td", { class: "num" }, vs.length),
+                  dom(
+                    "td",
+                    { class: "num" },
+                    vs.reduce(function (s, v) {
+                      return s + D.cajasVenta(v);
+                    }, 0)
+                  )
+                );
+              })
+            )
+          )
+        )
+      )
+    );
+    dom.fill(el, h);
   }
 
   LP.inventoryUI = { recibir: receive, ajuste: setting, devolucion: refund };

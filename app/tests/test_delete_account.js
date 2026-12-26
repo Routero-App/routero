@@ -186,7 +186,7 @@ async function main() {
     LP: {
       pantallas: {},
       ui: {},
-      util: { esc: (s) => String(s) },
+      util: {},
       permisos: {},
       prefs: {
         descargar: function () {

@@ -3,7 +3,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs"),
   path = require("node:path"),
-  vm = require("node:vm");
+  vm = require("node:vm"),
+  DOM = require("./helper_fake_dom");
 const root = path.join(__dirname, "..");
 
 function setup(language) {
@@ -68,12 +69,10 @@ function setup(language) {
   const ctx = {
     console,
     localStorage: { getItem: () => null, setItem: () => {} },
-    document: {
+    document: Object.assign(DOM.documento(DOM.elemento("body")), {
       addEventListener: () => {},
-      body: { classList: { toggle: () => {} } },
-      documentElement: { setAttribute: () => {}, removeAttribute: () => {}, style: {} },
-      createElement: () => ({ setAttribute: () => {} }),
-    },
+      documentElement: DOM.elemento("html"),
+    }),
     scrollTo: () => {},
   };
   ctx.window = ctx;
@@ -81,12 +80,7 @@ function setup(language) {
   require("./helper_i18n").preparar(ctx, language);
   const events = {},
     delegated = {},
-    table = {
-      innerHTML: "",
-      replaceChildren: (node) => {
-        table.innerHTML = String(node);
-      },
-    };
+    table = DOM.elemento();
   const controls = {
     "#c-tabla": table,
     "#c-q": {
@@ -101,13 +95,13 @@ function setup(language) {
     },
     "#c-saldo": {},
   };
-  const el = { innerHTML: "", querySelector: (selector) => controls[selector] };
+  const el = Object.assign(DOM.elemento(), { querySelector: (selector) => controls[selector] });
   const voc = () => "Customer";
   voc.nuevo = () => "New Customer";
   ctx.LP = {
     datos: { config: () => cfg, clientes: () => records, ventas: () => [], receivables: () => () => ({ saldo: 0 }) },
     ui: {
-      IC: { buscar: "", mas: "", subir: "", basura: "" },
+      IC: {},
       encabezado: () => {},
       opciones: () => "",
       insignia: (s) => s,
@@ -118,8 +112,8 @@ function setup(language) {
     },
     comun: {
       insigniaPrueba: () => "",
-      vacio: () => "NO RESULTS", // the empty state is a DOM node built by 11-common.js; the test reads the table text
-      paginador: (page, count) => `<div data-test-page="${page}" data-test-count="${count}"></div>`,
+      vacio: () => "NO RESULTS", // a DOM node in the app (11-common.js); here only its text
+      paginador: (page, count) => ctx.dom("div", { "data-test-page": page, "data-test-count": count }),
     },
     pantallas: {},
     voc,
@@ -133,7 +127,6 @@ function setup(language) {
   ctx.LP.pers.refrescar();
   ctx.LP.pers.modulo = () => false;
   ctx.LP.util.debounce = (fn) => fn;
-  ctx.esc = ctx.LP.util.esc;
   vm.runInContext(fs.readFileSync(path.join(root, "public/js/23-customers.js"), "utf8"), ctx, {
     filename: "public/js/23-customers.js",
   });

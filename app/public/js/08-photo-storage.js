@@ -86,32 +86,24 @@ LP.fotosStorage = (function () {
     });
     return pendingOnes[k];
   }
-  function thumbnailHtml(ref, title, size) {
-    var c = context(),
-      esc = LP.util.esc;
+  function thumbnailNode(ref, title, size) {
+    var c = context();
     if (!c || !authorized(c, ref))
-      return (
-        '<span class="foto-mini sin-foto" style="width:' +
-        size +
-        "px;height:" +
-        size +
-        'px">' +
-        LP.fotos.ICON +
-        "</span>"
+      return dom(
+        "span",
+        { class: "foto-mini sin-foto", style: "width:" + size + "px;height:" + size + "px" },
+        LP.fotos.icono()
       );
     setTimeout(loadVisible, 0);
-    return (
-      '<span class="foto-mini sin-foto" data-foto-storage="' +
-      esc(ref) +
-      '" data-titulo="' +
-      esc(title) +
-      '" style="width:' +
-      size +
-      "px;height:" +
-      size +
-      'px">' +
-      LP.fotos.ICON +
-      "</span>"
+    return dom(
+      "span",
+      {
+        class: "foto-mini sin-foto",
+        "data-foto-storage": ref,
+        "data-titulo": title,
+        style: "width:" + size + "px;height:" + size + "px",
+      },
+      LP.fotos.icono()
     );
   }
   function loadVisible() {
@@ -300,7 +292,7 @@ LP.fotosStorage = (function () {
     cargarLogo: loadLogo,
     logoEnMemoria: logoInMemory,
     subirLogo: uploadLogo,
-    miniaturaHtml: thumbnailHtml,
+    miniaturaNode: thumbnailNode,
     cargar: load,
     loadVisible: loadVisible,
     prepararOperacion: prepareOperation,

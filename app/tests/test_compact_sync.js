@@ -11,6 +11,7 @@
 "use strict";
 var assert = require("node:assert/strict");
 var A = require("./helper_entity_sync.js");
+var DOM = require("./helper_fake_dom");
 var COMPANY = A.EMP,
   USR = A.USR,
   P1 = A.P1,
@@ -290,9 +291,9 @@ test("First sync: two pages, opening balance + recent movement = server stock, o
   assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
   assert.ok(st(m).terminado);
   A.eq(m.S.historial(), { desde: CORTE, cargando: false });
-  assert.match(m.S.historyNotice(), /data-historial-cargar/);
-  assert.equal(m.S.historyNotice("2026-09-01"), "");
-  assert.match(m.S.historyNotice("2026-08-01"), /Load older history|Cargar historial/);
+  assert.match(DOM.marcado(m.S.historyNotice()), /data-historial-cargar/);
+  assert.equal(m.S.historyNotice("2026-09-01"), null);
+  assert.match(DOM.marcado(m.S.historyNotice("2026-08-01")), /Load older history|Cargar historial/);
   await m.S.sincronizar();
   assert.equal(stock(m), 100, "a later sync counts nothing twice");
 });
@@ -526,7 +527,7 @@ test("Older history on demand: fills the gaps, never replaces a newer row, never
     ["m-nueva", "m-vieja-1", "m-vieja-2"]
   );
   assert.equal(m.S.historial(), null);
-  assert.equal(m.S.historyNotice(), "");
+  assert.equal(m.S.historyNotice(), null);
   assert.equal(m.D.saldoCliente(C1), 2000);
   var h = srv.de("routero_sync_compacto").filter(function (l) {
     return l.args.p_modo === "historial" && l.args.p_limite !== 1;
@@ -571,7 +572,7 @@ test("A company with nothing older than the cut-off: the one-row probe finds not
   var m = await A.arrancar(mundo(srv));
   assert.ok(st(m).terminado);
   assert.equal(m.S.historial(), null, "nothing older: the history is complete");
-  assert.equal(m.S.historyNotice(), "");
+  assert.equal(m.S.historyNotice(), null);
   var n = srv.de("routero_sync_compacto").length;
   await m.S.sincronizar();
   assert.equal(srv.de("routero_sync_compacto").length, n, "the probe is not repeated");

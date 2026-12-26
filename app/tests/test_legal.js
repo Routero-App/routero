@@ -25,11 +25,7 @@ async function main() {
       addEventListener: function () {},
     }),
     LP: {
-      util: {
-        esc: function (s) {
-          return String(s);
-        },
-      },
+      util: {},
       datos: {
         meta: function (k) {
           return meta[k];

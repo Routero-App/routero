@@ -1261,7 +1261,7 @@ LP.i18n.registrar("es", "Español", {
   "pag.q": "Cartera total (por cobrar)",
   "pag.r": "Vencido (más de 30 días)",
   "pag.t": "Clientes con saldo (más viejo primero)",
-  "pag.u": "Verde &lt; 7 días · Ámbar 7–30 · Rojo &gt; 30",
+  "pag.u": "Verde < 7 días · Ámbar 7–30 · Rojo > 30",
   "pag.10": "Historial de pagos",
   "pag.11": "Buscar cliente, recibo o referencia…",
   "pag.12": "Método: todos",

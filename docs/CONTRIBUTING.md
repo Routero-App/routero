@@ -150,9 +150,9 @@ file.
 
 Since 2026-12-01 the repository has no HTML: no `.html` file is committed, and code does not write markup as text (no HTML in
 strings or template literals, no `innerHTML`, `insertAdjacentHTML`, `document.write`). Write UI as TypeScript `.tsx` components
-(JSX) or with DOM calls (`createElement`, `textContent`, `append`); the HTML only appears in the build output.
+(JSX) or, in the app's screens, with `dom()` and `dom.fill()` (`js/02-util.js`); the HTML only appears in the build output.
 
-- What existed before the rule is listed in `app/herramientas/html-debt.json`: `deuda` (to convert; its count may only go
+- The app's screens were converted on Dec 26 2026. What is left is listed in `app/herramientas/html-debt.json`: `deuda` (to convert; its count may only go
   down) or `excepcion` (XML, error messages that name a tag, build steps that process the built page, or the doctype and
   `<!--email_off-->` comments React cannot write). Never raise a count or add a file; a new exception needs Matias's OK.
 - Check it: `cd app && node herramientas/verify-no-html.js`. CI runs it through `app/tests/test_no_html.js`.

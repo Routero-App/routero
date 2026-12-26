@@ -10,9 +10,9 @@
    The VALUES live in each record, in `registro.campos = { <field id>: value }` (stable key, never the label):
    text → string · number → number · yes/no → boolean. A new company has none.
    API:  LP.campos.lista(ent)           ACTIVE fields of "clientes" | "productos", in order
-         LP.campos.formHtml(ent, valores, { deshabilitado })   <fieldset> for the form ("" if there are no active fields)
+         LP.campos.formNode(ent, valores, { deshabilitado })   <fieldset> for the form ("" if there are no active fields)
          LP.campos.leer(el, ent, previos)  → { valores } | { error } (marks the field with the error and focuses it)
-         LP.campos.dataHtml(ent, valores) <dt>/<dd> for the detail (only those with a value)
+         LP.campos.dataNode(ent, valores) <dt>/<dd> for the detail (only those with a value)
          LP.campos.columnas(ent) / celdas(ent, valores)   for the CSV (one column per active field, header = label)
          LP.campos.searchText(ent, valores)   text to search in the list (yes/no values, in the words of every language)
          LP.campos.fromText(ent, cols)   values from the columns of an import CSV (mapped by label)
@@ -23,8 +23,7 @@ var LP = (window.LP = window.LP || {});
 LP.campos = (function () {
   "use strict";
   var U = LP.util,
-    ui = LP.ui,
-    esc = U.esc;
+    ui = LP.ui;
   var MAX_TEXT = 200;
 
   function all(ent) {
@@ -94,70 +93,48 @@ LP.campos = (function () {
   function idCtl(ent, c) {
     return "cpv-" + ent + "-" + c.id;
   }
-  function formHtml(ent, values, o) {
+  function formNode(ent, values, o) {
     var fields = list(ent);
-    if (!fields.length) return "";
+    if (!fields.length) return null;
     values = values || {};
     o = o || {};
-    var dis = o.deshabilitado ? " disabled" : "";
-    return (
-      '<fieldset class="seccion campos-personalizados" data-campos="' +
-      ent +
-      '"><legend>' +
-      esc(LP.t("campos.legend")) +
-      '</legend><div class="rejilla r2">' +
-      fields
-        .map(function (c) {
+    var dis = !!o.deshabilitado;
+    return dom(
+      "fieldset",
+      { class: "seccion campos-personalizados", "data-campos": ent },
+      dom("legend", null, LP.t("campos.legend")),
+      dom(
+        "div",
+        { class: "rejilla r2" },
+        fields.map(function (c) {
           var id = idCtl(ent, c),
             v = values[c.id],
-            label =
-              '<label for="' +
-              id +
-              '"' +
-              (c.requerido ? ' class="obligatorio"' : "") +
-              ">" +
-              esc(c.etiqueta) +
-              "</label>";
+            label = dom("label", { for: id, class: c.requerido ? "obligatorio" : null }, c.etiqueta);
           var ctl;
           if (c.tipo === "sino") {
-            ctl =
-              '<select id="' +
-              id +
-              '" data-campo="' +
-              c.id +
-              '"' +
-              (c.requerido ? ' aria-required="true"' : "") +
-              dis +
-              '><option value="">' +
-              esc(LP.t("campos.elegir")) +
-              '</option><option value="1"' +
-              (v === true ? " selected" : "") +
-              ">" +
-              esc(LP.t("campos.si")) +
-              '</option><option value="0"' +
-              (v === false ? " selected" : "") +
-              ">" +
-              esc(LP.t("campos.no")) +
-              "</option></select>";
+            ctl = dom(
+              "select",
+              { id: id, "data-campo": c.id, "aria-required": c.requerido ? "true" : null, disabled: dis },
+              dom("option", { value: "" }, LP.t("campos.elegir")),
+              dom("option", { value: "1", selected: v === true }, LP.t("campos.si")),
+              dom("option", { value: "0", selected: v === false }, LP.t("campos.no"))
+            );
           } else {
-            ctl =
-              '<input id="' +
-              id +
-              '" data-campo="' +
-              c.id +
-              '" type="text" autocomplete="off"' +
-              (c.tipo === "numero" ? ' inputmode="decimal"' : ' maxlength="' + MAX_TEXT + '"') +
-              (c.requerido ? ' aria-required="true"' : "") +
-              ' value="' +
-              esc(v === undefined || v === null ? "" : String(v)) +
-              '"' +
-              dis +
-              ">";
+            ctl = dom("input", {
+              id: id,
+              "data-campo": c.id,
+              type: "text",
+              autocomplete: "off",
+              inputmode: c.tipo === "numero" ? "decimal" : null,
+              maxlength: c.tipo === "numero" ? null : MAX_TEXT,
+              "aria-required": c.requerido ? "true" : null,
+              value: v === undefined || v === null ? "" : String(v),
+              disabled: dis,
+            });
           }
-          return '<div class="campo">' + label + ctl + "</div>";
+          return dom("div", { class: "campo" }, label, ctl);
         })
-        .join("") +
-      "</div></fieldset>"
+      )
     );
   }
   function markError(el, ent, c, text) {
@@ -198,14 +175,12 @@ LP.campos = (function () {
     return { valores: values };
   }
   /** For the detail: <dt>label</dt><dd>value</dd> of the active fields that have a value. */
-  function dataHtml(ent, values) {
+  function dataNode(ent, values) {
     values = values || {};
-    return list(ent)
-      .map(function (c) {
-        var t = show(c, values[c.id]);
-        return t ? "<dt>" + esc(c.etiqueta) + "</dt><dd>" + esc(t) + "</dd>" : "";
-      })
-      .join("");
+    return list(ent).map(function (c) {
+      var t = show(c, values[c.id]);
+      return t ? [dom("dt", null, c.etiqueta), dom("dd", null, t)] : null;
+    });
   }
   function columns(ent) {
     return list(ent).map(function (c) {
@@ -259,12 +234,19 @@ LP.campos = (function () {
     var P = LP.pers,
       D = LP.datos;
     if (!LP.permisos.puede("config:empresa")) {
-      el.innerHTML =
-        '<div class="tarjeta-cab"><div><h3>' +
-        esc(LP.t("campos.titulo")) +
-        '</h3><p class="sub">' +
-        esc(LP.t("campos.sinPermiso")) +
-        "</p></div></div>";
+      dom.fill(
+        el,
+        dom(
+          "div",
+          { class: "tarjeta-cab" },
+          dom(
+            "div",
+            null,
+            dom("h3", null, LP.t("campos.titulo")),
+            dom("p", { class: "sub" }, LP.t("campos.sinPermiso"))
+          )
+        )
+      );
       return;
     }
     var draft = JSON.parse(JSON.stringify(P.normalizeFields((D.config().personalizacion || {}).campos)));
@@ -290,124 +272,150 @@ LP.campos = (function () {
     function key(id, action) {
       return id + ":" + action;
     }
-    function rowHtml(ent, c, i, n) {
+    function rowNode(ent, c, i, n) {
       var ro = ent === "productos" && !editsProducts,
-        dis = ro ? " disabled" : "";
-      return (
-        '<li class="campo-fila" data-id="' +
-        c.id +
-        '" style="list-style:none;border-bottom:1px solid var(--borde);padding:12px 4px">' +
-        '<div class="rejilla r2"><div class="campo"><label for="' +
-        ide(ent, c.id, "name") +
-        '">' +
-        esc(LP.t("campos.etiqueta")) +
-        "</label>" +
-        '<input id="' +
-        ide(ent, c.id, "name") +
-        '" data-e="etiqueta" maxlength="' +
-        P.MAX_LABEL +
-        '" value="' +
-        esc(c.etiqueta) +
-        '"' +
-        dis +
-        "></div>" +
-        '<div class="campo"><label for="' +
-        ide(ent, c.id, "kind") +
-        '">' +
-        esc(LP.t("campos.tipo")) +
-        '</label><select id="' +
-        ide(ent, c.id, "kind") +
-        '" data-e="tipo"' +
-        (saved[c.id] || ro ? " disabled" : "") +
-        ">" +
-        P.FIELD_TYPES.map(function (t) {
-          return '<option value="' + t + '"' + (c.tipo === t ? " selected" : "") + ">" + esc(textType(t)) + "</option>";
-        }).join("") +
-        "</select>" +
-        (saved[c.id] ? '<span class="ayuda">' + esc(LP.t("campos.tipoFijo")) + "</span>" : "") +
-        "</div></div>" +
-        '<div class="fila mt-s" style="flex-wrap:wrap;gap:8px">' +
-        '<label class="casilla"><input type="checkbox" data-e="requerido"' +
-        (c.requerido ? " checked" : "") +
-        dis +
-        "> " +
-        esc(LP.t("campos.requerido")) +
-        "</label>" +
-        '<label class="casilla"><input type="checkbox" data-e="activo"' +
-        (c.activo ? " checked" : "") +
-        dis +
-        "> " +
-        esc(LP.t("campos.activo")) +
-        "</label>" +
-        '<span class="crece"></span>' +
-        '<button type="button" class="btn-icono" data-a="subir" data-foco="' +
-        key(c.id, "up") +
-        '" aria-label="' +
-        esc(LP.t("campos.subir", { x: c.etiqueta || LP.t("campos.sinNombre") })) +
-        '"' +
-        (i === 0 || ro ? " disabled" : "") +
-        ">&#8593;</button>" +
-        '<button type="button" class="btn-icono" data-a="bajar" data-foco="' +
-        key(c.id, "down") +
-        '" aria-label="' +
-        esc(LP.t("campos.bajar", { x: c.etiqueta || LP.t("campos.sinNombre") })) +
-        '"' +
-        (i === n - 1 || ro ? " disabled" : "") +
-        ">&#8595;</button>" +
-        (saved[c.id]
-          ? ""
-          : '<button type="button" class="btn-icono peligro" data-a="quitar"' +
-            dis +
-            ' aria-label="' +
-            esc(LP.t("campos.quitar", { x: c.etiqueta || LP.t("campos.sinNombre") })) +
-            '">' +
-            LP.ui.IC.basura +
-            "</button>") +
-        "</div></li>"
+        dis = ro;
+      return dom(
+        "li",
+        {
+          class: "campo-fila",
+          "data-id": c.id,
+          style: "list-style:none;border-bottom:1px solid var(--borde);padding:12px 4px",
+        },
+        dom(
+          "div",
+          { class: "rejilla r2" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: ide(ent, c.id, "name") }, LP.t("campos.etiqueta")),
+            dom("input", {
+              id: ide(ent, c.id, "name"),
+              "data-e": "etiqueta",
+              maxlength: P.MAX_LABEL,
+              value: c.etiqueta,
+              disabled: dis,
+            })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: ide(ent, c.id, "kind") }, LP.t("campos.tipo")),
+            dom(
+              "select",
+              { id: ide(ent, c.id, "kind"), "data-e": "tipo", disabled: saved[c.id] || ro },
+              P.FIELD_TYPES.map(function (t) {
+                return dom("option", { value: t, selected: c.tipo === t }, textType(t));
+              })
+            ),
+            saved[c.id] ? dom("span", { class: "ayuda" }, LP.t("campos.tipoFijo")) : null
+          )
+        ),
+        dom(
+          "div",
+          { class: "fila mt-s", style: "flex-wrap:wrap;gap:8px" },
+          dom(
+            "label",
+            { class: "casilla" },
+            dom("input", { type: "checkbox", "data-e": "requerido", checked: c.requerido, disabled: dis }),
+            " " + LP.t("campos.requerido")
+          ),
+          dom(
+            "label",
+            { class: "casilla" },
+            dom("input", { type: "checkbox", "data-e": "activo", checked: c.activo, disabled: dis }),
+            " " + LP.t("campos.activo")
+          ),
+          dom("span", { class: "crece" }),
+          dom(
+            "button",
+            {
+              type: "button",
+              class: "btn-icono",
+              "data-a": "subir",
+              "data-foco": key(c.id, "up"),
+              "aria-label": LP.t("campos.subir", { x: c.etiqueta || LP.t("campos.sinNombre") }),
+              disabled: i === 0 || ro,
+            },
+            "↑"
+          ),
+          dom(
+            "button",
+            {
+              type: "button",
+              class: "btn-icono",
+              "data-a": "bajar",
+              "data-foco": key(c.id, "down"),
+              "aria-label": LP.t("campos.bajar", { x: c.etiqueta || LP.t("campos.sinNombre") }),
+              disabled: i === n - 1 || ro,
+            },
+            "↓"
+          ),
+          saved[c.id]
+            ? null
+            : dom(
+                "button",
+                {
+                  type: "button",
+                  class: "btn-icono peligro",
+                  "data-a": "quitar",
+                  disabled: dis,
+                  "aria-label": LP.t("campos.quitar", { x: c.etiqueta || LP.t("campos.sinNombre") }),
+                },
+                LP.ui.IC.basura
+              )
+        )
       );
     }
-    function groupHtml(ent) {
+    function groupNode(ent) {
       var l = draft[ent],
         ro = ent === "productos" && !editsProducts;
-      return (
-        '<fieldset class="seccion" data-grupo="' +
-        ent +
-        '"' +
-        (ro ? ' data-solo-lectura="1"' : "") +
-        "><legend>" +
-        esc(names[ent]()) +
-        "</legend>" +
-        (ro ? '<p class="sub" role="note">' + esc(LP.t("campos.productosSinCatalogo")) + "</p>" : "") +
-        (l.length
-          ? '<ol class="campos-lista" style="margin:0;padding:0">' +
-            l
-              .map(function (c, i) {
-                return rowHtml(ent, c, i, l.length);
+      return dom(
+        "fieldset",
+        { class: "seccion", "data-grupo": ent, "data-solo-lectura": ro ? "1" : null },
+        dom("legend", null, names[ent]()),
+        ro ? dom("p", { class: "sub", role: "note" }, LP.t("campos.productosSinCatalogo")) : null,
+        l.length
+          ? dom(
+              "ol",
+              { class: "campos-lista", style: "margin:0;padding:0" },
+              l.map(function (c, i) {
+                return rowNode(ent, c, i, l.length);
               })
-              .join("") +
-            "</ol>"
-          : '<p class="sub">' + esc(LP.t("campos.vacio")) + "</p>") +
-        '<div class="mt-s"><button type="button" class="btn" data-a="agregar"' +
-        (l.length >= P.MAX_FIELDS || ro ? " disabled" : "") +
-        ' data-foco="' +
-        key(ent, "add") +
-        '">' +
-        esc(LP.t("campos.agregar")) +
-        "</button></div></fieldset>"
+            )
+          : dom("p", { class: "sub" }, LP.t("campos.vacio")),
+        dom(
+          "div",
+          { class: "mt-s" },
+          dom(
+            "button",
+            {
+              type: "button",
+              class: "btn",
+              "data-a": "agregar",
+              disabled: l.length >= P.MAX_FIELDS || ro,
+              "data-foco": key(ent, "add"),
+            },
+            LP.t("campos.agregar")
+          )
+        )
       );
     }
     function draw(focus) {
-      el.innerHTML =
-        '<div class="tarjeta-cab"><div><h3>' +
-        esc(LP.t("campos.titulo")) +
-        '</h3><p class="sub">' +
-        esc(LP.t("campos.sub")) +
-        "</p></div></div>" +
-        groupHtml("clientes") +
-        groupHtml("productos") +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" id="campos-guardar">' +
-        esc(LP.t("campos.guardar")) +
-        "</button></div>";
+      dom.fill(el, [
+        dom(
+          "div",
+          { class: "tarjeta-cab" },
+          dom("div", null, dom("h3", null, LP.t("campos.titulo")), dom("p", { class: "sub" }, LP.t("campos.sub")))
+        ),
+        groupNode("clientes"),
+        groupNode("productos"),
+        dom(
+          "div",
+          { class: "fila mt", style: "justify-content:flex-end" },
+          dom("button", { type: "button", class: "btn btn-primario", id: "campos-guardar" }, LP.t("campos.guardar"))
+        ),
+      ]);
       if (focus) {
         var f =
           el.querySelector('[data-grupo="' + focus.ent + '"] [data-foco="' + focus.clave + '"]:not([disabled])') ||
@@ -527,9 +535,9 @@ LP.campos = (function () {
   return {
     lista: list,
     todos: all,
-    formHtml: formHtml,
+    formNode: formNode,
     leer: read,
-    dataHtml: dataHtml,
+    dataNode: dataNode,
     columnas: columns,
     celdas: cells,
     searchText: searchText,

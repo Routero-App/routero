@@ -8,8 +8,7 @@ var LP = (window.LP = window.LP || {});
 
 LP.login = (function () {
   "use strict";
-  var U = LP.util,
-    esc = U.esc;
+  var U = LP.util;
   var cfg = window.ROUTERO || null;
   var active = !!(cfg && cfg.url && cfg.publishableKey) && !window.LP_SIN_LOGIN;
   var ROLES_LIST = LP.i18n.vivo(function () {
@@ -1481,24 +1480,18 @@ LP.login = (function () {
     ).concat([{ texto: LP.t("sync.12") }]);
     LP.ui.modal({
       titulo: LP.t("login.27"),
-      html:
-        '<dl class="ficha-datos"><dt>' +
-        LP.t("login.28") +
-        "</dt><dd>" +
-        esc(session.nombre) +
-        "</dd><dt>" +
-        LP.t("login.s") +
-        "</dt><dd>" +
-        esc(session.correo || "") +
-        "</dd><dt>" +
-        LP.t("login.29") +
-        "</dt><dd>" +
-        esc(session.empresa) +
-        "</dd><dt>" +
-        LP.t("login.2a") +
-        "</dt><dd>" +
-        esc(LP.permisos.perfil().nombre) +
-        "</dd></dl>",
+      contenido: dom(
+        "dl",
+        { class: "ficha-datos" },
+        dom("dt", null, LP.t("login.28")),
+        dom("dd", null, session.nombre),
+        dom("dt", null, LP.t("login.s")),
+        dom("dd", null, session.correo || ""),
+        dom("dt", null, LP.t("login.29")),
+        dom("dd", null, session.empresa),
+        dom("dt", null, LP.t("login.2a")),
+        dom("dd", null, LP.permisos.perfil().nombre)
+      ),
       botones: [
         {
           texto: LP.t("cuenta.menu"),
@@ -1537,16 +1530,15 @@ LP.login = (function () {
   function paintTeam(el) {
     var P = LP.permisos,
       manages = P.puede("equipo:gestionar");
-    el.innerHTML =
-      '<div class="tarjeta-cab"><div><h3>' +
-      LP.t("perm.17") +
-      '</h3><p class="sub">' +
-      LP.t("login.2b") +
-      "</p></div></div>" +
-      (manages ? '<div id="eq-personas"></div>' : "") +
-      '<div id="eq-perfiles"' +
-      (manages ? ' class="mt"' : "") +
-      "></div>";
+    dom.fill(el, [
+      dom(
+        "div",
+        { class: "tarjeta-cab" },
+        dom("div", null, dom("h3", null, LP.t("perm.17")), dom("p", { class: "sub" }, LP.t("login.2b")))
+      ),
+      manages ? dom("div", { id: "eq-personas" }) : null,
+      dom("div", { id: "eq-perfiles", class: manages ? "mt" : null }),
+    ]);
     if (manages) paintPeople(el.querySelector("#eq-personas"), el);
     if (LP.profilesUI)
       LP.profilesUI.pintar(el.querySelector("#eq-perfiles"), {
@@ -1597,7 +1589,7 @@ LP.login = (function () {
     cont.appendChild(rows);
   }
   function paintPeople(el, root) {
-    el.innerHTML = "<h4>" + LP.t("login.2c") + '</h4><p class="sub">' + LP.t("login.2d") + "</p>";
+    dom.fill(el, [dom("h4", null, LP.t("login.2c")), dom("p", { class: "sub" }, LP.t("login.2d"))]);
     Promise.all([
       customer.rpc("routero_equipo", { p_empresa: session.empresaId }),
       customer.rpc("routero_perfiles", { p_empresa: session.empresaId }),
@@ -1609,69 +1601,79 @@ LP.login = (function () {
           profiles = rs[1].data || [];
         LP.login.hasTeam = (e.miembros || []).length > 1 || (e.invitaciones || []).length > 0;
         function options(sel) {
-          return profiles
-            .map(function (p) {
-              return (
-                '<option value="' +
-                esc(p.id) +
-                '"' +
-                (p.id === sel ? " selected" : "") +
-                ">" +
-                esc(p.nombre) +
-                "</option>"
-              );
-            })
-            .join("");
+          return profiles.map(function (p) {
+            return dom("option", { value: p.id, selected: p.id === sel }, p.nombre);
+          });
         }
-        el.innerHTML =
-          "<h4>" +
-          LP.t("login.2e") +
-          '</h4><div class="rejilla r3"><div class="campo"><label for="eq-correo">' +
-          LP.t("login.2f") +
-          '</label><input id="eq-correo" type="email" inputmode="email" autocapitalize="off" autocomplete="off"></div>' +
-          '<div class="campo"><label for="eq-perfil">' +
-          LP.t("login.2a") +
-          '</label><select id="eq-perfil">' +
-          options("") +
-          "</select></div>" +
-          '<div class="campo"><label aria-hidden="true">&nbsp;</label><button type="button" class="btn btn-primario" id="eq-invitar">' +
-          LP.t("login.2g") +
-          "</button></div></div>" +
-          '<div id="eq-error" class="login-error" role="alert"></div>' +
-          '<h4 class="mt">' +
-          LP.t("login.2h") +
-          e.miembros.length +
-          ')</h4><div class="lista-filas" id="eq-miembros">' +
-          e.miembros
-            .map(function (m) {
-              return (
-                '<div class="fila-lista" data-u="' +
-                esc(m.usuario_id) +
-                '"><div class="crece"><div class="nombre-fila">' +
-                esc(m.correo || m.usuario_id) +
-                (m.usuario_id === session.usuarioId ? " " + LP.t("fx.usted") : "") +
-                '</div><div class="sub">' +
-                (m.activa ? LP.t.val("Activo") : LP.t("login.2i")) +
-                "</div></div>" +
-                '<select class="chip" data-perfil aria-label="' +
-                esc(LP.t("login.permail", { correo: m.correo || "" })) +
-                '">' +
-                options(m.perfil_id) +
-                "</select>" +
-                '<button type="button" class="btn btn-chico" data-guardar>' +
-                LP.t("login.2j") +
-                "</button>" +
-                '<button type="button" class="btn btn-chico ' +
-                (m.activa ? "btn-peligro-borde" : "") +
-                '" data-baja="' +
-                (m.activa ? "1" : "0") +
-                '">' +
-                (m.activa ? LP.t("login.2k") : LP.t("login.2l")) +
-                "</button></div>"
+        dom.fill(el, [
+          dom("h4", null, LP.t("login.2e")),
+          dom(
+            "div",
+            { class: "rejilla r3" },
+            dom(
+              "div",
+              { class: "campo" },
+              dom("label", { for: "eq-correo" }, LP.t("login.2f")),
+              dom("input", {
+                id: "eq-correo",
+                type: "email",
+                inputmode: "email",
+                autocapitalize: "off",
+                autocomplete: "off",
+              })
+            ),
+            dom(
+              "div",
+              { class: "campo" },
+              dom("label", { for: "eq-perfil" }, LP.t("login.2a")),
+              dom("select", { id: "eq-perfil" }, options(""))
+            ),
+            dom(
+              "div",
+              { class: "campo" },
+              dom("label", { "aria-hidden": "true" }, "\u00a0"),
+              dom("button", { type: "button", class: "btn btn-primario", id: "eq-invitar" }, LP.t("login.2g"))
+            )
+          ),
+          dom("div", { id: "eq-error", class: "login-error", role: "alert" }),
+          dom("h4", { class: "mt" }, LP.t("login.2h"), e.miembros.length, ")"),
+          dom(
+            "div",
+            { class: "lista-filas", id: "eq-miembros" },
+            e.miembros.map(function (m) {
+              return dom(
+                "div",
+                { class: "fila-lista", "data-u": m.usuario_id },
+                dom(
+                  "div",
+                  { class: "crece" },
+                  dom(
+                    "div",
+                    { class: "nombre-fila" },
+                    m.correo || m.usuario_id,
+                    m.usuario_id === session.usuarioId ? " " + LP.t("fx.usted") : ""
+                  ),
+                  dom("div", { class: "sub" }, m.activa ? LP.t.val("Activo") : LP.t("login.2i"))
+                ),
+                dom(
+                  "select",
+                  { class: "chip", "data-perfil": "", "aria-label": LP.t("login.permail", { correo: m.correo || "" }) },
+                  options(m.perfil_id)
+                ),
+                dom("button", { type: "button", class: "btn btn-chico", "data-guardar": "" }, LP.t("login.2j")),
+                dom(
+                  "button",
+                  {
+                    type: "button",
+                    class: "btn btn-chico " + (m.activa ? "btn-peligro-borde" : ""),
+                    "data-baja": m.activa ? "1" : "0",
+                  },
+                  m.activa ? LP.t("login.2k") : LP.t("login.2l")
+                )
               );
             })
-            .join("") +
-          "</div>";
+          ),
+        ]);
         var pendingEq = node("div");
         pendingEq.id = "eq-pendientes";
         el.appendChild(pendingEq);
@@ -1748,7 +1750,7 @@ LP.login = (function () {
         };
       })
       .catch(function (e) {
-        el.innerHTML = '<div class="login-error">' + esc(msgError(e)) + "</div>";
+        dom.fill(el, dom("div", { class: "login-error" }, msgError(e)));
       });
   }
 

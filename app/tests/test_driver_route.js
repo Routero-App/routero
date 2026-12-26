@@ -3,7 +3,8 @@
 var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   vm = require("node:vm"),
-  path = require("node:path");
+  path = require("node:path"),
+  DOM = require("./helper_fake_dom");
 function mundo() {
   var m = {
     config: { zonas: ["Sur", "Norte"], camiones: [{ id: "cam1", nombre: "Camión 1" }] },
@@ -42,16 +43,17 @@ function mundo() {
     console: console,
     Date: Date,
     setTimeout: setTimeout,
+    document: DOM.documento(DOM.elemento("body")),
     LP: {
       ui: ui,
       pantallas: {},
       comun: {
-        // the help row and the empty-state card are DOM nodes built by 11-common.js; this test only reads the HTML string
+        // the help row and the empty-state card are DOM nodes built by 11-common.js; this test only reads the rest
         filaAyudas: function () {
           return {};
         },
         vacio: function (op) {
-          return op.titulo; // the card is a DOM node in the app; here it is its title, appended to the HTML the test reads
+          return op.titulo; // the card is a DOM node in the app; here it is its title
         },
         urlMapa: function () {
           return "https://mapa.invalid";
@@ -93,21 +95,22 @@ function mundo() {
   });
   m.render = function (date) {
     var nodes = {},
-      el = {
-        addEventListener: function () {},
-        prepend: function () {},
-        querySelector: function (s) {
-          return (
-            nodes[s] ||
-            (nodes[s] = {
-              addEventListener: function () {},
-              append: function (t) {
-                el.innerHTML += t;
-              },
-            })
-          );
-        },
-      };
+      el = DOM.elemento();
+    Object.assign(el, {
+      addEventListener: function () {},
+      prepend: function () {},
+      querySelector: function (s) {
+        return (
+          nodes[s] ||
+          (nodes[s] = {
+            addEventListener: function () {},
+            append: function (t) {
+              el.append(t);
+            },
+          })
+        );
+      },
+    });
     ctx.LP.pantallas.entregas.render(el, ["chofer"], date ? { fecha: date } : {});
     return el.innerHTML;
   };

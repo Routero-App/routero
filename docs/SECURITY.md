@@ -94,8 +94,10 @@ cannot do; **the server is the one that decides**.
 - **`prod` does not wait for CI:** since Dec 20 2026 the GitHub rulesets `prod`, `test` and `sin-ramas-nuevas` are active (only the
   organization owner and the Claude app update `prod`; no delete, no force push), but none of them requires green checks. Whoever
   publishes looks at CI with `herramientas/before-publishing.js`.
-- **HTML written as text:** 2,517 marks left on Dec 23 2026 (`app/herramientas/html-debt.json`; the count can only go down). Escaping protects today; converting to DOM removes the risk
-  that a slip becomes XSS.
+- **HTML written as text:** all the app's screens build the page with DOM calls since Dec 26 2026 (`dom()` in `js/02-util.js`), so a
+  person's text can't become markup by a slip. What is left as text: the receipt document for the Star printer and system printing
+  (`receipt.js`, `12-system-printing.js`, 21 marks, every text escaped) and one mark in `src/legal/render.tsx`
+  (`app/herramientas/html-debt.json`; the count can only go down).
 - **Defensive Zero-Trust hardening (2026-12-21):**
   - Edge Functions (`stripe.mjs`, `borrado.mjs`, `eliminar-cuenta`): `Allow` on `405`, CORS by allow list (no `*`), `nosniff` and
     `cache-control: no-store`, a byte cap before JSON/HMAC (`16 KB` JSON / `256 KB` webhook → `413`), refusal of unknown keys and

@@ -9,7 +9,8 @@
 var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   vm = require("node:vm"),
-  path = require("node:path");
+  path = require("node:path"),
+  DOM = require("./helper_fake_dom");
 var ROOT = path.join(__dirname, "..");
 var PUB = path.join(ROOT, "public"); // the served code (js/, css/, sw.js...) lives in app/public/
 var queue = [];
@@ -44,7 +45,7 @@ function mundo(extra) {
   }
   m.entregas = [sale("a", "Norte", 1), sale("b", "Sur", 2)];
   var ui = {
-    IC: { mapa: "<i></i>" },
+    IC: { mapa: null },
     encabezado: function () {},
     opciones: function () {
       return "";
@@ -68,17 +69,17 @@ function mundo(extra) {
     console: console,
     Date: Date,
     setTimeout: setTimeout,
-    document: { body: { classList: { toggle: function () {} } } },
+    document: DOM.documento(DOM.elemento("body")),
     LP: {
       ui: ui,
       pantallas: {},
       comun: {
-        // the help row and the empty-state card are DOM nodes built by 11-common.js; this test only reads the HTML string
+        // the help row and the empty-state card are DOM nodes built by 11-common.js; this test only reads the rest
         filaAyudas: function () {
           return {};
         },
         vacio: function (op) {
-          return op.titulo; // the card is a DOM node in the app; here it is its title, appended to the HTML the test reads
+          return op.titulo; // the card is a DOM node in the app; here it is its title
         },
         urlMapa: function (c) {
           return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.direccion);
@@ -128,21 +129,22 @@ function mundo(extra) {
   m.B = ctx.LP.bases;
   m.render = function () {
     var nodes = {},
-      el = {
-        addEventListener: function () {},
-        prepend: function () {},
-        querySelector: function (s) {
-          return (
-            nodes[s] ||
-            (nodes[s] = {
-              addEventListener: function () {},
-              append: function (t) {
-                el.innerHTML += t;
-              },
-            })
-          );
-        },
-      };
+      el = DOM.elemento();
+    Object.assign(el, {
+      addEventListener: function () {},
+      prepend: function () {},
+      querySelector: function (s) {
+        return (
+          nodes[s] ||
+          (nodes[s] = {
+            addEventListener: function () {},
+            append: function (t) {
+              el.append(t);
+            },
+          })
+        );
+      },
+    });
     ctx.LP.pantallas.entregas.render(el, ["chofer"], { fecha: "2026-11-20" });
     return el.innerHTML;
   };
@@ -342,13 +344,13 @@ check(
     var m = mundo(),
       B = m.B,
       cam = m.config.camiones[0];
-    assert.equal(B.truckSelectors(m.config, cam, 0), "");
+    assert.equal(B.truckSelectors(m.config, cam, 0), null);
     m.config.bases = [
       BASE({ id: "A", nombre: "Main", defectoSalida: true }),
       BASE({ id: "X", nombre: "Old", activo: false }),
       BASE({ id: "P", nombre: "Lot", tipos: ["estacionamiento"] }),
     ];
-    var h = B.truckSelectors(m.config, cam, 0);
+    var h = DOM.marcado(B.truckSelectors(m.config, cam, 0));
     assert(h.includes('data-bsal="0"') && h.includes('data-bpar="0"'));
     assert(h.includes("Company default: Main") && h.includes(">Lot</option>") && !h.includes("Old"));
     assert(B.truckSummary(m.config, cam).includes("Departs from: Main"));

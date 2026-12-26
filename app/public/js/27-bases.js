@@ -20,13 +20,6 @@ LP.bases = (function () {
     return LP.t(k, p);
   }
 
-  function esc(v) {
-    return LP.util && LP.util.esc
-      ? LP.util.esc(v)
-      : String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
-          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-        });
-  }
   function vehicles() {
     return LP.voc ? LP.voc("vehiculo", { plural: true }) : "trucks";
   }
@@ -162,68 +155,72 @@ LP.bases = (function () {
   /** "Depart from: X" card (type "salida") or "Park at: X" (type "estacionamiento"); "" if the truck doesn't have that base. */
   function routeCard(cfg, cam, type) {
     var b = fromTruck(cfg, cam, type);
-    if (!b) return "";
+    if (!b) return null;
     var IC = (LP.ui && LP.ui.IC) || {};
-    return (
-      '<div class="parada" data-base-ruta="' +
-      type +
-      '"><div style="min-width:0"><strong>' +
-      esc(t(type === "salida" ? "bases.salidaDe" : "bases.estacionaEn")) +
-      ": " +
-      esc(b.nombre) +
-      "</strong>" +
-      '<div class="sub">' +
-      esc(b.direccion) +
-      "</div>" +
-      (b.notas ? '<div class="sub mt-s">' + esc(b.notas) + "</div>" : "") +
-      "</div>" +
-      '<div class="grupo-botones mt-s"><a class="btn btn-chico" target="_blank" rel="noopener" href="' +
-      esc(mapUrl(b)) +
-      '">' +
-      (IC.mapa || "") +
-      esc(t("bases.abrirMapa")) +
-      "</a></div></div>"
+    return dom(
+      "div",
+      { class: "parada", "data-base-ruta": type },
+      dom(
+        "div",
+        { style: "min-width:0" },
+        dom("strong", null, t(type === "salida" ? "bases.salidaDe" : "bases.estacionaEn") + ": ", b.nombre),
+        dom("div", { class: "sub" }, b.direccion),
+        b.notas ? dom("div", { class: "sub mt-s" }, b.notas) : null
+      ),
+      dom(
+        "div",
+        { class: "grupo-botones mt-s" },
+        dom(
+          "a",
+          { class: "btn btn-chico", target: "_blank", rel: "noopener", href: mapUrl(b) },
+          IC.mapa || null,
+          t("bases.abrirMapa")
+        )
+      )
     );
   }
 
   /* ---------------- Trucks: pick their bases (Settings → trucks) ---------------- */
   function options(cfg, type, current) {
     var pre = defaultOne(cfg, type);
-    var h = '<option value="">' + esc(t("bases.predet") + (pre ? ": " + pre.nombre : "")) + "</option>";
+    var h = [dom("option", { value: "" }, t("bases.predet") + (pre ? ": " + pre.nombre : ""))];
     var l = activeOnes(cfg, type),
       has = false;
     l.forEach(function (b) {
       if (b.id === current) has = true;
-      h +=
-        '<option value="' + esc(b.id) + '"' + (b.id === current ? " selected" : "") + ">" + esc(b.nombre) + "</option>";
+      h.push(dom("option", { value: b.id, selected: b.id === current }, b.nombre));
     });
     return h;
   }
   /** Two selectors for a truck's row (empty if the company has no bases). i = the truck's position in the list. */
   function truckSelectors(cfg, cam, i) {
-    if (!list(cfg).length) return "";
+    if (!list(cfg).length) return null;
     var ns = t("bases.camSalida"),
       ne = t("bases.camEstac");
-    return (
-      '<label class="sub">' +
-      esc(ns) +
-      ' <select class="entrada" data-bsal="' +
-      i +
-      '" aria-label="' +
-      esc(ns + ": " + cam.nombre) +
-      '" style="min-width:160px">' +
-      options(cfg, "salida", cam.baseSalidaId || "") +
-      "</select></label>" +
-      '<label class="sub">' +
-      esc(ne) +
-      ' <select class="entrada" data-bpar="' +
-      i +
-      '" aria-label="' +
-      esc(ne + ": " + cam.nombre) +
-      '" style="min-width:160px">' +
-      options(cfg, "estacionamiento", cam.baseEstacionamientoId || "") +
-      "</select></label>"
-    );
+    return [
+      dom(
+        "label",
+        { class: "sub" },
+        ns,
+        " ",
+        dom(
+          "select",
+          { class: "entrada", "data-bsal": i, "aria-label": ns + ": " + cam.nombre, style: "min-width:160px" },
+          options(cfg, "salida", cam.baseSalidaId || "")
+        )
+      ),
+      dom(
+        "label",
+        { class: "sub" },
+        ne,
+        " ",
+        dom(
+          "select",
+          { class: "entrada", "data-bpar": i, "aria-label": ne + ": " + cam.nombre, style: "min-width:160px" },
+          options(cfg, "estacionamiento", cam.baseEstacionamientoId || "")
+        )
+      ),
+    ];
   }
   /** Short summary to show in the truck list without editing. */
   function truckSummary(cfg, cam) {

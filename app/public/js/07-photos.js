@@ -16,12 +16,6 @@ LP.fotos = (function () {
   var DATA = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+\/]+={0,2}$/;
   var MAX_BYTES = 60 * 1024; // cap for a photo stored in the product (the shrinking aims for ~20 KB)
   var SIDE = 300; // maximum side when uploading our own photo
-  var ICON =
-    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>';
-
-  function esc(t) {
-    return LP.util.esc(t);
-  }
   function bytesDataURL(d) {
     var i = String(d).indexOf(",");
     return i < 0 ? 0 : Math.floor(((String(d).length - i - 1) * 3) / 4);
@@ -55,46 +49,46 @@ LP.fotos = (function () {
   }
 
   /** Fixed-size thumbnail (the layout doesn't jump); without a photo, a neutral placeholder. */
-  function thumbnailHtml(p, v, size) {
+  function thumbnailNode(p, v, size) {
     size = size || 48;
     var src = font(p, v),
-      state = ' style="width:' + size + "px;height:" + size + 'px"';
+      box = "width:" + size + "px;height:" + size + "px";
     if (LP.fotosStorage && LP.fotosStorage.isReference(src))
-      return LP.fotosStorage.miniaturaHtml(src, p ? p.nombre : "", size);
-    if (!src) return '<span class="foto-mini sin-foto"' + state + ">" + ICON + "</span>";
-    return (
-      '<span class="foto-mini" data-ver-foto="1" data-titulo="' +
-      esc(p ? p.nombre : "") +
-      '"' +
-      state +
-      '><img class="foto-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' +
-      esc(src) +
-      '" alt="" width="' +
-      size +
-      '" height="' +
-      size +
-      '"></span>'
+      return LP.fotosStorage.miniaturaNode(src, p ? p.nombre : "", size);
+    if (!src) return dom("span", { class: "foto-mini sin-foto", style: box }, createIconNode());
+    return dom(
+      "span",
+      { class: "foto-mini", "data-ver-foto": "1", "data-titulo": p ? p.nombre : "", style: box },
+      dom("img", {
+        class: "foto-img",
+        loading: "lazy",
+        decoding: "async",
+        referrerpolicy: "no-referrer",
+        src: src,
+        alt: "",
+        width: size,
+        height: size,
+      })
     );
   }
 
   function createIconNode() {
-    var ns = "http://www.w3.org/2000/svg";
-    var svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", "22");
-    svg.setAttribute("height", "22");
-    svg.setAttribute("fill", "none");
-    svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.6");
-    svg.setAttribute("stroke-linecap", "round");
-    svg.setAttribute("stroke-linejoin", "round");
-    svg.setAttribute("aria-hidden", "true");
-    ["M3 8l9-5 9 5v8l-9 5-9-5z", "M3 8l9 5 9-5M12 13v8"].forEach(function (d) {
-      var p = document.createElementNS(ns, "path");
-      p.setAttribute("d", d);
-      svg.appendChild(p);
-    });
-    return svg;
+    return dom(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: 22,
+        height: 22,
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": 1.6,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "aria-hidden": "true",
+      },
+      dom("path", { d: "M3 8l9-5 9 5v8l-9 5-9-5z" }),
+      dom("path", { d: "M3 8l9 5 9-5M12 13v8" })
+    );
   }
 
   /** Simple large viewer. */
@@ -235,14 +229,14 @@ LP.fotos = (function () {
     usable: usable,
     fuente: font,
     hasOwnPhoto: hasOwnPhoto,
-    miniaturaHtml: thumbnailHtml,
+    miniaturaNode: thumbnailNode,
     ver: ver,
     enlazar: bind,
     reducir: reduce,
     elegir: choose,
     canEdit: canEdit,
     bytesDataURL: bytesDataURL,
-    ICON: ICON,
+    icono: createIconNode,
     MAX_BYTES: MAX_BYTES,
     SIDE: SIDE,
   };

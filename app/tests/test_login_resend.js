@@ -122,11 +122,7 @@ function mundo(opts) {
       },
     },
     LP: {
-      util: {
-        esc: function (s) {
-          return String(s || "").replace(/</g, "&lt;");
-        },
-      },
+      util: {},
       permisos: {
         poner: function () {},
         puede: function () {

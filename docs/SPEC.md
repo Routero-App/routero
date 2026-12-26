@@ -35,7 +35,7 @@ Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, med
 - Nada de `alert/confirm/prompt` nativos: modales propios. Toda acción destructiva pide confirmación.
 - Moneda USD `$1,234.56`; fechas formato EE.UU. `MM/DD/YYYY` y hora 12 h; cifras con `font-variant-numeric: tabular-nums`. Dinero calculado en centavos enteros (sin errores de coma flotante).
 - Objetivo táctil ≥ 44×44 px. Pantalla principal: iPad horizontal **1194×834** y 1024×768; debe ser usable también en iPad vertical (834×1194) y teléfono (390×844: la barra lateral pasa a barra inferior / menú).
-- Sin errores en consola. Sin `innerHTML` con datos sin escapar (usar función `esc()`).
+- Sin errores en consola. La interfaz se construye con `dom()` (`js/02-util.js`), nunca con HTML escrito como texto.
 
 ## 1. Diseño (seguir el boceto de Figma — capturas en `ref/pos.png`, `ref/clientes.png`, `ref/recibo.png`; MIRARLAS)
 

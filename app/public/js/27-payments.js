@@ -20,9 +20,9 @@
 
   function semaphore(days) {
     var d = U.plural(days, LP.t("cli.1v"), LP.t("ini.j"));
-    if (days > 30) return '<span class="semaforo rojo">' + d + " " + LP.t("pag.1") + "</span>";
-    if (days >= 7) return '<span class="semaforo ambar">' + d + " " + LP.t("pag.2") + "</span>";
-    return '<span class="semaforo verde">' + d + " " + LP.t("pag.3") + "</span>";
+    if (days > 30) return dom("span", { class: "semaforo rojo" }, d, " " + LP.t("pag.1"));
+    if (days >= 7) return dom("span", { class: "semaforo ambar" }, d, " " + LP.t("pag.2"));
+    return dom("span", { class: "semaforo verde" }, d, " " + LP.t("pag.3"));
   }
 
   /* ------------------------------------------------------------------
@@ -71,61 +71,102 @@
     var m = ui.modal({
       titulo: LP.t("ven.11"),
       tam: "grande",
-      html:
-        '<div class="fila-entre"><div><div class="nombre-fila" style="font-size:1.125rem">' +
-        esc(LP.t.val(c.nombre)) +
-        '</div><div class="sub">' +
-        esc(c.direccion || c.id) +
-        "</div></div>" +
-        '<div class="derecha"><div class="sub">' +
-        LP.t("com.e") +
-        '</div><div class="negrita num ' +
-        (totalBalance > 0 ? "rojo" : "verde") +
-        '" style="font-size:1.5rem">' +
-        U.dinero(Math.max(0, totalBalance)) +
-        "</div></div></div>" +
-        (c.formaPago === "Solo efectivo"
-          ? '<div class="aviso-caja peligro mt-s">' + IC.alerta + "<span>" + LP.t("pag.5") + "</span></div>"
-          : "") +
-        '<div class="rejilla r2 mt"><div class="campo"><label for="rp-monto">' +
-        LP.t("pos.s") +
-        '</label><div class="entrada-dinero"><input id="rp-monto" inputmode="decimal" placeholder="0.00" style="font-size:1.5rem;font-weight:800;min-height:60px" data-autofocus></div>' +
-        '<div class="grupo-botones mt-s"><button type="button" class="btn btn-chico" data-monto="saldo"' +
-        (totalBalance > 0 ? "" : " disabled") +
-        ">" +
-        LP.t("pag.8") +
-        '</button><button type="button" class="btn btn-chico" data-monto="10000">$100</button><button type="button" class="btn btn-chico" data-monto="50000">$500</button></div></div>' +
-        '<div class="campo"><span class="etiqueta">' +
-        LP.t("pag.9") +
-        '</span><div class="metodos" id="rp-metodos" style="grid-template-columns:repeat(2,1fr)">' +
-        METHODS.map(function (x) {
-          return (
-            '<button type="button" data-met="' +
-            x +
-            '" class="' +
-            (x === "Efectivo" ? "activo" : "") +
-            '">' +
-            esc(LP.t.val(x)) +
-            "</button>"
-          );
-        }).join("") +
-        "</div></div></div>" +
-        '<div class="rejilla r2 mt"><div class="campo" id="rp-ref-c"><label for="rp-ref">' +
-        LP.t("pos.t") +
-        '</label><input id="rp-ref" placeholder="' +
-        esc(LP.t("pag.a")) +
-        '"></div>' +
-        '<div class="campo"><label for="rp-nota">' +
-        LP.t("inv.15") +
-        '</label><input id="rp-nota" placeholder="' +
-        esc(LP.t("pag.b")) +
-        '"></div></div>' +
-        '<div class="fila-entre mt"><p class="seccion-titulo" style="margin:0">' +
-        LP.t("pag.c") +
-        '</p><button type="button" class="btn btn-chico" id="rp-auto">' +
-        LP.t("pag.d") +
-        "</button></div>" +
-        '<div id="rp-tickets" class="mt-s"></div><div id="rp-resumen" class="mt-s"></div>',
+      contenido: [
+        dom(
+          "div",
+          { class: "fila-entre" },
+          dom(
+            "div",
+            null,
+            dom("div", { class: "nombre-fila", style: "font-size:1.125rem" }, LP.t.val(c.nombre)),
+            dom("div", { class: "sub" }, c.direccion || c.id)
+          ),
+          dom(
+            "div",
+            { class: "derecha" },
+            dom("div", { class: "sub" }, LP.t("com.e")),
+            dom(
+              "div",
+              { class: "negrita num " + (totalBalance > 0 ? "rojo" : "verde"), style: "font-size:1.5rem" },
+              U.dinero(Math.max(0, totalBalance))
+            )
+          )
+        ),
+        c.formaPago === "Solo efectivo"
+          ? dom("div", { class: "aviso-caja peligro mt-s" }, IC.alerta, dom("span", null, LP.t("pag.5")))
+          : null,
+        dom(
+          "div",
+          { class: "rejilla r2 mt" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "rp-monto" }, LP.t("pos.s")),
+            dom(
+              "div",
+              { class: "entrada-dinero" },
+              dom("input", {
+                id: "rp-monto",
+                inputmode: "decimal",
+                placeholder: "0.00",
+                style: "font-size:1.5rem;font-weight:800;min-height:60px",
+                "data-autofocus": "",
+              })
+            ),
+            dom(
+              "div",
+              { class: "grupo-botones mt-s" },
+              dom(
+                "button",
+                { type: "button", class: "btn btn-chico", "data-monto": "saldo", disabled: !(totalBalance > 0) },
+                LP.t("pag.8")
+              ),
+              dom("button", { type: "button", class: "btn btn-chico", "data-monto": "10000" }, "$100"),
+              dom("button", { type: "button", class: "btn btn-chico", "data-monto": "50000" }, "$500")
+            )
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("span", { class: "etiqueta" }, LP.t("pag.9")),
+            dom(
+              "div",
+              { class: "metodos", id: "rp-metodos", style: "grid-template-columns:repeat(2,1fr)" },
+              METHODS.map(function (x) {
+                return dom(
+                  "button",
+                  { type: "button", "data-met": x, class: x === "Efectivo" ? "activo" : "" },
+                  LP.t.val(x)
+                );
+              })
+            )
+          )
+        ),
+        dom(
+          "div",
+          { class: "rejilla r2 mt" },
+          dom(
+            "div",
+            { class: "campo", id: "rp-ref-c" },
+            dom("label", { for: "rp-ref" }, LP.t("pos.t")),
+            dom("input", { id: "rp-ref", placeholder: LP.t("pag.a") })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "rp-nota" }, LP.t("inv.15")),
+            dom("input", { id: "rp-nota", placeholder: LP.t("pag.b") })
+          )
+        ),
+        dom(
+          "div",
+          { class: "fila-entre mt" },
+          dom("p", { class: "seccion-titulo", style: "margin:0" }, LP.t("pag.c")),
+          dom("button", { type: "button", class: "btn btn-chico", id: "rp-auto" }, LP.t("pag.d"))
+        ),
+        dom("div", { id: "rp-tickets", class: "mt-s" }),
+        dom("div", { id: "rp-resumen", class: "mt-s" }),
+      ],
       botones: [
         { texto: LP.t("app.a") },
         { texto: LP.t("pag.e"), clase: "btn-primario", id: "rp-guardar", accion: save },
@@ -133,43 +174,70 @@
     });
     var el = m.el;
     function paintTickets() {
-      el.querySelector("#rp-tickets").innerHTML = tickets.length
-        ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>' +
-          LP.t("imp.w") +
-          "</th><th>" +
-          LP.t("pos.q") +
-          '</th><th class="num">' +
-          LP.t("ini.f") +
-          "</th><th>" +
-          LP.t("cli.2l") +
-          "</th></tr></thead><tbody>" +
-          tickets
-            .map(function (v) {
-              return (
-                '<tr><td class="negrita">#' +
-                v.ticket +
-                (v.id === op.ventaId ? " " + ui.insignia(LP.t("com.s"), "info") : "") +
-                "</td><td>" +
-                esc(U.shortDate(v.fecha)) +
-                '<div class="sub">' +
-                U.daysSince(v.fecha) +
-                " " +
-                LP.t("ini.j") +
-                '</div></td><td class="num">' +
-                U.dinero(D.saldoVenta(v)) +
-                "</td>" +
-                '<td class="c-dinero"><div class="entrada-dinero"><input data-app="' +
-                esc(v.id) +
-                '" inputmode="decimal" value="' +
-                (st.apps[v.id] ? U.centsToText(st.apps[v.id]) : "") +
-                '" placeholder="0.00" aria-label="' +
-                esc(LP.t("pag.apl", { n: v.ticket })) +
-                '"></div></td></tr>'
-              );
-            })
-            .join("") +
-          "</tbody></table></div>"
-        : '<p class="sub">' + LP.t("pag.sinTickets") + "</p>";
+      dom.fill(
+        el.querySelector("#rp-tickets"),
+        tickets.length
+          ? dom(
+              "div",
+              { class: "tabla-env" },
+              dom(
+                "table",
+                { class: "tabla tabla-variantes" },
+                dom(
+                  "thead",
+                  null,
+                  dom(
+                    "tr",
+                    null,
+                    dom("th", null, LP.t("imp.w")),
+                    dom("th", null, LP.t("pos.q")),
+                    dom("th", { class: "num" }, LP.t("ini.f")),
+                    dom("th", null, LP.t("cli.2l"))
+                  )
+                ),
+                dom(
+                  "tbody",
+                  null,
+                  tickets.map(function (v) {
+                    return dom(
+                      "tr",
+                      null,
+                      dom(
+                        "td",
+                        { class: "negrita" },
+                        "#",
+                        v.ticket,
+                        v.id === op.ventaId ? [" ", ui.insignia(LP.t("com.s"), "info")] : null
+                      ),
+                      dom(
+                        "td",
+                        null,
+                        U.shortDate(v.fecha),
+                        dom("div", { class: "sub" }, U.daysSince(v.fecha), " " + LP.t("ini.j"))
+                      ),
+                      dom("td", { class: "num" }, U.dinero(D.saldoVenta(v))),
+                      dom(
+                        "td",
+                        { class: "c-dinero" },
+                        dom(
+                          "div",
+                          { class: "entrada-dinero" },
+                          dom("input", {
+                            "data-app": v.id,
+                            inputmode: "decimal",
+                            value: st.apps[v.id] ? U.centsToText(st.apps[v.id]) : "",
+                            placeholder: "0.00",
+                            "aria-label": LP.t("pag.apl", { n: v.ticket }),
+                          })
+                        )
+                      )
+                    );
+                  })
+                )
+              )
+            )
+          : dom("p", { class: "sub" }, LP.t("pag.sinTickets"))
+      );
     }
     function applied() {
       return Object.keys(st.apps).reduce(function (s, k) {
@@ -191,10 +259,12 @@
       var used = applied();
       var amount = st.monto || 0,
         extra = amount - used;
-      var h = '<div class="t-fila"><span>' + LP.t("pag.g") + '</span><b class="num">' + U.dinero(used) + "</b></div>";
-      if (used > amount) h += '<div class="aviso-caja peligro">' + LP.t("pag.h") + "</div>";
+      var h = [
+        dom("div", { class: "t-fila" }, dom("span", null, LP.t("pag.g")), dom("b", { class: "num" }, U.dinero(used))),
+      ];
+      if (used > amount) h.push(dom("div", { class: "aviso-caja peligro" }, LP.t("pag.h")));
       var box = el.querySelector("#rp-resumen");
-      box.innerHTML = h;
+      dom.fill(box, h);
       if (extra > 0) {
         var av = document.createElement("div");
         av.classList.add("aviso-caja", "peligro");
@@ -320,8 +390,8 @@
       LP.t("app.3"),
       debtors.length + " " + LP.voc("cliente", { plural: true }) + " " + LP.t("pag.p"),
       LP.permisos.puede("cobro:registrar")
-        ? '<button type="button" class="btn btn-primario" data-a="registrar">' + IC.pagos + LP.t("ven.11") + "</button>"
-        : "",
+        ? dom("button", { type: "button", class: "btn btn-primario", "data-a": "registrar" }, IC.pagos, LP.t("ven.11"))
+        : null,
       function (b, a) {
         if (a === "registrar") register({});
       }
@@ -333,101 +403,129 @@
       .reduce(function (s, x) {
         return s + x.s;
       }, 0);
-    var h =
-      '<div class="rejilla r2"><div class="tarjeta indicador"><span class="etq">' +
-      LP.t("pag.q") +
-      '</span><span class="valor rojo">' +
-      U.dinero(portfolio) +
-      '</span><span class="det">' +
-      debtors.length +
-      " " +
-      LP.t("pl.clientes") +
-      "</span></div>" +
-      '<div class="tarjeta indicador"><span class="etq">' +
-      LP.t("pag.r") +
-      '</span><span class="valor' +
-      (expired ? " rojo" : "") +
-      '">' +
-      U.dinero(expired) +
-      "</span></div></div>";
-    h +=
-      '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
-      LP.t("pag.t") +
-      '</h3><span class="sub">' +
-      LP.t("pag.u") +
-      "</span></div>" +
-      (debtors.length
-        ? '<div class="lista-filas">' +
-          debtors
-            .map(function (x) {
-              return (
-                '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' +
-                esc(x.c.id) +
-                '">' +
-                esc(LP.t.val(x.c.nombre)) +
-                '</a><div class="sub">' +
-                esc(x.c.direccion) +
-                " · " +
-                U.plural(x.n, LP.t("fx.ticket"), LP.t("fx.tickets")) +
-                "</div>" +
-                semaphore(x.d) +
-                "</div>" +
-                '<span class="rojo negrita num" style="font-size:1.125rem">' +
-                U.dinero(x.s) +
-                "</span>" +
-                (LP.permisos.puede("cobro:registrar") && x.cobrable
-                  ? '<button type="button" class="btn btn-ok" data-cobrar="' +
-                    esc(x.c.id) +
-                    '">' +
-                    LP.t("imp.z") +
-                    "</button>"
-                  : "") +
-                "</div>"
-              );
+    var h = [
+      dom(
+        "div",
+        { class: "rejilla r2" },
+        dom(
+          "div",
+          { class: "tarjeta indicador" },
+          dom("span", { class: "etq" }, LP.t("pag.q")),
+          dom("span", { class: "valor rojo" }, U.dinero(portfolio)),
+          dom("span", { class: "det" }, debtors.length, " " + LP.t("pl.clientes"))
+        ),
+        dom(
+          "div",
+          { class: "tarjeta indicador" },
+          dom("span", { class: "etq" }, LP.t("pag.r")),
+          dom("span", { class: "valor" + (expired ? " rojo" : "") }, U.dinero(expired))
+        )
+      ),
+    ];
+    h.push(
+      dom(
+        "div",
+        { class: "tarjeta mt" },
+        dom(
+          "div",
+          { class: "tarjeta-cab" },
+          dom("h3", null, LP.t("pag.t")),
+          dom("span", { class: "sub" }, LP.t("pag.u"))
+        ),
+        debtors.length
+          ? dom(
+              "div",
+              { class: "lista-filas" },
+              debtors.map(function (x) {
+                return dom(
+                  "div",
+                  { class: "fila-lista" },
+                  dom(
+                    "div",
+                    { class: "crece" },
+                    dom("a", { class: "nombre-fila", href: "#/clientes/" + (x.c.id || "") }, LP.t.val(x.c.nombre)),
+                    dom(
+                      "div",
+                      { class: "sub" },
+                      x.c.direccion,
+                      " · " + U.plural(x.n, LP.t("fx.ticket"), LP.t("fx.tickets"))
+                    ),
+                    semaphore(x.d)
+                  ),
+                  dom("span", { class: "rojo negrita num", style: "font-size:1.125rem" }, U.dinero(x.s)),
+                  LP.permisos.puede("cobro:registrar") && x.cobrable
+                    ? dom("button", { type: "button", class: "btn btn-ok", "data-cobrar": x.c.id }, LP.t("imp.z"))
+                    : null
+                );
+              })
+            )
+          : null
+      )
+    );
+    h.push(
+      dom(
+        "div",
+        { class: "tarjeta mt" },
+        dom("div", { class: "tarjeta-cab" }, dom("h3", null, LP.t("pag.10"))),
+        LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(fh.desde) : null,
+        dom(
+          "div",
+          { class: "buscador" },
+          IC.buscar,
+          dom("input", { type: "search", id: "ph-q", placeholder: LP.t("pag.11"), value: fh.q })
+        ),
+        dom(
+          "div",
+          { class: "chips mt-s", id: "ph-f" },
+          dom(
+            "select",
+            { class: "chip", "data-f": "metodo", "aria-label": LP.t("pag.9") },
+            ui.opciones(
+              METHODS.map(function (e) {
+                return { v: e, t: LP.t.val(e) };
+              }),
+              fh.metodo,
+              LP.t("pag.12")
+            )
+          ),
+          dom(
+            "label",
+            { class: "chip" },
+            LP.t("com.4") + " ",
+            dom("input", {
+              type: "date",
+              "data-f": "desde",
+              value: fh.desde,
+              style: "border:0;background:transparent;min-height:40px",
             })
-            .join("") +
-          "</div>"
-        : "") +
-      "</div>";
-    h +=
-      '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
-      LP.t("pag.10") +
-      "</h3></div>" +
-      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(fh.desde) : "") +
-      '<div class="buscador">' +
-      IC.buscar +
-      '<input type="search" id="ph-q" placeholder="' +
-      esc(LP.t("pag.11")) +
-      '" value="' +
-      esc(fh.q) +
-      '"></div>' +
-      '<div class="chips mt-s" id="ph-f"><select class="chip" data-f="metodo" aria-label="' +
-      esc(LP.t("pag.9")) +
-      '">' +
-      ui.opciones(
-        METHODS.map(function (e) {
-          return { v: e, t: LP.t.val(e) };
-        }),
-        fh.metodo,
-        LP.t("pag.12")
-      ) +
-      "</select>" +
-      '<label class="chip">' +
-      LP.t("com.4") +
-      ' <input type="date" data-f="desde" value="' +
-      esc(fh.desde) +
-      '" style="border:0;background:transparent;min-height:40px"></label>' +
-      '<label class="chip">' +
-      LP.t("ven.2") +
-      ' <input type="date" data-f="hasta" value="' +
-      esc(fh.hasta) +
-      '" style="border:0;background:transparent;min-height:40px"></label>' +
-      '<label class="chip"><input type="checkbox" data-f="anulados"' +
-      (fh.anulados ? " checked" : "") +
-      ' style="width:20px;height:20px"> ' +
-      LP.t("pag.13") +
-      '</label></div><div id="ph-lista" class="mt"></div></div>';
-    el.innerHTML = h;
+          ),
+          dom(
+            "label",
+            { class: "chip" },
+            LP.t("ven.2") + " ",
+            dom("input", {
+              type: "date",
+              "data-f": "hasta",
+              value: fh.hasta,
+              style: "border:0;background:transparent;min-height:40px",
+            })
+          ),
+          dom(
+            "label",
+            { class: "chip" },
+            dom("input", {
+              type: "checkbox",
+              "data-f": "anulados",
+              checked: fh.anulados,
+              style: "width:20px;height:20px",
+            }),
+            " " + LP.t("pag.13")
+          )
+        ),
+        dom("div", { id: "ph-lista", class: "mt" })
+      )
+    );
+    dom.fill(el, h);
     if (!debtors.length)
       el.querySelector(".tarjeta-cab").parentNode.append(
         LP.comun.vacio({ icono: "monedas", titulo: LP.t("vacio.deuda.t"), texto: LP.t("vacio.deuda.x") })
@@ -446,54 +544,84 @@
           return a.fecha < b.fecha ? 1 : -1;
         });
       var chunk = r.slice(pageH * PER_PAGE, (pageH + 1) * PER_PAGE);
-      el.querySelector("#ph-lista").innerHTML = r.length
-        ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
-          LP.t("pag.14") +
-          "</th><th>" +
-          LP.t("pers.1") +
-          '</th><th class="ocultar-movil">' +
-          LP.t("pos.q") +
-          "</th><th>" +
-          LP.t("pag.9") +
-          '</th><th class="num">' +
-          LP.t("pag.15") +
-          "</th></tr></thead><tbody>" +
-          chunk
-            .map(function (p) {
-              return (
-                '<tr class="clic" data-pago="' +
-                esc(p.id) +
-                '"><td class="negrita">' +
-                esc(p.recibo) +
-                ui.provisional(p.reciboProvisional) +
-                LP.comun.insigniaPrueba(p) +
-                '</td><td><div class="nombre-fila">' +
-                esc(LP.t.val(p.cliente.nombre)) +
-                '</div><div class="sub">' +
-                esc(
-                  p.aplicaciones
-                    .map(function (a) {
-                      return "#" + a.ticket;
+      dom.fill(
+        el.querySelector("#ph-lista"),
+        r.length
+          ? [
+              dom(
+                "div",
+                { class: "tabla-env" },
+                dom(
+                  "table",
+                  { class: "tabla" },
+                  dom(
+                    "thead",
+                    null,
+                    dom(
+                      "tr",
+                      null,
+                      dom("th", null, LP.t("pag.14")),
+                      dom("th", null, LP.t("pers.1")),
+                      dom("th", { class: "ocultar-movil" }, LP.t("pos.q")),
+                      dom("th", null, LP.t("pag.9")),
+                      dom("th", { class: "num" }, LP.t("pag.15"))
+                    )
+                  ),
+                  dom(
+                    "tbody",
+                    null,
+                    chunk.map(function (p) {
+                      return dom(
+                        "tr",
+                        { class: "clic", "data-pago": p.id },
+                        dom(
+                          "td",
+                          { class: "negrita" },
+                          p.recibo,
+                          ui.provisional(p.reciboProvisional),
+                          LP.comun.insigniaPrueba(p)
+                        ),
+                        dom(
+                          "td",
+                          null,
+                          dom("div", { class: "nombre-fila" }, LP.t.val(p.cliente.nombre)),
+                          dom(
+                            "div",
+                            { class: "sub" },
+                            p.aplicaciones
+                              .map(function (a) {
+                                return "#" + a.ticket;
+                              })
+                              .join(", ")
+                          )
+                        ),
+                        dom("td", { class: "ocultar-movil" }, U.dateTime(p.fecha)),
+                        dom(
+                          "td",
+                          null,
+                          LP.t.val(p.metodo),
+                          p.referencia ? dom("div", { class: "sub" }, p.referencia) : null
+                        ),
+                        dom(
+                          "td",
+                          { class: "num" },
+                          p.anulado
+                            ? [
+                                ui.insignia(LP.t("cli.2f"), "neutro"),
+                                " ",
+                                dom("s", { class: "terc" }, U.dinero(p.monto)),
+                              ]
+                            : dom("span", { class: "verde negrita" }, U.dinero(p.monto))
+                        )
+                      );
                     })
-                    .join(", ")
-                ) +
-                '</div></td><td class="ocultar-movil">' +
-                esc(U.dateTime(p.fecha)) +
-                "</td><td>" +
-                esc(LP.t.val(p.metodo)) +
-                (p.referencia ? '<div class="sub">' + esc(p.referencia) + "</div>" : "") +
-                "</td>" +
-                '<td class="num">' +
-                (p.anulado
-                  ? ui.insignia(LP.t("cli.2f"), "neutro") + ' <s class="terc">' + U.dinero(p.monto) + "</s>"
-                  : '<span class="verde negrita">' + U.dinero(p.monto) + "</span>") +
-                "</td></tr>"
-              );
-            })
-            .join("") +
-          "</tbody></table></div>" +
-          LP.comun.paginador(pageH, r.length, PER_PAGE)
-        : "";
+                  )
+                )
+              ),
+              LP.comun.paginador(pageH, r.length, PER_PAGE),
+            ]
+          : null
+      );
       if (!r.length)
         el.querySelector("#ph-lista").replaceChildren(
           LP.comun.emptyListing(
@@ -540,87 +668,102 @@
     var p = D.pago(id);
     if (!p) {
       ui.encabezado(LP.t("pag.14"), "");
-      el.innerHTML =
-        '<div class="tarjeta">' +
-        ui.vacio(LP.t("pag.18"), "", '<a class="btn" href="#/pagos">' + LP.t("login.12") + "</a>") +
-        "</div>";
+      dom.fill(
+        el,
+        dom(
+          "div",
+          { class: "tarjeta" },
+          ui.vacio(LP.t("pag.18"), "", dom("a", { class: "btn", href: "#/pagos" }, LP.t("login.12")))
+        )
+      );
       return;
     }
     ui.encabezado(
       LP.t("pag.14") + " " + p.recibo,
       U.dateTime(p.fecha) + " · " + LP.t.val(p.metodo) + (p.anulado ? " " + LP.t("pag.19") : ""),
-      '<a class="btn btn-secundario" href="#/pagos">' + IC.atras + LP.t("cli.2e") + "</a>"
+      dom("a", { class: "btn btn-secundario", href: "#/pagos" }, IC.atras, LP.t("cli.2e"))
     );
-    el.innerHTML =
-      (p.reciboProvisional
-        ? '<div class="aviso-caja aviso mb">' + IC.alerta + "<span>" + LP.t("pag.1a") + "</span></div>"
-        : "") +
-      (p.anulado
-        ? '<div class="aviso-caja peligro mb">' +
-          IC.alerta +
-          "<span>" +
-          LP.t("pag.1b") +
-          " " +
-          esc(U.dateTime(p.anuladoEn)) +
-          (p.motivoAnulacion ? " · " + esc(p.motivoAnulacion) : "") +
-          LP.t("pag.1c") +
-          "</span></div>"
-        : "") +
-      '<div class="grupo-botones mb"><button type="button" class="btn btn-primario" data-a="ver">' +
-      IC.imprimir +
-      LP.t("pag.1d") +
-      "</button>" +
-      (D.canVoidPayment(p)
-        ? '<button type="button" class="btn btn-peligro-borde" data-a="anular">' + LP.t("pag.1e") + "</button>"
-        : "") +
-      "</div>" +
-      '<div class="rejilla r2"><div class="tarjeta"><div class="indicador" style="min-height:0"><span class="etq">' +
-      LP.t("pag.15") +
-      '</span><span class="valor verde">' +
-      U.dinero(p.monto) +
-      "</span></div>" +
-      '<dl class="ficha-datos mt"><dt>' +
-      LP.t("pers.1") +
-      '</dt><dd><a href="#/clientes/' +
-      esc(p.clienteId) +
-      '">' +
-      esc(LP.t.val(p.cliente.nombre)) +
-      "</a></dd><dt>" +
-      LP.t("pag.9") +
-      "</dt><dd>" +
-      esc(LP.t.val(p.metodo)) +
-      "</dd>" +
-      (p.referencia ? "<dt>" + LP.t("pos.t") + "</dt><dd>" + esc(p.referencia) + "</dd>" : "") +
-      (p.nota ? "<dt>" + LP.t("inv.15") + "</dt><dd>" + esc(p.nota) + "</dd>" : "") +
-      "<dt>" +
-      LP.t("pers.a") +
-      "</dt><dd>" +
-      esc(p.vendedor || "—") +
-      "</dd>" +
-      (p.cambio
-        ? "<dt>" + LP.t("pag.1f") + "</dt><dd>" + U.dinero(p.recibido) + " / " + U.dinero(p.cambio) + "</dd>"
-        : "") +
-      "</dl></div>" +
-      '<div class="tarjeta"><h3>' +
-      LP.t("pag.1g") +
-      '</h3><div class="lista-filas mt-s">' +
-      p.aplicaciones
-        .map(function (a) {
-          return (
-            '<a class="fila-lista" href="#/ventas/' +
-            esc(a.ventaId) +
-            '"><span class="crece negrita">' +
-            LP.t("alm.n") +
-            a.ticket +
-            ui.provisional((D.venta(a.ventaId) || {}).ticketProvisional) +
-            '</span><span class="num negrita">' +
-            U.dinero(a.monto) +
-            "</span></a>"
-          );
-        })
-        .join("") +
-      "</div>" +
-      "</div></div>";
+    dom.fill(el, [
+      p.reciboProvisional
+        ? dom("div", { class: "aviso-caja aviso mb" }, IC.alerta, dom("span", null, LP.t("pag.1a")))
+        : null,
+      p.anulado
+        ? dom(
+            "div",
+            { class: "aviso-caja peligro mb" },
+            IC.alerta,
+            dom(
+              "span",
+              null,
+              LP.t("pag.1b") +
+                " " +
+                U.dateTime(p.anuladoEn) +
+                (p.motivoAnulacion ? " · " + (p.motivoAnulacion || "") : "") +
+                LP.t("pag.1c")
+            )
+          )
+        : null,
+      dom(
+        "div",
+        { class: "grupo-botones mb" },
+        dom("button", { type: "button", class: "btn btn-primario", "data-a": "ver" }, IC.imprimir, LP.t("pag.1d")),
+        D.canVoidPayment(p)
+          ? dom("button", { type: "button", class: "btn btn-peligro-borde", "data-a": "anular" }, LP.t("pag.1e"))
+          : null
+      ),
+      dom(
+        "div",
+        { class: "rejilla r2" },
+        dom(
+          "div",
+          { class: "tarjeta" },
+          dom(
+            "div",
+            { class: "indicador", style: "min-height:0" },
+            dom("span", { class: "etq" }, LP.t("pag.15")),
+            dom("span", { class: "valor verde" }, U.dinero(p.monto))
+          ),
+          dom(
+            "dl",
+            { class: "ficha-datos mt" },
+            dom("dt", null, LP.t("pers.1")),
+            dom("dd", null, dom("a", { href: "#/clientes/" + (p.clienteId || "") }, LP.t.val(p.cliente.nombre))),
+            dom("dt", null, LP.t("pag.9")),
+            dom("dd", null, LP.t.val(p.metodo)),
+            p.referencia ? [dom("dt", null, LP.t("pos.t")), dom("dd", null, p.referencia)] : null,
+            p.nota ? [dom("dt", null, LP.t("inv.15")), dom("dd", null, p.nota)] : null,
+            dom("dt", null, LP.t("pers.a")),
+            dom("dd", null, p.vendedor || "—"),
+            p.cambio
+              ? [dom("dt", null, LP.t("pag.1f")), dom("dd", null, U.dinero(p.recibido) + " / " + U.dinero(p.cambio))]
+              : null
+          )
+        ),
+        dom(
+          "div",
+          { class: "tarjeta" },
+          dom("h3", null, LP.t("pag.1g")),
+          dom(
+            "div",
+            { class: "lista-filas mt-s" },
+            p.aplicaciones.map(function (a) {
+              return dom(
+                "a",
+                { class: "fila-lista", href: "#/ventas/" + (a.ventaId || "") },
+                dom(
+                  "span",
+                  { class: "crece negrita" },
+                  LP.t("alm.n"),
+                  a.ticket,
+                  ui.provisional((D.venta(a.ventaId) || {}).ticketProvisional)
+                ),
+                dom("span", { class: "num negrita" }, U.dinero(a.monto))
+              );
+            })
+          )
+        )
+      ),
+    ]);
     ui.al(el, "click", "[data-a]", function (b) {
       if (b.getAttribute("data-a") === "ver") LP.impresion.vistaPrevia({ tipo: "pago", id: p.id });
       else

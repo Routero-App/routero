@@ -14,66 +14,110 @@ LP.ui = (function () {
   var U = LP.util;
 
   /* ---------------- Simple SVG icons (stroke) ---------------- */
-  function svg(path, size) {
-    return (
-      '<svg class="ic" width="' +
-      (size || 20) +
-      '" height="' +
-      (size || 20) +
-      '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      path +
-      "</svg>"
-    );
-  }
-  function line(d) {
-    return svg('<path d="' + d + '"/>');
-  }
-  var IC = {
-    inicio: svg('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
-    pos: svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/>'),
-    ventas: svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
-    clientes: svg(
-      '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/>'
-    ),
-    catalogo: svg(
-      '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
-    ),
-    inventario: svg('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>'),
-    entregas: svg(
-      '<path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/><circle cx="5" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'
-    ),
-    pagos: svg('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>'),
-    config: svg(
-      '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
-    ),
-    mas: line("M12 5v14M5 12h14"),
-    menos: line("M5 12h14"),
-    basura: line("M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"),
-    lapiz: line("M4 20h4L19 9l-4-4L4 16z"),
-    imprimir: svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>'),
-    telefono: line("M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"),
-    mapa: svg(
-      '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0112 2.5a7 7 0 017 7C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'
-    ),
-    mensaje: line("M4 4h16v12H8l-4 4z"),
-    buscar: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
-    cerrar: line("M6 6l12 12M18 6L6 18"),
-    check: line("M4 12l5 5L20 6"),
-    alerta: svg('<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>'),
-    arriba: line("M12 19V5M5 12l7-7 7 7"),
-    abajo: line("M12 5v14M5 12l7 7 7-7"),
-    desplegar: line("M6 9l6 6 6-6"),
-    borrarUltimo: line("M9 5h12v14H9l-7-7zM12 9l6 6M18 9l-6 6"),
-    firma: svg('<path d="M3 17c3-6 5-9 7-9s-1 9 2 9 3-5 5-5 1 4 4 4"/><path d="M3 21h18"/>'),
-    menu: line("M4 6h16M4 12h16M4 18h16"),
-    atras: line("M15 5l-7 7 7 7"),
-    camion: svg(
-      '<path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/><circle cx="5" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'
-    ),
-    descargar: line("M12 3v12M6 11l6 6 6-6M4 21h16"),
-    subir: line("M12 21V9M6 13l6-6 6 6M4 3h16"),
-    persona: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+  var ICON_SHAPES = {
+    inicio: [
+      ["path", { d: "M3 11l9-8 9 8" }],
+      ["path", { d: "M5 10v10h14V10" }],
+    ],
+    pos: [
+      ["rect", { x: "3", y: "4", width: "18", height: "12", rx: "2" }],
+      ["path", { d: "M7 20h10M12 16v4" }],
+    ],
+    ventas: [
+      ["path", { d: "M6 3h12v18l-3-2-3 2-3-2-3 2z" }],
+      ["path", { d: "M9 8h6M9 12h6" }],
+    ],
+    clientes: [
+      ["circle", { cx: "9", cy: "8", r: "3.5" }],
+      ["path", { d: "M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5" }],
+      ["path", { d: "M16 4.5a3.5 3.5 0 010 7M18 14.8c1.8.8 3 2.6 3.5 5.2" }],
+    ],
+    catalogo: [
+      ["rect", { x: "3", y: "3", width: "7", height: "7", rx: "1" }],
+      ["rect", { x: "14", y: "3", width: "7", height: "7", rx: "1" }],
+      ["rect", { x: "3", y: "14", width: "7", height: "7", rx: "1" }],
+      ["rect", { x: "14", y: "14", width: "7", height: "7", rx: "1" }],
+    ],
+    inventario: [
+      ["path", { d: "M3 7l9-4 9 4-9 4z" }],
+      ["path", { d: "M3 7v10l9 4 9-4V7" }],
+      ["path", { d: "M12 11v10" }],
+    ],
+    entregas: [
+      ["path", { d: "M1 6h13v10H1zM14 10h4l3 3v3h-7" }],
+      ["circle", { cx: "5", cy: "18", r: "2" }],
+      ["circle", { cx: "17", cy: "18", r: "2" }],
+    ],
+    pagos: [
+      ["rect", { x: "2", y: "5", width: "20", height: "14", rx: "2" }],
+      ["path", { d: "M2 10h20M6 15h4" }],
+    ],
+    config: [
+      ["circle", { cx: "12", cy: "12", r: "3" }],
+      [
+        "path",
+        {
+          d: "M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z",
+        },
+      ],
+    ],
+    mas: [["path", { d: "M12 5v14M5 12h14" }]],
+    menos: [["path", { d: "M5 12h14" }]],
+    basura: [["path", { d: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" }]],
+    lapiz: [["path", { d: "M4 20h4L19 9l-4-4L4 16z" }]],
+    imprimir: [
+      ["path", { d: "M6 9V3h12v6" }],
+      ["rect", { x: "3", y: "9", width: "18", height: "8", rx: "2" }],
+      ["path", { d: "M6 14h12v7H6z" }],
+    ],
+    telefono: [["path", { d: "M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z" }]],
+    mapa: [
+      ["path", { d: "M12 21s-7-6.2-7-11.5A7 7 0 0112 2.5a7 7 0 017 7C19 14.8 12 21 12 21z" }],
+      ["circle", { cx: "12", cy: "9.5", r: "2.5" }],
+    ],
+    mensaje: [["path", { d: "M4 4h16v12H8l-4 4z" }]],
+    buscar: [
+      ["circle", { cx: "11", cy: "11", r: "7" }],
+      ["path", { d: "M20 20l-4-4" }],
+    ],
+    cerrar: [["path", { d: "M6 6l12 12M18 6L6 18" }]],
+    check: [["path", { d: "M4 12l5 5L20 6" }]],
+    alerta: [
+      ["path", { d: "M12 3l10 18H2z" }],
+      ["path", { d: "M12 10v4M12 17.5v.5" }],
+    ],
+    arriba: [["path", { d: "M12 19V5M5 12l7-7 7 7" }]],
+    abajo: [["path", { d: "M12 5v14M5 12l7 7 7-7" }]],
+    desplegar: [["path", { d: "M6 9l6 6 6-6" }]],
+    borrarUltimo: [["path", { d: "M9 5h12v14H9l-7-7zM12 9l6 6M18 9l-6 6" }]],
+    firma: [
+      ["path", { d: "M3 17c3-6 5-9 7-9s-1 9 2 9 3-5 5-5 1 4 4 4" }],
+      ["path", { d: "M3 21h18" }],
+    ],
+    menu: [["path", { d: "M4 6h16M4 12h16M4 18h16" }]],
+    atras: [["path", { d: "M15 5l-7 7 7 7" }]],
+    camion: [
+      ["path", { d: "M1 6h13v10H1zM14 10h4l3 3v3h-7" }],
+      ["circle", { cx: "5", cy: "18", r: "2" }],
+      ["circle", { cx: "17", cy: "18", r: "2" }],
+    ],
+    descargar: [["path", { d: "M12 3v12M6 11l6 6 6-6M4 21h16" }]],
+    subir: [["path", { d: "M12 21V9M6 13l6-6 6 6M4 3h16" }]],
+    persona: [
+      ["circle", { cx: "12", cy: "8", r: "4" }],
+      ["path", { d: "M4 21c1-4 4-6 8-6s7 2 8 6" }],
+    ],
   };
+  /* Every read of IC.name builds a new icon: a DOM node can only be in one place. */
+  var IC = {};
+  Object.keys(ICON_SHAPES).forEach(function (name) {
+    Object.defineProperty(IC, name, {
+      enumerable: true,
+      get: function () {
+        return iconSvg(ICON_SHAPES[name], 20);
+      },
+    });
+  });
 
   /* ---------------- Menu ---------------- */
   var MENU = LP.i18n.vivo(function () {
@@ -102,54 +146,45 @@ LP.ui = (function () {
   function paintMenu(current) {
     var nav = document.getElementById("nav-lateral"),
       P = LP.permisos;
-    nav.innerHTML = MENU.filter(function (m) {
-      return P.puede("ver:" + m[0]);
-    })
-      .map(function (m) {
-        return (
-          '<a href="#/' +
-          m[0] +
-          '" class="nav-item' +
-          (m[0] === current ? " activo" : "") +
-          '"' +
-          (m[0] === current ? ' aria-current="page"' : "") +
-          ">" +
-          IC[m[2]] +
-          "<span>" +
-          esc(m[3] ? LP.voc(m[3], { plural: true, mayus: true }) : m[1]) +
-          "</span></a>"
+    dom.fill(
+      nav,
+      MENU.filter(function (m) {
+        return P.puede("ver:" + m[0]);
+      }).map(function (m) {
+        return dom(
+          "a",
+          {
+            href: "#/" + m[0],
+            class: "nav-item" + (m[0] === current ? " activo" : ""),
+            "aria-current": m[0] === current ? "page" : null,
+          },
+          IC[m[2]],
+          dom("span", null, m[3] ? LP.voc(m[3], { plural: true, mayus: true }) : m[1])
         );
       })
-      .join("");
+    );
     var inf = document.getElementById("barra-inferior");
     var inLower = LOWER.some(function (x) {
       return x[0] === current;
     });
-    inf.innerHTML =
+    dom.fill(inf, [
       LOWER.filter(function (m) {
         return P.puede("ver:" + m[0]);
-      })
-        .map(function (m) {
-          return (
-            '<a href="#/' +
-            m[0] +
-            '" class="inf-item' +
-            (m[0] === current ? " activo" : "") +
-            '">' +
-            IC[m[0]] +
-            "<span>" +
-            esc(m[2] ? LP.voc(m[2], { plural: true, mayus: true }) : m[1]) +
-            "</span></a>"
-          );
-        })
-        .join("") +
-      '<button type="button" class="inf-item' +
-      (inLower ? "" : " activo") +
-      '" id="btn-mas-menu">' +
-      IC.menu +
-      "<span>" +
-      LP.t("app.5") +
-      "</span></button>";
+      }).map(function (m) {
+        return dom(
+          "a",
+          { href: "#/" + m[0], class: "inf-item" + (m[0] === current ? " activo" : "") },
+          IC[m[0]],
+          dom("span", null, m[2] ? LP.voc(m[2], { plural: true, mayus: true }) : m[1])
+        );
+      }),
+      dom(
+        "button",
+        { type: "button", class: "inf-item" + (inLower ? "" : " activo"), id: "btn-mas-menu" },
+        IC.menu,
+        dom("span", null, LP.t("app.5"))
+      ),
+    ]);
     document.getElementById("btn-mas-menu").onclick = function (ev) {
       openDrawer(ev.currentTarget);
     };
@@ -318,24 +353,18 @@ LP.ui = (function () {
     var cfg = LP.datos.config();
     var m = modal({
       titulo: LP.t("app.9"),
-      html:
-        '<div class="lista-opciones">' +
-        cfg.vendedores
-          .map(function (v) {
-            return (
-              '<button type="button" class="opcion-grande' +
-              (v === cfg.vendedorActual ? " activo" : "") +
-              '" data-v="' +
-              esc(v) +
-              '">' +
-              IC.persona +
-              "<span>" +
-              esc(v) +
-              "</span></button>"
-            );
-          })
-          .join("") +
-        "</div>",
+      contenido: dom(
+        "div",
+        { class: "lista-opciones" },
+        cfg.vendedores.map(function (v) {
+          return dom(
+            "button",
+            { type: "button", class: "opcion-grande" + (v === cfg.vendedorActual ? " activo" : ""), "data-v": v },
+            IC.persona,
+            dom("span", null, v)
+          );
+        })
+      ),
       botones: (LP.a11y
         ? [
             {
@@ -361,11 +390,11 @@ LP.ui = (function () {
 
   /* ---------------- Header + status chip ---------------- */
   /** onClick(button, action): optional, receives taps on the header's [data-a] buttons. */
-  function heading(title, subtitle, actionsHtml, onClick) {
+  function heading(title, subtitle, actionsNode, onClick) {
     document.getElementById("titulo").textContent = title;
     document.getElementById("subtitulo").textContent = subtitle || "";
     var acc = document.getElementById("acciones-encabezado");
-    acc.innerHTML = actionsHtml || "";
+    dom.fill(acc, actionsNode || null);
     if (LP.guia && LP.guia.mountHeaderHelp) LP.guia.mountHeaderHelp();
     acc.onclick = onClick
       ? function (ev) {
@@ -411,7 +440,7 @@ LP.ui = (function () {
       className = "ok";
     }
     chip.className = "chip-estado " + className;
-    chip.innerHTML = '<span class="punto"></span><span>' + esc(text) + "</span>";
+    dom.fill(chip, [dom("span", { class: "punto" }), dom("span", null, text)]);
     chip.setAttribute("data-estado", className);
     if (routero) {
       // Routero mode: per-entity queue (pending, conflicts, rejections)
@@ -440,7 +469,7 @@ LP.ui = (function () {
   var modalStack = [],
     nModal = 0;
   /**
-   * modal({ titulo, contenido (DOM Node, preferred) | html, botones:[{texto, clase, accion(el) → false to keep open}], tam:"normal"|"grande"|"completo",
+   * modal({ titulo, contenido (what dom() accepts: a node, a text or a list of them), botones:[{texto, clase, accion(el) → false to keep open}], tam:"normal"|"grande"|"completo",
    *         alMontar(el), alCerrar() })
    */
   function modal(op) {
@@ -458,8 +487,7 @@ LP.ui = (function () {
     title.id = titleId;
     title.textContent = op.titulo || "";
     body.className = "modal-cuerpo";
-    if (op.contenido) body.appendChild(op.contenido);
-    else body.innerHTML = op.html || ""; // legacy callers still hand over markup (rule-9 debt, see html-debt.json)
+    dom.fill(body, op.contenido);
     if (op.compacto) {
       // compact variant: no header bar; the icon (danger only) and the title live inside the body, before the text
       body.insertBefore(title, body.firstChild);
@@ -478,7 +506,7 @@ LP.ui = (function () {
       cross.type = "button";
       cross.className = "btn-icono modal-x";
       cross.setAttribute("aria-label", LP.t("sync.12"));
-      cross.innerHTML = IC.cerrar;
+      dom.fill(cross, IC.cerrar);
       header.append(title, cross);
       dialog.append(header, body);
     }
@@ -593,7 +621,7 @@ LP.ui = (function () {
         titulo: op.titulo || LP.t("app.g"),
         compacto: true,
         peligro: !!op.peligro,
-        html: '<p class="texto-confirmar">' + esc(text) + "</p>" + (op.extraHtml || ""),
+        contenido: [dom("p", { class: "texto-confirmar" }, text), op.extraNode || null],
         botones: [
           {
             texto: op.textoNo || LP.t("app.a"),
@@ -624,7 +652,7 @@ LP.ui = (function () {
       modal({
         titulo: title || LP.t("app.i"),
         compacto: true,
-        html: '<p class="texto-confirmar">' + esc(text) + "</p>",
+        contenido: dom("p", { class: "texto-confirmar" }, text),
         botones: [{ texto: LP.t("app.j"), clase: "btn-primario" }],
         alCerrar: ok,
       });
@@ -929,19 +957,17 @@ LP.ui = (function () {
   /* ---------------- Template helpers ---------------- */
   /** Status badge: ALWAYS with text (never color alone). */
   function badge(text, type) {
-    return '<span class="insignia ' + (type || "neutro") + '">' + esc(text) + "</span>";
+    return dom("span", { class: "insignia " + (type || "neutro") }, text);
   }
   /** "Provisional" mark for a ticket or receipt whose final number hasn't arrived from the server yet (empty if it's already final). */
   function provisional(isProvisional) {
-    return isProvisional
-      ? ' <span class="insignia aviso" title="' + esc(LP.t("app.n")) + '">' + LP.t("app.s") + "</span>"
-      : "";
+    return isProvisional ? [" ", dom("span", { class: "insignia aviso", title: LP.t("app.n") }, LP.t("app.s"))] : null;
   }
   function paymentBadge(state) {
     if (state === "Pagado") return badge(LP.t.val("Pagado"), "ok");
     if (state === "Parcial") return badge(LP.t.val("Parcial"), "aviso");
     if (state === "Pendiente") return badge(LP.t.val("Pendiente"), "peligro");
-    return "";
+    return null;
   }
   var DELIVERY_STATES = LP.i18n.vivo(function () {
     return {
@@ -956,37 +982,19 @@ LP.ui = (function () {
     return badge(x[0], x[1]);
   }
 
-  function empty(title, text, buttonHtml) {
-    return (
-      '<div class="vacio"><h3>' +
-      esc(title) +
-      '</h3><p class="sub">' +
-      esc(text) +
-      "</p>" +
-      (buttonHtml || "") +
-      "</div>"
-    );
+  function empty(title, text, buttonNode) {
+    return dom("div", { class: "vacio" }, dom("h3", null, title), dom("p", { class: "sub" }, text), buttonNode || null);
   }
   /** <option>s from a list */
   function options(list, current, emptyText) {
-    return (
-      (emptyText !== undefined ? '<option value="">' + esc(emptyText) + "</option>" : "") +
-      list
-        .map(function (o) {
-          var v = typeof o === "object" ? o.v : o,
-            t = typeof o === "object" ? o.t : o;
-          return (
-            '<option value="' +
-            esc(v) +
-            '"' +
-            (String(v) === String(current) ? " selected" : "") +
-            ">" +
-            esc(t) +
-            "</option>"
-          );
-        })
-        .join("")
-    );
+    return [
+      emptyText !== undefined ? dom("option", { value: "" }, emptyText) : null,
+      list.map(function (o) {
+        var v = typeof o === "object" ? o.v : o,
+          t = typeof o === "object" ? o.t : o;
+        return dom("option", { value: v, selected: String(v) === String(current) }, t);
+      }),
+    ];
   }
   function truckName(id) {
     var c = (LP.datos.config().camiones || []).find(function (x) {

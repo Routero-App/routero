@@ -530,3 +530,38 @@ rest is gone.
 * **Trap when repeating this:** a run that ends saturated leaves its messages queued in Realtime and spoils the next one. Restart Realtime
   between runs. Two rows measured without that were thrown away and repeated; phase 4 didn't restart it, so its "after" rows that follow a
   "before" one may look worse than they are.
+
+
+---
+
+# Phase 6: opening the app costs a third (26 Dec 2026 UTC, local)
+
+Phase 4 left another door open: 60 to 100 people opening the app in the same half minute saturate a small server. Nearly all of that work
+is the first read of the company (`routero_sync_compacto`). Migration `20261226000200` makes it cheaper: each row is written as text once
+instead of being built as jsonb, copied with its whole page once per table and turned into text again; and what a driver may see is looked
+up once, not per sale.
+
+**Same answers:** 36 of 36 whole first reads are identical (five companies, one person per role, current state and older history).
+
+| Whole first read, server time | Before | After |
+|---|---|---|
+| 150 sales: owner / seller / driver | 74 / 33 / 54 ms | 21 / 10 / 19 ms |
+| 800 sales: owner / seller / driver | 276 / 128 / 51 ms | 87 / 43 / 11 ms |
+| 2,000 sales, owner | 347 ms | 115 ms |
+| 4,000 sales, owner | 991 ms | 341 ms |
+| 20,000 sales: owner / driver | 3,941 / 851 ms | 1,844 / 252 ms |
+
+**Opening the app at once.** 0.27 of a core (the size of the Free plan), everyone opens within 30 s and the run ends 15 s later. Two runs
+per row, the second with other people and the order of the versions swapped.
+
+| People | Code | Inside at the end | Gave an error | Time to open, p50 |
+|---|---|---|---|---|
+| 60 | before | 44 and 46 | 4 and 3 | 8.7 and 7.3 s |
+| 60 | after | **60 and 60** | **0 and 0** | 4.3 and 1.0 s |
+| 100 | before | 22 and 24 | 40 and 33 | 16.8 and 7.6 s |
+| 100 | after | 42 and 51 | 15 and 10 | 12.7 and 8.4 s |
+
+* **60 people at once now fit.** 100 still don't: twice as many get in, but the processor is full. That is the plan's size.
+* **Not measured:** typing the password. Its cost is Supabase Auth's own hashing, which our code can't make cheaper; people who already
+  have a session don't pay it.
+* The live updates' socket was refused by the local stack in all of these runs, before and after, so they are not part of the numbers.

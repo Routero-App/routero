@@ -9,8 +9,7 @@ var LP = (window.LP = window.LP || {});
 
 LP.profilesUI = (function () {
   "use strict";
-  var U = LP.util,
-    esc = U.esc;
+  var U = LP.util;
 
   var SCREENS = LP.i18n.vivo(function () {
     return [
@@ -48,20 +47,19 @@ LP.profilesUI = (function () {
   function paint(el, op) {
     op = op || {};
     var edits = LP.permisos.puede("perfiles:editar");
-    el.innerHTML =
-      '<div class="fila-entre"><h4 style="margin:0">' +
-      LP.t("perf.3") +
-      "</h4>" +
-      (edits
-        ? '<button type="button" class="btn btn-primario btn-chico" id="pf-nuevo">' + LP.t("perf.4") + "</button>"
-        : "") +
-      "</div>" +
-      '<p class="sub">' +
-      LP.t("perf.5") +
-      "</p>" +
-      '<div id="pf-error" class="login-error" role="alert"></div><div class="lista-filas" id="pf-lista"><p class="sub">' +
-      LP.t("login.2d") +
-      "</p></div>";
+    dom.fill(el, [
+      dom(
+        "div",
+        { class: "fila-entre" },
+        dom("h4", { style: "margin:0" }, LP.t("perf.3")),
+        edits
+          ? dom("button", { type: "button", class: "btn btn-primario btn-chico", id: "pf-nuevo" }, LP.t("perf.4"))
+          : null
+      ),
+      dom("p", { class: "sub" }, LP.t("perf.5")),
+      dom("div", { id: "pf-error", class: "login-error", role: "alert" }),
+      dom("div", { class: "lista-filas", id: "pf-lista" }, dom("p", { class: "sub" }, LP.t("login.2d"))),
+    ]);
     function msg(t) {
       var e = el.querySelector("#pf-error");
       if (e) e.textContent = t || "";
@@ -75,41 +73,50 @@ LP.profilesUI = (function () {
           if (r.error) throw r.error;
           profiles = r.data || [];
           var list = el.querySelector("#pf-lista");
-          list.innerHTML = profiles
-            .map(function (p, i) {
-              return (
-                '<div class="fila-lista" data-pf="' +
-                i +
-                '"><span class="pf-color" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' +
-                esc(p.color) +
-                '"></span>' +
-                '<div class="crece"><div class="nombre-fila">' +
-                esc(p.nombre) +
-                '</div><div class="sub">' +
-                U.plural(p.en_uso || 0, LP.t("pl.persona"), LP.t("pl.personas")) +
-                " · " +
-                esc(scopeText(p.alcance_ventas)) +
-                " · " +
-                p.permisos.length +
-                " " +
-                LP.t("perf.n") +
-                "</div></div>" +
-                (edits
-                  ? '<button type="button" class="btn btn-chico" data-a="editar">' +
-                    LP.t("perf.6") +
-                    '</button><button type="button" class="btn btn-chico" data-a="duplicar">' +
-                    LP.t("perf.7") +
-                    "</button>" +
-                    '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="eliminar"' +
-                    (p.en_uso ? ' disabled title="' + esc(LP.t("perf.uso")) + '"' : "") +
-                    ">" +
-                    LP.t("perf.8") +
-                    "</button>"
-                  : "") +
-                "</div>"
+          dom.fill(
+            list,
+            profiles.map(function (p, i) {
+              return dom(
+                "div",
+                { class: "fila-lista", "data-pf": i },
+                dom("span", {
+                  class: "pf-color",
+                  style: "display:inline-block;width:14px;height:14px;border-radius:50%;background:" + (p.color || ""),
+                }),
+                dom(
+                  "div",
+                  { class: "crece" },
+                  dom("div", { class: "nombre-fila" }, p.nombre),
+                  dom(
+                    "div",
+                    { class: "sub" },
+                    U.plural(p.en_uso || 0, LP.t("pl.persona"), LP.t("pl.personas")) + " · ",
+                    scopeText(p.alcance_ventas),
+                    " · ",
+                    p.permisos.length,
+                    " " + LP.t("perf.n")
+                  )
+                ),
+                edits
+                  ? [
+                      dom("button", { type: "button", class: "btn btn-chico", "data-a": "editar" }, LP.t("perf.6")),
+                      dom("button", { type: "button", class: "btn btn-chico", "data-a": "duplicar" }, LP.t("perf.7")),
+                      dom(
+                        "button",
+                        {
+                          type: "button",
+                          class: "btn btn-chico btn-peligro-borde",
+                          "data-a": "eliminar",
+                          disabled: p.en_uso,
+                          title: p.en_uso ? LP.t("perf.uso") : null,
+                        },
+                        LP.t("perf.8")
+                      ),
+                    ]
+                  : null
               );
             })
-            .join("");
+          );
         })
         .catch(function (e) {
           msg(msgError(e));
@@ -148,72 +155,77 @@ LP.profilesUI = (function () {
         }
         byGroup[c[2]].push(c);
       });
-      var html =
-        '<div class="rejilla r2"><div class="campo"><label for="pf-nombre">' +
-        LP.t("perf.9") +
-        '</label><input id="pf-nombre" maxlength="40" value="' +
-        esc(p.nombre) +
-        '" data-autofocus></div>' +
-        '<div class="campo"><label for="pf-color">' +
-        LP.t("perf.a") +
-        '</label><input id="pf-color" type="color" value="' +
-        esc(p.color || "#4b5563") +
-        '"></div></div>' +
-        '<div class="rejilla r2 mt-s"><div class="campo"><label for="pf-alcance">' +
-        LP.t("perf.b") +
-        '</label><select id="pf-alcance">' +
-        LP.permisos.SCOPES.map(function (a) {
-          return (
-            '<option value="' +
-            a[0] +
-            '"' +
-            (a[0] === p.alcance_ventas ? " selected" : "") +
-            ">" +
-            esc(a[1]) +
-            "</option>"
-          );
-        }).join("") +
-        "</select></div>" +
-        '<div class="campo"><label for="pf-inicio">' +
-        LP.t("perf.c") +
-        '</label><select id="pf-inicio"></select></div></div>' +
-        '<p class="sub mt-s">' +
-        LP.t("perf.d") +
-        "</p>" +
-        '<div id="pf-matriz">' +
-        groups
-          .map(function (g) {
-            return (
-              '<fieldset class="mt-s" style="border:1px solid var(--borde,#ddd);border-radius:8px;padding:8px 12px"><legend class="negrita">' +
-              esc(g) +
-              "</legend>" +
-              byGroup[g]
-                .map(function (c) {
-                  return (
-                    '<label class="casilla"><input type="checkbox" data-p="' +
-                    esc(c[0]) +
-                    '"' +
-                    (p.permisos.indexOf(c[0]) >= 0 ? " checked" : "") +
-                    "> " +
-                    esc(c[1]) +
-                    "</label>" +
-                    // S-14: perfiles:editar is not the same as being the owner; the server only allows granting permissions the editor already has
-                    (c[0] === "perfiles:editar"
-                      ? '<p class="sub" id="pf-nota-editar">' + esc(LP.t("perm.nota")) + "</p>"
-                      : "")
-                  );
-                })
-                .join("") +
-              "</fieldset>"
+      var content = [
+        dom(
+          "div",
+          { class: "rejilla r2" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pf-nombre" }, LP.t("perf.9")),
+            dom("input", { id: "pf-nombre", maxlength: "40", value: p.nombre, "data-autofocus": "" })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pf-color" }, LP.t("perf.a")),
+            dom("input", { id: "pf-color", type: "color", value: p.color || "#4b5563" })
+          )
+        ),
+        dom(
+          "div",
+          { class: "rejilla r2 mt-s" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pf-alcance" }, LP.t("perf.b")),
+            dom(
+              "select",
+              { id: "pf-alcance" },
+              LP.permisos.SCOPES.map(function (a) {
+                return dom("option", { value: a[0], selected: a[0] === p.alcance_ventas }, a[1]);
+              })
+            )
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "pf-inicio" }, LP.t("perf.c")),
+            dom("select", { id: "pf-inicio" })
+          )
+        ),
+        dom("p", { class: "sub mt-s" }, LP.t("perf.d")),
+        dom(
+          "div",
+          { id: "pf-matriz" },
+          groups.map(function (g) {
+            return dom(
+              "fieldset",
+              { class: "mt-s", style: "border:1px solid var(--borde,#ddd);border-radius:8px;padding:8px 12px" },
+              dom("legend", { class: "negrita" }, g),
+              byGroup[g].map(function (c) {
+                return [
+                  dom(
+                    "label",
+                    { class: "casilla" },
+                    dom("input", { type: "checkbox", "data-p": c[0], checked: p.permisos.indexOf(c[0]) >= 0 }),
+                    " ",
+                    c[1]
+                  ),
+                  c[0] === "perfiles:editar"
+                    ? dom("p", { class: "sub", id: "pf-nota-editar" }, LP.t("perm.nota"))
+                    : null,
+                ];
+              })
             );
           })
-          .join("") +
-        "</div>" +
-        '<div id="pf-error-m" class="login-error" role="alert"></div>';
+        ),
+        dom("div", { id: "pf-error-m", class: "login-error", role: "alert" }),
+      ];
       LP.ui.modal({
         titulo: isNew ? (base ? LP.t("perf.e") : LP.t("perf.4")) : LP.t("perf.f"),
         tam: "grande",
-        html: html,
+        contenido: content,
         botones: [
           { texto: LP.t("app.a") },
           {
@@ -276,14 +288,13 @@ LP.profilesUI = (function () {
             var valid = SCREENS.filter(function (x) {
               return marked.indexOf("ver:" + x[0].split("/")[0]) >= 0;
             });
-            sel.innerHTML = valid
-              .map(function (x) {
-                return (
-                  '<option value="' + x[0] + '"' + (x[0] === current ? " selected" : "") + ">" + esc(x[1]) + "</option>"
-                );
+            dom.fill(
+              sel,
+              valid.map(function (x) {
+                return dom("option", { value: x[0], selected: x[0] === current }, x[1]);
               })
-              .join("");
-            if (!valid.length) sel.innerHTML = '<option value="inicio">' + LP.t("app.1") + "</option>";
+            );
+            if (!valid.length) dom.fill(sel, dom("option", { value: "inicio" }, LP.t("app.1")));
           }
           possibleScreens();
           m.querySelector("#pf-matriz").addEventListener("change", possibleScreens);

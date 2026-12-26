@@ -138,7 +138,7 @@ Permanent CSS rules (Dec 21 2026). What the code already follows is noted; new w
 - **One drawing, one meaning.** A chevron (`IC.desplegar`) opens and closes; full arrows (`IC.arriba` / `IC.abajo`) only move or
   reorder. A key that deletes the last digit is a backspace (`IC.borrarUltimo`, with `aria-label`); the word "Clear" is only for
   emptying everything. Enter confirms in dialogs that add or edit a line; not in "Record payment", because it is money.
-- **An icon of a single path is written `line("M…")`**, not as `<path>` markup (`10-app.js`).
+- **A new icon is a list of shapes in `ICON_SHAPES`** (`10-app.js`). `IC.name` builds a new node on every read, so it can be used twice.
 - **Focus is as visible as hover**: global `--foco` ring (`accessibility.css`), never removed by a rule.
 
 ## 6. Motion
@@ -167,8 +167,8 @@ the page is the finished picture, so no text ever waits for an effect. The app g
   `settings.css`).
 - **Radii off the scale:** `8px` (6 times), `7px`, `16px`, `3px`, `2px` and `999px` written by hand instead of `var(--r4)`.
 - **44 different font sizes** and no spacing token.
-- **Buttons without a component:** each screen writes `class="btn btn-…"` inside HTML as text (more than 200 occurrences); nothing
-  catches a class typo. It goes hand in hand with the HTML-as-text debt (rule 9, `app/herramientas/html-debt.json`).
+- **Buttons without a component:** each screen writes `class: "btn btn-…"` by hand (more than 200 occurrences); nothing
+  catches a class typo.
 - **Two palettes on purpose** (decided on Dec 18 2026): the sales website is louder (blue + lime) and the app more sober (navy +
   orange, and each company's brand overrides it). The fonts are shared; they are not made to converge. What is debt:
 - On the website the `--verde` variable holds a blue.

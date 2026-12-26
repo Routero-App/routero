@@ -272,7 +272,7 @@
     ui.encabezado(
       def.titulo,
       def.sub,
-      '<a class="btn btn-secundario" href="' + def.volver + '">' + IC.atras + LP.t("login.12") + "</a>"
+      dom("a", { class: "btn btn-secundario", href: def.volver }, IC.atras, LP.t("login.12"))
     );
     var rows = null,
       lines = [],
@@ -281,20 +281,41 @@
       corrida = 0,
       cancel = false,
       lastResults = null;
-    el.innerHTML =
-      '<div style="max-width:1000px"><div id="im-ultima"></div><div class="tarjeta"><h3>' +
-      LP.t("imr.1") +
-      '</h3><p class="sub mt-s">' +
-      esc(def.ayuda) +
-      "</p>" +
-      '<div class="fila mt" style="align-items:center;flex-wrap:wrap;gap:8px"><label class="btn btn-primario" style="position:relative">' +
-      IC.subir +
-      LP.t("imr.2") +
-      '<input type="file" id="im-archivo" accept=".csv,text/csv,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>' +
-      '<button type="button" class="btn" id="im-plantilla">' +
-      LP.t("imx.plantilla") +
-      "</button>" +
-      '<span class="sub" id="im-nombre"></span></div><div id="im-aviso"></div></div><div id="im-paso2"></div><div id="im-paso3"></div></div>';
+    dom.fill(
+      el,
+      dom(
+        "div",
+        { style: "max-width:1000px" },
+        dom("div", { id: "im-ultima" }),
+        dom(
+          "div",
+          { class: "tarjeta" },
+          dom("h3", null, LP.t("imr.1")),
+          dom("p", { class: "sub mt-s" }, def.ayuda),
+          dom(
+            "div",
+            { class: "fila mt", style: "align-items:center;flex-wrap:wrap;gap:8px" },
+            dom(
+              "label",
+              { class: "btn btn-primario", style: "position:relative" },
+              IC.subir,
+              LP.t("imr.2"),
+              dom("input", {
+                type: "file",
+                id: "im-archivo",
+                accept: ".csv,text/csv,.txt",
+                style: "position:absolute;inset:0;opacity:0;cursor:pointer",
+              })
+            ),
+            dom("button", { type: "button", class: "btn", id: "im-plantilla" }, LP.t("imx.plantilla")),
+            dom("span", { class: "sub", id: "im-nombre" })
+          ),
+          dom("div", { id: "im-aviso" })
+        ),
+        dom("div", { id: "im-paso2" }),
+        dom("div", { id: "im-paso3" })
+      )
+    );
     var $ = function (s) {
       return el.querySelector(s);
     };
@@ -312,18 +333,27 @@
         z = $("#im-ultima");
       if (!z) return;
       if (!s || s.entidad !== def.entidad || !canUndo(s.entidad)) {
-        z.innerHTML = "";
+        dom.fill(z);
         return;
       }
-      z.innerHTML =
-        '<div class="tarjeta mb"><h3>' +
-        LP.t("imx.ult") +
-        '</h3><p class="sub mt-s">' +
-        esc(LP.t("imx.ultd", { f: U.dateTime(s.fecha), n: s.cuenta.nuevo, u: s.cuenta.actualizar })) +
-        "</p>" +
-        '<div class="fila mt"><button type="button" class="btn btn-peligro" id="im-deshacer">' +
-        LP.t("imx.deshacer") +
-        "</button></div></div>";
+      dom.fill(
+        z,
+        dom(
+          "div",
+          { class: "tarjeta mb" },
+          dom("h3", null, LP.t("imx.ult")),
+          dom(
+            "p",
+            { class: "sub mt-s" },
+            LP.t("imx.ultd", { f: U.dateTime(s.fecha), n: s.cuenta.nuevo, u: s.cuenta.actualizar })
+          ),
+          dom(
+            "div",
+            { class: "fila mt" },
+            dom("button", { type: "button", class: "btn btn-peligro", id: "im-deshacer" }, LP.t("imx.deshacer"))
+          )
+        )
+      );
       $("#im-deshacer").onclick = function () {
         ui.confirmar(LP.t("imx.dconf", { n: s.creados.length, u: s.actualizados.length }), {
           titulo: LP.t("imx.deshacer"),
@@ -340,7 +370,7 @@
           ui.toast(undoSummary(r), { ms: 8000 });
           if (live()) {
             var rc = $("#im-resultado");
-            if (rc && rc.parentNode) rc.parentNode.innerHTML = "";
+            if (rc && rc.parentNode) dom.fill(rc.parentNode);
             paintLast();
           } // that import's result card is no longer true: removed
           if (ui.refrescar) ui.refrescar();
@@ -413,56 +443,46 @@
       map = mapColumns(def, header);
     }
     function paintMap() {
-      $("#im-paso2").innerHTML =
-        '<div class="tarjeta"><h3>' +
-        LP.t("imr.4") +
-        '</h3><p class="sub mt-s">' +
-        LP.t("imr.5") +
-        '</p><div class="rejilla r3 mt">' +
-        def.campos
-          .map(function (c) {
-            return (
-              '<div class="campo"><label for="map-' +
-              c.k +
-              '"' +
-              (c.oblig ? ' class="obligatorio"' : "") +
-              ">" +
-              esc(c.t) +
-              '</label><select id="map-' +
-              c.k +
-              '" data-k="' +
-              c.k +
-              '">' +
-              '<option value="-1">' +
-              LP.t("imr.6") +
-              "</option>" +
-              header
-                .map(function (h, i) {
-                  return (
-                    '<option value="' +
-                    i +
-                    '"' +
-                    (map[c.k] === i ? " selected" : "") +
-                    ">" +
-                    esc(h || LP.t("imr.7") + " " + (i + 1)) +
-                    "</option>"
-                  );
-                })
-                .join("") +
-              "</select></div>"
-            );
-          })
-          .join("") +
-        '</div><div class="campo mt"><label for="im-modo">' +
-        LP.t("imx.modo") +
-        '</label><select id="im-modo" data-opcion="modo">' +
-        '<option value="omitir">' +
-        LP.t("imx.modo.omitir") +
-        '</option><option value="actualizar">' +
-        LP.t("imx.modo.actualizar") +
-        "</option></select></div>" +
-        (def.opcionesHtml || "") +
-        "</div>";
+      dom.fill(
+        $("#im-paso2"),
+        dom(
+          "div",
+          { class: "tarjeta" },
+          dom("h3", null, LP.t("imr.4")),
+          dom("p", { class: "sub mt-s" }, LP.t("imr.5")),
+          dom(
+            "div",
+            { class: "rejilla r3 mt" },
+            def.campos.map(function (c) {
+              return dom(
+                "div",
+                { class: "campo" },
+                dom("label", { for: "map-" + c.k, class: c.oblig ? "obligatorio" : null }, c.t),
+                dom(
+                  "select",
+                  { id: "map-" + c.k, "data-k": c.k },
+                  dom("option", { value: "-1" }, LP.t("imr.6")),
+                  header.map(function (h, i) {
+                    return dom("option", { value: i, selected: map[c.k] === i }, h || LP.t("imr.7") + " " + (i + 1));
+                  })
+                )
+              );
+            })
+          ),
+          dom(
+            "div",
+            { class: "campo mt" },
+            dom("label", { for: "im-modo" }, LP.t("imx.modo")),
+            dom(
+              "select",
+              { id: "im-modo", "data-opcion": "modo" },
+              dom("option", { value: "omitir" }, LP.t("imx.modo.omitir")),
+              dom("option", { value: "actualizar" }, LP.t("imx.modo.actualizar"))
+            )
+          ),
+          def.opcionesNode || null
+        )
+      );
       $("#im-paso2").addEventListener("change", function (ev) {
         var k = ev.target.getAttribute("data-k");
         if (k) {
@@ -482,20 +502,20 @@
     function entry() {
       return { filas: rows, lineas: lines, mapa: map, modo: options().modo };
     }
-    function progressHtml(title, withCancel) {
-      return (
-        '<div class="tarjeta" role="status" aria-live="polite"><h3 id="im-pt">' +
-        esc(title) +
-        '</h3><progress id="im-prog" max="100" value="0" style="width:100%" aria-label="' +
-        esc(title) +
-        '"></progress>' +
-        '<p class="sub mt-s" id="im-pn"></p>' +
-        (withCancel
-          ? '<div class="grupo-botones mt"><button type="button" class="btn" id="im-cancelar">' +
-            LP.t("app.a") +
-            "</button></div>"
-          : "") +
-        "</div>"
+    function progressNode(title, withCancel) {
+      return dom(
+        "div",
+        { class: "tarjeta", role: "status", "aria-live": "polite" },
+        dom("h3", { id: "im-pt" }, title),
+        dom("progress", { id: "im-prog", max: "100", value: "0", style: "width:100%", "aria-label": title }),
+        dom("p", { class: "sub mt-s", id: "im-pn" }),
+        withCancel
+          ? dom(
+              "div",
+              { class: "grupo-botones mt" },
+              dom("button", { type: "button", class: "btn", id: "im-cancelar" }, LP.t("app.a"))
+            )
+          : null
       );
     }
     function onProgress(h, t) {
@@ -517,22 +537,28 @@
       var p3 = $("#im-paso3");
       if (missingOnes.length) {
         corrida++;
-        p3.innerHTML =
-          '<div class="tarjeta"><div class="aviso-caja aviso">' +
-          LP.t("imr.8") +
-          " " +
-          esc(
-            missingOnes
-              .map(function (c) {
-                return c.t;
-              })
-              .join(", ")
-          ) +
-          "</div></div>";
+        dom.fill(
+          p3,
+          dom(
+            "div",
+            { class: "tarjeta" },
+            dom(
+              "div",
+              { class: "aviso-caja aviso" },
+              LP.t("imr.8") +
+                " " +
+                missingOnes
+                  .map(function (c) {
+                    return c.t;
+                  })
+                  .join(", ")
+            )
+          )
+        );
         return;
       }
       var mi = ++corrida;
-      if (rows.length > BATCH_SIZE) p3.innerHTML = progressHtml(LP.t("imx.analizando"), false);
+      if (rows.length > BATCH_SIZE) dom.fill(p3, progressNode(LP.t("imx.analizando"), false));
       run(def, entry(), false, {
         alProgreso: onProgress,
         cancelar: function () {
@@ -549,55 +575,78 @@
         c = r.cuenta,
         p3 = $("#im-paso3"),
         doIt = c.nuevo + c.actualizar;
-      p3.innerHTML =
-        '<div class="tarjeta"><h3>' +
-        LP.t("imr.9") +
-        '</h3><div class="fila mt-s" style="flex-wrap:wrap">' +
-        ui.insignia(c.nuevo + " " + LP.t("pl.nuevos"), "ok") +
-        (options().modo === "actualizar" ? ui.insignia(c.actualizar + " " + LP.t("imx.nact"), "info") : "") +
-        ui.insignia(c.omitir + " " + LP.t("imr.a"), "aviso") +
-        ui.insignia(c.error + " " + LP.t("imr.b"), "peligro") +
-        "</div>" +
-        '<div class="tabla-env mt"><table class="tabla"><thead><tr><th>' +
-        LP.t("imr.c") +
-        "</th><th>" +
-        LP.t("imr.d") +
-        "</th><th>" +
-        LP.t("imr.e") +
-        "</th></tr></thead><tbody>" +
-        list
-          .slice(0, 200)
-          .map(function (x) {
-            return (
-              '<tr><td class="num">' +
-              x.n +
-              "</td><td>" +
-              esc(x.resumen || "") +
-              "</td><td>" +
-              (x.accion === "error"
-                ? ui.insignia(x.error, "peligro")
-                : x.accion === "omitir"
-                  ? ui.insignia(LP.t("imr.f") + " " + x.dup, "aviso")
-                  : x.accion === "actualizar"
-                    ? ui.insignia(LP.t("imx.upd") + " " + x.destino, "info")
-                    : ui.insignia(LP.t.val("Nuevo"), "ok")) +
-              "</td></tr>"
-            );
-          })
-          .join("") +
-        "</tbody></table></div>" +
-        (list.length > 200
-          ? '<p class="sub mt-s">' + LP.t("imr.g") + " " + list.length + " " + LP.t("imr.14") + "</p>"
-          : "") +
-        '<div class="fila mt" style="justify-content:flex-end;flex-wrap:wrap;gap:8px">' +
-        (c.error ? '<button type="button" class="btn" id="im-errores">' + LP.t("imx.errores") + "</button>" : "") +
-        '<button type="button" class="btn btn-primario btn-grande" id="im-importar"' +
-        (doIt ? "" : " disabled") +
-        ">" +
-        LP.t("cfg.41") +
-        " " +
-        doIt +
-        "</button></div></div>";
+      dom.fill(
+        p3,
+        dom(
+          "div",
+          { class: "tarjeta" },
+          dom("h3", null, LP.t("imr.9")),
+          dom(
+            "div",
+            { class: "fila mt-s", style: "flex-wrap:wrap" },
+            ui.insignia(c.nuevo + " " + LP.t("pl.nuevos"), "ok"),
+            options().modo === "actualizar" ? ui.insignia(c.actualizar + " " + LP.t("imx.nact"), "info") : null,
+            ui.insignia(c.omitir + " " + LP.t("imr.a"), "aviso"),
+            ui.insignia(c.error + " " + LP.t("imr.b"), "peligro")
+          ),
+          dom(
+            "div",
+            { class: "tabla-env mt" },
+            dom(
+              "table",
+              { class: "tabla" },
+              dom(
+                "thead",
+                null,
+                dom(
+                  "tr",
+                  null,
+                  dom("th", null, LP.t("imr.c")),
+                  dom("th", null, LP.t("imr.d")),
+                  dom("th", null, LP.t("imr.e"))
+                )
+              ),
+              dom(
+                "tbody",
+                null,
+                list.slice(0, 200).map(function (x) {
+                  return dom(
+                    "tr",
+                    null,
+                    dom("td", { class: "num" }, x.n),
+                    dom("td", null, x.resumen || ""),
+                    dom(
+                      "td",
+                      null,
+                      x.accion === "error"
+                        ? ui.insignia(x.error, "peligro")
+                        : x.accion === "omitir"
+                          ? ui.insignia(LP.t("imr.f") + " " + x.dup, "aviso")
+                          : x.accion === "actualizar"
+                            ? ui.insignia(LP.t("imx.upd") + " " + x.destino, "info")
+                            : ui.insignia(LP.t.val("Nuevo"), "ok")
+                    )
+                  );
+                })
+              )
+            )
+          ),
+          list.length > 200
+            ? dom("p", { class: "sub mt-s" }, LP.t("imr.g") + " ", list.length, " " + LP.t("imr.14"))
+            : null,
+          dom(
+            "div",
+            { class: "fila mt", style: "justify-content:flex-end;flex-wrap:wrap;gap:8px" },
+            c.error ? dom("button", { type: "button", class: "btn", id: "im-errores" }, LP.t("imx.errores")) : null,
+            dom(
+              "button",
+              { type: "button", class: "btn btn-primario btn-grande", id: "im-importar", disabled: !doIt },
+              LP.t("cfg.41") + " ",
+              doIt
+            )
+          )
+        )
+      );
       if (c.error)
         $("#im-errores").onclick = function () {
           downloadErrors(list);
@@ -623,7 +672,7 @@
       active = true;
       cancel = false;
       corrida++;
-      $("#im-paso3").innerHTML = progressHtml(LP.t("imx.importando"), true);
+      dom.fill($("#im-paso3"), progressNode(LP.t("imx.importando"), true));
       $("#im-cancelar").onclick = function () {
         cancel = true;
         $("#im-pn").textContent = LP.t("imx.cancelando");
@@ -684,21 +733,22 @@
         });
         return;
       }
-      $("#im-paso3").innerHTML =
-        '<div class="tarjeta" id="im-resultado"><div class="aviso-caja ' +
-        (r.cancelada || r.cuenta.error ? "aviso" : "ok") +
-        '" role="status">' +
-        esc(text) +
-        "</div>" +
-        '<div class="fila mt" style="flex-wrap:wrap;gap:8px">' +
-        (r.cuenta.error
-          ? '<button type="button" class="btn" id="im-errores">' + LP.t("imx.errores") + "</button>"
-          : "") +
-        '<a class="btn btn-primario" id="im-ver" href="' +
-        def.volver +
-        '">' +
-        LP.t("imx.ver") +
-        "</a></div></div>";
+      dom.fill(
+        $("#im-paso3"),
+        dom(
+          "div",
+          { class: "tarjeta", id: "im-resultado" },
+          dom("div", { class: "aviso-caja " + (r.cancelada || r.cuenta.error ? "aviso" : "ok"), role: "status" }, text),
+          dom(
+            "div",
+            { class: "fila mt", style: "flex-wrap:wrap;gap:8px" },
+            r.cuenta.error
+              ? dom("button", { type: "button", class: "btn", id: "im-errores" }, LP.t("imx.errores"))
+              : null,
+            dom("a", { class: "btn btn-primario", id: "im-ver", href: def.volver }, LP.t("imx.ver"))
+          )
+        )
+      );
       if (r.cuenta.error)
         $("#im-errores").onclick = function () {
           downloadErrors(r.filas);

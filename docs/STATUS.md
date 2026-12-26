@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 26 2026, Leo's four reports (section "Leo's reports" below), on `test`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 26 2026 (night), everything that could move without Matías (section "Night of Dec 26" below), on `test`. Before that, the same day: Leo's four reports (section "Leo's reports" below), on `test`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -264,6 +264,24 @@ architecture; (c) Payments draws every debtor without pages. Not tested: a real 
   today's balance. Now it is the balance of that moment, plus "Left to pay" per ticket (`paymentBalances()` in `01-store.js`).
 - **A voided ticket lists the payments that were voided with it**, on the receipt and on the sale's page.
 
+## Night of Dec 26 2026
+
+Matías asked to work on what was left while he slept. All on `test`; nothing here is on `prod`.
+
+- **Opening the app costs the server a third** (migration `20261226000200`, `RESULTS.md` phase 6): with 60 people opening it in the same 30
+  seconds all of them get in (before, 44 to 46); with 100, twice as many as before, but the Free plan's processor is still full.
+- **The app says when live updates are refused:** "No live updates" in the sync button and what to do in its panel. A channel the server
+  closes is opened again by itself.
+- **Browser test that cuts the network in the middle of a sale** (`e2e_network_cut.mts`): one sale, never two, never zero.
+- **Without the deliveries module (Essential) the zone and the delivery card no longer show** in customers, sales, the point of sale and
+  Home. What was saved is kept.
+- **The app's screens no longer write HTML as text** (rule 9): 26 files, from 2,415 marks to 22. What is left is the receipt document the
+  printers need. A one-off script converted them and about 3,000 screens and dialogs (local mode in two languages; owner, dispatch,
+  seller and driver signed in) were compared with the old ones: they are the same, except for one old mistake that got fixed by itself
+  (Settings → Customize → Vocabulary read "in singular></div><div class=" to a screen reader).
+- **At the next publish:** apply `20261226000200` to both hosted projects at the same moment. The order doesn't matter: old and new app work
+  with either version of the function.
+
 ## Load test with 1,000 people (Dec 24 and 25 2026)
 
 Matías asked what breaks with 1,000 customers at once and approved fixing the two causes in our own code, and then the read. Numbers and
@@ -274,8 +292,8 @@ method: `supabase/tests/load/RESULTS.md`, phases 4 and 5.
 - **The read of changes costs a third less** (migration `20261226000100`, `test_cheap_read.sql`), so the reads of a whole team no longer delay
   the sales on a small server. Still slower than before only at 4 times the normal pace on a full processor (1.7 s against 0.6 s for the
   slowest 5 %).
-- **Not touched, from the same report:** sign-in and opening the app when 60 to 100 people do it in the same half minute, the Free plan's 200
-  live devices, and that the app says nothing when its live channel is refused.
+- **Still open, from the same report:** 100 people opening the app in the same half minute, the cost of checking many passwords at once, and
+  the Free plan's 200 live devices. The three are the size of the plan.
 
 ## Waiting for a signal (not done before it)
 

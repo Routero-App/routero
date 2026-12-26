@@ -7,7 +7,8 @@
 "use strict";
 var fs = require("fs"),
   path = require("path"),
-  vm = require("vm");
+  vm = require("vm"),
+  DOM = require("./helper_fake_dom");
 var ROOT = path.join(__dirname, "..");
 var queue = [],
   ok = 0,
@@ -32,13 +33,8 @@ function load(fields, role, language) {
       setItem: function () {},
     },
   };
-  ctx.document = {
-    body: { classList: { toggle: function () {} } },
-    documentElement: { setAttribute: function () {}, removeAttribute: function () {}, style: {} },
-    createElement: function () {
-      return { setAttribute: function () {} };
-    },
-  };
+  ctx.document = DOM.documento(DOM.elemento("body"));
+  ctx.document.documentElement = DOM.elemento("html");
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx, language);
@@ -51,7 +47,7 @@ function load(fields, role, language) {
         cfg = c;
       },
     },
-    ui: { toast: function () {}, IC: { basura: "" } },
+    ui: { toast: function () {}, IC: { basura: null } },
     // the real marcarError (11-common.js, covered by e2e_empty_states.mts) marks the field and focuses it; the fake form here records the focus
     comun: {
       marcarError: function (input) {
@@ -86,6 +82,12 @@ function ord(o) {
 }
 function field(id, label, type, o) {
   return Object.assign({ id: id, etiqueta: label, tipo: type, requerido: false, activo: true }, o || {});
+}
+function form(K, ent, values, o) {
+  return DOM.marcado(K.formNode(ent, values, o));
+}
+function data(K, ent, values) {
+  return DOM.marcado(K.dataNode(ent, values));
 }
 var CUSTOMERS = [
   field("fabcd1", "Birthday", "texto"),
@@ -137,8 +139,8 @@ check(
     var C = load(undefined, "dueno");
     igual(C.LP.campos.lista("clientes"), []);
     igual(C.LP.campos.lista("productos"), []);
-    igual(C.LP.campos.formHtml("clientes", {}), "");
-    igual(C.LP.campos.dataHtml("productos", {}), "");
+    igual(form(C.LP.campos, "clientes", {}), "");
+    igual(data(C.LP.campos, "productos", {}), "");
     igual(C.LP.campos.columnas("clientes"), []);
     igual(C.LP.campos.celdas("productos", { x: 1 }), []);
     igual(C.LP.pers.normalizar(undefined).campos, { clientes: [], productos: [] });
@@ -215,14 +217,14 @@ check("Only active fields are shown, in list order; renaming does not lose value
   igual(K.columnas("clientes"), ["Birthday", "Credit limit", "Tax exempt"]);
   igual(K.celdas("clientes", vals), ["May 3", "1500", "No"]);
   igual(
-    K.dataHtml("clientes", vals),
+    data(K, "clientes", vals),
     "<dt>Birthday</dt><dd>May 3</dd><dt>Credit limit</dt><dd>1500</dd><dt>Tax exempt</dt><dd>No</dd>"
   );
-  igual(K.dataHtml("clientes", { fabcd1: "", fabcd4: "viejo" }), "", "empty and disabled ones are not shown");
+  igual(data(K, "clientes", { fabcd1: "", fabcd4: "viejo" }), "", "empty and disabled ones are not shown");
   var C2 = load({ clientes: [field("fabcd1", "Date of birth", "texto"), CUSTOMERS[1], CUSTOMERS[2]] });
   igual(C2.LP.campos.celdas("clientes", vals)[0], "May 3", "mismo id, otra etiqueta, mismo valor");
   igual(C2.LP.campos.columnas("clientes")[0], "Date of birth", "the CSV header is the label");
-  var esc = load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos.dataHtml("clientes", {
+  var esc = data(load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos, "clientes", {
     fabcd1: "<i>y</i>",
   });
   igual(esc.indexOf("<i>"), -1, "the value is escaped");
@@ -233,7 +235,7 @@ check(
   "Form: one input per active field, label tied to the control (for/id), required marked, values prefilled",
   function () {
     var K = load({ clientes: CUSTOMERS }).LP.campos,
-      h = K.formHtml("clientes", { fabcd1: "May 3", fabcd2: 10, fabcd3: true });
+      h = form(K, "clientes", { fabcd1: "May 3", fabcd2: 10, fabcd3: true });
     igual((h.match(/<label for="cpv-clientes-f[a-z0-9]+"/g) || []).length, 3, "tres etiquetas");
     ["fabcd1", "fabcd2", "fabcd3"].forEach(function (id) {
       igual(h.indexOf('id="cpv-clientes-' + id + '"') > 0 && h.indexOf('for="cpv-clientes-' + id + '"') > 0, true, id);
@@ -248,11 +250,11 @@ check(
       "yes/no is a select with the chosen value"
     );
     igual(
-      K.formHtml("clientes", {}, { deshabilitado: true }).split(" disabled").length - 1,
+      form(K, "clientes", {}, { deshabilitado: true }).split(" disabled").length - 1,
       3,
       "deshabilitado sin permiso"
     );
-    igual(K.formHtml("productos", {}), "", "otra entidad sin campos");
+    igual(form(K, "productos", {}), "", "otra entidad sin campos");
   }
 );
 
@@ -349,10 +351,7 @@ check("Language: form labels and messages come out in English when the language 
   var r = K.leer(buildForm(C, "clientes", { fabcd2: "" }), "clientes", {});
   igual(r.error.mensaje, "Credit limit is required.");
   igual(K.celdas("clientes", { fabcd3: true })[2], "Yes");
-  igual(
-    K.formHtml("clientes", {}).indexOf("Custom fields") > 0 && K.formHtml("clientes", {}).indexOf("Choose") > 0,
-    true
-  );
+  igual(form(K, "clientes", {}).indexOf("Custom fields") > 0 && form(K, "clientes", {}).indexOf("Choose") > 0, true);
 });
 
 check(
@@ -420,25 +419,23 @@ check(
 check(
   "Settings editor: without permission it only shows the notice; with permission it shows both groups and the save button (saving is tested in e2e_fields.mts)",
   function () {
-    var el = {
-      innerHTML: "",
+    var el = Object.assign(DOM.elemento(), {
       addEventListener: function () {},
       querySelector: function () {
         return null;
       },
-    };
+    });
     var V = load(undefined, "vendedor");
     V.LP.campos.pintar(el);
     igual(/Only the person who configures|Solo quien configura/.test(el.innerHTML), true);
     igual(el.innerHTML.indexOf("campos-guardar"), -1, "no save button");
     var D = load(undefined, "dueno"),
-      el2 = {
-        innerHTML: "",
+      el2 = Object.assign(DOM.elemento(), {
         addEventListener: function () {},
         querySelector: function () {
           return null;
         },
-      };
+      });
     D.LP.campos.pintar(el2);
     igual(
       el2.innerHTML.indexOf("campos-guardar") > 0 &&
@@ -460,15 +457,14 @@ check(
           role
         ),
         listeners = [];
-      var el = {
-        innerHTML: "",
+      var el = Object.assign(DOM.elemento(), {
         addEventListener: function (t, f) {
           listeners.push([t, f]);
         },
         querySelector: function () {
           return null;
         },
-      };
+      });
       C.LP.campos.pintar(el);
       C.el = el;
       C.disparar = function (type, ev) {
@@ -601,15 +597,14 @@ check(
     // with no saved product fields, the list stays empty
     var D3 = load({ clientes: [field("fabcd1", "Birthday", "texto")] }, "despacho"),
       op3 = [],
-      el3 = {
-        innerHTML: "",
+      el3 = Object.assign(DOM.elemento(), {
         addEventListener: function (t, f) {
           op3.push([t, f]);
         },
         querySelector: function () {
           return null;
         },
-      };
+      });
     D3.LP.campos.pintar(el3);
     op3.forEach(function (o) {
       if (o[0] === "click")

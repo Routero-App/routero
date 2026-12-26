@@ -16,7 +16,7 @@ var assert = require("assert"),
     notice = { hidden: true, textContent: "" };
   var LP = {
     pantallas: {},
-    util: { esc: String },
+    util: {},
     datos: {},
     login: {
       sesion: function () {

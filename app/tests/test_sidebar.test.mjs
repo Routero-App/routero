@@ -95,6 +95,8 @@ function loadEnv({ ancho: width = 1440, storageInicial: initialStorage = {}, sin
     },
     querySelectorAll: () => [],
     addEventListener() {},
+    createElementNS: () => createElement(""),
+    createTextNode: (data) => ({ data }),
     createElement: (tag) => Object.assign(createElement(""), { tagName: tag.toUpperCase() }),
   };
   for (const el of elements.values()) el._ownerDoc = document;

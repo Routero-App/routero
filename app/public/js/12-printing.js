@@ -337,19 +337,22 @@ LP.impresion = (function () {
       titulo: op.titulo || x0.titulo,
       tam: "grande",
       alCerrar: op.alCerrar,
-      html:
-        (op.arribaHtml || "") +
-        '<div class="fila-entre mb"><div class="segmentado" role="group" aria-label="' +
-        esc(LP.t("imp.i")) +
-        '">' +
-        papers
-          .map(function (pp) {
-            return '<button type="button" data-papel="' + pp[0] + '">' + esc(pp[1]) + "</button>";
-          })
-          .join("") +
-        "</div>" +
-        '<span class="sub" id="vp-info"></span></div>' +
-        '<div class="vista-recibo"><div class="vista-recibo-cont" id="vp-papel"></div></div>',
+      contenido: [
+        op.arribaNode || null,
+        dom(
+          "div",
+          { class: "fila-entre mb" },
+          dom(
+            "div",
+            { class: "segmentado", role: "group", "aria-label": LP.t("imp.i") },
+            papers.map(function (pp) {
+              return dom("button", { type: "button", "data-papel": pp[0] }, pp[1]);
+            })
+          ),
+          dom("span", { class: "sub", id: "vp-info" })
+        ),
+        dom("div", { class: "vista-recibo" }, dom("div", { class: "vista-recibo-cont", id: "vp-papel" })),
+      ],
       botones: buttons,
     });
     function paint() {
@@ -460,32 +463,9 @@ LP.impresion = (function () {
   }
 
   /* ---------------- Hoja carta (impresora normal) ---------------- */
-  /** Prints a simple HTML document on a letter sheet through a hidden iframe. */
-  function letterSheet(title, bodyHtml) {
+  /** Prints a simple document on a letter sheet through a hidden iframe. */
+  function letterSheet(title, bodyNode) {
     var cfg = D.config();
-    var doc =
-      '<!DOCTYPE html><html lang="' +
-      LP.i18n.idioma() +
-      '"><head><meta charset="utf-8"><meta name="format-detection" content="telephone=no"><title>' +
-      esc(title) +
-      "</title>" +
-      "<style>@page{size:letter;margin:12mm}body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:12px;color:#000}" +
-      "h1{font-size:20px;margin:0 0 4px}p{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:8px}" +
-      "th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#eee}td.n,th.n{text-align:right;white-space:nowrap}" +
-      ".pie{margin-top:16px;font-size:11px;color:#444}</style></head><body>" +
-      "<h1>" +
-      esc(title) +
-      "</h1><p>" +
-      esc(cfg.empresa.nombre) +
-      " · " +
-      esc(cfg.empresa.telefono) +
-      " " +
-      LP.t("imp.q") +
-      " " +
-      esc(U.dateTime(new Date().toISOString())) +
-      "</p>" +
-      bodyHtml +
-      "</body></html>";
     try {
       var old = document.getElementById("lp-carta-iframe");
       if (old) old.parentNode.removeChild(old);
@@ -496,9 +476,32 @@ LP.impresion = (function () {
         "position:fixed;right:0;bottom:0;width:800px;height:10px;border:0;opacity:0;pointer-events:none;z-index:-1;";
       document.body.appendChild(fr);
       var d = fr.contentWindow.document;
-      d.open();
-      d.write(doc);
-      d.close();
+      d.documentElement.lang = LP.i18n.idioma();
+      d.title = title;
+      d.head.append(
+        dom("meta", { name: "format-detection", content: "telephone=no" }),
+        // an empty iframe is in quirks mode, where a table does not take the font of the page: hence table{font:inherit}
+        dom(
+          "style",
+          null,
+          "@page{size:letter;margin:12mm}body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:12px;color:#000}" +
+            "h1{font-size:20px;margin:0 0 4px}p{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:8px;font:inherit;color:inherit}" +
+            "th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#eee}td.n,th.n{text-align:right;white-space:nowrap}" +
+            ".pie{margin-top:16px;font-size:11px;color:#444}"
+        )
+      );
+      dom.fill(d.body, [
+        dom("h1", null, title),
+        dom(
+          "p",
+          null,
+          cfg.empresa.nombre,
+          " · ",
+          cfg.empresa.telefono,
+          " " + LP.t("imp.q") + " " + U.dateTime(new Date().toISOString())
+        ),
+        bodyNode,
+      ]);
       setTimeout(function () {
         try {
           fr.contentWindow.focus();
@@ -516,110 +519,112 @@ LP.impresion = (function () {
   /** Route sheet on a letter sheet. */
   function letterPath(date, truckId) {
     var d = routeData(date, truckId);
-    var body =
-      "<p><b>" +
-      esc(d.camion.nombre) +
-      "</b> · " +
-      esc(U.longDate(date)) +
-      " · " +
-      d.paradas.length +
-      " " +
-      LP.t("imp.u") +
-      " " +
-      d.paradas.reduce(function (s, p) {
-        return s + p.cajas;
-      }, 0) +
-      " " +
-      LP.t("imp.v") +
-      " " +
-      (d.camion.capacidad || 0) +
-      ")</p>" +
-      "<table><tr><th>#</th><th>" +
-      LP.t("imp.w") +
-      "</th><th>" +
-      LP.t("imp.x") +
-      "</th><th>" +
-      LP.t("imp.y") +
-      "</th><th class=n>" +
-      LP.t("pers.5") +
-      "</th><th class=n>" +
-      LP.t("imp.z") +
-      "</th><th>" +
-      LP.t("imp.10") +
-      "</th><th>" +
-      LP.t("imp.11") +
-      "</th></tr>" +
-      d.paradas
-        .map(function (p) {
-          return (
-            "<tr><td>" +
-            p.orden +
-            "</td><td>" +
-            esc(p.ticket) +
-            "</td><td><b>" +
-            esc(p.cliente) +
-            "</b><br>" +
-            [p.direccion, p.telefono]
-              .concat(
-                p.productos.map(function (x) {
-                  return x.cajas + " x " + x.descripcion;
-                })
-              )
-              .filter(Boolean)
-              .map(esc)
-              .join("<br>") +
-            "</td><td>" +
-            esc(p.zona) +
-            "</td><td class=n>" +
-            p.cajas +
-            "</td><td class=n>" +
-            esc(U.dinero(p.cobrar)) +
-            "</td><td>" +
-            esc(p.aviso) +
-            "</td><td style='width:120px'>&nbsp;</td></tr>"
-          );
-        })
-        .join("") +
-      "</table>";
+    var body = [
+      dom(
+        "p",
+        null,
+        dom("b", null, d.camion.nombre),
+        " · ",
+        U.longDate(date),
+        " · ",
+        d.paradas.length,
+        " " + LP.t("imp.u") + " ",
+        d.paradas.reduce(function (s, p) {
+          return s + p.cajas;
+        }, 0),
+        " " + LP.t("imp.v") + " " + (d.camion.capacidad || 0) + ")"
+      ),
+      dom(
+        "table",
+        null,
+        dom(
+          "tbody",
+          null,
+          dom(
+            "tr",
+            null,
+            dom("th", null, "#"),
+            dom("th", null, LP.t("imp.w")),
+            dom("th", null, LP.t("imp.x")),
+            dom("th", null, LP.t("imp.y")),
+            dom("th", { class: "n" }, LP.t("pers.5")),
+            dom("th", { class: "n" }, LP.t("imp.z")),
+            dom("th", null, LP.t("imp.10")),
+            dom("th", null, LP.t("imp.11"))
+          ),
+          d.paradas.map(function (p) {
+            return dom(
+              "tr",
+              null,
+              dom("td", null, p.orden),
+              dom("td", null, p.ticket),
+              dom(
+                "td",
+                null,
+                dom("b", null, p.cliente),
+                dom("br"),
+                [p.direccion, p.telefono]
+                  .concat(
+                    p.productos.map(function (x) {
+                      return x.cajas + " x " + x.descripcion;
+                    })
+                  )
+                  .filter(Boolean)
+                  .map(function (text, i) {
+                    return [i ? dom("br") : null, text];
+                  })
+              ),
+              dom("td", null, p.zona),
+              dom("td", { class: "n" }, p.cajas),
+              dom("td", { class: "n" }, U.dinero(p.cobrar)),
+              dom("td", null, p.aviso),
+              dom("td", { style: "width:120px" }, "\u00a0")
+            );
+          })
+        )
+      ),
+    ];
     letterSheet(LP.t("imp.12"), body);
   }
   function loadLetter(date, truckId) {
     var d = loadData(date, truckId);
-    var body =
-      "<p><b>" +
-      esc(d.camion.nombre) +
-      "</b> · " +
-      esc(U.longDate(date)) +
-      " " +
-      LP.t("imp.13") +
-      " " +
-      d.totalCajas +
-      " " +
-      LP.voc("unidad", { plural: true }) +
-      "</p>" +
-      "<table><tr><th>" +
-      LP.t("pers.c") +
-      "</th><th class=n>" +
-      LP.t("pers.5") +
-      "</th><th>" +
-      LP.t("imp.14") +
-      "</th></tr>" +
-      d.items
-        .map(function (it) {
-          return (
-            "<tr><td>" +
-            esc(it.descripcion) +
-            "</td><td class=n>" +
-            it.cajas +
-            "</td><td style='width:80px'>&nbsp;</td></tr>"
-          );
-        })
-        .join("") +
-      "<tr><th>" +
-      LP.t("imp.15") +
-      "</th><th class=n>" +
-      d.totalCajas +
-      "</th><th></th></tr></table>";
+    var body = [
+      dom(
+        "p",
+        null,
+        dom("b", null, d.camion.nombre),
+        " · ",
+        U.longDate(date),
+        " " + LP.t("imp.13") + " ",
+        d.totalCajas,
+        " " + LP.voc("unidad", { plural: true })
+      ),
+      dom(
+        "table",
+        null,
+        dom(
+          "tbody",
+          null,
+          dom(
+            "tr",
+            null,
+            dom("th", null, LP.t("pers.c")),
+            dom("th", { class: "n" }, LP.t("pers.5")),
+            dom("th", null, LP.t("imp.14"))
+          ),
+          d.items.map(function (it) {
+            return dom(
+              "tr",
+              null,
+              dom("td", null, it.descripcion),
+              dom("td", { class: "n" }, it.cajas),
+              dom("td", { style: "width:80px" }, "\u00a0")
+            );
+          }),
+          dom("tr", null, dom("th", null, LP.t("imp.15")), dom("th", { class: "n" }, d.totalCajas), dom("th"))
+        )
+      ),
+    ];
     letterSheet(LP.t("imp.16"), body);
   }
 

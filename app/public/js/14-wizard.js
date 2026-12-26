@@ -11,7 +11,6 @@ LP.asistente = (function () {
   var U = LP.util,
     ui = LP.ui,
     IC = LP.ui.IC,
-    esc = U.esc,
     D = null;
   var open = null,
     linked = false;
@@ -73,7 +72,7 @@ LP.asistente = (function () {
       titulo: LP.t("asis.5"),
       tam: "completo",
       fijo: true,
-      html: '<div id="as-cuerpo" class="asistente"></div>',
+      contenido: dom("div", { id: "as-cuerpo", class: "asistente" }),
       alCerrar: function () {
         open = null;
         if (!finishing) LP.marca.vistaPrevia(null);
@@ -83,108 +82,131 @@ LP.asistente = (function () {
     var body = m_.el.querySelector("#as-cuerpo");
 
     function points() {
-      return (
-        '<div class="as-pasos" aria-label="' +
-        esc(LP.t("asis.paso", { n: state.paso })) +
-        '">' +
-        [1, 2, 3, 4]
-          .map(function (n) {
-            return (
-              '<span class="as-paso' +
-              (n === state.paso ? " activo" : n < state.paso ? " hecho" : "") +
-              '">' +
-              n +
-              "</span>"
-            );
-          })
-          .join("") +
-        '<span class="sub">' +
-        LP.t("asis.7") +
-        " " +
-        state.paso +
-        " " +
-        LP.t("asis.8") +
-        "</span></div>"
+      return dom(
+        "div",
+        { class: "as-pasos", "aria-label": LP.t("asis.paso", { n: state.paso }) },
+        [1, 2, 3, 4].map(function (n) {
+          return dom("span", { class: "as-paso" + (n === state.paso ? " activo" : n < state.paso ? " hecho" : "") }, n);
+        }),
+        dom("span", { class: "sub" }, LP.t("asis.7") + " ", state.paso, " " + LP.t("asis.8"))
       );
     }
     function footer(nextText, extra) {
-      return (
-        '<div class="as-pie">' +
-        '<button type="button" class="btn btn-secundario" id="as-omitir">' +
-        LP.t(canSample() && !data().productos().length && !data().hayDemo() ? "asis.saltar" : "asis.9") +
-        "</button>" +
-        '<span class="crece"></span>' +
-        (state.paso > 1 ? '<button type="button" class="btn" id="as-atras">' + LP.t("asis.a") + "</button>" : "") +
-        (extra || "") +
-        '<button type="button" class="btn btn-primario btn-grande" id="as-sig">' +
-        esc(nextText) +
-        "</button></div>"
+      return dom(
+        "div",
+        { class: "as-pie" },
+        dom(
+          "button",
+          { type: "button", class: "btn btn-secundario", id: "as-omitir" },
+          LP.t(canSample() && !data().productos().length && !data().hayDemo() ? "asis.saltar" : "asis.9")
+        ),
+        dom("span", { class: "crece" }),
+        state.paso > 1 ? dom("button", { type: "button", class: "btn", id: "as-atras" }, LP.t("asis.a")) : null,
+        extra || "",
+        dom("button", { type: "button", class: "btn btn-primario btn-grande", id: "as-sig" }, nextText)
       );
     }
 
     function paso2() {
-      body.innerHTML =
-        points() +
-        "<h3>" +
-        LP.t("asis.b") +
-        "</h3><p class='sub mb'>" +
-        LP.t("asis.c") +
-        "</p>" +
-        '<div class="rejilla r2">' +
-        '<div class="campo"><label for="as-nombre" class="obligatorio">' +
-        LP.t("asis.d") +
-        '</label><input id="as-nombre" value="' +
-        esc(state.nombre) +
-        '" placeholder="' +
-        esc(LP.t("asis.ej")) +
-        '" autocomplete="off" data-autofocus></div>' +
-        '<div class="campo"><label for="as-tel">' +
-        LP.t("pers.1k") +
-        '</label><input id="as-tel" inputmode="tel" value="' +
-        esc(state.tel) +
-        '"></div>' +
-        '<div class="campo"><label for="as-ciudad">' +
-        LP.t("asis.e") +
-        '</label><input id="as-ciudad" value="' +
-        esc(state.ciudad) +
-        '"></div>' +
-        '<div class="campo"><label for="as-estado">' +
-        LP.t("asis.f") +
-        '</label><input id="as-estado" value="' +
-        esc(state.estado) +
-        '" maxlength="30"></div></div>' +
-        '<div class="rejilla r2 mt"><div class="campo"><label for="as-c1">' +
-        LP.t("asis.g") +
-        '</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="as-c1p" value="' +
-        esc(state.c1.toLowerCase()) +
-        '" style="width:56px;min-height:44px;padding:2px" aria-label="' +
-        esc(LP.t("asis.pick1")) +
-        '"><input id="as-c1" value="' +
-        esc(state.c1) +
-        '" maxlength="7"></div></div>' +
-        '<div class="campo"><label for="as-c2">' +
-        LP.t("asis.h") +
-        '</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="as-c2p" value="' +
-        esc(state.c2.toLowerCase()) +
-        '" style="width:56px;min-height:44px;padding:2px" aria-label="' +
-        esc(LP.t("asis.pick2")) +
-        '"><input id="as-c2" value="' +
-        esc(state.c2) +
-        '" maxlength="7"></div></div></div>' +
-        '<div id="as-avisos"></div>' +
-        '<div class="campo mt"><span class="etiqueta">' +
-        LP.t("asis.i") +
-        '</span><div class="fila"><div id="as-logo-vista"></div><label class="btn" for="as-logo" style="cursor:pointer">' +
-        LP.t("asis.j") +
-        '</label><input type="file" id="as-logo" accept="image/png,image/jpeg" class="oculto" aria-label="' +
-        esc(LP.t("asis.k")) +
-        '"><button type="button" class="btn btn-secundario" id="as-sin-logo">' +
-        LP.t("asis.l") +
-        "</button></div></div>" +
-        '<p class="sub mt">' +
-        LP.t("asis.m") +
-        "</p>" +
-        footer(LP.t("com.r"));
+      dom.fill(body, [
+        points(),
+        dom("h3", null, LP.t("asis.b")),
+        dom("p", { class: "sub mb" }, LP.t("asis.c")),
+        dom(
+          "div",
+          { class: "rejilla r2" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "as-nombre", class: "obligatorio" }, LP.t("asis.d")),
+            dom("input", {
+              id: "as-nombre",
+              value: state.nombre,
+              placeholder: LP.t("asis.ej"),
+              autocomplete: "off",
+              "data-autofocus": "",
+            })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "as-tel" }, LP.t("pers.1k")),
+            dom("input", { id: "as-tel", inputmode: "tel", value: state.tel })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "as-ciudad" }, LP.t("asis.e")),
+            dom("input", { id: "as-ciudad", value: state.ciudad })
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "as-estado" }, LP.t("asis.f")),
+            dom("input", { id: "as-estado", value: state.estado, maxlength: "30" })
+          )
+        ),
+        dom(
+          "div",
+          { class: "rejilla r2 mt" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "as-c1" }, LP.t("asis.g")),
+            dom(
+              "div",
+              { class: "fila", style: "flex-wrap:nowrap" },
+              dom("input", {
+                type: "color",
+                id: "as-c1p",
+                value: state.c1.toLowerCase(),
+                style: "width:56px;min-height:44px;padding:2px",
+                "aria-label": LP.t("asis.pick1"),
+              }),
+              dom("input", { id: "as-c1", value: state.c1, maxlength: "7" })
+            )
+          ),
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "as-c2" }, LP.t("asis.h")),
+            dom(
+              "div",
+              { class: "fila", style: "flex-wrap:nowrap" },
+              dom("input", {
+                type: "color",
+                id: "as-c2p",
+                value: state.c2.toLowerCase(),
+                style: "width:56px;min-height:44px;padding:2px",
+                "aria-label": LP.t("asis.pick2"),
+              }),
+              dom("input", { id: "as-c2", value: state.c2, maxlength: "7" })
+            )
+          )
+        ),
+        dom("div", { id: "as-avisos" }),
+        dom(
+          "div",
+          { class: "campo mt" },
+          dom("span", { class: "etiqueta" }, LP.t("asis.i")),
+          dom(
+            "div",
+            { class: "fila" },
+            dom("div", { id: "as-logo-vista" }),
+            dom("label", { class: "btn", for: "as-logo", style: "cursor:pointer" }, LP.t("asis.j")),
+            dom("input", {
+              type: "file",
+              id: "as-logo",
+              accept: "image/png,image/jpeg",
+              class: "oculto",
+              "aria-label": LP.t("asis.k"),
+            }),
+            dom("button", { type: "button", class: "btn btn-secundario", id: "as-sin-logo" }, LP.t("asis.l"))
+          )
+        ),
+        dom("p", { class: "sub mt" }, LP.t("asis.m")),
+        footer(LP.t("com.r")),
+      ]);
       function read() {
         state.nombre = body.querySelector("#as-nombre").value.trim();
         state.tel = body.querySelector("#as-tel").value.trim();
@@ -196,29 +218,25 @@ LP.asistente = (function () {
       function view() {
         read();
         var av = LP.marca.avisos(state.c1, state.c2);
-        body.querySelector("#as-avisos").innerHTML = av
-          .map(function (a) {
-            return (
-              '<div class="aviso-caja aviso mt-s">' +
-              IC.alerta +
-              '<span style="flex:1">' +
-              esc(a.mensaje) +
-              "</span>" +
-              (a.sugerido
-                ? '<button type="button" class="btn btn-chico" data-sug="' +
-                  a.campo +
-                  '" data-c="' +
-                  a.sugerido +
-                  '">' +
-                  LP.t("asis.n") +
-                  " " +
-                  a.sugerido +
-                  "</button>"
-                : "") +
-              "</div>"
+        dom.fill(
+          body.querySelector("#as-avisos"),
+          av.map(function (a) {
+            return dom(
+              "div",
+              { class: "aviso-caja aviso mt-s" },
+              IC.alerta,
+              dom("span", { style: "flex:1" }, a.mensaje),
+              a.sugerido
+                ? dom(
+                    "button",
+                    { type: "button", class: "btn btn-chico", "data-sug": a.campo, "data-c": a.sugerido },
+                    LP.t("asis.n") + " ",
+                    a.sugerido
+                  )
+                : null
             );
           })
-          .join("");
+        );
         var logoBox = body.querySelector("#as-logo-vista");
         if (logoBox.getAttribute("data-ref") !== state.logo) {
           logoBox.setAttribute("data-ref", state.logo);
@@ -310,39 +328,33 @@ LP.asistente = (function () {
     }
 
     function paso1() {
-      body.innerHTML =
-        points() +
-        "<h3>" +
-        LP.t("asis.s") +
-        '</h3><p class="sub mb">' +
-        LP.t("asis.t") +
-        "</p>" +
-        (canSample() && !data().productos().length && !data().hayDemo()
-          ? '<p class="sub mb" id="as-nota-saltar">' + LP.t("asis.saltarNota") + "</p>"
-          : "") +
-        '<div class="opciones-variante as-opciones">' +
-        LP.plantillas
-          .lista()
-          .map(function (p) {
-            return (
-              '<button type="button" class="opcion-var' +
-              (state.tipo === p.id ? " activo" : "") +
-              '" data-tipo="' +
-              esc(p.id) +
-              '" id="as-tipo-' +
-              esc(p.id) +
-              '" aria-pressed="' +
-              (state.tipo === p.id) +
-              '"><span class="ov-nombre">' +
-              esc(p.nombre) +
-              '</span><span class="ov-det">' +
-              esc(p.categorias.join(" · ")) +
-              "</span></button>"
+      dom.fill(body, [
+        points(),
+        dom("h3", null, LP.t("asis.s")),
+        dom("p", { class: "sub mb" }, LP.t("asis.t")),
+        canSample() && !data().productos().length && !data().hayDemo()
+          ? dom("p", { class: "sub mb", id: "as-nota-saltar" }, LP.t("asis.saltarNota"))
+          : null,
+        dom(
+          "div",
+          { class: "opciones-variante as-opciones" },
+          LP.plantillas.lista().map(function (p) {
+            return dom(
+              "button",
+              {
+                type: "button",
+                class: "opcion-var" + (state.tipo === p.id ? " activo" : ""),
+                "data-tipo": p.id,
+                id: "as-tipo-" + (p.id || ""),
+                "aria-pressed": state.tipo === p.id,
+              },
+              dom("span", { class: "ov-nombre" }, p.nombre),
+              dom("span", { class: "ov-det" }, p.categorias.join(" · "))
             );
           })
-          .join("") +
-        "</div>" +
-        footer(LP.t("com.r"));
+        ),
+        footer(LP.t("com.r")),
+      ]);
       ui.al(body, "click", "[data-tipo]", function (b) {
         var id = b.getAttribute("data-tipo");
         if (id !== state.tipo) {
@@ -358,31 +370,22 @@ LP.asistente = (function () {
     }
     function paso3() {
       var template = LP.plantillas.buscar(state.tipo);
-      body.innerHTML =
-        points() +
-        "<h3>" +
-        LP.t("asis.u") +
-        '</h3><p class="sub mb">' +
-        LP.t("asis.v") +
-        "</p>" +
+      dom.fill(body, [
+        points(),
+        dom("h3", null, LP.t("asis.u")),
+        dom("p", { class: "sub mb" }, LP.t("asis.v")),
         LP.pers.MODULES.map(function (m) {
-          return (
-            '<label class="casilla"><input type="checkbox" data-modulo="' +
-            esc(m[0]) +
-            '"' +
-            (state.modulos[m[0]] ? " checked" : "") +
-            "> <span>" +
-            esc(m[1]) +
-            "</span></label>"
+          return dom(
+            "label",
+            { class: "casilla" },
+            dom("input", { type: "checkbox", "data-modulo": m[0], checked: state.modulos[m[0]] }),
+            " ",
+            dom("span", null, m[1])
           );
-        }).join("") +
-        '<p class="sub mt">' +
-        LP.t("asis.w") +
-        " " +
-        esc(template.perfilesSugeridos.join(", ")) +
-        LP.t("asis.x") +
-        "</p>" +
-        footer(LP.t("com.r"));
+        }),
+        dom("p", { class: "sub mt" }, LP.t("asis.w") + " " + template.perfilesSugeridos.join(", ") + LP.t("asis.x")),
+        footer(LP.t("com.r")),
+      ]);
       body.querySelector("#as-sig").onclick = function () {
         body.querySelectorAll("[data-modulo]").forEach(function (i) {
           state.modulos[i.getAttribute("data-modulo")] = i.checked;
@@ -399,32 +402,29 @@ LP.asistente = (function () {
         ["csv", LP.t("asis.10"), LP.t("asis.11")],
         ["ejemplo", LP.t("com.1s"), LP.t("asis.12")],
       ];
-      body.innerHTML =
-        points() +
-        "<h3>" +
-        LP.t("asis.13") +
-        '</h3><p class="sub mb">' +
-        LP.t("asis.14") +
-        '</p><div class="opciones-variante as-opciones">' +
-        ops
-          .map(function (o) {
-            return (
-              '<button type="button" class="opcion-var' +
-              (state.catalogo === o[0] ? " activo" : "") +
-              '" data-op="' +
-              o[0] +
-              '" id="as-op-' +
-              o[0] +
-              '"><span class="ov-nombre">' +
-              esc(o[1]) +
-              '</span><span class="ov-det">' +
-              esc(o[2]) +
-              "</span></button>"
+      dom.fill(body, [
+        points(),
+        dom("h3", null, LP.t("asis.13")),
+        dom("p", { class: "sub mb" }, LP.t("asis.14")),
+        dom(
+          "div",
+          { class: "opciones-variante as-opciones" },
+          ops.map(function (o) {
+            return dom(
+              "button",
+              {
+                type: "button",
+                class: "opcion-var" + (state.catalogo === o[0] ? " activo" : ""),
+                "data-op": o[0],
+                id: "as-op-" + o[0],
+              },
+              dom("span", { class: "ov-nombre" }, o[1]),
+              dom("span", { class: "ov-det" }, o[2])
             );
           })
-          .join("") +
-        "</div>" +
-        footer(LP.t("asis.15"));
+        ),
+        footer(LP.t("asis.15")),
+      ]);
       ui.al(body, "click", "[data-op]", function (b) {
         state.catalogo = b.getAttribute("data-op");
         body.querySelectorAll("[data-op]").forEach(function (x) {

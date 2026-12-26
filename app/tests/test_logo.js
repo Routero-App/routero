@@ -86,7 +86,7 @@ function mundo(permissions) {
   require("./helper_i18n").preparar(ctx);
   ctx.LP = ctx.LP || {};
   Object.assign(ctx.LP, {
-    util: { esc: String },
+    util: {},
     login: {
       activo: true,
       sesion: function () {

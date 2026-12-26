@@ -20,7 +20,7 @@ It is a point-of-sale web app for **Distribuidora La Popular**, a wholesaler in 
 
 - **The runtime is plain HTML + CSS + JavaScript (ES2019)**: what runs in the browser uses no framework, no modules, no CDN and no fonts from the internet. **The project does use Next.js and npm**: Next.js (Pages Router, static export) renders the page skeleton, `npm ci` installs Next, React and esbuild, and `node build.js` compiles what is published. React does not reach the browser (`unstable_runtimeJS = false` in `src/pages/index.tsx`). The tests also need `npm ci`, because they render the page and build the site.
 - The scripts are **classic** (`<script src>`), not modules. Everything hangs from **a single global object, `LP`**: `LP.util`, `LP.datos`, `LP.recibo`, `LP.ui`, `LP.comun`, `LP.impresion`, `LP.pantallas.*`, `LP.importar`, `LP.pagosUI`…
-- **Money always goes in whole cents** (2599 = $25.99). User texts are escaped with `LP.util.esc()` before going into `innerHTML`.
+- **Money always goes in whole cents** (2599 = $25.99). Screens are built with `dom(tag, attributes, …content)` (`js/02-util.js`): text goes in as text, so nothing has to be escaped.
 - The browser's `alert/confirm/prompt` are not used: there are our own modals (`LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.avisar`, `LP.ui.toast`).
 - Code identifiers, file names and comments are English since Dec 21 2026; some names under `LP`, the DOM ids and classes and the data keys are still Spanish ([`../docs/GLOSSARY_ES_EN.md`](../docs/GLOSSARY_ES_EN.md)).
 - A text editor is enough to edit. To see the changes use `npm run dev` (`next dev`, local preview at http://localhost:3000) or reload the page after `node herramientas/render-next.js`.
@@ -36,7 +36,7 @@ app/
   src/pages/_document.tsx The page skeleton (formerly index.html). Loads css/ and js/ IN ORDER (src/shell/scripts.ts; see below)
   css/app.css             All the styles. Colors and sizes in variables at the top (:root)
   css/settings.css        Extra settings sheet (loaded after app.css)
-  js/02-util.js           LP.util: esc(), money, dates, CSV, ids, working days…
+  js/02-util.js           LP.util: dom() (builds the page), money, dates, CSV, ids, working days…
   js/00-seed-data.js      LP.semilla: NEUTRAL seed (only the generic customer and an empty company)
   js/01-store.js          LP.datos: data layer (IndexedDB → localStorage → memory), sale math,
                           payments, inventory, numbering, backup/import, DEMO data

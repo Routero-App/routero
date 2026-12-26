@@ -2,8 +2,7 @@
 var LP = (window.LP = window.LP || {});
 LP.suscripciones = (function () {
   "use strict";
-  var esc = LP.util.esc,
-    access = null,
+  var access = null,
     review = 0;
   function t(k) {
     return LP.t("subs." + k);
@@ -88,24 +87,24 @@ LP.suscripciones = (function () {
     return v === null || v === undefined ? t("unpriced") : String(v);
   }
   function par(k, v) {
-    return "<dt>" + esc(k) + "</dt><dd>" + esc(value(v)) + "</dd>";
+    return [dom("dt", null, k), dom("dd", null, value(v))];
   }
   /** A paid plan in force (not the trial plan): no trial rows, no plan price text and no "Compare plans" (tester, Dec 10). */
   function paid(d) {
     return !!d && d.estado === "activa" && !!d.plan_id && d.plan_id !== "prueba";
   }
   function limits(d) {
-    return (
-      '<dl class="ficha-datos">' +
-      par(LP.t("subs.l.plan"), d.plan) +
-      par(LP.t("subs.l.status"), d.estado ? LP.t.val(d.estado) : d.estado) +
-      (paid(d) ? "" : par(LP.t("subs.l.trialdays"), d.dias_prueba) + par(LP.t("subs.l.trialend"), date(d.fin_prueba))) +
-      par(LP.t("subs.l.next"), date(d.proximo_cobro)) +
-      par(LP.t("subs.l.ro"), d.solo_lectura ? LP.t("subs.yes") : LP.t("subs.no")) +
-      par(LP.t("subs.l.users"), d.usuarios_usados + " / " + value(d.usuarios)) +
-      par(LP.t("subs.l.dev"), d.dispositivos_usados + " / " + value(d.dispositivos)) +
-      par(LP.t("subs.l.mods"), (d.modulos || []).map(moduleName).filter(Boolean).join(", ")) +
-      "</dl>"
+    return dom(
+      "dl",
+      { class: "ficha-datos" },
+      par(LP.t("subs.l.plan"), d.plan),
+      par(LP.t("subs.l.status"), d.estado ? LP.t.val(d.estado) : d.estado),
+      paid(d) ? null : [par(LP.t("subs.l.trialdays"), d.dias_prueba), par(LP.t("subs.l.trialend"), date(d.fin_prueba))],
+      par(LP.t("subs.l.next"), date(d.proximo_cobro)),
+      par(LP.t("subs.l.ro"), d.solo_lectura ? LP.t("subs.yes") : LP.t("subs.no")),
+      par(LP.t("subs.l.users"), d.usuarios_usados + " / " + value(d.usuarios)),
+      par(LP.t("subs.l.dev"), d.dispositivos_usados + " / " + value(d.dispositivos)),
+      par(LP.t("subs.l.mods"), (d.modulos || []).map(moduleName).filter(Boolean).join(", "))
     );
   }
   /** Paid plan set to end (cancelled in Stripe's portal, it ends at the end of the paid period): when, as a status line. Built with
@@ -136,38 +135,34 @@ LP.suscripciones = (function () {
   }
   async function myPlan(el) {
     var actor = key(s());
-    LP.ui.encabezado(
-      t("title"),
-      LP.t("subs.sub"),
-      '<a class="btn" href="#/cuenta">' + esc(LP.t("subs.myacc")) + "</a>"
-    );
-    el.innerHTML = '<p role="status">' + esc(t("loading")) + "</p>";
+    LP.ui.encabezado(t("title"), LP.t("subs.sub"), dom("a", { class: "btn", href: "#/cuenta" }, LP.t("subs.myacc")));
+    dom.fill(el, dom("p", { role: "status" }, t("loading")));
     try {
       var d = await rpc("routero_mi_plan", { p_empresa: s().empresaId });
       if (!vigente(el, actor)) return;
-      el.innerHTML =
-        '<section class="tarjeta">' +
-        limits(d) +
-        (withoutTest(d) ? '<p role="status"><strong>' + esc(withoutTest(d)) + "</strong></p>" : "") +
-        (d.solo_lectura ? '<p role="status">' + esc(t("readonly")) + "</p>" : "") +
-        "<p>" +
-        esc(t("contact")) +
-        "</p><p>" +
-        // a paid plan's price text (extra person, assisted setup) is for choosing a plan: once paid only the support address is left
-        esc((!paid(d) && d.contacto) || "routero.support@gmail.com") +
-        '</p><button class="btn" id="plan-refresh">' +
-        esc(t("refresh")) +
-        "</button>" +
-        (!(LP.nativo && LP.nativo.activo) && !paid(d)
-          ? ' <a class="btn btn-primario" href="#/plan/billing">' + esc(LP.t("bill.compare")) + "</a>"
-          : "") +
-        // Paying through Stripe: card, invoices and cancellation in Stripe's portal (web only, like every billing link).
-        (d.facturacion === true && !(LP.nativo && LP.nativo.activo)
-          ? ' <button class="btn" id="plan-portal">' +
-            esc(LP.t("bill.manage")) +
-            '</button><p role="alert" class="fact-err" id="plan-portal-err"></p>'
-          : "") +
-        '</section><div id="plan-admin"></div>';
+      dom.fill(el, [
+        dom(
+          "section",
+          { class: "tarjeta" },
+          limits(d),
+          withoutTest(d) ? dom("p", { role: "status" }, dom("strong", null, withoutTest(d))) : null,
+          d.solo_lectura ? dom("p", { role: "status" }, t("readonly")) : null,
+          dom("p", null, t("contact")),
+          dom("p", null, (!paid(d) && d.contacto) || "routero.support@gmail.com"),
+          dom("button", { class: "btn", id: "plan-refresh" }, t("refresh")),
+          !(LP.nativo && LP.nativo.activo) && !paid(d)
+            ? [" ", dom("a", { class: "btn btn-primario", href: "#/plan/billing" }, LP.t("bill.compare"))]
+            : null,
+          d.facturacion === true && !(LP.nativo && LP.nativo.activo)
+            ? [
+                " ",
+                dom("button", { class: "btn", id: "plan-portal" }, LP.t("bill.manage")),
+                dom("p", { role: "alert", class: "fact-err", id: "plan-portal-err" }),
+              ]
+            : null
+        ),
+        dom("div", { id: "plan-admin" }),
+      ]);
       el.querySelector("#plan-refresh").onclick = function () {
         myPlan(el);
       };
@@ -204,15 +199,13 @@ LP.suscripciones = (function () {
       }
       var op = await rpc("routero_soy_operador");
       if (op === true && vigente(el, actor))
-        el.querySelector("#plan-admin").innerHTML = '<a class="btn" href="#/operador">' + esc(t("admin")) + "</a>";
+        dom.fill(el.querySelector("#plan-admin"), dom("a", { class: "btn", href: "#/operador" }, t("admin")));
     } catch (e) {
       if (vigente(el, actor)) {
-        el.innerHTML =
-          '<p role="alert">' +
-          esc(e.message || t("error")) +
-          '</p><button class="btn" id="plan-retry">' +
-          esc(t("refresh")) +
-          "</button>";
+        dom.fill(el, [
+          dom("p", { role: "alert" }, e.message || t("error")),
+          dom("button", { class: "btn", id: "plan-retry" }, t("refresh")),
+        ]);
         el.querySelector("#plan-retry").onclick = function () {
           myPlan(el);
         };
@@ -220,34 +213,17 @@ LP.suscripciones = (function () {
     }
   }
   function field(id, label, v, type) {
-    return (
-      '<div class="campo"><label for="' +
-      id +
-      '">' +
-      esc(label) +
-      '</label><input id="' +
-      id +
-      '" type="' +
-      (type || "text") +
-      '" value="' +
-      esc(v === null || v === undefined ? "" : v) +
-      '"></div>'
+    return dom(
+      "div",
+      { class: "campo" },
+      dom("label", { for: id }, label),
+      dom("input", { id: id, type: type || "text", value: v === null || v === undefined ? "" : v })
     );
   }
   function options(xs, selected) {
-    return xs
-      .map(function (x) {
-        return (
-          '<option value="' +
-          esc(x.id || x) +
-          '"' +
-          ((x.id || x) === selected ? " selected" : "") +
-          ">" +
-          esc(x.nombre || x) +
-          "</option>"
-        );
-      })
-      .join("");
+    return xs.map(function (x) {
+      return dom("option", { value: x.id || x, selected: (x.id || x) === selected }, x.nombre || x);
+    });
   }
   function uid() {
     return LP.util.uuid ? LP.util.uuid() : crypto.randomUUID();
@@ -263,11 +239,11 @@ LP.suscripciones = (function () {
     if (!/^\d+$/.test(v) || !Number.isSafeInteger(Number(v))) throw new Error(LP.t("subs.badnum"));
     return Number(v);
   }
-  function dialog(title, html, send) {
+  function dialog(title, content, send) {
     var busy = false;
     LP.ui.modal({
       titulo: title,
-      html: html + '<p id="sub-error" role="alert"></p>',
+      contenido: [content, dom("p", { id: "sub-error", role: "alert" })],
       botones: [
         { texto: t("cancel") },
         {
@@ -294,32 +270,43 @@ LP.suscripciones = (function () {
       op = uid();
     dialog(
       LP.t("subs.edtitle", { x: d.empresa }),
-      "<p>" +
-        esc(LP.t("subs.edinfo")) +
-        '</p><div class="campo"><label for="sub-plan">' +
-        esc(LP.t("subs.l.plan")) +
-        '</label><select id="sub-plan">' +
-        options(
-          plans.filter(function (p) {
-            return p.activo;
-          }),
-          d.plan_id
-        ) +
-        "</select></div>" +
-        '<div class="campo"><label for="sub-status">' +
-        esc(LP.t("subs.l.status")) +
-        '</label><select id="sub-status">' +
-        options(
-          ["prueba", "activa", "vencida", "suspendida", "cancelada"].map(function (e) {
-            return { id: e, nombre: LP.t.val(e) };
-          }),
-          d.estado
-        ) +
-        "</select></div>" +
-        field("sub-trial", LP.t("subs.trialutc"), d.fin_prueba ? d.fin_prueba.slice(0, 16) : "", "datetime-local") +
-        field("sub-next", LP.t("subs.nextutc"), d.proximo_cobro ? d.proximo_cobro.slice(0, 16) : "", "datetime-local") +
-        field("sub-notes", LP.t("subs.notes"), d.notas || "") +
+      [
+        dom("p", null, LP.t("subs.edinfo")),
+        dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "sub-plan" }, LP.t("subs.l.plan")),
+          dom(
+            "select",
+            { id: "sub-plan" },
+            options(
+              plans.filter(function (p) {
+                return p.activo;
+              }),
+              d.plan_id
+            )
+          )
+        ),
+        dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "sub-status" }, LP.t("subs.l.status")),
+          dom(
+            "select",
+            { id: "sub-status" },
+            options(
+              ["prueba", "activa", "vencida", "suspendida", "cancelada"].map(function (e) {
+                return { id: e, nombre: LP.t.val(e) };
+              }),
+              d.estado
+            )
+          )
+        ),
+        field("sub-trial", LP.t("subs.trialutc"), d.fin_prueba ? d.fin_prueba.slice(0, 16) : "", "datetime-local"),
+        field("sub-next", LP.t("subs.nextutc"), d.proximo_cobro ? d.proximo_cobro.slice(0, 16) : "", "datetime-local"),
+        field("sub-notes", LP.t("subs.notes"), d.notas || ""),
         field("sub-reason", t("reason"), ""),
+      ],
       async function (el) {
         if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
         await rpc("routero_operador_cambiar", {
@@ -345,13 +332,13 @@ LP.suscripciones = (function () {
       actor = key(s());
     dialog(
       LP.t("subs.paytitle", { x: d.empresa }),
-      "<p>" +
-        esc(LP.t("subs.payinfo")) +
-        "</p>" +
-        field("pay-cents", LP.t("subs.paycents"), "", "number") +
-        field("pay-currency", LP.t("subs.currency"), "USD") +
-        field("pay-date", LP.t("subs.payat"), new Date().toISOString().slice(0, 16), "datetime-local") +
+      [
+        dom("p", null, LP.t("subs.payinfo")),
+        field("pay-cents", LP.t("subs.paycents"), "", "number"),
+        field("pay-currency", LP.t("subs.currency"), "USD"),
+        field("pay-date", LP.t("subs.payat"), new Date().toISOString().slice(0, 16), "datetime-local"),
         field("pay-ref", LP.t("subs.payref"), ""),
+      ],
       async function (el) {
         if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
         await rpc("routero_operador_pago", {
@@ -387,43 +374,44 @@ LP.suscripciones = (function () {
       contacto: "",
       activo: true,
     };
-    var html =
-      "<p>" +
-      esc(LP.t("subs.planinfo")) +
-      "</p>" +
-      field("pl-id", LP.t("subs.planid"), p.id) +
-      field("pl-name", LP.t("subs.name"), p.nombre) +
-      field("pl-setup", LP.t("subs.setup"), p.alta_centavos, "number") +
-      field("pl-month", LP.t("subs.monthly"), p.mensual_centavos, "number") +
-      field("pl-currency", LP.t("subs.currency"), p.moneda) +
-      field("pl-users", LP.t("subs.ulimit"), p.usuarios, "number") +
-      field("pl-devices", LP.t("subs.dlimit"), p.dispositivos, "number") +
-      field("pl-grace", LP.t("subs.grace"), p.gracia_dias, "number") +
-      field("pl-contact", LP.t("subs.ctext"), p.contacto) +
-      field("pl-modules", LP.t("subs.modkeys"), p.modulos.join(",")) +
-      '<label><input id="pl-active" type="checkbox"' +
-      (p.activo ? " checked" : "") +
-      "> " +
-      esc(LP.t("subs.avail")) +
-      "</label>";
-    html +=
-      field("pl-assisted", LP.t("bill.operatorAssisted"), p.asistencia_centavos, "number") +
-      '<label><input id="pl-visible" type="checkbox"' +
-      (p.visible_en_web ? " checked" : "") +
-      "> " +
-      esc(LP.t("bill.operatorVisible")) +
-      "</label>";
+    var content = [
+      dom("p", null, LP.t("subs.planinfo")),
+      field("pl-id", LP.t("subs.planid"), p.id),
+      field("pl-name", LP.t("subs.name"), p.nombre),
+      field("pl-setup", LP.t("subs.setup"), p.alta_centavos, "number"),
+      field("pl-month", LP.t("subs.monthly"), p.mensual_centavos, "number"),
+      field("pl-currency", LP.t("subs.currency"), p.moneda),
+      field("pl-users", LP.t("subs.ulimit"), p.usuarios, "number"),
+      field("pl-devices", LP.t("subs.dlimit"), p.dispositivos, "number"),
+      field("pl-grace", LP.t("subs.grace"), p.gracia_dias, "number"),
+      field("pl-contact", LP.t("subs.ctext"), p.contacto),
+      field("pl-modules", LP.t("subs.modkeys"), p.modulos.join(",")),
+      dom(
+        "label",
+        null,
+        dom("input", { id: "pl-active", type: "checkbox", checked: p.activo }),
+        " " + LP.t("subs.avail")
+      ),
+    ];
+    content.push(
+      field("pl-assisted", LP.t("bill.operatorAssisted"), p.asistencia_centavos, "number"),
+      dom(
+        "label",
+        null,
+        dom("input", { id: "pl-visible", type: "checkbox", checked: p.visible_en_web }),
+        " " + LP.t("bill.operatorVisible")
+      )
+    );
     // Online billing: annual, additional person and Stripe price ids (price_…). Empty = not offered online.
-    html +=
-      field("pl-yearly", LP.t("bill.operatorYearly"), p.anual_centavos, "number") +
-      field("pl-extra", LP.t("bill.operatorExtra"), p.persona_extra_centavos, "number") +
-      '<p class="sub">' +
-      esc(LP.t("bill.operatorStripe")) +
-      "</p>" +
+    content.push(
+      field("pl-yearly", LP.t("bill.operatorYearly"), p.anual_centavos, "number"),
+      field("pl-extra", LP.t("bill.operatorExtra"), p.persona_extra_centavos, "number"),
+      dom("p", { class: "sub" }, LP.t("bill.operatorStripe")),
       STRIPE.map(function (k) {
         return field("pl-" + k, LP.t("bill.op." + k), p[k] || "");
-      }).join("");
-    dialog(LP.t("subs.plansettings"), html, async function (el) {
+      })
+    );
+    dialog(LP.t("subs.plansettings"), content, async function (el) {
       if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
       var id = el.querySelector("#pl-id").value;
       if (!newOne && id !== p.id) throw new Error(LP.t("subs.idfixed"));
@@ -473,7 +461,7 @@ LP.suscripciones = (function () {
       bt.onclick = function () {
         dialog(
           LP.t(r.habilitado ? "bill.op.turnOff" : "bill.op.turnOn"),
-          "<p>" + esc(LP.t(r.habilitado ? "bill.op.offInfo" : "bill.op.onInfo")) + "</p>",
+          dom("p", null, LP.t(r.habilitado ? "bill.op.offInfo" : "bill.op.onInfo")),
           async function () {
             if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
             await rpc("routero_operador_pagos", { p_habilitado: !r.habilitado });
@@ -519,21 +507,31 @@ LP.suscripciones = (function () {
       offset = 0,
       search = "",
       rev = 0;
-    LP.ui.encabezado(t("admin"), LP.t("subs.opcheck"), '<a class="btn" href="#/plan">' + esc(t("title")) + "</a>");
-    el.innerHTML =
-      '<form id="op-search"><div class="campo"><label for="op-query">' +
-      esc(LP.t("subs.cname")) +
-      '</label><input id="op-query" maxlength="100"></div><button class="btn" type="submit">' +
-      esc(LP.t("subs.search")) +
-      '</button></form><div id="op-status" role="status"></div><div id="op-results"></div><div id="op-plans"></div>';
+    LP.ui.encabezado(t("admin"), LP.t("subs.opcheck"), dom("a", { class: "btn", href: "#/plan" }, t("title")));
+    dom.fill(el, [
+      dom(
+        "form",
+        { id: "op-search" },
+        dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "op-query" }, LP.t("subs.cname")),
+          dom("input", { id: "op-query", maxlength: "100" })
+        ),
+        dom("button", { class: "btn", type: "submit" }, LP.t("subs.search"))
+      ),
+      dom("div", { id: "op-status", role: "status" }),
+      dom("div", { id: "op-results" }),
+      dom("div", { id: "op-plans" }),
+    ]);
     async function load() {
       var current = ++rev,
         status = el.querySelector("#op-status"),
         out = el.querySelector("#op-results"),
         ps = el.querySelector("#op-plans");
       status.textContent = t("loading");
-      out.innerHTML = "";
-      ps.innerHTML = "";
+      dom.fill(out);
+      dom.fill(ps);
       try {
         var rs = await Promise.all([
           rpc("routero_operador_empresas", { p_buscar: search, p_offset: offset }),
@@ -542,65 +540,38 @@ LP.suscripciones = (function () {
         if (!vigente(el, actor) || current !== rev) return;
         var companies = rs[0],
           plans = rs[1];
-        out.innerHTML =
-          companies
-            .map(function (d, i) {
-              return (
-                '<section class="tarjeta"><h2>' +
-                esc(d.empresa) +
-                "</h2>" +
-                limits(d) +
-                "<p>" +
-                esc(LP.t("subs.lastw")) +
-                " " +
-                esc(date(d.ultima_actividad)) +
-                "</p>" +
-                '<button class="btn" data-edit="' +
-                i +
-                '">' +
-                esc(LP.t("subs.chg")) +
-                '</button> <button class="btn" data-payment="' +
-                i +
-                '">' +
-                esc(LP.t("subs.recpay")) +
-                '</button> <button class="btn" data-history="' +
-                i +
-                '">' +
-                esc(t("history")) +
-                '</button> <button class="btn" data-devices="' +
-                i +
-                '">' +
-                esc(t("devices")) +
-                '</button><div id="op-detail-' +
-                i +
-                '"></div></section>'
-              );
-            })
-            .join("") +
-          '<button class="btn" id="op-prev"' +
-          (!offset ? " disabled" : "") +
-          ">" +
-          esc(LP.t("subs.prev")) +
-          '</button> <button class="btn" id="op-next"' +
-          (companies.length < 50 ? " disabled" : "") +
-          ">" +
-          esc(LP.t("subs.next")) +
-          "</button>";
-        ps.innerHTML =
-          "<h2>" +
-          esc(LP.t("bill.op.payments")) +
-          '</h2><p id="op-pay-status" class="sub"></p><button class="btn" id="op-pay-toggle" hidden></button>' +
-          "<h2>" +
-          esc(t("plans")) +
-          "</h2>" +
-          plans
-            .map(function (p, i) {
-              return '<button class="btn" data-plan="' + i + '">' + esc(p.nombre) + "</button> ";
-            })
-            .join("") +
-          '<button class="btn" id="op-new-plan">' +
-          esc(LP.t("subs.newplan")) +
-          "</button>";
+        dom.fill(out, [
+          companies.map(function (d, i) {
+            return dom(
+              "section",
+              { class: "tarjeta" },
+              dom("h2", null, d.empresa),
+              limits(d),
+              dom("p", null, LP.t("subs.lastw") + " ", date(d.ultima_actividad)),
+              dom("button", { class: "btn", "data-edit": i }, LP.t("subs.chg")),
+              " ",
+              dom("button", { class: "btn", "data-payment": i }, LP.t("subs.recpay")),
+              " ",
+              dom("button", { class: "btn", "data-history": i }, t("history")),
+              " ",
+              dom("button", { class: "btn", "data-devices": i }, t("devices")),
+              dom("div", { id: "op-detail-" + i })
+            );
+          }),
+          dom("button", { class: "btn", id: "op-prev", disabled: !offset }, LP.t("subs.prev")),
+          " ",
+          dom("button", { class: "btn", id: "op-next", disabled: companies.length < 50 }, LP.t("subs.next")),
+        ]);
+        dom.fill(ps, [
+          dom("h2", null, LP.t("bill.op.payments")),
+          dom("p", { id: "op-pay-status", class: "sub" }),
+          dom("button", { class: "btn", id: "op-pay-toggle", hidden: true }),
+          dom("h2", null, t("plans")),
+          plans.map(function (p, i) {
+            return [dom("button", { class: "btn", "data-plan": i }, p.nombre), " "];
+          }),
+          dom("button", { class: "btn", id: "op-new-plan" }, LP.t("subs.newplan")),
+        ]);
         companies.forEach(function (d, i) {
           if (d.prueba_negada === "cuenta" || d.prueba_negada === "ip") grantButton(d, i, out, el, load);
         });
@@ -644,32 +615,27 @@ LP.suscripciones = (function () {
               try {
                 var ds = await rpc("routero_operador_dispositivos", { p_empresa: companies[i].empresa_id });
                 if (!vigente(target, actor)) return;
-                target.innerHTML =
-                  "<p>" +
-                  esc(LP.t("subs.devinfo")) +
-                  "</p>" +
-                  ds
-                    .map(function (d, j) {
-                      return (
-                        "<p>" +
-                        esc(date(d.ultima_actividad)) +
-                        " · " +
-                        (d.activo
-                          ? esc(LP.t("subs.active")) +
-                            ' <button class="btn" data-revoke="' +
-                            j +
-                            '">' +
-                            esc(LP.t("subs.revoke")) +
-                            "</button>"
-                          : esc(LP.t("subs.revoked"))) +
-                        "</p>"
-                      );
-                    })
-                    .join("");
+                dom.fill(target, [
+                  dom("p", null, LP.t("subs.devinfo")),
+                  ds.map(function (d, j) {
+                    return dom(
+                      "p",
+                      null,
+                      date(d.ultima_actividad),
+                      " · ",
+                      d.activo
+                        ? [
+                            LP.t("subs.active") + " ",
+                            dom("button", { class: "btn", "data-revoke": j }, LP.t("subs.revoke")),
+                          ]
+                        : LP.t("subs.revoked")
+                    );
+                  }),
+                ]);
                 target.querySelectorAll("[data-revoke]").forEach(function (bt) {
                   bt.onclick = function () {
                     var d = ds[Number(bt.dataset.revoke)];
-                    dialog(LP.t("subs.revtitle"), "<p>" + esc(LP.t("subs.revinfo")) + "</p>", async function () {
+                    dialog(LP.t("subs.revtitle"), dom("p", null, LP.t("subs.revinfo")), async function () {
                       if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
                       await rpc("routero_operador_dispositivos", {
                         p_empresa: companies[i].empresa_id,

@@ -11,7 +11,7 @@ var assert = require("assert"),
     sales = 0;
   var LP = {
     pantallas: {},
-    util: { esc: String },
+    util: {},
     datos: {
       registrarVenta: function () {
         sales++;

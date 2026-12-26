@@ -52,54 +52,70 @@
           : " " + LP.t("ent.2") + " " + (dayZones.join(", ") || LP.t("fx.ninguna")))
     );
     var today = U.hoy();
-    var h =
-      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(date) : "") +
-      '<div class="fila mb">' +
-      '<button type="button" class="btn" data-a="dia" data-d="-1" aria-label="' +
-      esc(LP.t("ent.3")) +
-      '">' +
-      IC.atras +
-      "</button>" +
-      '<input type="date" class="entrada" id="en-fecha" value="' +
-      esc(date) +
-      '" style="width:auto" aria-label="' +
-      esc(LP.t("ent.fec")) +
-      '">' +
-      '<button type="button" class="btn" data-a="dia" data-d="1" aria-label="' +
-      esc(LP.t("ent.4")) +
-      '" style="transform:scaleX(-1)">' +
-      IC.atras +
-      "</button>" +
-      '<button type="button" class="btn' +
-      (date === today ? " btn-azul" : "") +
-      '" data-a="hoy">' +
-      LP.t("panel.p") +
-      "</button>" +
-      '<button type="button" class="btn' +
-      (date === U.proximoDiaHabil(today) ? " btn-azul" : "") +
-      '" data-a="proximo">' +
-      LP.t("ent.5") +
-      "</button>" +
-      '<select class="chip" id="en-zona" aria-label="' +
-      esc(LP.t("imp.y")) +
-      '">' +
-      ui.opciones(cfg.zonas, zone, LP.t("ven.3")) +
-      "</select>" +
-      '<a class="btn" href="#/entregas/chofer">' +
-      IC.camion +
-      esc(driverMode()) +
-      "</a></div>";
+    var h = [
+      LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(date) : null,
+      dom(
+        "div",
+        { class: "fila mb" },
+        dom(
+          "button",
+          { type: "button", class: "btn", "data-a": "dia", "data-d": "-1", "aria-label": LP.t("ent.3") },
+          IC.atras
+        ),
+        dom("input", {
+          type: "date",
+          class: "entrada",
+          id: "en-fecha",
+          value: date,
+          style: "width:auto",
+          "aria-label": LP.t("ent.fec"),
+        }),
+        dom(
+          "button",
+          {
+            type: "button",
+            class: "btn",
+            "data-a": "dia",
+            "data-d": "1",
+            "aria-label": LP.t("ent.4"),
+            style: "transform:scaleX(-1)",
+          },
+          IC.atras
+        ),
+        dom(
+          "button",
+          { type: "button", class: "btn" + (date === today ? " btn-azul" : ""), "data-a": "hoy" },
+          LP.t("panel.p")
+        ),
+        dom(
+          "button",
+          {
+            type: "button",
+            class: "btn" + (date === U.proximoDiaHabil(today) ? " btn-azul" : ""),
+            "data-a": "proximo",
+          },
+          LP.t("ent.5")
+        ),
+        dom(
+          "select",
+          { class: "chip", id: "en-zona", "aria-label": LP.t("imp.y") },
+          ui.opciones(cfg.zonas, zone, LP.t("ven.3"))
+        ),
+        dom("a", { class: "btn", href: "#/entregas/chofer" }, IC.camion, driverMode())
+      ),
+    ];
 
     var groups = (cfg.camiones || []).map(function (c) {
       return { id: c.id, nombre: c.nombre, capacidad: c.capacidad };
     });
     groups.push({ id: "", nombre: LP.t("app.r"), capacidad: 0 });
-    h +=
-      '<div class="columnas-camiones">' +
-      groups
-        .map(function (g) {
+    h.push(
+      dom(
+        "div",
+        { class: "columnas-camiones" },
+        groups.map(function (g) {
           var stops = D.paradas(date, g.id);
-          if (!g.id && !stops.length) return "";
+          if (!g.id && !stops.length) return null;
           var boxes = stops.reduce(function (s, v) {
             return s + D.cajasVenta(v);
           }, 0);
@@ -110,82 +126,102 @@
             return !zone || v.cliente.zona === zone;
           });
           var past = g.capacidad && boxes > g.capacidad;
-          return (
-            '<div class="tarjeta" data-camion="' +
-            esc(g.id) +
-            '"><div class="tarjeta-cab"><h3>' +
-            IC.camion +
-            " " +
-            esc(g.nombre) +
-            "</h3>" +
-            ui.insignia(U.plural(stops.length, LP.t("pl.parada"), LP.t("pl.paradas")), "neutro") +
-            "</div>" +
-            (g.id
-              ? '<div class="fila-entre sub"><span>' +
-                LP.t("ent.7") +
-                ' <b class="num' +
-                (past ? " rojo" : "") +
-                '">' +
-                boxes +
-                " / " +
-                g.capacidad +
-                "</b>" +
-                (past ? ' <span class="rojo negrita">' + LP.t("ent.8") + " " + (boxes - g.capacidad) + "</span>" : "") +
-                "</span><span>" +
-                LP.t("ent.9") +
-                ' <b class="num">' +
-                U.dinero(collect) +
-                "</b></span></div>" +
-                '<div class="barra-progreso mt-s' +
-                (past ? " pasado" : boxes > g.capacidad * 0.9 ? " casi" : "") +
-                '"><div style="width:' +
-                Math.min(100, g.capacidad ? (boxes * 100) / g.capacidad : 0) +
-                '%"></div></div>' +
-                '<div class="grupo-botones mt"><button type="button" class="btn btn-chico" data-a="ruta" data-c="' +
-                esc(g.id) +
-                '"' +
-                (stops.length ? "" : " disabled") +
-                ">" +
-                IC.imprimir +
-                LP.t("imp.12") +
-                "</button>" +
-                '<button type="button" class="btn btn-chico" data-a="ruta-carta" data-c="' +
-                esc(g.id) +
-                '"' +
-                (stops.length ? "" : " disabled") +
-                ">" +
-                LP.t("ent.a") +
-                "</button>" +
-                '<button type="button" class="btn btn-chico" data-a="carga" data-c="' +
-                esc(g.id) +
-                '"' +
-                (stops.length ? "" : " disabled") +
-                ">" +
-                IC.inventario +
-                LP.t("imp.16") +
-                "</button>" +
-                '<button type="button" class="btn btn-chico" data-a="carga-carta" data-c="' +
-                esc(g.id) +
-                '"' +
-                (stops.length ? "" : " disabled") +
-                ">" +
-                LP.t("ent.b") +
-                "</button></div>"
-              : '<p class="sub">' + LP.t("ent.c") + "</p>") +
-            '<div class="mt">' +
-            (visible.length
-              ? visible
-                  .map(function (v) {
+          return dom(
+            "div",
+            { class: "tarjeta", "data-camion": g.id },
+            dom(
+              "div",
+              { class: "tarjeta-cab" },
+              dom("h3", null, IC.camion, " ", g.nombre),
+              ui.insignia(U.plural(stops.length, LP.t("pl.parada"), LP.t("pl.paradas")), "neutro")
+            ),
+            g.id
+              ? [
+                  dom(
+                    "div",
+                    { class: "fila-entre sub" },
+                    dom(
+                      "span",
+                      null,
+                      LP.t("ent.7") + " ",
+                      dom("b", { class: "num" + (past ? " rojo" : "") }, boxes, " / ", g.capacidad),
+                      past
+                        ? [" ", dom("span", { class: "rojo negrita" }, LP.t("ent.8") + " " + (boxes - g.capacidad))]
+                        : null
+                    ),
+                    dom("span", null, LP.t("ent.9") + " ", dom("b", { class: "num" }, U.dinero(collect)))
+                  ),
+                  dom(
+                    "div",
+                    { class: "barra-progreso mt-s" + (past ? " pasado" : boxes > g.capacidad * 0.9 ? " casi" : "") },
+                    dom("div", { style: "width:" + Math.min(100, g.capacidad ? (boxes * 100) / g.capacidad : 0) + "%" })
+                  ),
+                  dom(
+                    "div",
+                    { class: "grupo-botones mt" },
+                    dom(
+                      "button",
+                      {
+                        type: "button",
+                        class: "btn btn-chico",
+                        "data-a": "ruta",
+                        "data-c": g.id,
+                        disabled: !stops.length,
+                      },
+                      IC.imprimir,
+                      LP.t("imp.12")
+                    ),
+                    dom(
+                      "button",
+                      {
+                        type: "button",
+                        class: "btn btn-chico",
+                        "data-a": "ruta-carta",
+                        "data-c": g.id,
+                        disabled: !stops.length,
+                      },
+                      LP.t("ent.a")
+                    ),
+                    dom(
+                      "button",
+                      {
+                        type: "button",
+                        class: "btn btn-chico",
+                        "data-a": "carga",
+                        "data-c": g.id,
+                        disabled: !stops.length,
+                      },
+                      IC.inventario,
+                      LP.t("imp.16")
+                    ),
+                    dom(
+                      "button",
+                      {
+                        type: "button",
+                        class: "btn btn-chico",
+                        "data-a": "carga-carta",
+                        "data-c": g.id,
+                        disabled: !stops.length,
+                      },
+                      LP.t("ent.b")
+                    )
+                  ),
+                ]
+              : dom("p", { class: "sub" }, LP.t("ent.c")),
+            dom(
+              "div",
+              { class: "mt" },
+              visible.length
+                ? visible.map(function (v) {
                     return stop(v, stops.indexOf(v), stops.length);
                   })
-                  .join("")
-              : '<p class="sub">' + (stops.length ? LP.t("ent.d") : LP.t("ent.e")) + "</p>") +
-            "</div></div>"
+                : dom("p", { class: "sub" }, stops.length ? LP.t("ent.d") : LP.t("ent.e"))
+            )
           );
         })
-        .join("") +
-      "</div>";
-    el.innerHTML = h;
+      )
+    );
+    dom.fill(el, h);
     var barEnt = el.querySelector(".fila.mb");
     if (barEnt && LP.guia && LP.guia.panelButton) {
       barEnt.appendChild(LP.guia.panelButton("entTablero", LP.t("perm.n")));
@@ -259,52 +295,61 @@
       driverMode(),
       U.longDate(routeDate) + " · " + LP.t.plural("fx.paradasEntregadas", stops.length, { done: delivered })
     );
-    el.innerHTML =
-      '<div class="fila mb"><a class="btn" href="#/entregas">' +
-      IC.atras +
-      LP.t("perm.n") +
-      "</a>" +
-      '<input type="date" class="entrada" id="en-fecha" value="' +
-      esc(routeDate) +
-      '" style="width:auto" aria-label="' +
-      esc(LP.t("ent.fec")) +
-      '">' +
-      '<a class="btn' +
-      (routeDate === U.hoy() ? " btn-azul" : "") +
-      '" href="#/entregas/chofer">' +
-      LP.t("panel.p") +
-      "</a>" +
-      '<select class="chip" id="en-camion-chofer" aria-label="' +
-      esc(LP.voc("vehiculo", { mayus: true })) +
-      '"' +
-      (trucks.length ? "" : " disabled") +
-      ">" +
-      ui.opciones(
-        trucks.map(function (c) {
-          return { v: c.id, t: c.nombre };
+    dom.fill(el, [
+      dom(
+        "div",
+        { class: "fila mb" },
+        dom("a", { class: "btn", href: "#/entregas" }, IC.atras, LP.t("perm.n")),
+        dom("input", {
+          type: "date",
+          class: "entrada",
+          id: "en-fecha",
+          value: routeDate,
+          style: "width:auto",
+          "aria-label": LP.t("ent.fec"),
         }),
-        driverTruck,
-        trucks.length ? undefined : LP.t("app.7") + " " + LP.voc("vehiculo", { plural: true })
-      ) +
-      "</select></div>" +
-      '<div class="tarjeta" data-ruta-vista="' +
-      view.modo +
-      '">' +
-      (stops.length && LP.bases ? LP.bases.routeCard(cfg, currentTruck, "salida") : "") +
-      (stops.length
-        ? stops
-            .map(function (v, i) {
-              var z = String(v.cliente.zona || ""),
-                previous = i ? String(stops[i - 1].cliente.zona || "") : null;
-              var header =
-                view.modo === "zona" && z !== previous
-                  ? '<h3 class="mt" data-ruta-zona>' + esc(z || LP.t("ven.o")) + "</h3>"
-                  : "";
-              return header + stop(v, i, stops.length, true);
-            })
-            .join("") + (LP.bases ? LP.bases.routeCard(cfg, currentTruck, "estacionamiento") : "")
-        : "") +
-      "</div>";
+        dom(
+          "a",
+          { class: "btn" + (routeDate === U.hoy() ? " btn-azul" : ""), href: "#/entregas/chofer" },
+          LP.t("panel.p")
+        ),
+        dom(
+          "select",
+          {
+            class: "chip",
+            id: "en-camion-chofer",
+            "aria-label": LP.voc("vehiculo", { mayus: true }),
+            disabled: !trucks.length,
+          },
+          ui.opciones(
+            trucks.map(function (c) {
+              return { v: c.id, t: c.nombre };
+            }),
+            driverTruck,
+            trucks.length ? undefined : LP.t("app.7") + " " + LP.voc("vehiculo", { plural: true })
+          )
+        )
+      ),
+      dom(
+        "div",
+        { class: "tarjeta", "data-ruta-vista": view.modo },
+        stops.length && LP.bases ? LP.bases.routeCard(cfg, currentTruck, "salida") : null,
+        stops.length
+          ? [
+              stops.map(function (v, i) {
+                var z = String(v.cliente.zona || ""),
+                  previous = i ? String(stops[i - 1].cliente.zona || "") : null;
+                var header =
+                  view.modo === "zona" && z !== previous
+                    ? dom("h3", { class: "mt", "data-ruta-zona": "" }, z || LP.t("ven.o"))
+                    : null;
+                return [header, stop(v, i, stops.length, true)];
+              }),
+              LP.bases ? LP.bases.routeCard(cfg, currentTruck, "estacionamiento") : null,
+            ]
+          : null
+      ),
+    ]);
     el.prepend(LP.comun.filaAyudas([["entEstados", LP.t("ayuda.entEstados.t")]]));
     if (!stops.length)
       el.querySelector("[data-ruta-vista]").append(
@@ -326,158 +371,185 @@
     );
     var map =
       routeField(modoChofer, "direccion") && v.cliente.direccion
-        ? '<a class="btn btn-chico" target="_blank" rel="noopener" href="' +
-          esc(LP.comun.urlMapa(v.cliente)) +
-          '">' +
-          IC.mapa +
-          LP.t("cli.1t") +
-          "</a>"
-        : "";
-    var buttons = "";
+        ? dom(
+            "a",
+            { class: "btn btn-chico", target: "_blank", rel: "noopener", href: LP.comun.urlMapa(v.cliente) },
+            IC.mapa,
+            LP.t("cli.1t")
+          )
+        : null;
+    var buttons = [];
     if (e === "pendiente")
-      buttons +=
-        '<button type="button" class="btn btn-chico btn-azul" data-a="estado" data-e="en_camino">' +
-        LP.t("app.o") +
-        "</button>";
+      buttons.push(
+        dom(
+          "button",
+          { type: "button", class: "btn btn-chico btn-azul", "data-a": "estado", "data-e": "en_camino" },
+          LP.t("app.o")
+        )
+      );
     if (e === "pendiente" || e === "en_camino")
-      buttons +=
-        '<button type="button" class="btn btn-chico btn-ok" data-a="entregado">' +
-        IC.check +
-        LP.t("app.p") +
-        '</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="no-entregado">' +
-        LP.t("app.q") +
-        "</button>";
+      buttons.push(
+        dom(
+          "button",
+          { type: "button", class: "btn btn-chico btn-ok", "data-a": "entregado" },
+          IC.check,
+          LP.t("app.p")
+        ),
+        dom(
+          "button",
+          { type: "button", class: "btn btn-chico btn-peligro-borde", "data-a": "no-entregado" },
+          LP.t("app.q")
+        )
+      );
     if (e === "entregado")
-      buttons +=
-        (modoChofer
-          ? ""
-          : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">' +
-            LP.t("ent.m") +
-            "</button>") +
-        (balance > 0 && LP.permisos.puedeCobrar(v)
-          ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">' +
-            LP.t("imp.z") +
-            " " +
-            (routeField(modoChofer, "saldo") ? U.dinero(balance) : "") +
-            "</button>"
-          : "");
+      buttons.push(
+        modoChofer
+          ? null
+          : dom(
+              "button",
+              { type: "button", class: "btn btn-chico", "data-a": "estado", "data-e": "pendiente" },
+              LP.t("ent.m")
+            ),
+        balance > 0 && LP.permisos.puedeCobrar(v)
+          ? dom(
+              "button",
+              { type: "button", class: "btn btn-chico btn-ok", "data-a": "cobrar" },
+              LP.t("imp.z") + " " + (routeField(modoChofer, "saldo") ? U.dinero(balance) : "")
+            )
+          : null
+      );
     if (e === "entregado" && v.entrega.firma)
-      buttons +=
-        '<button type="button" class="btn btn-chico" data-a="ver-firma">' + LP.t("ent.ver_firma") + "</button>";
+      buttons.push(
+        dom("button", { type: "button", class: "btn btn-chico", "data-a": "ver-firma" }, LP.t("ent.ver_firma"))
+      );
     // moving a stop (truck, day, order) rewrites the route, which only ruta:editar may save: a driver who moved it saw "Moved to
     // Truck 1" and the stop came back after a reload (tester, Dec 20). Without it, only the map stays.
     var editsRoute = LP.permisos.puede("ruta:editar");
     if (!modoChofer && editsRoute && e === "no_entregado")
-      buttons += '<button type="button" class="btn btn-chico btn-azul" data-a="reponer">' + LP.t("ent.n") + "</button>";
-    var name = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(LP.t.val(v.cliente.nombre));
-    return (
-      '<div class="parada ' +
-      esc(e) +
-      '" data-v="' +
-      esc(v.id) +
-      '"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start">' +
-      '<span class="parada-num">' +
-      (i + 1) +
-      '</span><div style="flex:1;min-width:0"><div class="fila-entre">' +
-      (modoChofer
-        ? "<strong>" + name + "</strong>"
-        : '<a class="nombre-fila" href="#/ventas/' + esc(v.id) + '">' + name + "</a>") +
-      ui.insigniaEntrega(e) +
-      "</div>" +
-      '<div class="sub">' +
-      [
-        routeField(modoChofer, "direccion") ? v.cliente.direccion : "",
-        v.cliente.zona,
-        routeField(modoChofer, "telefono") ? v.cliente.telefono : "",
-      ]
-        .filter(Boolean)
-        .map(esc)
-        .join(" · ") +
-      "</div>" +
-      '<div class="fila mt-s"><span><b class="num">' +
-      D.cajasVenta(v) +
-      "</b> " +
-      LP.t("pl.cajas") +
-      "</span>" +
-      (routeField(modoChofer, "saldo")
-        ? "<span>" +
-          LP.t("ent.o") +
-          ' <b class="num' +
-          (balance > 0 ? " rojo" : " verde") +
-          '">' +
-          (balance > 0 ? U.dinero(balance) : LP.t.val("Pagado")) +
-          "</b></span>"
-        : "") +
-      "</div>" +
-      (modoChofer || !editsRoute // whoever plans the route opens the ticket; the driver can't, and needs to know which cases to hand over
-        ? '<ul class="sub mt-s" data-ruta-productos>' +
-          (v.lineas || [])
-            .map(function (l) {
-              return (
-                "<li>" +
-                esc(l.descripcion || LP.t("pers.c")) +
-                " · " +
-                esc(U.plural(l.cajas, LP.t("pl.caja"), LP.t("pl.cajas"))) +
-                "</li>"
-              );
-            })
-            .join("") +
-          "</ul>"
-        : "") +
-      (routeField(modoChofer, "notas") && notices.length
-        ? '<div class="aviso-caja aviso mt-s" style="padding:8px 10px">' +
-          IC.alerta +
-          "<span>" +
-          esc(notices.join(" · ")) +
-          "</span></div>"
-        : "") +
-      (v.entrega.recibidoPor
-        ? '<div class="sub mt-s">' +
-          LP.t("ent.p") +
-          " " +
-          esc(v.entrega.recibidoPor) +
-          (v.entrega.entregadoEn ? " · " + esc(U.hora(v.entrega.entregadoEn)) : "") +
-          "</div>"
-        : "") +
-      "</div></div>" +
-      '<div class="grupo-botones mt-s">' +
-      (modoChofer || !editsRoute ? map : "") +
-      buttons +
-      "</div>" +
-      (modoChofer || !editsRoute
-        ? ""
-        : '<div class="fila mt-s"><button type="button" class="btn-icono" data-a="subir" aria-label="' +
-          esc(LP.t("ent.q")) +
-          '"' +
-          (i === 0 ? " disabled" : "") +
-          ">" +
-          IC.arriba +
-          "</button>" +
-          '<button type="button" class="btn-icono" data-a="bajar" aria-label="' +
-          esc(LP.t("ent.r")) +
-          '"' +
-          (i === n - 1 ? " disabled" : "") +
-          ">" +
-          IC.abajo +
-          "</button>" +
-          '<select class="chip" data-a-cambio="camion" aria-label="' +
-          esc(LP.t("ent.mov", { x: LP.voc("vehiculo") })) +
-          '" style="min-height:44px">' +
-          ui.opciones(
-            [{ v: "", t: LP.t("app.r") }].concat(
-              (D.config().camiones || []).map(function (c) {
-                return { v: c.id, t: c.nombre };
-              })
+      buttons.push(
+        dom("button", { type: "button", class: "btn btn-chico btn-azul", "data-a": "reponer" }, LP.t("ent.n"))
+      );
+    var name = ["#", v.ticket, ui.provisional(v.ticketProvisional), " · " + LP.t.val(v.cliente.nombre)];
+    return dom(
+      "div",
+      { class: "parada " + (e || ""), "data-v": v.id },
+      dom(
+        "div",
+        { class: "fila", style: "flex-wrap:nowrap;align-items:flex-start" },
+        dom("span", { class: "parada-num" }, i + 1),
+        dom(
+          "div",
+          { style: "flex:1;min-width:0" },
+          dom(
+            "div",
+            { class: "fila-entre" },
+            modoChofer
+              ? dom("strong", null, name)
+              : dom("a", { class: "nombre-fila", href: "#/ventas/" + (v.id || "") }, name),
+            ui.insigniaEntrega(e)
+          ),
+          dom(
+            "div",
+            { class: "sub" },
+            [
+              routeField(modoChofer, "direccion") ? v.cliente.direccion : "",
+              v.cliente.zona,
+              routeField(modoChofer, "telefono") ? v.cliente.telefono : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          ),
+          dom(
+            "div",
+            { class: "fila mt-s" },
+            dom("span", null, dom("b", { class: "num" }, D.cajasVenta(v)), " " + LP.t("pl.cajas")),
+            routeField(modoChofer, "saldo")
+              ? dom(
+                  "span",
+                  null,
+                  LP.t("ent.o") + " ",
+                  dom(
+                    "b",
+                    { class: "num" + (balance > 0 ? " rojo" : " verde") },
+                    balance > 0 ? U.dinero(balance) : LP.t.val("Pagado")
+                  )
+                )
+              : null
+          ),
+          modoChofer || !editsRoute
+            ? dom(
+                "ul",
+                { class: "sub mt-s", "data-ruta-productos": "" },
+                (v.lineas || []).map(function (l) {
+                  return dom(
+                    "li",
+                    null,
+                    (l.descripcion || LP.t("pers.c")) + " · " + U.plural(l.cajas, LP.t("pl.caja"), LP.t("pl.cajas"))
+                  );
+                })
+              )
+            : null,
+          routeField(modoChofer, "notas") && notices.length
+            ? dom(
+                "div",
+                { class: "aviso-caja aviso mt-s", style: "padding:8px 10px" },
+                IC.alerta,
+                dom("span", null, notices.join(" · "))
+              )
+            : null,
+          v.entrega.recibidoPor
+            ? dom(
+                "div",
+                { class: "sub mt-s" },
+                LP.t("ent.p") + " ",
+                v.entrega.recibidoPor,
+                v.entrega.entregadoEn ? " · " + (U.hora(v.entrega.entregadoEn) || "") : ""
+              )
+            : null
+        )
+      ),
+      dom("div", { class: "grupo-botones mt-s" }, modoChofer || !editsRoute ? map : null, buttons),
+      modoChofer || !editsRoute
+        ? null
+        : dom(
+            "div",
+            { class: "fila mt-s" },
+            dom(
+              "button",
+              { type: "button", class: "btn-icono", "data-a": "subir", "aria-label": LP.t("ent.q"), disabled: i === 0 },
+              IC.arriba
             ),
-            v.entrega.camionId || ""
-          ) +
-          "</select>" +
-          '<button type="button" class="btn btn-chico" data-a="fecha">' +
-          LP.t("ent.s") +
-          "</button>" +
-          map +
-          "</div>") +
-      "</div>"
+            dom(
+              "button",
+              {
+                type: "button",
+                class: "btn-icono",
+                "data-a": "bajar",
+                "aria-label": LP.t("ent.r"),
+                disabled: i === n - 1,
+              },
+              IC.abajo
+            ),
+            dom(
+              "select",
+              {
+                class: "chip",
+                "data-a-cambio": "camion",
+                "aria-label": LP.t("ent.mov", { x: LP.voc("vehiculo") }),
+                style: "min-height:44px",
+              },
+              ui.opciones(
+                [{ v: "", t: LP.t("app.r") }].concat(
+                  (D.config().camiones || []).map(function (c) {
+                    return { v: c.id, t: c.nombre };
+                  })
+                ),
+                v.entrega.camionId || ""
+              )
+            ),
+            dom("button", { type: "button", class: "btn btn-chico", "data-a": "fecha" }, LP.t("ent.s")),
+            map
+          )
     );
   }
 
@@ -549,14 +621,10 @@
       ) {
         ui.modal({
           titulo: LP.t("com.1e"),
-          html:
-            "<p>" +
-            esc(v.entrega.firmaNombre || v.entrega.recibidoPor || "") +
-            '</p><img alt="' +
-            esc(LP.t("com.1e")) +
-            '" style="max-width:100%" src="' +
-            esc(v.entrega.firma) +
-            '">',
+          contenido: [
+            dom("p", null, v.entrega.firmaNombre || v.entrega.recibidoPor || ""),
+            dom("img", { alt: LP.t("com.1e"), style: "max-width:100%", src: v.entrega.firma }),
+          ],
           botones: [{ texto: LP.t("app.a") }],
         });
       } else if (a === "no-entregado") undelivered(el, v);
@@ -623,27 +691,30 @@
       });
     var md = ui.modal({
       titulo: LP.t("ent.w") + v.ticket,
-      html:
-        '<p class="negrita">' +
-        esc(LP.t.val(v.cliente.nombre)) +
-        '</p><p class="sub">' +
-        (routeField(el.modoChofer, "direccion") ? esc(v.cliente.direccion) + " · " : "") +
-        U.plural(D.cajasVenta(v), LP.t("pl.caja"), LP.t("pl.cajas")) +
-        (routeField(el.modoChofer, "saldo")
-          ? " · " + (balance > 0 ? LP.t("ent.x") + " " + U.dinero(balance) : LP.t.val("Pagado"))
-          : "") +
-        "</p>" +
-        '<div class="campo mt"><label for="me-quien">' +
-        LP.t("ent.y") +
-        '</label><input id="me-quien" data-autofocus placeholder="' +
-        esc(LP.t("cli.g")) +
-        '"></div>' +
-        '<div class="fila mt"><button type="button" class="btn" id="me-firma">' +
-        IC.firma +
-        LP.t("ent.z") +
-        '</button><span class="sub" id="me-firma-ok">' +
-        (v.entrega.firma ? LP.t("ent.10") : "") +
-        "</span></div>",
+      contenido: [
+        dom("p", { class: "negrita" }, LP.t.val(v.cliente.nombre)),
+        dom(
+          "p",
+          { class: "sub" },
+          (routeField(el.modoChofer, "direccion") ? (v.cliente.direccion || "") + " · " : "") +
+            U.plural(D.cajasVenta(v), LP.t("pl.caja"), LP.t("pl.cajas")) +
+            (routeField(el.modoChofer, "saldo")
+              ? " · " + (balance > 0 ? LP.t("ent.x") + " " + U.dinero(balance) : LP.t.val("Pagado"))
+              : "")
+        ),
+        dom(
+          "div",
+          { class: "campo mt" },
+          dom("label", { for: "me-quien" }, LP.t("ent.y")),
+          dom("input", { id: "me-quien", "data-autofocus": "", placeholder: LP.t("cli.g") })
+        ),
+        dom(
+          "div",
+          { class: "fila mt" },
+          dom("button", { type: "button", class: "btn", id: "me-firma" }, IC.firma, LP.t("ent.z")),
+          dom("span", { class: "sub", id: "me-firma-ok" }, v.entrega.firma ? LP.t("ent.10") : "")
+        ),
+      ],
       botones: buttons,
     });
     md.el.querySelector("#me-firma").onclick = function () {
@@ -662,19 +733,21 @@
   function undelivered(el, v) {
     ui.modal({
       titulo: LP.t("ent.12") + v.ticket,
-      html:
-        '<div class="campo"><label for="ne-nota">' +
-        LP.t("ent.13") +
-        '</label><input id="ne-nota" data-autofocus placeholder="' +
-        esc(LP.t("ent.14")) +
-        '"></div>' +
-        '<div class="campo mt"><label for="ne-fecha">' +
-        LP.t("ent.15") +
-        '</label><input type="date" id="ne-fecha" value="' +
-        esc(D.nextZoneDelivery(v.cliente.zona, v.entrega.fecha)) +
-        '"><span class="ayuda">' +
-        LP.t("ent.16") +
-        "</span></div>",
+      contenido: [
+        dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "ne-nota" }, LP.t("ent.13")),
+          dom("input", { id: "ne-nota", "data-autofocus": "", placeholder: LP.t("ent.14") })
+        ),
+        dom(
+          "div",
+          { class: "campo mt" },
+          dom("label", { for: "ne-fecha" }, LP.t("ent.15")),
+          dom("input", { type: "date", id: "ne-fecha", value: D.nextZoneDelivery(v.cliente.zona, v.entrega.fecha) }),
+          dom("span", { class: "ayuda" }, LP.t("ent.16"))
+        ),
+      ],
       botones: [
         { texto: LP.t("app.a") },
         {
@@ -714,12 +787,19 @@
   function changeDate(el, v, restock) {
     ui.modal({
       titulo: (restock ? LP.t("ent.1d") : LP.t("ent.1e")) + " " + LP.t("ven.1f") + v.ticket,
-      html:
-        '<div class="campo"><label for="cf-fecha">' +
-        LP.t("ent.1f") +
-        '</label><input type="date" id="cf-fecha" value="' +
-        esc(restock ? D.nextZoneDelivery(v.cliente.zona, v.entrega.fecha) : v.entrega.fecha) +
-        '"></div><div id="cf-aviso"></div>',
+      contenido: [
+        dom(
+          "div",
+          { class: "campo" },
+          dom("label", { for: "cf-fecha" }, LP.t("ent.1f")),
+          dom("input", {
+            type: "date",
+            id: "cf-fecha",
+            value: restock ? D.nextZoneDelivery(v.cliente.zona, v.entrega.fecha) : v.entrega.fecha,
+          })
+        ),
+        dom("div", { id: "cf-aviso" }),
+      ],
       botones: [
         { texto: LP.t("app.a") },
         {

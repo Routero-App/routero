@@ -503,167 +503,131 @@ LP.reportes = (function () {
   "use strict";
   var U = LP.util,
     ui = LP.ui,
-    R = LP.reportes,
-    esc = LP.util.esc;
+    R = LP.reportes;
   var emptyView = null; // empty-state card the current view asks for (set by the vista* builders, drawn by pintar)
   var state = { periodo: "hoy", desde: "", hasta: "", vista: "ventas" };
   var last = null; // last calculation (to export what's shown)
 
   function money(c) {
-    return esc(U.dinero(c));
+    return U.dinero(c);
   }
   function num(n) {
-    return esc(Number(n || 0).toLocaleString(LP.i18n.locale()));
+    return Number(n || 0).toLocaleString(LP.i18n.locale());
   }
   function boxesT() {
-    return esc(LP.voc("unidad", { plural: true, mayus: true }));
-  }
-  function region(id, label, tabla) {
-    return (
-      '<div class="tabla-env rep-tabla" tabindex="0" role="region" aria-labelledby="' +
-      id +
-      '">' +
-      tabla.replace("<caption>", '<caption id="' + id + '">') +
-      "</div>"
-    );
+    return LP.voc("unidad", { plural: true, mayus: true });
   }
   function csvButton(type) {
-    return (
-      '<button type="button" class="btn" data-csv="' +
-      type +
-      '">' +
-      ui.IC.descargar +
-      LP.t("rep.exportar") +
-      "</button>"
-    );
+    return dom("button", { type: "button", class: "btn", "data-csv": type }, ui.IC.descargar, LP.t("rep.exportar"));
   }
   function block(type, title, body, extra) {
-    return (
-      '<section class="tarjeta mt rep-bloque" data-bloque="' +
-      type +
-      '"><div class="fila-entre mb"><h2 class="rep-h2">' +
-      esc(title) +
-      "</h2>" +
-      csvButton(type) +
-      "</div>" +
-      (extra || "") +
-      body +
-      "</section>"
+    return dom(
+      "section",
+      { class: "tarjeta mt rep-bloque", "data-bloque": type },
+      dom("div", { class: "fila-entre mb" }, dom("h2", { class: "rep-h2" }, title), csvButton(type)),
+      extra || null,
+      body
     );
   }
   function th(t, num) {
-    return '<th scope="col"' + (num ? ' class="num"' : "") + ">" + t + "</th>";
+    return dom("th", { scope: "col", class: num ? "num" : null }, t);
   }
   function table(id, caption, headers, rows, footer) {
-    return region(
-      id,
-      caption,
-      '<table class="tabla"><caption>' +
-        esc(caption) +
-        "</caption><thead><tr>" +
-        headers.join("") +
-        "</tr></thead><tbody>" +
-        rows.join("") +
-        "</tbody>" +
-        (footer ? "<tfoot>" + footer + "</tfoot>" : "") +
-        "</table>"
+    return dom(
+      "div",
+      { class: "tabla-env rep-tabla", tabindex: "0", role: "region", "aria-labelledby": id },
+      dom(
+        "table",
+        { class: "tabla" },
+        dom("caption", { id: id }, caption),
+        dom("thead", null, dom("tr", null, headers)),
+        dom("tbody", null, rows),
+        footer ? dom("tfoot", null, footer) : null
+      )
     );
   }
   function totalsRow(name, x) {
-    return (
-      '<tr><th scope="row">' +
-      esc(name) +
-      '</th><td class="num">' +
-      num(x.tickets) +
-      '</td><td class="num">' +
-      num(x.cajas) +
-      '</td><td class="num">' +
-      money(x.total) +
-      "</td></tr>"
+    return dom(
+      "tr",
+      null,
+      dom("th", { scope: "row" }, name),
+      dom("td", { class: "num" }, num(x.tickets)),
+      dom("td", { class: "num" }, num(x.cajas)),
+      dom("td", { class: "num" }, money(x.total))
     );
   }
   function card(label, value, det) {
-    return (
-      '<div class="tarjeta indicador rep-indicador"><span class="etq">' +
-      esc(label) +
-      '</span><span class="valor">' +
-      value +
-      "</span>" +
-      (det ? '<span class="det">' + esc(det) + "</span>" : "") +
-      "</div>"
+    return dom(
+      "div",
+      { class: "tarjeta indicador rep-indicador" },
+      dom("span", { class: "etq" }, label),
+      dom("span", { class: "valor" }, value),
+      det ? dom("span", { class: "det" }, det) : null
     );
   }
 
   /* Our own bar chart (SVG, no libraries): one bar per day. */
   function chart(days) {
-    if (days.length < 2) return "";
+    if (days.length < 2) return null;
     var max = 0;
     days.forEach(function (d) {
       if (d.total > max) max = d.total;
     });
-    if (!max) return "";
+    if (!max) return null;
     var width = 640,
       height = 140,
       step = width / days.length,
       bar = Math.max(2, step * 0.7);
-    var rects = days
-      .map(function (d, i) {
-        var h = d.total ? Math.max(2, Math.round((d.total * (height - 4)) / max)) : 0;
-        return (
-          '<rect x="' +
-          (i * step + (step - bar) / 2).toFixed(1) +
-          '" y="' +
-          (height - h) +
-          '" width="' +
-          bar.toFixed(1) +
-          '" height="' +
-          h +
-          '"><title>' +
-          esc(U.shortDate(d.clave) + ": " + U.dinero(d.total)) +
-          "</title></rect>"
-        );
-      })
-      .join("");
-    return (
-      '<svg class="rep-grafica" viewBox="0 0 ' +
-      width +
-      " " +
-      height +
-      '" preserveAspectRatio="none" role="img" aria-label="' +
-      esc(LP.t("rep.grafica", { n: days.length, max: U.dinero(max) })) +
-      '">' +
-      rects +
-      "</svg>"
+    var rects = days.map(function (d, i) {
+      var h = d.total ? Math.max(2, Math.round((d.total * (height - 4)) / max)) : 0;
+      return dom(
+        "rect",
+        { x: (i * step + (step - bar) / 2).toFixed(1), y: height - h, width: bar.toFixed(1), height: h },
+        dom("title", null, U.shortDate(d.clave) + ": " + U.dinero(d.total))
+      );
+    });
+    return dom(
+      "svg",
+      {
+        class: "rep-grafica",
+        viewBox: "0 0 " + width + " " + height,
+        preserveAspectRatio: "none",
+        role: "img",
+        "aria-label": LP.t("rep.grafica", { n: days.length, max: U.dinero(max) }),
+      },
+      rects
     );
   }
 
   function salesView(r) {
     var s = r.resumen,
-      h =
-        '<div class="rejilla r4 mt rep-cifras">' +
-        card(LP.t("rep.total"), money(s.total)) +
-        card(LP.t("rep.tickets"), num(s.tickets)) +
-        card(LP.voc("unidad", { plural: true, mayus: true }), num(s.cajas)) +
-        card(LP.t("rep.promedio"), money(s.promedio));
-    if (r.verCostos)
-      h +=
-        '<div class="tarjeta indicador rep-indicador"><span class="etq">' +
-        esc(LP.t("rep.margen")) +
-        '</span><span class="valor" data-margen>' +
-        money(s.margen) +
-        '</span><span class="det">' +
-        esc(LP.t("rep.costo") + ": " + U.dinero(s.costo)) +
-        "</span></div>";
-    h += "</div>";
+      h = [
+        dom(
+          "div",
+          { class: "rejilla r4 mt rep-cifras" },
+          card(LP.t("rep.total"), money(s.total)),
+          card(LP.t("rep.tickets"), num(s.tickets)),
+          card(LP.voc("unidad", { plural: true, mayus: true }), num(s.cajas)),
+          card(LP.t("rep.promedio"), money(s.promedio)),
+          r.verCostos
+            ? dom(
+                "div",
+                { class: "tarjeta indicador rep-indicador" },
+                dom("span", { class: "etq" }, LP.t("rep.margen")),
+                dom("span", { class: "valor", "data-margen": "" }, money(s.margen)),
+                dom("span", { class: "det" }, LP.t("rep.costo") + ": " + U.dinero(s.costo))
+              )
+            : null
+        ),
+      ];
     if (!s.tickets) {
       emptyView = { icono: "grafica", titulo: LP.t("rep.sinDatos"), texto: LP.t("rep.sinDatosSub") };
       return h;
     }
     // by day
-    h += block(
-      "dias",
-      LP.t("rep.porDia"),
-      chart(r.dias) +
+    h.push(
+      block("dias", LP.t("rep.porDia"), [
+        chart(r.dias),
         table(
           "rep-c-dias",
           LP.t("rep.porDia"),
@@ -672,84 +636,86 @@ LP.reportes = (function () {
             return totalsRow(U.longDate(d.clave), d);
           }),
           totalsRow(LP.t("rep.total"), s)
-        )
+        ),
+      ])
     );
     // by seller
     var tv = LP.t("rep.porX", { x: LP.voc("vendedor") });
-    h += block(
-      "vendedores",
-      tv,
-      table(
-        "rep-c-vend",
+    h.push(
+      block(
+        "vendedores",
         tv,
-        [
-          th(esc(LP.voc("vendedor", { mayus: true }))),
-          th(LP.t("rep.tickets"), 1),
-          th(boxesT(), 1),
-          th(LP.t("rep.total"), 1),
-        ],
-        r.vendedores.map(function (x) {
-          return totalsRow(x.nombre, x);
-        })
+        table(
+          "rep-c-vend",
+          tv,
+          [
+            th(LP.voc("vendedor", { mayus: true })),
+            th(LP.t("rep.tickets"), 1),
+            th(boxesT(), 1),
+            th(LP.t("rep.total"), 1),
+          ],
+          r.vendedores.map(function (x) {
+            return totalsRow(x.nombre, x);
+          })
+        )
       )
     );
     // by product
     var headerP = [th(LP.t("rep.producto")), th(boxesT(), 1), th(LP.t("rep.importe"), 1)];
     if (r.verCostos) headerP.push(th(LP.t("rep.costo"), 1), th(LP.t("rep.margen"), 1), th(LP.t("rep.margenPct"), 1));
     function rowP(name, x) {
-      var f =
-        '<tr><th scope="row">' +
-        esc(name) +
-        '</th><td class="num">' +
-        num(x.cajas) +
-        '</td><td class="num">' +
-        money(x.importe) +
-        "</td>";
-      if (r.verCostos)
-        f +=
-          x.sinCosto && !x.costo
-            ? '<td class="num">—</td><td class="num">—</td><td class="num">—</td>'
-            : '<td class="num">' +
-              money(x.costo) +
-              (x.sinCosto ? " *" : "") +
-              '</td><td class="num">' +
-              money(x.importe - x.costo) +
-              '</td><td class="num">' +
-              esc(
-                (x.importe ? Math.round(((x.importe - x.costo) * 1000) / x.importe) / 10 : 0).toLocaleString(
-                  LP.i18n.locale()
-                )
-              ) +
-              " %</td>";
-      return f + "</tr>";
+      return dom(
+        "tr",
+        null,
+        dom("th", { scope: "row" }, name),
+        dom("td", { class: "num" }, num(x.cajas)),
+        dom("td", { class: "num" }, money(x.importe)),
+        r.verCostos
+          ? x.sinCosto && !x.costo
+            ? [dom("td", { class: "num" }, "—"), dom("td", { class: "num" }, "—"), dom("td", { class: "num" }, "—")]
+            : [
+                dom("td", { class: "num" }, money(x.costo), x.sinCosto ? " *" : ""),
+                dom("td", { class: "num" }, money(x.importe - x.costo)),
+                dom(
+                  "td",
+                  { class: "num" },
+                  (x.importe ? Math.round(((x.importe - x.costo) * 1000) / x.importe) / 10 : 0).toLocaleString(
+                    LP.i18n.locale()
+                  ) + " %"
+                ),
+              ]
+          : null
+      );
     }
     var rowsP = r.productos.top.map(function (x) {
       return rowP(x.nombre, x);
     });
     if (r.productos.resto) rowsP.push(rowP(LP.t("rep.resto", { n: r.productos.resto.n }), r.productos.resto));
-    var noteP =
-      '<p class="sub mb">' +
-      esc(LP.t("rep.notaProd", { n: R.TOP })) +
-      (r.verCostos ? " " + esc(LP.t("rep.notaCosto")) : "") +
-      "</p>";
-    h += block("productos", LP.t("rep.porProd"), table("rep-c-prod", LP.t("rep.porProd"), headerP, rowsP), noteP);
+    var noteP = dom(
+      "p",
+      { class: "sub mb" },
+      LP.t("rep.notaProd", { n: R.TOP }) + (r.verCostos ? " " + LP.t("rep.notaCosto") : "")
+    );
+    h.push(block("productos", LP.t("rep.porProd"), table("rep-c-prod", LP.t("rep.porProd"), headerP, rowsP), noteP));
     // by customer
     var tc = LP.t("rep.porX", { x: LP.voc("cliente") });
-    h += block(
-      "clientes",
-      tc,
-      table(
-        "rep-c-cli",
+    h.push(
+      block(
+        "clientes",
         tc,
-        [
-          th(esc(LP.voc("cliente", { mayus: true }))),
-          th(LP.t("rep.tickets"), 1),
-          th(boxesT(), 1),
-          th(LP.t("rep.total"), 1),
-        ],
-        r.clientes.map(function (x) {
-          return totalsRow(x.nombre, x);
-        })
+        table(
+          "rep-c-cli",
+          tc,
+          [
+            th(LP.voc("cliente", { mayus: true })),
+            th(LP.t("rep.tickets"), 1),
+            th(boxesT(), 1),
+            th(LP.t("rep.total"), 1),
+          ],
+          r.clientes.map(function (x) {
+            return totalsRow(x.nombre, x);
+          })
+        )
       )
     );
     return h;
@@ -758,69 +724,64 @@ LP.reportes = (function () {
   function portfolioView(r) {
     var c = r.cartera,
       T = ["rep.t0", "rep.t1", "rep.t2", "rep.t3"];
-    var h =
-      '<div class="rejilla r4 mt rep-cifras">' +
+    var h = dom(
+      "div",
+      { class: "rejilla r4 mt rep-cifras" },
       T.map(function (k, i) {
         return card(LP.t(k), money(c.tramos[i]));
-      }).join("") +
-      "</div>";
+      })
+    );
     if (!c.clientes.length) {
       emptyView = { icono: "grafica", titulo: LP.t("rep.sinCartera"), texto: LP.t("rep.carteraSub") };
       return h;
     }
-    var header = [th(esc(LP.voc("cliente", { mayus: true })))].concat(
+    var header = [th(LP.voc("cliente", { mayus: true }))].concat(
       T.map(function (k) {
         return th(LP.t(k), 1);
       }),
       [th(LP.t("rep.saldo"), 1), th(LP.t("rep.diasMax"), 1)]
     );
     var rows = c.clientes.map(function (x) {
-      return (
-        '<tr><th scope="row">' +
-        esc(x.nombre) +
-        "</th>" +
-        x.tramos
-          .map(function (v) {
-            return '<td class="num">' + (v ? money(v) : "—") + "</td>";
-          })
-          .join("") +
-        '<td class="num"><b>' +
-        money(x.total) +
-        '</b></td><td class="num">' +
-        num(x.dias) +
-        "</td></tr>"
+      return dom(
+        "tr",
+        null,
+        dom("th", { scope: "row" }, x.nombre),
+        x.tramos.map(function (v) {
+          return dom("td", { class: "num" }, v ? money(v) : "—");
+        }),
+        dom("td", { class: "num" }, dom("b", null, money(x.total))),
+        dom("td", { class: "num" }, num(x.dias))
       );
     });
-    var footer =
-      '<tr><th scope="row">' +
-      esc(LP.t("rep.total")) +
-      "</th>" +
-      c.tramos
-        .map(function (v) {
-          return '<td class="num">' + money(v) + "</td>";
-        })
-        .join("") +
-      '<td class="num"><b>' +
-      money(c.total) +
-      "</b></td><td></td></tr>";
-    return (
-      h +
+    var footer = dom(
+      "tr",
+      null,
+      dom("th", { scope: "row" }, LP.t("rep.total")),
+      c.tramos.map(function (v) {
+        return dom("td", { class: "num" }, money(v));
+      }),
+      dom("td", { class: "num" }, dom("b", null, money(c.total))),
+      dom("td")
+    );
+    return [
+      h,
       block(
         "cartera",
         LP.t("rep.cartera"),
         table("rep-c-cartera", LP.t("rep.cartera"), header, rows, footer),
-        '<p class="sub mb">' + esc(LP.t("rep.carteraSub")) + "</p>"
-      )
-    );
+        dom("p", { class: "sub mb" }, LP.t("rep.carteraSub"))
+      ),
+    ];
   }
 
   function lowView(r) {
     var b = r.bajo;
-    var h =
-      '<div class="rejilla r4 mt rep-cifras">' +
-      card(LP.t("rep.lineas"), num(b.filas.length)) +
-      card(LP.t("rep.dif"), money(b.total)) +
-      "</div>";
+    var h = dom(
+      "div",
+      { class: "rejilla r4 mt rep-cifras" },
+      card(LP.t("rep.lineas"), num(b.filas.length)),
+      card(LP.t("rep.dif"), money(b.total))
+    );
     if (!b.filas.length) {
       emptyView = { icono: "grafica", titulo: LP.t("rep.sinBajo"), texto: LP.t("rep.bajoSub") };
       return h;
@@ -828,8 +789,8 @@ LP.reportes = (function () {
     var header = [
       th(LP.t("rep.ticket")),
       th(LP.t("rep.fecha")),
-      th(esc(LP.voc("vendedor", { mayus: true }))),
-      th(esc(LP.voc("cliente", { mayus: true }))),
+      th(LP.voc("vendedor", { mayus: true })),
+      th(LP.voc("cliente", { mayus: true })),
       th(LP.t("rep.producto")),
       th(boxesT(), 1),
       th(LP.t("rep.lista"), 1),
@@ -838,76 +799,70 @@ LP.reportes = (function () {
       th(LP.t("rep.origen")),
     ];
     var rows = b.filas.map(function (x) {
-      return (
-        '<tr><th scope="row"><a href="#/ventas/' +
-        encodeURIComponent(x.ventaId) +
-        '">#' +
-        esc(x.ticket || "—") +
-        "</a></th><td>" +
-        esc(U.shortDate(x.dia)) +
-        "</td><td>" +
-        esc(x.vendedor || "—") +
-        "</td><td>" +
-        esc(x.cliente) +
-        "</td><td>" +
-        esc(x.producto) +
-        '</td><td class="num">' +
-        num(x.cajas) +
-        '</td><td class="num">' +
-        money(x.lista) +
-        (x.estimada ? " *" : "") +
-        '</td><td class="num">' +
-        money(x.precio) +
-        '</td><td class="num"><b>' +
-        money(x.diferencia) +
-        "</b></td><td>" +
-        esc(LP.t(x.origen === "sin_lista" ? "psl.rep" : x.origen === "especial" ? "rep.especial" : "rep.manual")) +
-        "</td></tr>"
+      return dom(
+        "tr",
+        null,
+        dom(
+          "th",
+          { scope: "row" },
+          dom("a", { href: "#/ventas/" + encodeURIComponent(x.ventaId) }, "#" + (x.ticket || "—"))
+        ),
+        dom("td", null, U.shortDate(x.dia)),
+        dom("td", null, x.vendedor || "—"),
+        dom("td", null, x.cliente),
+        dom("td", null, x.producto),
+        dom("td", { class: "num" }, num(x.cajas)),
+        dom("td", { class: "num" }, money(x.lista), x.estimada ? " *" : ""),
+        dom("td", { class: "num" }, money(x.precio)),
+        dom("td", { class: "num" }, dom("b", null, money(x.diferencia))),
+        dom(
+          "td",
+          null,
+          LP.t(x.origen === "sin_lista" ? "psl.rep" : x.origen === "especial" ? "rep.especial" : "rep.manual")
+        )
       );
     });
-    return (
-      h +
+    return [
+      h,
       block(
         "bajo",
         LP.t("rep.bajo"),
         table("rep-c-bajo", LP.t("rep.bajo"), header, rows),
-        '<p class="sub mb">' + esc(LP.t("rep.bajoSub")) + (b.estimadas ? " " + esc(LP.t("rep.estimada")) : "") + "</p>"
-      )
-    );
+        dom("p", { class: "sub mb" }, LP.t("rep.bajoSub") + (b.estimadas ? " " + LP.t("rep.estimada") : ""))
+      ),
+    ];
   }
 
   function collectionsView(r) {
     var c = r.cobros;
-    var h =
-      '<div class="rejilla r4 mt rep-cifras">' +
-      card(LP.t("rep.cobrosN"), num(c.n)) +
-      card(LP.t("rep.total"), money(c.total)) +
-      "</div>";
+    var h = dom(
+      "div",
+      { class: "rejilla r4 mt rep-cifras" },
+      card(LP.t("rep.cobrosN"), num(c.n)),
+      card(LP.t("rep.total"), money(c.total))
+    );
     if (!c.metodos.length) {
       emptyView = { icono: "grafica", titulo: LP.t("rep.sinCobros"), texto: LP.t("rep.cobrosSub") };
       return h;
     }
     var rows = c.metodos.map(function (x) {
-      return (
-        '<tr><th scope="row">' +
-        esc(LP.t.val(x.metodo)) +
-        '</th><td class="num">' +
-        num(x.n) +
-        '</td><td class="num">' +
-        money(x.total) +
-        "</td></tr>"
+      return dom(
+        "tr",
+        null,
+        dom("th", { scope: "row" }, LP.t.val(x.metodo)),
+        dom("td", { class: "num" }, num(x.n)),
+        dom("td", { class: "num" }, money(x.total))
       );
     });
-    var footer =
-      '<tr><th scope="row">' +
-      esc(LP.t("rep.total")) +
-      '</th><td class="num">' +
-      num(c.n) +
-      '</td><td class="num">' +
-      money(c.total) +
-      "</td></tr>";
-    return (
-      h +
+    var footer = dom(
+      "tr",
+      null,
+      dom("th", { scope: "row" }, LP.t("rep.total")),
+      dom("td", { class: "num" }, num(c.n)),
+      dom("td", { class: "num" }, money(c.total))
+    );
+    return [
+      h,
       block(
         "cobros",
         LP.t("rep.cobros"),
@@ -918,14 +873,14 @@ LP.reportes = (function () {
           rows,
           footer
         ),
-        '<p class="sub mb">' + esc(LP.t("rep.cobrosSub")) + "</p>"
-      )
-    );
+        dom("p", { class: "sub mb" }, LP.t("rep.cobrosSub"))
+      ),
+    ];
   }
 
   function render(el) {
     var p = R.permisos();
-    ui.encabezado(LP.t("rep.titulo"), LP.t("rep.sub"), '<a class="btn" href="#/inicio">' + LP.t("app.1") + "</a>");
+    ui.encabezado(LP.t("rep.titulo"), LP.t("rep.sub"), dom("a", { class: "btn", href: "#/inicio" }, LP.t("app.1")));
     var views = [
       ["ventas", LP.t("rep.v.ventas")],
       ["bajo", LP.t("rep.v.bajo")],
@@ -945,51 +900,59 @@ LP.reportes = (function () {
       ["mesPasado", "rep.mesPasado"],
       ["rango", "rep.rango"],
     ];
-    el.innerHTML =
-      '<div class="tarjeta rep-filtros"><div class="fila rep-fila">' +
-      '<div class="campo"><label for="rep-periodo">' +
-      LP.t("rep.periodo") +
-      '</label><select id="rep-periodo">' +
-      PER.map(function (x) {
-        return (
-          '<option value="' + x[0] + '"' + (x[0] === state.periodo ? " selected" : "") + ">" + LP.t(x[1]) + "</option>"
-        );
-      }).join("") +
-      "</select></div>" +
-      '<div class="campo rep-rango' +
-      (state.periodo === "rango" ? "" : " oculto") +
-      '"><label for="rep-desde">' +
-      LP.t("rep.desde") +
-      '</label><input type="date" id="rep-desde" value="' +
-      esc(state.desde) +
-      '"></div>' +
-      '<div class="campo rep-rango' +
-      (state.periodo === "rango" ? "" : " oculto") +
-      '"><label for="rep-hasta">' +
-      LP.t("rep.hasta") +
-      '</label><input type="date" id="rep-hasta" value="' +
-      esc(state.hasta) +
-      '"></div>' +
-      "</div>" +
-      '<div class="segmentado rep-vistas mt-s" role="group" aria-label="' +
-      esc(LP.t("rep.vista")) +
-      '">' +
-      views
-        .map(function (v) {
-          return (
-            '<button type="button" data-vista="' +
-            v[0] +
-            '" aria-pressed="' +
-            (v[0] === state.vista) +
-            '"' +
-            (v[0] === state.vista ? ' class="activo"' : "") +
-            ">" +
-            esc(v[1]) +
-            "</button>"
-          );
-        })
-        .join("") +
-      '</div><p class="sub mt-s" id="rep-info" role="status" aria-live="polite"></p></div><div id="rep-historial" class="mt"></div><div id="rep-cuerpo"></div>';
+    dom.fill(el, [
+      dom(
+        "div",
+        { class: "tarjeta rep-filtros" },
+        dom(
+          "div",
+          { class: "fila rep-fila" },
+          dom(
+            "div",
+            { class: "campo" },
+            dom("label", { for: "rep-periodo" }, LP.t("rep.periodo")),
+            dom(
+              "select",
+              { id: "rep-periodo" },
+              PER.map(function (x) {
+                return dom("option", { value: x[0], selected: x[0] === state.periodo }, LP.t(x[1]));
+              })
+            )
+          ),
+          dom(
+            "div",
+            { class: "campo rep-rango" + (state.periodo === "rango" ? "" : " oculto") },
+            dom("label", { for: "rep-desde" }, LP.t("rep.desde")),
+            dom("input", { type: "date", id: "rep-desde", value: state.desde })
+          ),
+          dom(
+            "div",
+            { class: "campo rep-rango" + (state.periodo === "rango" ? "" : " oculto") },
+            dom("label", { for: "rep-hasta" }, LP.t("rep.hasta")),
+            dom("input", { type: "date", id: "rep-hasta", value: state.hasta })
+          )
+        ),
+        dom(
+          "div",
+          { class: "segmentado rep-vistas mt-s", role: "group", "aria-label": LP.t("rep.vista") },
+          views.map(function (v) {
+            return dom(
+              "button",
+              {
+                type: "button",
+                "data-vista": v[0],
+                "aria-pressed": v[0] === state.vista,
+                class: v[0] === state.vista ? "activo" : null,
+              },
+              v[1]
+            );
+          })
+        ),
+        dom("p", { class: "sub mt-s", id: "rep-info", role: "status", "aria-live": "polite" })
+      ),
+      dom("div", { id: "rep-historial", class: "mt" }),
+      dom("div", { id: "rep-cuerpo" }),
+    ]);
 
     var info = el.querySelector("#rep-info"),
       body = el.querySelector("#rep-cuerpo"),
@@ -998,12 +961,12 @@ LP.reportes = (function () {
       var rg = R.rango(state.periodo, U.hoy(), state.desde, state.hasta);
       if (!rg) {
         last = null;
-        body.innerHTML = "";
+        dom.fill(body);
         info.textContent = LP.t("rep.rangoMal");
         return;
       }
       // a period that starts before the history this device has: say so (with the button to load it) instead of showing less silently
-      hist.innerHTML = LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(rg.desde) : "";
+      dom.fill(hist, LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(rg.desde) : null);
       var t0 = Date.now();
       var r = (last = R.calcular({ desde: rg.desde, hasta: rg.hasta }));
       var parts = [LP.t("rep.rangoTxt", { desde: U.shortDate(r.desde), hasta: U.shortDate(r.hasta) })];
@@ -1013,14 +976,16 @@ LP.reportes = (function () {
       info.textContent = parts.join(" · ");
       var v = state.vista;
       emptyView = null;
-      body.innerHTML =
+      dom.fill(
+        body,
         v === "cartera" && r.cartera
           ? portfolioView(r)
           : v === "bajo"
             ? lowView(r)
             : v === "cobros" && r.cobros
               ? collectionsView(r)
-              : salesView(r);
+              : salesView(r)
+      );
       if (emptyView) {
         var emptyCard = document.createElement("div");
         emptyCard.className = "tarjeta mt";

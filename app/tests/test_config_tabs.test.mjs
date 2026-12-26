@@ -120,7 +120,7 @@ function createNode(tag) {
 
 function loadConfig() {
   const LP = {
-    util: { esc: (s) => String(s ?? "") },
+    util: {},
     ui: { IC: {}, encabezado() {}, toast() {}, al() {} },
     datos: { config: () => ({ empresa: { nombre: "Demo" } }) },
     voc: (k) => k,
@@ -136,7 +136,6 @@ function loadConfig() {
   };
   const sandbox = {
     LP,
-    esc: LP.util.esc,
     window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} },
     document: {
       createElement: createNode,
@@ -208,6 +207,7 @@ test("18-accesibilidad hides sidebar Accessibility button when user has Settings
   const win = { LP: lp, addEventListener() {}, matchMedia: () => ({ matches: false }) };
   const sandbox = {
     LP: lp,
+    dom: Object.assign((tag) => createNode(tag), { fill() {} }),
     window: win,
     document: {
       documentElement: createNode("html"),

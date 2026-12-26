@@ -187,7 +187,7 @@ async function main(): Promise<void> {
           el = document.createElement("div");
         el.id = "prueba-foto";
         el.style.cssText = "position:fixed;right:40px;top:180px;z-index:90";
-        el.innerHTML = LP.fotos.miniaturaHtml(p, null, 48);
+        el.append(LP.fotos.miniaturaNode(p, null, 48));
         document.body.appendChild(el);
         LP.fotos.enlazar(el);
       }, ids.p);

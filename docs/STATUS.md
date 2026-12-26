@@ -252,7 +252,7 @@ Motion 15.0.3, 31.0 KB or 3.3 KB in its mini version, MIT; Anime.js 5.1.0, 14.5 
 
 **Not applied, for when it hurts:** (a) the driver's sync reads a whole year of routes each time (59 ms today); (b) a company with 20,000
 sales still waits about 13 s on a slow phone the first time it opens: going lower means loading old sales later, a change of
-architecture; (c) Payments draws every debtor without pages. Not tested: a real phone, Safari, and the hosted server.
+architecture; (c) Payments drew every debtor without pages (done on Dec 26: pages of 40). Not tested: a real phone, Safari, and the hosted server.
 
 ## Leo's reports of Dec 22 and 23 (Dec 26 2026)
 
@@ -279,6 +279,7 @@ Matías asked to work on what was left while he slept. All on `test`; nothing he
   printers need. A one-off script converted them and about 3,000 screens and dialogs (local mode in two languages; owner, dispatch,
   seller and driver signed in) were compared with the old ones: they are the same, except for one old mistake that got fixed by itself
   (Settings → Customize → Vocabulary read "in singular></div><div class=" to a screen reader).
+- **Payments shows the customers who owe in pages of 40** (`e2e_empty_states.mts`), so a company with hundreds of debtors opens it at once.
 - **At the next publish:** apply `20261226000200` to both hosted projects at the same moment. The order doesn't matter: old and new app work
   with either version of the function.
 

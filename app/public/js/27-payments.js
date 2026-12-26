@@ -16,7 +16,8 @@
   });
   var PER_PAGE = 40;
   var fh = { q: "", metodo: "", desde: "", hasta: "", anulados: false },
-    pageH = 0;
+    pageH = 0,
+    pageD = 0;
 
   function semaphore(days) {
     var d = U.plural(days, LP.t("cli.1v"), LP.t("ini.j"));
@@ -432,34 +433,7 @@
           dom("h3", null, LP.t("pag.t")),
           dom("span", { class: "sub" }, LP.t("pag.u"))
         ),
-        debtors.length
-          ? dom(
-              "div",
-              { class: "lista-filas" },
-              debtors.map(function (x) {
-                return dom(
-                  "div",
-                  { class: "fila-lista" },
-                  dom(
-                    "div",
-                    { class: "crece" },
-                    dom("a", { class: "nombre-fila", href: "#/clientes/" + (x.c.id || "") }, LP.t.val(x.c.nombre)),
-                    dom(
-                      "div",
-                      { class: "sub" },
-                      x.c.direccion,
-                      " · " + U.plural(x.n, LP.t("fx.ticket"), LP.t("fx.tickets"))
-                    ),
-                    semaphore(x.d)
-                  ),
-                  dom("span", { class: "rojo negrita num", style: "font-size:1.125rem" }, U.dinero(x.s)),
-                  LP.permisos.puede("cobro:registrar") && x.cobrable
-                    ? dom("button", { type: "button", class: "btn btn-ok", "data-cobrar": x.c.id }, LP.t("imp.z"))
-                    : null
-                );
-              })
-            )
-          : null
+        debtors.length ? dom("div", { id: "pd-lista" }) : null
       )
     );
     h.push(
@@ -530,6 +504,39 @@
       el.querySelector(".tarjeta-cab").parentNode.append(
         LP.comun.vacio({ icono: "monedas", titulo: LP.t("vacio.deuda.t"), texto: LP.t("vacio.deuda.x") })
       );
+    function paintDebtors() {
+      // a collection can leave fewer pages than the one being looked at
+      pageD = Math.max(0, Math.min(pageD, Math.ceil(debtors.length / PER_PAGE) - 1));
+      dom.fill(el.querySelector("#pd-lista"), [
+        dom(
+          "div",
+          { class: "lista-filas" },
+          debtors.slice(pageD * PER_PAGE, (pageD + 1) * PER_PAGE).map(function (x) {
+            return dom(
+              "div",
+              { class: "fila-lista" },
+              dom(
+                "div",
+                { class: "crece" },
+                dom("a", { class: "nombre-fila", href: "#/clientes/" + (x.c.id || "") }, LP.t.val(x.c.nombre)),
+                dom(
+                  "div",
+                  { class: "sub" },
+                  x.c.direccion,
+                  " · " + U.plural(x.n, LP.t("fx.ticket"), LP.t("fx.tickets"))
+                ),
+                semaphore(x.d)
+              ),
+              dom("span", { class: "rojo negrita num", style: "font-size:1.125rem" }, U.dinero(x.s)),
+              LP.permisos.puede("cobro:registrar") && x.cobrable
+                ? dom("button", { type: "button", class: "btn btn-ok", "data-cobrar": x.c.id }, LP.t("imp.z"))
+                : null
+            );
+          })
+        ),
+        LP.comun.paginador(pageD, debtors.length, PER_PAGE),
+      ]);
+    }
     function paintHist() {
       var r = D.pagos()
         .filter(function (p) {
@@ -658,9 +665,16 @@
       ui.ir("pagos/recibo/" + tr.getAttribute("data-pago"));
     });
     ui.al(el, "click", "[data-pagina]", function (b) {
-      pageH = +b.getAttribute("data-pagina");
-      paintHist();
+      var to = +b.getAttribute("data-pagina");
+      if (b.closest("#pd-lista")) {
+        pageD = to;
+        paintDebtors();
+      } else {
+        pageH = to;
+        paintHist();
+      }
     });
+    if (debtors.length) paintDebtors();
     paintHist();
   }
 

@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 25 2026, three fixes from the 1,000-people load test, on `test` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 25 2026, three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -259,12 +259,11 @@ architecture; (c) Payments draws every debtor without pages. Not tested: a real 
 Matías asked what breaks with 1,000 customers at once and approved fixing the two causes in our own code, and then the read. Numbers and
 method: `supabase/tests/load/RESULTS.md`, phases 4 and 5.
 
-- **One live-update message per sale**, not 7 to 19 (migration `20261225000100`, `test_one_signal.sql`). **To publish:** the migration goes
-  to `routero-produccion` before or after the app, in any order: the client doesn't depend on it.
+- **One live-update message per sale**, not 7 to 19 (migration `20261225000100`, `test_one_signal.sql`).
 - **A sale refused by a busy server is resent by itself** when the wait between retries ends (`04-entity-sync.js`, `test_retries.js`).
 - **The read of changes costs a third less** (migration `20261226000100`, `test_cheap_read.sql`), so the reads of a whole team no longer delay
   the sales on a small server. Still slower than before only at 4 times the normal pace on a full processor (1.7 s against 0.6 s for the
-  slowest 5 %). **To publish:** both migrations, in order; the app needs neither.
+  slowest 5 %).
 - **Not touched, from the same report:** sign-in and opening the app when 60 to 100 people do it in the same half minute, the Free plan's 200
   live devices, and that the app says nothing when its live channel is refused.
 
@@ -334,6 +333,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-23 | T2      | Load and alerts of the third batch: `signup.sh` (100 sign-ups against real Auth and PostgREST, local), daily use measured again, honest message when sign-up is full, `watch-service.js` + `vigilancia.yml`                                                                                                          | `RESULTS.md` "Phase 3", `test_watch_service.js`, `test_login_resend.js`                                                                                                                                                                                         |
 | 2026-12-23 | L4      | Fourth batch: lighter screenshots on the sales site, balances in one pass, first read in larger pages, three convention fixes in the point of sale; `measure-screens.mts` and `measure-pages.mts`                                                                                                                    | Before and after in "Fourth batch"; `e2e_pos`, `e2e_sales_site`, `test_logic.js`, SQL suite 88/88                                                                                                                                                               |
 | 2026-12-23 | —       | Published `test` → `prod` on Matías's choice "Publish everything": batches 3 and 4, legal version 2026-12-23 loaded on `routero-produccion`, outage alert on                                                                                                                                                         | `prod` = `42f671a`; CI green on that commit; both Cloudflare Pages deploys "success"; live app serves the new code and legal texts, hashes equal to the server's. Not tested: a real sign-in                                                                    |
+| 2026-12-25 | —       | Published `test` → `prod` (76876a5) on Matías's choice "Publish now": the three load-test fixes, with migrations `20261225000100` and `20261226000100` applied on `routero-produccion` just before the push                                                                                                          | `prod` = `76876a5`; both Cloudflare Pages deploys "success"; production functions identical to the repo's (hashes); the live app serves the new code. Not tested: a real sign-in                                                                                |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 

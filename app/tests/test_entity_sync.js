@@ -3574,6 +3574,39 @@ check(
   }
 );
 
+check(
+  "Live channel refused: the indicator says so, own work goes on, and it clears when the channel returns",
+  async function () {
+    var m = await start(newWorld());
+    m.srv.sembrar();
+    await m.S.sincronizar();
+    await reposo(m);
+    var off = m.LP.t("sy.live"),
+      synced = m.LP.t("sync.d");
+    assert.equal(m.S.texto(), synced);
+    ["CHANNEL_ERROR", "TIMED_OUT"].forEach(function (st) {
+      m.srv.suscrito(st);
+      assert.equal(m.S.texto(), off, st);
+    });
+    await m.S.sincronizar();
+    assert.equal(m.S.texto(), off, "a read of its own doesn't bring the live channel back");
+    m.srv.suscrito("SUBSCRIBED");
+    await reposo(m);
+    assert.equal(m.S.texto(), synced);
+
+    // Closed by the server: the library doesn't rejoin, so the next cycle has to open another channel.
+    var old = m.srv.suscrito;
+    old("CLOSED");
+    assert.equal(m.S.texto(), off);
+    await m.S.sincronizar();
+    assert.notEqual(m.srv.suscrito, old, "a new channel was opened");
+    m.srv.suscrito("SUBSCRIBED");
+    await reposo(m);
+    old("CLOSED");
+    assert.equal(m.S.texto(), synced, "a channel already left behind changes nothing");
+  }
+);
+
 check("Bug #31: a refused inventory receipt is undone on the device (movement and stock)", async function () {
   var m = await start(newWorld());
   m.srv.sembrar();

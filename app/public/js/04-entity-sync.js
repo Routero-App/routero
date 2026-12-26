@@ -23,6 +23,7 @@
      routero_cambios_desde from the snapshot revision. Older history loads on demand (loadHistory).
    - Triggers (events only, no polling): on opening, with every write, when the connection returns, when the tab becomes
      visible again, with the Realtime signal (routero_senal) and when the indicator is tapped.
+     If the server refuses the live channel (its plan's limit of open devices), the indicator says so until it comes back.
      One timer exists, resendWhenWaitEnds: only for this person's own unsent work after the server refused it for being
      overloaded, because no event tells a device that the server has room again. Without unsent work it is never set.
      There is ONE Realtime subscription: other screens (the dashboard) hook in with alSenal(fn).
@@ -45,6 +46,7 @@ LP.syncEntidad = (function () {
     cycleError = null,
     read = {}, // company|user → true when the first server read finished in this tab
     companyChannel = "",
+    liveOff = false, // the server refused or closed the live channel: other people's changes no longer arrive by themselves
     offline = false;
   // Compact first sync (COMPACT_SYNC.md). RECENT_DAYS is the product choice of what "recent" means: every report preset
   // (today, this week, this month, last month: at most 62 days back) stays complete; older periods show a notice and a button.
@@ -141,6 +143,7 @@ LP.syncEntidad = (function () {
       if (le.rechazadas) parts.push(LP.t("sy.7") + " " + le.rechazadas);
     }
     if (offline || lastError) parts.unshift(LP.t("sy.8"));
+    else if (liveOff && navigator.onLine !== false) parts.push(LP.t("sy.live"));
     return parts.length ? parts.join(" · ") : LP.t("sync.d");
   }
   function show() {
@@ -2902,6 +2905,7 @@ LP.syncEntidad = (function () {
     if (!c) return;
     try {
       await verifySession(c);
+      if (liveOff) listen(c);
       if (LP.legal) await LP.legal.syncPending();
       for (var back = 0; back < 2; back++) {
         var expect = await send(c);
@@ -3091,27 +3095,34 @@ LP.syncEntidad = (function () {
     }
     sync();
   }
+  function leaveChannel() {
+    var old = channel;
+    channel = null;
+    liveOff = false;
+    old.unsubscribe();
+  }
   function listen(c) {
-    if (channel && companyChannel !== c.empresaId) {
-      channel.unsubscribe(); // another company in the same tab: the signal is per company
-      channel = null;
-    }
+    if (channel && companyChannel !== c.empresaId) leaveChannel(); // another company in the same tab: the signal is per company
     if (channel || !c.sb.channel) return;
     companyChannel = c.empresaId;
     try {
-      channel = c.sb
+      var own = c.sb
         .channel("routero-" + c.empresaId)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "routero_senal", filter: "empresa_id=eq." + c.empresaId },
           signalReceived
-        )
-        .subscribe(function (st) {
-          if (st === "SUBSCRIBED") {
-            notifyListeners(null); // (re)connected: signals may have been missed, so screens that listen (the panel) read again too
-            sync();
-          }
-        });
+        );
+      channel = own;
+      own.subscribe(function (st) {
+        if (channel !== own) return; // a channel this device already left also says CLOSED
+        liveOff = st !== "SUBSCRIBED";
+        if (st === "CLOSED") channel = null; // the library only rejoins by itself after an error; the next cycle opens a new one
+        show();
+        if (liveOff) return;
+        notifyListeners(null); // (re)connected: signals may have been missed, so screens that listen (the panel) read again too
+        sync();
+      });
     } catch (e) {
       channel = null;
     }
@@ -3226,6 +3237,7 @@ LP.syncEntidad = (function () {
         '<p role="status" id="sync-status">' +
         esc(text) +
         "</p>" +
+        (liveOff ? '<p class="aviso-caja aviso">' + LP.t("sy.liveLong") + "</p>" : "") +
         (own.length
           ? '<div class="lista-filas">' + own.map(row).join("") + "</div>"
           : '<p class="sub">' + LP.t("sy.1a") + "</p>") +
@@ -3271,10 +3283,7 @@ LP.syncEntidad = (function () {
   return {
     detener: function () {
       blocked = true;
-      if (channel) {
-        channel.unsubscribe();
-        channel = null;
-      }
+      if (channel) leaveChannel();
     },
     activo: active,
     iniciar: start,

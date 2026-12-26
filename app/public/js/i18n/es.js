@@ -232,6 +232,9 @@ LP.i18n.registrar("es", "Español", {
   "sy.1c": "Solo en este dispositivo (Routero todavía no los guarda):",
   "sy.1d": "Diferencias",
   "sy.1e": "Revisar ahora",
+  "sy.live": "Sin cambios en vivo",
+  "sy.liveLong":
+    "Los cambios en vivo no están disponibles ahora: lo que hagan otras personas no aparecerá solo. Lo tuyo se guarda como siempre. Toca «Revisar ahora» para traer lo último. Este aviso se quita cuando vuelvan.",
   "marca.1": "Escriba el color como #RRGGBB (por ejemplo #12263F).",
   "marca.2": "El texto blanco casi no se lee sobre ese color de barra (contraste",
   "marca.3": ", mínimo 4.5).",

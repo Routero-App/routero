@@ -229,6 +229,9 @@ LP.i18n.registrar("en", "English", {
   "sy.1c": "Only on this device (Routero does not have them yet):",
   "sy.1d": "Differences",
   "sy.1e": "Review now",
+  "sy.live": "No live updates",
+  "sy.liveLong":
+    "Live updates are off right now: other people's changes will not appear by themselves. Yours are saved as usual. Tap “Review now” to bring the latest. This notice goes away when live updates return.",
   "marca.1": "Enter the color as #RRGGBB (for example #12263F).",
   "marca.2": "White text is barely readable on that bar color (contrast",
   "marca.3": ", minimum 4.5).",

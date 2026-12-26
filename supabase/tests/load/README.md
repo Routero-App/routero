@@ -2,7 +2,7 @@
 
 Measures the limits of the database layer (PostgreSQL + the `public.routero_*` RPCs) with a constant flow of requests
 (open loop) and a constant flow of simulated people (closed loop), and of the sign-up path (`signup.sh`: real Supabase Auth and PostgREST, local).
-Results of every run: `RESULTS.md`; the current ones are "Phase 3" and, for 1,000 people at once with live updates, "Phase 4".
+Results of every run: `RESULTS.md`; the current ones are "Phase 3" and, for 1,000 people at once with live updates, "Phase 5".
 
 **Never point it at a production project.** `run.sh` refuses any non-local host unless `CARGA_PERMITIR_REMOTO=1`, and a
 `*.supabase.co` host additionally needs `CARGA_SOY_PROYECTO_DE_PRUEBA=1`. `SEED_DB=1` drops and recreates a database.

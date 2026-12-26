@@ -490,3 +490,43 @@ minutes, 0 requests); now it is sent by itself when the wait ends (45 s in a rea
 missing with a full processor is capacity or a cheaper read, not order.
 
 What this can't tell: the hosted server's real speed, the network, or a real phone.
+
+
+---
+
+# Phase 5: a cheaper incremental read (26 Dec 2026 UTC, local)
+
+Phase 4 left one thing worse than before: with the processor full, saving a sale got slower, because every colleague reads at the same
+moment. Migration `20261226000100` makes that read (`routero_cambios_desde`) cheaper. **Same machine, stack and method as phase 4**, one
+run per row.
+
+**Where the time went.** The subscription state was planned again on every call, the permissions were looked up three more times, a
+17-branch query ran even with nothing new, and each read waited for the disk because it locks the membership row. The lock stays; the
+rest is gone.
+
+| Processor per read, PostgREST included (1,600 reads, twice) | Before | After |
+|---|---|---|
+| With changes to bring | 3.7 and 3.8 ms | 2.4 ms |
+| Nothing new | 3.7 and 3.8 ms | 1.3 ms |
+
+**Same answers:** 4,000 answers (1,000 people, 4 cursors: nothing new, a little, a lot, everything) are byte for byte identical.
+
+"prod" is the code published on Dec 23; "now" has the changes of phases 4 and 5.
+
+| 1,000 people | Code | Sale saved p50 / p95 | Colleague sees the change p50 / p95 | Changes that arrived in the run | Processor |
+|---|---|---|---|---|---|
+| Half a core, normal pace | prod | 143 / 1,563 ms | 11.4 / 26.3 s | 788 of 1,158 | full |
+| Half a core, normal pace | phase 4 | 577 / 2,357 ms | 1.4 / 6.7 s | 1,192 of 1,202 | 0.47 |
+| Half a core, normal pace | now | 213 / 1,300 ms | 1.1 / 2.9 s | 1,204 of 1,204 | 0.40 |
+| Half a core, another seed | now | 264 / 866 ms | 0.9 / 2.5 s | 1,324 of 1,324 | 0.46 |
+| Free plan (0.27 core, 200 live), twice the pace | prod | 818 / 2,209 ms | 12.4 / 32.9 s | 641 of 2,703 | full |
+| Free plan (0.27 core, 200 live), twice the pace | now | 366 / 1,046 ms | 1.8 / 28.9 s | 707 of 2,130 | full |
+| 1 core, 4 times the pace | prod | 45 / 553 ms | 9.0 / 29.2 s | 3,247 of 5,673 | full |
+| 1 core, 4 times the pace | now | **199 / 1,724 ms** | 2.6 / 5.3 s | 4,960 of 4,960 | full |
+
+* **The slowdown of phase 4 is gone at half a core and on the Free plan's size:** the slowest sales save faster than on `prod`.
+* **It remains at 4 times the normal pace on a full core:** the slowest 5 % take 1.7 s instead of 0.6 s, and in exchange every colleague
+  gets every change. No sale was refused for good, lost or duplicated in any run.
+* **Trap when repeating this:** a run that ends saturated leaves its messages queued in Realtime and spoils the next one. Restart Realtime
+  between runs. Two rows measured without that were thrown away and repeated; phase 4 didn't restart it, so its "after" rows that follow a
+  "before" one may look worse than they are.

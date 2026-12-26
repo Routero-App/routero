@@ -116,6 +116,8 @@ echo "✓ plan and rows in the read (20261205000500): routero_cambios_desde carr
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t test_one_signal
 echo "✓ one signal per operation (20261225000100): an 8-line paid sale sends one live-update message, its resend and a refused sale none; revisions stay unique, readable from the cursor and page by page; big operations, two companies and undone parts take their own block"
+t test_cheap_read
+echo "✓ cheaper incremental read (20261226000100): same bases, trucks, profile and plan for five kinds of person, empty answer at the cursor, outsiders and deactivated people refused, writes still wait for the disk"
 t test_light_poll
 echo "✓ cheaper poll (20261127000100): zona_empresa gives the old answer for every zone name, for invalid values and for a zone missing from the copy, without reading the time-zone database on the usual call; saving the zone stays strict; the two poll indexes exist"
 t test_delete_account

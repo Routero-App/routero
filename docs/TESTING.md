@@ -98,7 +98,7 @@ The tests use hooks that the runtime recognizes: `window.LP_SIN_SW`, `LP_SIN_SPL
 
 ## 5. Database (`supabase/tests/`)
 
-`sql.sh` creates and drops two databases, each one with every migration in order: Routero's 47 `test_*.sql` files one after
+`sql.sh` creates and drops two databases, each one with every migration in order: Routero's 48 `test_*.sql` files one after
 another (isolation between companies, permissions, sales, payments, legal, profiles, customization, billing, account deletion and
 three security rounds) and a real concurrency test with parallel sessions. At the end it runs the four Node tests against
 PostgreSQL. Details: [`../supabase/tests/README.md`](../supabase/tests/README.md).

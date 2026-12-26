@@ -28,6 +28,7 @@ they were when the code was translated to English (see [`GLOSSARY_ES_EN.md`](GLO
   **once**, by a block of 100 revisions, and its rows take theirs from the block (`routero_private.siguiente_revision`,
   `20261225000100`): one message per sale instead of one per row. Revisions are unique and increasing per company, but not
   consecutive; an operation that writes to the tables without `reclamar_op` still gets its own block.
+  A read at the signal's own revision answers empty without looking at the tables, and no read waits for the disk (`20261226000100`).
 
 ## 2. Business tables (`public`)
 
@@ -123,5 +124,5 @@ Findings, not bugs in themselves, but they need to be known:
 ## 8. How to test it
 
 `PGTZ=UTC PGURL=postgres://postgres:PASSWORD@localhost:5432 bash supabase/tests/sql.sh` on a **disposable** PostgreSQL: it applies
-every migration in order and runs the 47 `test_*.sql` files plus four Node tests against PostgreSQL. Never against a hosted
+every migration in order and runs the 48 `test_*.sql` files plus four Node tests against PostgreSQL. Never against a hosted
 Supabase. See [`TESTING.md`](TESTING.md) §5 and `supabase/tests/README.md`.

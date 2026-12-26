@@ -228,6 +228,13 @@ module.exports = [
     cubre: "Price notice for a presentation without a list price",
   },
   {
+    nombre: "corte-de-red",
+    tipo: "navegador",
+    cmd: P + "e2e_network_cut.mts",
+    cubre:
+      "Connection lost while a sale is being saved, before or after the server got it: one sale, and the app says so",
+  },
+  {
     nombre: "personalizar",
     tipo: "navegador",
     cmd: P + "e2e_customize.mts",

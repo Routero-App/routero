@@ -24,9 +24,9 @@ declare const LP: any; // page global of the app
 const ROOT = L.APP_ROOT;
 const COMPANY = "e0000000-0000-4000-8000-000000000001";
 const P1 = "b0000000-0000-4000-8000-000000000001";
-const V_LIST = "d0000000-0000-4000-8000-000000000001"; // has a list price
+export const V_LIST = "d0000000-0000-4000-8000-000000000001"; // has a list price
 const V_WITHOUT = "d0000000-0000-4000-8000-000000000003"; // has NO list price
-const C1 = "c0000000-0000-4000-8000-000000000001"; // no special prices
+export const C1 = "c0000000-0000-4000-8000-000000000001"; // no special prices
 const C2 = "c0000000-0000-4000-8000-000000000002"; // special price on V_WITHOUT
 const BASIC = ["ver:inicio", "ver:pos", "ver:ventas", "ver:clientes", "ver:catalogo", "venta:crear", "cobro:registrar"];
 const OWNER = [...BASIC, "venta:cambiar_precio", "venta:anular", "clientes:editar", "catalogo:editar", "ventas:todas"];
@@ -65,7 +65,7 @@ function profile(pid: string, name: string, permissions: string[], scope: string
 }
 
 /** The fake server with a catalogue (one priced and one unpriced presentation), two customers, and the price rule of the migration. */
-class FakePriceServer extends L.FakeServer {
+export class FakePriceServer extends L.FakeServer {
   rev = 0;
   filas: L.Json[] = [];
   ticket = 0;
@@ -244,7 +244,7 @@ class FakePriceServer extends L.FakeServer {
   }
 }
 
-function server(): FakePriceServer {
+export function server(): FakePriceServer {
   const users: Record<string, L.User> = {};
   for (const [c, n] of [
     ["vende@x.com", "Vera Vende"],
@@ -262,7 +262,7 @@ function server(): FakePriceServer {
   return f;
 }
 
-async function enter(
+export async function enter(
   nav: Browser,
   fake: FakePriceServer,
   url: string,
@@ -277,7 +277,7 @@ async function enter(
   return { ctx, pg, errores: errors };
 }
 
-async function choose(pg: Page, text: string): Promise<void> {
+export async function choose(pg: Page, text: string): Promise<void> {
   await pg.locator("#pos-resultados button.renglon-var", { hasText: text }).first().locator(".crece").click();
   await pg.waitForSelector("#sv-agregar");
 }

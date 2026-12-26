@@ -185,18 +185,18 @@ new intermittent failure is not "fixed" by running it again: it is investigated 
 
 Routero's critical flows, with what protects them today. A regression in any of these blocks the move to `prod`.
 
-| #   | Critical flow                                                                                                      | Protected today by                                                               | Gap                                                                  |
-| --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1   | A company never sees or touches another company's data                                                             | `test_closed_doors.sql`, `test_security*.sql`, `test_empty_company.js`           | —                                                                    |
-| 2   | Each person sees only what their profile and their scope allow (salesperson, driver)                               | `test_profiles.sql`, `test_permissions.js`, `e2e_profiles.mts`                   | —                                                                    |
-| 3   | A sale's totals are exact in cents and the server refuses invalid amounts                                          | `test_logic.js`, `test_v2.sql`, `test_dispatch_credits.sql`, `CHECK` constraints | —                                                                    |
-| 4   | A sale, a payment or a delivery is never applied twice or lost                                                     | `test_entity_sync.js`, `test_retries.js`, `test_entity_sync_pg.js`               | No browser walkthrough that cuts the network in the middle of a sale |
-| 5   | The printed receipt says the same as the saved sale                                                                | `test_receipt.js`, `e2e.mts`                                                     | `visual/receipt_visual.mts` fails today (informational)              |
-| 6   | Create an account, confirm, sign in and create the company                                                         | `e2e_login.mts`, `e2e_login_create.mts`, `test_login_regressions.js`             | Only against a simulated Supabase                                    |
-| 7   | Legal acceptance is recorded with the text's exact hash                                                            | `test_legal.js`, `test_legal_pages.js`, `test_legal.sql`                         | —                                                                    |
-| 8   | Plan billing: price decided by the server, signed webhook, read-only on expiry, data never deleted for non-payment | `test_stripe.js`, `test_stripe.sql`, `test_subscriptions.sql`, `e2e_billing.mts` | No test against Stripe's real test mode                              |
-| 9   | Deleting an account or a company deletes what it promises and nothing more                                         | `test_delete_account*.js`, `test_delete_account.sql`, `test_event_deletion.sql`  | —                                                                    |
-| 10  | What is published carries no keys, real data or inline scripts                                                     | `verify-published-site.js` (in the build), `test_csp.js`, `e2e_csp.mts`          | —                                                                    |
+| #   | Critical flow                                                                                                      | Protected today by                                                                        | Gap                                                     |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1   | A company never sees or touches another company's data                                                             | `test_closed_doors.sql`, `test_security*.sql`, `test_empty_company.js`                    | —                                                       |
+| 2   | Each person sees only what their profile and their scope allow (salesperson, driver)                               | `test_profiles.sql`, `test_permissions.js`, `e2e_profiles.mts`                            | —                                                       |
+| 3   | A sale's totals are exact in cents and the server refuses invalid amounts                                          | `test_logic.js`, `test_v2.sql`, `test_dispatch_credits.sql`, `CHECK` constraints          | —                                                       |
+| 4   | A sale, a payment or a delivery is never applied twice or lost                                                     | `test_entity_sync.js`, `test_retries.js`, `test_entity_sync_pg.js`, `e2e_network_cut.mts` | —                                                       |
+| 5   | The printed receipt says the same as the saved sale                                                                | `test_receipt.js`, `e2e.mts`                                                              | `visual/receipt_visual.mts` fails today (informational) |
+| 6   | Create an account, confirm, sign in and create the company                                                         | `e2e_login.mts`, `e2e_login_create.mts`, `test_login_regressions.js`                      | Only against a simulated Supabase                       |
+| 7   | Legal acceptance is recorded with the text's exact hash                                                            | `test_legal.js`, `test_legal_pages.js`, `test_legal.sql`                                  | —                                                       |
+| 8   | Plan billing: price decided by the server, signed webhook, read-only on expiry, data never deleted for non-payment | `test_stripe.js`, `test_stripe.sql`, `test_subscriptions.sql`, `e2e_billing.mts`          | No test against Stripe's real test mode                 |
+| 9   | Deleting an account or a company deletes what it promises and nothing more                                         | `test_delete_account*.js`, `test_delete_account.sql`, `test_event_deletion.sql`           | —                                                       |
+| 10  | What is published carries no keys, real data or inline scripts                                                     | `verify-published-site.js` (in the build), `test_csp.js`, `e2e_csp.mts`                   | —                                                       |
 
 ## 11. The reasonable minimum (a proposal, not implemented)
 
@@ -208,8 +208,8 @@ No big-company strategy. In order:
    updates it, but it does not require green checks).
 3. **A smoke walkthrough against a real test Supabase** after each publish: sign in with a test account, make a sale and a payment
    and void them. Today everything is simulated and nothing warns if the hosted project's configuration changes.
-4. **Network cut in the middle of a sale** (flow 4): a walkthrough that cuts the connection on confirm and checks that the sale is
-   saved only once or that the app says so clearly.
+4. **Network cut in the middle of a sale** (flow 4): done on Dec 26 2026, `e2e_network_cut.mts`. It loses the request, and then only the
+   answer, and checks that there is one sale and that the app says it isn't sent yet.
 
 **Decided (Dec 18 2026):** step 3 is done with a fixed test account and test company in `routero-pruebas`, which stays as the
 `test` project once the production one exists. Never against the production project.

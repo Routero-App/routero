@@ -7,7 +7,7 @@
        modulos:     { inventario, bloquearSinExistencias, entregas, cobros, impuestos, pedidoMinimo, preciosCliente,
                       cotizaciones, impresion, fotos, zonas, camiones, reportes, importar },
        vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [card ids, in order],
-                      ruta: { modo: "lista"|"zona", campos: { direccion, telefono, saldo, productos, notas } } },
+                      ruta: { modo: "lista"|"zona", campos: { direccion, telefono, saldo, notas } } },
        recibo:      { vendedor, zona, entrega, telefonoCliente, telefonoEmpresa, notas, desglosePagos, firma },
        aspecto:     { tema, fuente },
        campos:      { clientes: [campo], productos: [campo] }   // custom fields; campo = { id, etiqueta, tipo: "texto"|"numero"|"sino", requerido, activo } (see js/28-fields.js) }
@@ -95,13 +95,12 @@ LP.pers = (function () {
       ["zona", LP.t("pers.1i")],
     ];
   });
-  /** [key, name] — which data of each stop the driver sees. By default all but the products. */
+  /** [key, name] — which data of each stop the driver sees. The products aren't optional: without them the driver can't tell which cases to hand over. */
   var ROUTE_FIELDS = LP.i18n.vivo(function () {
     return [
       ["direccion", LP.t("pers.1j")],
       ["telefono", LP.t("pers.1k")],
       ["saldo", LP.t("pers.1l")],
-      ["productos", LP.t("pers.1m")],
       ["notas", LP.t("pers.1n")],
     ];
   });
@@ -158,7 +157,7 @@ LP.pers = (function () {
       d.vistas.inicio.push(x[0]);
     });
     ROUTE_FIELDS.forEach(function (x) {
-      d.vistas.ruta.campos[x[0]] = x[0] !== "productos";
+      d.vistas.ruta.campos[x[0]] = true;
     });
     RECEIPT_FIELDS.forEach(function (x) {
       d.recibo[x[0]] = true;

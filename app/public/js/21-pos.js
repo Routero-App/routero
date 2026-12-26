@@ -496,8 +496,7 @@
 
   function paintCustomer() {
     var c = customer() || { id: "CL-0000", nombre: LP.t("pos.33"), direccion: "", zona: "", formaPago: "" };
-    var balance = D.saldoCliente(c.id),
-      credit = D.customerCredit(c.id);
+    var balance = D.saldoCliente(c.id);
     var el = root.querySelector("#pos-cliente");
     if (!el) return;
     el.innerHTML =
@@ -512,28 +511,11 @@
         ? ""
         : balance > 0
           ? '<div class="rojo negrita sub">' + LP.t("com.e") + " " + U.dinero(balance) + " " + LP.t("pos.w") + "</div>"
-          : balance < 0
-            ? '<div class="verde negrita sub">' + LP.t("pos.x") + " " + U.dinero(-balance) + "</div>"
-            : "") +
+          : "") +
       (c.formaPago === "Solo efectivo" ? '<div class="mt-s">' + ui.insignia(LP.t("pos.y"), "peligro") + "</div>" : "") +
       '</div><span class="sub">' +
       LP.t("pos.z") +
-      "</span></button>" +
-      (credit > 0 && b.tipo === "venta" && mod("cobros")
-        ? '<label class="casilla aviso-caja info mt-s"><input type="checkbox" id="pos-afavor"' +
-          (b.aplicarFavor !== false ? " checked" : "") +
-          "> <span>" +
-          LP.t("pos.10") +
-          U.dinero(credit) +
-          LP.t("pos.11") +
-          "</span></label>"
-        : "");
-    var af = el.querySelector("#pos-afavor");
-    if (af)
-      af.onchange = function () {
-        b.aplicarFavor = af.checked;
-        change();
-      };
+      "</span></button>";
   }
 
   function paintTrucks() {
@@ -1444,8 +1426,7 @@
     }
     step.then(function (ok) {
       if (!ok) return;
-      var res,
-        applyCreditBalance = b.aplicarFavor !== false;
+      var res;
       try {
         var copy = U.clonar(b);
         copy.lineas.forEach(function (l) {
@@ -1465,10 +1446,6 @@
       res.avisos.forEach(function (a) {
         ui.toast(LP.t("pos.2m") + " " + a, { tipo: "aviso", ms: 6000 });
       });
-      if (res.venta.tipo === "venta" && applyCreditBalance && D.customerCredit(res.venta.clienteId) > 0) {
-        var applied = D.aplicarAFavor(res.venta.clienteId);
-        if (applied) ui.toast(LP.t("pos.2n") + " " + U.dinero(applied));
-      }
       ui.toast(
         res.venta.tipo === "cotizacion"
           ? LP.t("pos.2o") + " " + res.venta.cotizacion

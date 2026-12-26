@@ -409,7 +409,7 @@
           "</b></span>"
         : "") +
       "</div>" +
-      (modoChofer && routeField(true, "productos")
+      (modoChofer || !editsRoute // whoever plans the route opens the ticket; the driver can't, and needs to know which cases to hand over
         ? '<ul class="sub mt-s" data-ruta-productos>' +
           (v.lineas || [])
             .map(function (l) {

@@ -1962,37 +1962,47 @@ check("A payment split across two tickets generates one payment per ticket and s
   assert.equal(pl.recibo, "REC-00001");
   assert.ok(!pl.reciboProvisional);
   assert.equal(m.srv.t.ventas[a.venta.id].pagado_centavos + m.srv.t.ventas[b.venta.id].pagado_centavos, 2500);
+  // voiding one of the two sales takes only its part away, here and after the server's rows come back
+  function state() {
+    return [pl.anulado, pl.monto, pl.aplicaciones.length, m.D.pagos().length, m.D.salePayments(a.venta.id).length];
+  }
+  m.srv.desconectado = true;
+  m.D.anularVenta(a.venta.id, "El cliente canceló");
+  await asentar(m);
+  eq(state(), [false, 1500, 1, 1, 1]);
+  m.srv.desconectado = false;
+  await m.S.sincronizar();
+  await m.S.sincronizar();
+  assert.equal(ops(m).length, 0);
+  eq(state(), [false, 1500, 1, 1, 1], "the server's voided row neither voids the rest nor adds another payment");
 });
 
-check(
-  "Signed in, a payment larger than the tickets' balance is refused: the server keeps no customer credit",
-  async function () {
-    // tester, Dec 18: $100 against a $50 ticket with "leave $50 as credit" showed $100 until the sync; after a reload the
-    // receipt said $50 and the credit was gone, because only the amounts applied to tickets reach the server
-    var m = await start(newWorld());
-    m.srv.sembrar();
-    await m.S.sincronizar();
-    await reposo(m);
-    saleOf(m, 1);
-    await m.S.sincronizar();
-    var balance = m.D.saldoCliente(C1);
-    assert.ok(balance > 0);
-    var before = m.D.pagos().length;
-    assert.throws(function () {
-      m.D.registrarPago({ clienteId: C1, monto: balance + 5000, metodo: "Efectivo", aFavor: true });
-    }, /saldo a favor|customer credit/);
-    assert.equal(m.D.pagos().length, before, "nothing was saved");
-    assert.equal(
-      ops(m).filter(function (o) {
-        return o.accion === "abono.registrar";
-      }).length,
-      0
-    );
-    m.D.registrarPago({ clienteId: C1, monto: balance, metodo: "Efectivo" });
-    await m.S.sincronizar();
-    assert.equal(ops(m).length, 0, "the exact balance still goes through");
-  }
-);
+check("A payment larger than the tickets' balance is refused: there is no customer credit", async function () {
+  // tester, Dec 18: $100 against a $50 ticket with "leave $50 as credit" showed $100 until the sync; after a reload the
+  // receipt said $50 and the credit was gone, because only the amounts applied to tickets reach the server
+  var m = await start(newWorld());
+  m.srv.sembrar();
+  await m.S.sincronizar();
+  await reposo(m);
+  saleOf(m, 1);
+  await m.S.sincronizar();
+  var balance = m.D.saldoCliente(C1);
+  assert.ok(balance > 0);
+  var before = m.D.pagos().length;
+  assert.throws(function () {
+    m.D.registrarPago({ clienteId: C1, monto: balance + 5000, metodo: "Efectivo" });
+  }, /mayor que lo que debe|greater than what is owed/);
+  assert.equal(m.D.pagos().length, before, "nothing was saved");
+  assert.equal(
+    ops(m).filter(function (o) {
+      return o.accion === "abono.registrar";
+    }).length,
+    0
+  );
+  m.D.registrarPago({ clienteId: C1, monto: balance, metodo: "Efectivo" });
+  await m.S.sincronizar();
+  assert.equal(ops(m).length, 0, "the exact balance still goes through");
+});
 
 check(
   "Void: asks for a reason, waits for the sale, the server reverts and the inventory isn't counted twice",
@@ -2007,6 +2017,9 @@ check(
     await m.S.sincronizar();
     assert.equal(m.D.variante(V1).variante.existencias, 97, "their own sale isn't deducted again");
     assert.throws(function () {
+      m.D.anularPago(r.pago.id);
+    }, /anulando la venta/);
+    assert.throws(function () {
       m.D.anularVenta(r.venta.id, "  ");
     }, /motivo/);
     assert.equal(m.D.venta(r.venta.id).estado, "abierta", "the reason's refusal doesn't leave the sale half done");
@@ -2017,9 +2030,7 @@ check(
     assert.equal(ops(m).length, 1);
     assert.equal(ops(m)[0].accion, "venta.anular");
     assert.equal(m.D.variante(V1).variante.existencias, 100);
-    assert.throws(function () {
-      m.D.anularPago(r.pago.id);
-    }, /anulando la venta/);
+    assert.equal(m.D.pago(r.pago.id).anulado, true, "its payment is voided at once, as the server will do");
     m.srv.desconectado = false;
     await m.S.sincronizar();
     await m.S.sincronizar();

@@ -463,11 +463,7 @@
                 '<td class="num ' +
                 (s > 0 ? "rojo negrita" : "terc") +
                 '">' +
-                (s > 0
-                  ? U.dinero(s)
-                  : s < 0
-                    ? '<span class="verde">' + LP.t("pos.x") + " " + U.dinero(-s) + "</span>"
-                    : "—") +
+                (s > 0 ? U.dinero(s) : "—") +
                 "</td></tr>"
               );
             })
@@ -674,28 +670,13 @@
       '</span><span class="valor' +
       (balance > 0 ? " rojo" : " verde") +
       '">' +
-      (balance < 0 ? LP.t("pos.x") + " " + U.dinero(-balance) : U.dinero(balance)) +
+      U.dinero(balance) +
       "</span>" +
       '<span class="det">' +
       (balance > 0 ? LP.t("cli.1u") + " " + U.plural(days, LP.t("cli.1v"), LP.t("ini.j")) : LP.t("cli.1w")) +
-      (D.customerCredit(c.id) > 0 && balance >= 0
-        ? ' · <span class="verde negrita">' +
-          LP.t("cli.1x") +
-          " " +
-          U.dinero(D.customerCredit(c.id)) +
-          " " +
-          LP.t("cli.1y") +
-          "</span>"
-        : "") +
       "</span>" +
       (balance > 0 && LP.permisos.puede("cobro:registrar") && D.ventasCobrables(c.id).length
         ? '<button type="button" class="btn btn-ok mt-s" data-a="pago">' + IC.pagos + LP.t("ven.11") + "</button>"
-        : "") +
-      (D.customerCredit(c.id) > 0 && D.salesWithBalance(c.id).length
-        ? '<button type="button" class="btn btn-azul mt-s" data-a="afavor">' +
-          LP.t("pos.10") +
-          U.dinero(D.customerCredit(c.id)) +
-          ")</button>"
         : "") +
       "</div>" +
       '<div class="tarjeta indicador"><span class="etq">' +
@@ -918,26 +899,7 @@
           if (yes) ui.ir("pos/duplicar/" + last.id);
         });
       } else if (a === "pago") LP.pagosUI.registrar({ clienteId: c.id });
-      else if (a === "afavor") {
-        ui.confirmar(
-          LP.t("cli.2h") +
-            " " +
-            U.dinero(D.customerCredit(c.id)) +
-            " " +
-            LP.t("cli.2i") +
-            " " +
-            c.nombre +
-            " " +
-            LP.t("cli.2j"),
-          { titulo: LP.t("cli.2k"), textoSi: LP.t("cli.2l") }
-        ).then(function (yes) {
-          if (yes) {
-            var t = D.aplicarAFavor(c.id);
-            ui.toast(LP.t("cli.2m") + " " + U.dinero(t) + " " + LP.t("cli.2n"));
-            ui.refrescar();
-          }
-        });
-      } else if (a === "inactivo" || a === "reactivar") {
+      else if (a === "inactivo" || a === "reactivar") {
         ui.confirmar(a === "inactivo" ? "“" + c.nombre + LP.t("cli.2o") : "“" + c.nombre + LP.t("cli.2p"), {
           titulo: a === "inactivo" ? LP.t("cli.26") : LP.t("login.2l"),
           textoSi: a === "inactivo" ? LP.t("cli.26") : LP.t("login.2l"),

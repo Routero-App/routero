@@ -180,7 +180,7 @@ If your profile has **Change price at sale**, you can type a different price on 
 
 **Voiding a sale**
 
-Only profiles with the **Void sales** permission can void. Routero asks for a reason (at least 5 letters) and keeps it in the audit log. A voided sale stays in history, marked as voided. A sale already sent to Routero cannot be edited: void it and make a new one.
+Only profiles with the **Void sales** permission can void. Routero asks for a reason (at least 5 letters) and keeps it in the audit log. A voided sale stays in history, marked as voided. Its payments are voided with it and stay listed on the ticket. A sale already sent to Routero cannot be edited: void it and make a new one.
 
 **Collecting on old balances**
 
@@ -221,7 +221,7 @@ People with **Edit routes** build each day's route: pick the truck, the driver a
 
 **Driving the route (driver)**
 
-1. Open **Deliveries** (the driver view). The header shows how many stops are delivered so far.
+1. Open **Deliveries** (the driver view). The header shows how many stops are delivered so far, and each stop lists the products and cases to hand over.
 2. The first card is **Depart from**, with your base's address and an **Open in Maps** link. The last card is **Park at**.
 3. Each stop shows what your company chose: address, phone, balance, products and notes. Tap **Open in Maps** for directions.
 4. At the stop, deliver and tap **Mark delivered**. Enter who received it (Received by) and, if your company uses it, collect their signature. Tapped it by mistake? Use **Undo delivery**.

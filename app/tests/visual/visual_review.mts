@@ -577,9 +577,12 @@ class Revision {
     const url = await this.ev((id) => {
       const cfg = LP.datos.config(),
         sale = LP.datos.venta(id);
-      const payments = LP.datos
-        .salePayments(id)
-        .map((p: any) => ({ fecha: p.fecha, metodo: p.metodo, referencia: p.referencia, monto: p.monto }));
+      const payments = LP.datos.salePayments(id).map((x: any) => ({
+        fecha: x.pago.fecha,
+        metodo: x.pago.metodo,
+        referencia: x.pago.referencia,
+        monto: x.monto,
+      }));
       const l = LP.recibo.lineasVenta(sale, {
         config: cfg,
         pagos: payments,

@@ -208,11 +208,12 @@
    * }} PagoRecibo
    */
   /**
-   * ctx of lineasPago(). Balances (cents) are only printed if they come. ticketsProvisionales: by sale id,
+   * ctx of lineasPago(). Balances (cents) are only printed if they come; saldoTickets: by sale id, what that ticket still owed. ticketsProvisionales: by sale id,
    * true if its ticket is still provisional.
    * @typedef {Ctx & {
    *   saldoAnterior?: Numero,
    *   saldoActual?: Numero,
+   *   saldoTickets?: Record<string, Numero>,
    *   ticketsProvisionales?: Record<string, boolean>
    * }} CtxPago
    */
@@ -229,7 +230,8 @@
    *   telefono?: Texto,
    *   cajas?: Numero,
    *   cobrar?: Numero,
-   *   aviso?: Texto
+   *   aviso?: Texto,
+   *   productos?: Array<{ descripcion?: Texto, cajas?: Numero }>
    * }} Parada
    */
   /** @typedef {{ fecha?: Fecha, camion?: CamionRuta|null, paradas?: Array<Parada> }} DatosRuta */
@@ -349,6 +351,7 @@
       soda: LP.t("rec.g"),
       total: LP.t("rec.h"),
       pagos: LP.t("rec.i"),
+      pagosAnulados: LP.t("rec.pagosAnulados"),
       saldo: LP.t("rec.j"),
       articulos: LP.t("rec.k"),
       recibido: LP.t("rec.l"),
@@ -369,7 +372,7 @@
       metodo: LP.t("rec.u"),
       aplicadoA: LP.t("pag.1g"),
       colMonto: LP.t("pag.15"),
-      aFavor: LP.t("rec.v"),
+      faltaTicket: LP.t("rec.falta"),
       saldoAnterior: LP.t("rec.w"),
       saldoActual: LP.t("rec.x"),
       recibidoPor: LP.t("rec.y"),
@@ -1117,7 +1120,7 @@
     // 12. Payment breakdown (date, method, reference, amount) + Received / Change
     if (!isQuote && payments.length && opts("desglosePagos")) {
       add(E(1));
-      add(T(TEXTS.pagos));
+      add(T(voided ? TEXTS.pagosAnulados : TEXTS.pagos));
       payments.forEach(function (p) {
         add(par(shortDate(p.fecha) + " " + txt(LP.t.val(p.metodo)), money(p.monto), cols));
         if (p.referencia) add(T("  " + TEXTS.referencia + " " + txt(p.referencia)));
@@ -1198,11 +1201,7 @@
       else L.push(x);
     }
     var app = payment.aplicaciones || [];
-    var applied = app.reduce(function (s, a) {
-      return s + ent(a.monto);
-    }, 0);
-    var credit = ent(payment.monto) - applied;
-    var amounts = [money(payment.monto), money(ctx.saldoAnterior), money(ctx.saldoActual), money(credit)].concat(
+    var amounts = [money(payment.monto), money(ctx.saldoAnterior), money(ctx.saldoActual)].concat(
       app.map(function (a) {
         return money(a.monto);
       })
@@ -1238,7 +1237,8 @@
     add(E(1));
     // Tabla "Aplicado a": ticket | monto
     add(par(TEXTS.aplicadoA + " " + LP.t("rec.tk"), TEXTS.colMonto, cols, { inverso: true, negrita: true }));
-    var provTickets = ctx.ticketsProvisionales || {};
+    var provTickets = ctx.ticketsProvisionales || {},
+      left = ctx.saldoTickets || {};
     app.forEach(function (a) {
       add(
         par(
@@ -1247,8 +1247,9 @@
           cols
         )
       );
+      var rest = left[a.ventaId || ""];
+      if (rest !== undefined) add(par("  " + TEXTS.faltaTicket, money(rest), cols));
     });
-    if (credit > 0) add(par(TEXTS.aFavor, money(credit), cols));
     add(R("-"));
     if (ctx.saldoAnterior !== undefined) add(parTotal(TEXTS.saldoAnterior, money(ctx.saldoAnterior), cols, wM));
     if (ctx.saldoActual !== undefined)
@@ -1264,7 +1265,8 @@
 
   /**
    * Route sheet for a truck.
-   * datos = { fecha, camion:{nombre,capacidad}, paradas:[{orden,ticket,cliente,direccion,zona,telefono,cajas,cobrar,aviso}] }
+   * datos = { fecha, camion:{nombre,capacidad}, paradas:[{orden,ticket,cliente,direccion,zona,telefono,cajas,cobrar,aviso,
+   * productos:[{descripcion,cajas}]}] }
    * @param {DatosRuta|null} [data]
    * @param {Ctx|null} [ctx] { config, cols? }
    * @returns {Array<Linea>}
@@ -1313,6 +1315,9 @@
       var zt = [txt(p.zona), txt(p.telefono)].filter(Boolean).join("  Tel ");
       if (zt) add(T(zt));
       add(par(TEXTS.cajas + " " + integer(p.cajas), TEXTS.cobrar + " " + money(p.cobrar), cols, { negrita: true }));
+      (p.productos || []).forEach(function (x) {
+        add(T("  " + integer(x.cajas) + " x " + txt(x.descripcion)));
+      });
       if (p.aviso) add(T(LP.t("rec.19") + " " + txt(p.aviso)));
       add(T(TEXTS.entregadoCasilla));
       add(R("-"));

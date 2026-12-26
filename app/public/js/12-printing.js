@@ -57,11 +57,9 @@ LP.impresion = (function () {
   /* ---------------- Data of each document ---------------- */
 
   function saleCtx(v, cfg) {
-    var payments = D.salePayments(v.id).map(function (p) {
-      var a = p.aplicaciones.filter(function (x) {
-        return x.ventaId === v.id;
-      })[0];
-      var o = { fecha: p.fecha, metodo: p.metodo, referencia: p.referencia, monto: a ? a.monto : p.monto };
+    var payments = D.salePayments(v.id).map(function (x) {
+      var p = x.pago;
+      var o = { fecha: p.fecha, metodo: p.metodo, referencia: p.referencia, monto: x.monto };
       if (p.recibido) o.recibido = p.recibido;
       return o;
     });
@@ -91,6 +89,9 @@ LP.impresion = (function () {
           cajas: D.cajasVenta(v),
           cobrar: Math.max(0, D.saldoVenta(v)),
           aviso: notices,
+          productos: v.lineas.map(function (l) {
+            return { descripcion: l.descripcion, cajas: l.cajas };
+          }),
         };
       }),
     };
@@ -149,9 +150,7 @@ LP.impresion = (function () {
     if (doc.tipo === "pago") {
       var p = D.pago(doc.id);
       if (!p) throw new Error(LP.t("imp.4"));
-      var current = D.saldoCliente(p.clienteId);
-      var previous = p.saldoAnterior !== undefined ? p.saldoAnterior : current + p.monto;
-      var later = p.saldoPosterior !== undefined ? p.saldoPosterior : current;
+      var balances = D.paymentBalances(p);
       var provisionalOnes = {};
       p.aplicaciones.forEach(function (a) {
         var vt = D.venta(a.ventaId);
@@ -161,8 +160,9 @@ LP.impresion = (function () {
         cfg: cfg,
         lineas: LP.recibo.lineasPago(p, {
           config: cfg,
-          saldoAnterior: previous,
-          saldoActual: later,
+          saldoAnterior: balances.anterior,
+          saldoActual: balances.posterior,
+          saldoTickets: balances.tickets,
           cols: cols,
           ticketsProvisionales: provisionalOnes,
         }),
@@ -559,8 +559,15 @@ LP.impresion = (function () {
             "</td><td><b>" +
             esc(p.cliente) +
             "</b><br>" +
-            esc(p.direccion) +
-            (p.telefono ? "<br>" + esc(p.telefono) : "") +
+            [p.direccion, p.telefono]
+              .concat(
+                p.productos.map(function (x) {
+                  return x.cajas + " x " + x.descripcion;
+                })
+              )
+              .filter(Boolean)
+              .map(esc)
+              .join("<br>") +
             "</td><td>" +
             esc(p.zona) +
             "</td><td class=n>" +

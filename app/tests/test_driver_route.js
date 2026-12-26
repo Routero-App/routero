@@ -123,7 +123,7 @@ var m = mundo(),
   h = m.render("2026-11-20");
 assert.deepEqual(order(h), ["a", "b", "c", "d"]);
 assert(h.includes("Calle secreta a") && h.includes("215555a") && h.includes("$123.45") && h.includes("Cuidado"));
-assert(!h.includes("data-ruta-productos"));
+assert.equal(h.split("data-ruta-productos").length - 1, 4, "every stop lists its products");
 assert(h.includes('data-ruta-vista="lista"'));
 assert.deepEqual(m.lecturas[0], ["2026-11-20", "cam1"]);
 console.log("✓ Default route keeps order, data and daily/truck filter");
@@ -138,7 +138,7 @@ console.log("✓ Groups by the company's zones and keeps the order within each z
 
 m.config.vistas.ruta = {
   modo: "lista",
-  campos: { direccion: false, telefono: false, saldo: false, notas: false, productos: true },
+  campos: { direccion: false, telefono: false, saldo: false, notas: false },
 };
 h = m.render("2026-11-20");
 ["Calle secreta", "215555", "$123.45", "A cobrar:", "Cuidado", "8 AM", "Nota a", ">Mapa</a>"].forEach(function (s) {
@@ -155,11 +155,10 @@ console.log(
   "✓ Optional fields are hidden, products escape HTML and do not reveal prices; collection respects permissions"
 );
 
-m.config.vistas.ruta = { modo: "mapa", campos: { direccion: "false", productos: "true" } };
+m.config.vistas.ruta = { modo: "mapa", campos: { direccion: "false" } };
 h = m.render();
 assert(h.includes('data-ruta-vista="lista"'));
 assert(h.includes("Calle secreta"));
-assert(!h.includes("data-ruta-productos"));
 m.config.vistas.ruta = null;
 assert(m.render().includes('data-ruta-vista="lista"'));
 m.entregas = [];
@@ -173,7 +172,7 @@ m.cobrar = true;
 // Same view from the company's customization (config.personalizacion.vistas.ruta); it wins over config.vistas.ruta
 m.config.vistas = { ruta: { modo: "zona", campos: { telefono: false } } };
 m.config.personalizacion = {
-  vistas: { ruta: { modo: "lista", campos: { telefono: false, direccion: false, productos: true } } },
+  vistas: { ruta: { modo: "lista", campos: { telefono: false, direccion: false } } },
 };
 h = m.render("2026-11-20");
 assert(h.includes('data-ruta-vista="lista"'));
@@ -184,7 +183,7 @@ assert(h.includes("Producto &lt;especial&gt;"));
 m.config.personalizacion = { vistas: { ruta: { modo: "zona" } } };
 h = m.render("2026-11-20");
 assert.deepEqual(order(h), ["b", "a", "c", "d"]);
-assert(h.includes("215555a") && !h.includes("Producto &lt;"));
+assert(h.includes("215555a"));
 m.config.personalizacion = { vistas: { ruta: { modo: "mapa", campos: { saldo: "no" } } } };
 h = m.render("2026-11-20");
 assert(h.includes('data-ruta-vista="lista"') && h.includes("$123.45"));

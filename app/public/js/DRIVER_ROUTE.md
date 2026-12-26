@@ -10,7 +10,6 @@ config.vistas.ruta = {
     direccion: true,
     telefono: true,
     saldo: true,
-    productos: false,
     notas: true
   }
 };
@@ -24,13 +23,16 @@ The keys are stored company settings, so they stay Spanish.
 | `campos.direccion` | Address and link to the external map; also the address in the delivery dialog                           | `true`  |
 | `campos.telefono`  | The stop's phone number                                                                                 | `true`  |
 | `campos.saldo`     | Balance on the card, the amount on the Collect button and the summary in the delivery dialog            | `true`  |
-| `campos.productos` | Description and quantity per line, without prices or costs                                              | `false` |
 | `campos.notas`     | The customer's notice, receiving hours and the delivery note                                            | `true`  |
 
 The fields take booleans. A missing, partial or invalid configuration keeps the defaults.
 The grouped view doesn't store a different order or change sales or routes. Zones that aren't configured appear after the configured ones.
 The selected date and truck are kept, the visible numbering is consecutive and the general Deliveries screen keeps its layout.
 The built-in map is still pending; the existing external link depends on the address being visible.
+
+Every stop always lists its products with their cases, without prices or costs: the driver can't open the ticket, and the load list
+only gives the truck's totals. It is not an option (Dec 26 2026). The same list is on the general Deliveries screen for whoever can't edit
+the route, and on the printed route sheet (thermal and Letter).
 
 These options control presentation, not authorization. Profiles and the server's rules still limit the available routes and actions.
 Hiding the balance doesn't revoke the permission to collect: whoever has it can open the payment form, which shows the amounts needed.

@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 25 2026, three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 26 2026, Leo's four reports (section "Leo's reports" below), on `test`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -253,6 +253,16 @@ Motion 15.0.3, 31.0 KB or 3.3 KB in its mini version, MIT; Anime.js 5.1.0, 14.5 
 **Not applied, for when it hurts:** (a) the driver's sync reads a whole year of routes each time (59 ms today); (b) a company with 20,000
 sales still waits about 13 s on a slow phone the first time it opens: going lower means loading old sales later, a change of
 architecture; (c) Payments draws every debtor without pages. Not tested: a real phone, Safari, and the hosted server.
+
+## Leo's reports of Dec 22 and 23 (Dec 26 2026)
+
+- **The driver couldn't tell which cases go to each stop.** The list existed but was off by default in Customize. Now every stop shows it
+  always, and so does the printed route sheet; the option is gone.
+- **Customer credit removed everywhere** (it was decided on Dec 21 that Routero doesn't keep it): the card and the list in Payments, the
+  customer's page, the point of sale and the receipts.
+- **Payment receipts said the wrong balance.** With two payments, the first one showed "Current balance: $0.00": it was worked out from
+  today's balance. Now it is the balance of that moment, plus "Left to pay" per ticket (`paymentBalances()` in `01-store.js`).
+- **A voided ticket lists the payments that were voided with it**, on the receipt and on the sale's page.
 
 ## Load test with 1,000 people (Dec 24 and 25 2026)
 

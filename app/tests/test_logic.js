@@ -332,7 +332,7 @@ check("Void: returns inventory, the number is not reused", function () {
     igual(r3.venta.ticket, 25372);
   });
 });
-check("Payments: applied to the oldest tickets first; does not exceed without 'a favor'", function () {
+check("Payments: applied to the oldest tickets first; more than what is owed is refused", function () {
   var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -359,15 +359,16 @@ check("Payments: applied to the oldest tickets first; does not exceed without 'a
     );
     lanza(function () {
       D.registrarPago({ clienteId: "CL-1002", monto: 20000, metodo: "Cheque" });
-    }, "a favor");
+    }, "mayor que lo que debe");
     var p = D.registrarPago({ clienteId: "CL-1002", monto: 12000, metodo: "Cheque", referencia: "1234" });
     igual(p.recibo, "REC-01001");
-    igual(p.saldoAnterior, 15000);
-    igual(p.saldoPosterior, 3000);
+    var first = D.paymentBalances(p);
+    igual([first.anterior, first.posterior], [15000, 3000]);
+    igual([first.tickets[a.id], first.tickets[b.id]], [0, 3000]);
     igual(D.paymentState(a), "Pagado");
     igual(D.saldoVenta(b), 3000);
-    var p2 = D.registrarPago({ clienteId: "CL-1002", monto: 5000, metodo: "Zelle", aFavor: true });
-    igual(D.saldoCliente("CL-1002"), -2000, "2000 a favor");
+    var p2 = D.registrarPago({ clienteId: "CL-1002", monto: 3000, metodo: "Zelle" });
+    igual(D.saldoCliente("CL-1002"), 0);
     D.anularPago(p2.id);
     igual(D.saldoCliente("CL-1002"), 3000);
     D.anularPago(p.id);
@@ -713,29 +714,117 @@ check(
     });
   }
 );
-check("aplicarAFavor(): the payment of a voided ticket is applied to the open ticket", function () {
-  var LP = newContext(),
-    D = LP.datos;
-  return D.iniciar().then(function () {
-    var c = varDe(LP, "Coca-Cola");
-    var a = D.registrarVenta(
-      { tipo: "venta", clienteId: "CL-1003", lineas: [line(LP, c, 1, 5000)] },
-      { metodo: "Efectivo", recibido: 2000 }
-    ).venta;
-    D.anularVenta(a.id);
-    var b = D.registrarVenta(
-      { tipo: "venta", clienteId: "CL-1003", lineas: [line(LP, c, 1, 7000)] },
-      { metodo: "Crédito" }
-    ).venta;
-    igual(D.customerCredit("CL-1003"), 2000);
-    igual(D.saldoVenta(b), 7000);
-    igual(D.aplicarAFavor("CL-1003"), 2000);
-    igual(D.saldoVenta(b), 5000);
-    igual(D.customerCredit("CL-1003"), 0);
-    igual(D.saldoCliente("CL-1003"), 5000);
-  });
-});
-check("receivables() says the same as asking customer by customer: partial, voided, credit, nothing owed", function () {
+check(
+  "Payment receipts: each one keeps the balance of its moment, also when the payments come from the server",
+  function () {
+    // tester, Dec 23: a $69 ticket paid with $60 and then $9; the first receipt said "Previous balance $60, Current balance $0"
+    var LP = newContext(),
+      D = LP.datos;
+    return D.iniciar().then(function () {
+      var x = varDe(LP, "Coca-Cola");
+      function sell(price, at) {
+        var v = D.registrarVenta(
+          { tipo: "venta", clienteId: "CL-1003", lineas: [line(LP, x, 1, price)] },
+          { metodo: "Crédito" }
+        ).venta;
+        v.fecha = at;
+        return v;
+      }
+      function pay(sales, at) {
+        var p = D.registrarPago({
+          clienteId: "CL-1003",
+          monto: sales.reduce(function (s, y) {
+            return s + y[1];
+          }, 0),
+          metodo: "Efectivo",
+          aplicaciones: sales.map(function (y) {
+            return { ventaId: y[0].id, ticket: y[0].ticket, monto: y[1] };
+          }),
+        });
+        p.fecha = at;
+        return p;
+      }
+      function balances(p) {
+        var r = D.paymentBalances(p);
+        return [r.anterior, r.posterior].concat(
+          p.aplicaciones.map(function (a) {
+            return r.tickets[a.ventaId];
+          })
+        );
+      }
+      var a = sell(6900, "2026-12-22T20:00:00.000Z");
+      var p1 = pay([[a, 6000]], "2026-12-22T23:57:00.000Z"),
+        p2 = pay([[a, 900]], "2026-12-22T23:57:30.000Z");
+      igual(balances(p1), [6900, 900, 900], "first payment: $9 left");
+      igual(balances(p2), [900, 0, 0]);
+      // later sales and payments don't rewrite the earlier receipts
+      var b = sell(5000, "2026-12-23T10:00:00.000Z"),
+        c = sell(2000, "2026-12-23T11:00:00.000Z");
+      var p3 = pay(
+        [
+          [b, 1000],
+          [c, 500],
+        ],
+        "2026-12-23T12:00:00.000Z"
+      );
+      igual(balances(p1), [6900, 900, 900]);
+      igual(balances(p3), [7000, 5500, 4000, 1500]);
+      // voiding a sale later leaves the receipts of before as they were, and the later ones without that sale
+      D.anularVenta(b.id, "prueba");
+      D.venta(b.id).anuladaEn = p3.aplicacionesAnuladas[0].anuladoEn = "2026-12-23T13:00:00.000Z";
+      var p4 = pay([[c, 1500]], "2026-12-23T14:00:00.000Z");
+      igual(balances(p1), [6900, 900, 900]);
+      igual(D.paymentBalances(p3).anterior, 7000);
+      igual(balances(p4), [1500, 0, 0]);
+    });
+  }
+);
+check(
+  "Voiding a sale voids its payments; a payment over two tickets only loses that part; undoing it puts them back",
+  function () {
+    var LP = newContext(),
+      D = LP.datos;
+    return D.iniciar().then(function () {
+      var x = varDe(LP, "Coca-Cola");
+      function sell(info) {
+        return D.registrarVenta({ tipo: "venta", clienteId: "CL-1003", lineas: [line(LP, x, 1, 5000)] }, info);
+      }
+      var one = sell({ metodo: "Efectivo", recibido: 2000 }),
+        a = one.venta,
+        b = sell({ metodo: "Crédito" }).venta;
+      var both = D.registrarPago({
+        clienteId: "CL-1003",
+        monto: 4000,
+        metodo: "Zelle",
+        aplicaciones: [
+          { ventaId: a.id, ticket: a.ticket, monto: 3000 },
+          { ventaId: b.id, ticket: b.ticket, monto: 1000 },
+        ],
+      });
+      function onTicket(v) {
+        return D.salePayments(v.id).map(function (y) {
+          return [y.pago.id, y.monto];
+        });
+      }
+      var list = [
+        [one.pago.id, 2000],
+        [both.id, 3000],
+      ];
+      igual(onTicket(a), list);
+      D.anularVenta(a.id, "prueba");
+      igual(one.pago.anulado, true);
+      igual([both.anulado, both.monto, both.aplicaciones.length], [false, 1000, 1]);
+      igual([D.salePaid(a.id), D.salePaid(b.id), D.saldoCliente("CL-1003")], [0, 1000, 4000]);
+      igual(onTicket(a), list, "the voided ticket still lists what had been paid");
+      igual(onTicket(b), [[both.id, 1000]]);
+      a.anuladaAqui = true;
+      a.previaAnulacion = { estado: "abierta", anuladaEn: null, motivoAnulacion: "" };
+      igual(D.revertVoid(a.id), true);
+      igual([one.pago.anulado, both.monto, D.salePaid(a.id), D.salePaid(b.id)], [false, 4000, 5000, 1000]);
+    });
+  }
+);
+check("receivables() says the same as asking customer by customer: partial, voided, nothing owed", function () {
   var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -758,12 +847,11 @@ check("receivables() says the same as asking customer by customer: partial, void
     D.registrarPago({ clienteId: cs[0].id, monto: 100, metodo: "Efectivo" });
     D.anularVenta(sell(cs[1], 3, "2026-11-01").id, "test");
     var paid = sell(cs[2], 1, "2026-11-02");
-    D.registrarPago({ clienteId: cs[2].id, monto: paid.total + 500, metodo: "Efectivo", aFavor: true });
+    D.registrarPago({ clienteId: cs[2].id, monto: paid.total, metodo: "Efectivo" });
     var owes = D.receivables();
     D.clientes().forEach(function (c) {
       var r = owes(c.id);
       igual(r.saldo, D.saldoCliente(c.id), "saldo " + c.id);
-      igual(r.favor, D.customerCredit(c.id), "favor " + c.id);
       igual(r.dias, D.customerAge(c.id), "dias " + c.id);
       igual(r.cobrable, D.ventasCobrables(c.id).length > 0, "cobrable " + c.id);
       igual(
@@ -777,7 +865,7 @@ check("receivables() says the same as asking customer by customer: partial, void
       );
     });
     igual(owes(cs[0].id).ventas.length, 2);
-    igual(owes(cs[2].id).favor, 500);
+    igual(owes(cs[2].id).saldo, 0);
     cierto(owes(cs[1].id).saldo === 0, "a voided sale is not owed");
   });
 });

@@ -87,17 +87,6 @@
         (c.formaPago === "Solo efectivo"
           ? '<div class="aviso-caja peligro mt-s">' + IC.alerta + "<span>" + LP.t("pag.5") + "</span></div>"
           : "") +
-        (D.customerCredit(c.id) > 0 && tickets.length
-          ? '<div class="aviso-caja info mt-s"><span>' +
-            LP.t("cli.1x") +
-            " " +
-            U.dinero(D.customerCredit(c.id)) +
-            " " +
-            LP.t("pag.6") +
-            '</span><button type="button" class="btn btn-chico" id="rp-afavor">' +
-            LP.t("pag.7") +
-            "</button></div>"
-          : "") +
         '<div class="rejilla r2 mt"><div class="campo"><label for="rp-monto">' +
         LP.t("pos.s") +
         '</label><div class="entrada-dinero"><input id="rp-monto" inputmode="decimal" placeholder="0.00" style="font-size:1.5rem;font-weight:800;min-height:60px" data-autofocus></div>' +
@@ -142,8 +131,7 @@
         { texto: LP.t("pag.e"), clase: "btn-primario", id: "rp-guardar", accion: save },
       ],
     });
-    var el = m.el,
-      inRoutero = !!(LP.syncEntidad && LP.syncEntidad.activo());
+    var el = m.el;
     function paintTickets() {
       el.querySelector("#rp-tickets").innerHTML = tickets.length
         ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>' +
@@ -181,7 +169,7 @@
             })
             .join("") +
           "</tbody></table></div>"
-        : '<p class="sub">' + LP.t(inRoutero ? "pag.sinTickets" : "pag.f") + "</p>";
+        : '<p class="sub">' + LP.t("pag.sinTickets") + "</p>";
     }
     function applied() {
       return Object.keys(st.apps).reduce(function (s, k) {
@@ -194,9 +182,8 @@
         used = applied();
       if (!amount) return LP.t("pag.n");
       if (used > amount) return LP.t("pag.h");
-      // Routero keeps a payment only as amounts applied to tickets: a leftover would vanish on the next sync (tester, Dec 18)
-      if (inRoutero && amount > used)
-        return LP.t("pag.sinCredito", { sobra: U.dinero(amount - used), max: U.dinero(used) });
+      // a payment is kept only as amounts applied to tickets: a leftover would vanish on the next sync (tester, Dec 18)
+      if (amount > used) return LP.t("pag.sobra", { sobra: U.dinero(amount - used), max: U.dinero(used) });
       return "";
     }
     function summary() {
@@ -205,32 +192,13 @@
       var amount = st.monto || 0,
         extra = amount - used;
       var h = '<div class="t-fila"><span>' + LP.t("pag.g") + '</span><b class="num">' + U.dinero(used) + "</b></div>";
-      var withoutCredit = inRoutero && extra > 0;
       if (used > amount) h += '<div class="aviso-caja peligro">' + LP.t("pag.h") + "</div>";
-      else if (extra > 0 && !withoutCredit)
-        h +=
-          '<div class="aviso-caja aviso">' +
-          IC.alerta +
-          '<span style="flex:1">' +
-          LP.t("pag.i") +
-          " " +
-          U.dinero(extra) +
-          " " +
-          LP.t("pag.j") +
-          "</span></div>" +
-          '<label class="casilla mt-s"><input type="checkbox" id="rp-favor"> ' +
-          LP.t("pag.k") +
-          " " +
-          U.dinero(extra) +
-          " " +
-          LP.t("pag.l") +
-          "</label>";
       var box = el.querySelector("#rp-resumen");
       box.innerHTML = h;
-      if (withoutCredit) {
+      if (extra > 0) {
         var av = document.createElement("div");
         av.classList.add("aviso-caja", "peligro");
-        av.id = "rp-sin-credito";
+        av.id = "rp-sobra";
         var tx = document.createElement("span");
         tx.textContent = pending();
         av.append(tx);
@@ -278,16 +246,6 @@
       el.querySelector("#rp-ref-c").classList.toggle("oculto", st.metodo === "Efectivo");
     });
     el.querySelector("#rp-ref-c").classList.add("oculto");
-    var bf = el.querySelector("#rp-afavor");
-    if (bf)
-      bf.onclick = function () {
-        var t = D.aplicarAFavor(c.id);
-        ui.toast(LP.t("cli.2m") + " " + U.dinero(t) + " " + LP.t("pag.m"));
-        m.cerrar();
-        if (D.saldoCliente(c.id) > 0) register(op);
-        else if (op.alTerminar) op.alTerminar();
-        else ui.refrescar();
-      };
     if (op.ventaId) {
       // from a ticket: its balance is proposed
       var vt = D.venta(op.ventaId);
@@ -311,7 +269,6 @@
         .map(function (v) {
           return { ventaId: v.id, ticket: v.ticket, monto: st.apps[v.id] };
         });
-      var credit = el.querySelector("#rp-favor");
       var p;
       try {
         p = D.registrarPago({
@@ -321,7 +278,6 @@
           referencia: el.querySelector("#rp-ref").value.trim(),
           nota: el.querySelector("#rp-nota").value.trim(),
           aplicaciones: apps,
-          aFavor: credit ? credit.checked : false,
         });
       } catch (e) {
         ui.toast(e.message, { tipo: "aviso", ms: 5000 });
@@ -349,18 +305,12 @@
   function main(el) {
     var debtors = [],
       portfolio = 0,
-      credit = 0,
-      withCredit = [],
       owes = D.receivables();
     D.clientes().forEach(function (c) {
       var x = owes(c.id);
       if (x.saldo > 0) {
         portfolio += x.saldo;
         debtors.push({ c: c, s: x.saldo, d: x.dias, n: x.ventas.length, cobrable: x.cobrable });
-      }
-      if (x.favor > 0) {
-        credit += x.favor;
-        withCredit.push({ c: c, f: x.favor, abiertos: x.ventas.length });
       }
     });
     debtors.sort(function (a, b) {
@@ -384,7 +334,7 @@
         return s + x.s;
       }, 0);
     var h =
-      '<div class="rejilla r3"><div class="tarjeta indicador"><span class="etq">' +
+      '<div class="rejilla r2"><div class="tarjeta indicador"><span class="etq">' +
       LP.t("pag.q") +
       '</span><span class="valor rojo">' +
       U.dinero(portfolio) +
@@ -399,11 +349,6 @@
       (expired ? " rojo" : "") +
       '">' +
       U.dinero(expired) +
-      "</span></div>" +
-      '<div class="tarjeta indicador"><span class="etq">' +
-      LP.t("pag.s") +
-      '</span><span class="valor verde">' +
-      U.dinero(credit) +
       "</span></div></div>";
     h +=
       '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
@@ -444,42 +389,6 @@
           "</div>"
         : "") +
       "</div>";
-    if (withCredit.length) {
-      h +=
-        '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
-        LP.t("pag.x") +
-        '</h3><span class="sub">' +
-        LP.t("pag.y") +
-        '</span></div><div class="lista-filas">' +
-        withCredit
-          .map(function (x) {
-            return (
-              '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' +
-              esc(x.c.id) +
-              '">' +
-              esc(LP.t.val(x.c.nombre)) +
-              '</a><div class="sub">' +
-              (x.abiertos
-                ? U.plural(x.abiertos, LP.t("pl.ticket_abierto"), LP.t("pl.tickets_abiertos"))
-                : LP.t("pag.z")) +
-              '</div></div><span class="verde negrita num" style="font-size:1.125rem">' +
-              LP.t("pos.x") +
-              " " +
-              U.dinero(x.f) +
-              "</span>" +
-              (x.abiertos
-                ? '<button type="button" class="btn btn-azul" data-afavor="' +
-                  esc(x.c.id) +
-                  '">' +
-                  LP.t("cli.2l") +
-                  "</button>"
-                : "") +
-              "</div>"
-            );
-          })
-          .join("") +
-        "</div></div>";
-    }
     h +=
       '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
       LP.t("pag.10") +
@@ -617,12 +526,6 @@
     ui.al(el, "click", "[data-cobrar]", function (b) {
       register({ clienteId: b.getAttribute("data-cobrar") });
     });
-    ui.al(el, "click", "[data-afavor]", function (b) {
-      var id = b.getAttribute("data-afavor");
-      var t = D.aplicarAFavor(id);
-      ui.toast(LP.t("cli.2m") + " " + U.dinero(t) + " " + LP.t("cli.2i") + " " + D.cliente(id).nombre);
-      ui.refrescar();
-    });
     ui.al(el, "click", "tr[data-pago]", function (tr) {
       ui.ir("pagos/recibo/" + tr.getAttribute("data-pago"));
     });
@@ -701,39 +604,22 @@
       '<div class="tarjeta"><h3>' +
       LP.t("pag.1g") +
       '</h3><div class="lista-filas mt-s">' +
-      (p.aplicaciones.length
-        ? p.aplicaciones
-            .map(function (a) {
-              return (
-                '<a class="fila-lista" href="#/ventas/' +
-                esc(a.ventaId) +
-                '"><span class="crece negrita">' +
-                LP.t("alm.n") +
-                a.ticket +
-                ui.provisional((D.venta(a.ventaId) || {}).ticketProvisional) +
-                '</span><span class="num negrita">' +
-                U.dinero(a.monto) +
-                "</span></a>"
-              );
-            })
-            .join("")
-        : '<p class="sub">' + LP.t("pag.1h") + "</p>") +
+      p.aplicaciones
+        .map(function (a) {
+          return (
+            '<a class="fila-lista" href="#/ventas/' +
+            esc(a.ventaId) +
+            '"><span class="crece negrita">' +
+            LP.t("alm.n") +
+            a.ticket +
+            ui.provisional((D.venta(a.ventaId) || {}).ticketProvisional) +
+            '</span><span class="num negrita">' +
+            U.dinero(a.monto) +
+            "</span></a>"
+          );
+        })
+        .join("") +
       "</div>" +
-      (p.monto >
-      p.aplicaciones.reduce(function (s, a) {
-        return s + a.monto;
-      }, 0)
-        ? '<p class="verde negrita mt-s">' +
-          LP.t("pag.1i") +
-          " " +
-          U.dinero(
-            p.monto -
-              p.aplicaciones.reduce(function (s, a) {
-                return s + a.monto;
-              }, 0)
-          ) +
-          "</p>"
-        : "") +
       "</div></div>";
     ui.al(el, "click", "[data-a]", function (b) {
       if (b.getAttribute("data-a") === "ver") LP.impresion.vistaPrevia({ tipo: "pago", id: p.id });

@@ -1440,7 +1440,7 @@ LP.syncEntidad = (function () {
     for (var i = 0; i < l.length; i++)
       if (
         l[i].id === id ||
-        l[i].aplicaciones.some(function (a) {
+        l[i].aplicaciones.concat(l[i].aplicacionesAnuladas || []).some(function (a) {
           return a.pagoId === id;
         })
       )
@@ -2031,21 +2031,10 @@ LP.syncEntidad = (function () {
         )
           delete p.reciboProvisional;
       }
-      if (row.estado === "anulado" && !p.anulado) {
-        if (p.aplicaciones.length <= 1) {
-          p.anulado = true;
-          p.anuladoEn = row.anulado_en;
-        } else {
-          // collection split over several tickets: only this ticket's part is voided
-          var part = p.aplicaciones.filter(function (a) {
-            return a.pagoId === f.id;
-          })[0];
-          if (part) {
-            p.aplicaciones.splice(p.aplicaciones.indexOf(part), 1);
-            p.monto -= part.monto;
-            p.aplicacionesAnuladas = (p.aplicacionesAnuladas || []).concat([part]);
-          }
-        }
+      if (row.estado === "anulado") {
+        D().voidPaymentParts(p, row.anulado_en, function (a) {
+          return (a.pagoId || p.id) === f.id;
+        });
       }
       T.pagos = true;
     },

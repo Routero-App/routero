@@ -465,7 +465,7 @@ function samplePayment() {
     nota: "Pago completo",
     vendedor: "Sofía R.",
     aplicaciones: [
-      { ventaId: "v1", ticket: 25370, monto: 12000000 },
+      { ventaId: "v1", ticket: 25370, monto: 12045678 },
       { ventaId: "v2", ticket: 25371, monto: 300000 },
     ],
     anulado: false,
@@ -486,6 +486,10 @@ function sampleRoute() {
         cajas: 8,
         cobrar: 14132,
         aviso: "",
+        productos: [
+          { descripcion: "Coca-Cola Latas 12 oz 24 ct", cajas: 5 },
+          { descripcion: NOMBRE80 + " " + PALABRA_LARGA, cajas: 3 },
+        ],
       },
       {
         orden: 2,
@@ -514,7 +518,12 @@ function cargaEjemplo() {
   };
 }
 check("lineasPago: datos, aplicado a, saldos, firma, doble ancho", function () {
-  var L = R.lineasPago(samplePayment(), { config: CONFIG, saldoAnterior: 12500000, saldoActual: 154322 });
+  var L = R.lineasPago(samplePayment(), {
+    config: CONFIG,
+    saldoAnterior: 12500000,
+    saldoActual: 154322,
+    saldoTickets: { v1: 900 },
+  });
   var t = textOf(L, 42);
   [
     "RECIBO DE PAGO",
@@ -540,7 +549,7 @@ check("lineasPago: datos, aplicado a, saldos, firma, doble ancho", function () {
   });
   cierto(/Monto recibido:\s+\$123,456\.78$/m.test(t), "monto");
   cierto(/Saldo actual:\s+\$1,543\.22$/m.test(t), "saldo actual");
-  cierto(/A favor del cliente:\s+\$456\.78$/m.test(t), "a favor");
+  cierto(/^Ticket 25370.*\n  Falta por pagar:\s+\$9\.00$/m.test(t), "left on the ticket");
   var title = L.filter(function (l) {
     return l.texto === "RECIBO DE PAGO";
   })[0];
@@ -555,6 +564,7 @@ check("lineasRuta: stops, totals and capacity overflow", function () {
   cierto(t.indexOf("HOJA DE RUTA") >= 0 && /Camion:\s+Camión 1$/m.test(t), "encabezado");
   cierto(/Fecha:\s+viernes 11\/13\/2026$/m.test(t), "fecha");
   cierto(/^#1\s+Ticket 25370$/m.test(t) && /^#2\s+Ticket 25371$/m.test(t), "paradas");
+  cierto(/^ *5 x Coca-Cola Latas 12 oz 24 ct$/m.test(t), "the driver sees which cases go to each stop");
   cierto(/Total de cajas:\s+468$/m.test(t), "total cajas");
   cierto(/Total a cobrar:\s+\$123,598\.10$/m.test(t), "total a cobrar");
   cierto(t.indexOf("EXCEDE LA CAPACIDAD POR 18 CAJAS") >= 0, "exceso");

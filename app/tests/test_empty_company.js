@@ -326,7 +326,7 @@ check("Test material: generic, local, marked demo, with no server operations or 
   D.guardarCliente(realCustomers(D)[0]);
   D.recibirMercancia([{ varianteId: v1.id, cajas: 3, costo: 100 }], "entrada de prueba");
   D.ajustarExistencia(v1.id, 50, "conteo");
-  D.registrarPago({ clienteId: realCustomers(D)[1].id, monto: 100, metodo: "Efectivo", aFavor: true });
+  D.registrarPago({ clienteId: r.venta.clienteId, monto: 100, metodo: "Efectivo" });
   assert.equal(D.pagos()[D.pagos().length - 1].demo, true);
   D.anularVenta(r.venta.id, "prueba");
   D.actualizarEntrega(D.ventas()[0].id, { estado: "entregado" });

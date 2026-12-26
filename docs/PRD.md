@@ -47,8 +47,9 @@ delivery are the second step (Distribution). Between two similar jobs, the one t
 4. **Delivery.** Dispatch builds the day's route per truck and driver, with ordered stops (`26-deliveries.js`); the driver sees
    their route, marks it delivered or an issue, takes a photo and gets a signature (`11-common.js` `firma()`).
 5. **Collection.** Partial or full payments per sale, with their own receipt and voiding (`27-payments.js`); balance per customer
-   (`23-customers.js`). With a Routero session there is no credit balance: a payment cannot exceed what the tickets owe, because
-   the server only stores what is applied to each ticket (Matias, 2026-12-21).
+   (`23-customers.js`). There is no customer credit: a payment cannot exceed what the tickets owe
+   (Matias, 2026-12-21), and voiding a sale voids its payments, which the voided ticket still lists. A payment's receipt shows
+   the balances of that moment and what is left on each ticket.
 6. **Control.** Home with indicators (`20-home.js`), reports (`30-reports.js`), inventory with receipts, adjustments and returns
    (`25-inventory.js`), CSV import (`29-import.js`).
 7. **Plan payment.** Settings → Plan: compare plans and pay with Stripe Checkout; Stripe billing portal (`18-subscriptions.js`,

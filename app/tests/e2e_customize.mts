@@ -143,7 +143,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     // Driver's route: by zone and without phone (two stops in different zones, the second in the zone that goes first)
     const vista0 = await pg.evaluate(() => LP.pers.routeView());
     assert.ok(
-      vista0["modo"] === "lista" && vista0["campos"]["telefono"] === true && vista0["campos"]["productos"] === false,
+      vista0["modo"] === "lista" && vista0["campos"]["telefono"] === true && !("productos" in vista0["campos"]),
       JSON.stringify(vista0)
     );
     await pg.evaluate(() => {
@@ -190,15 +190,18 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       (await pg.locator("body").innerText()).split("2155550").length - 1 >= 2,
       "by default the driver sees the phone numbers"
     );
+    assert.ok(
+      (await pg.locator("[data-ruta-productos]").first().innerText()).includes("Refresco de prueba"),
+      "the driver always sees which cases go to each stop"
+    );
     await open_editor(pg, "vistas");
     assert.ok(
       (await pg.locator("#pz-ruta-modo").inputValue()) === "lista" &&
         (await pg.locator("#pz-ruta-telefono").isChecked()) &&
-        !(await pg.locator("#pz-ruta-productos").isChecked())
+        (await pg.locator("#pz-ruta-productos").count()) === 0
     );
     await pg.selectOption("#pz-ruta-modo", "zona");
     await pg.uncheck("#pz-ruta-telefono");
-    await pg.check("#pz-ruta-productos");
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(300);
     await hash(pg, "#/entregas/chofer");
@@ -208,7 +211,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.deepEqual(header, [zones[0], zones.at(-1)], JSON.stringify(header));
     const body = await pg.locator("body").innerText();
     assert.ok(!body.includes("2155550"), "the phone number must be hidden");
-    assert.ok(body.includes("Refresco de prueba"), "the products were switched on");
+    assert.ok(body.includes("Refresco de prueba"), "the products stay");
     assert.equal(await pg.evaluate(() => LP.datos.config().personalizacion.vistas.ruta.modo), "zona");
     step(
       `Ruta del chofer: Por zona + sin teléfono + con productos desde Personalizar; el chofer ve las zonas agrupadas ${pyList(header)}, sin teléfono y con productos`
@@ -265,7 +268,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(await pg.evaluate(() => LP.pers.posView().vista), "lista");
     assert.equal(
       await pg.evaluate(() => JSON.stringify(LP.pers.routeView())),
-      '{"modo":"lista","campos":{"direccion":true,"telefono":true,"saldo":true,"productos":false,"notas":true}}'
+      '{"modo":"lista","campos":{"direccion":true,"telefono":true,"saldo":true,"notas":true}}'
     );
     await hash(pg, "#/entregas/chofer");
     await pg.waitForSelector('[data-ruta-vista="lista"]');

@@ -126,7 +126,7 @@ test("The result of normalize only carries the keys the server accepts (the same
   igual(Object.keys(n).sort(), ["aspecto", "campos", "modulos", "recibo", "v", "vistas", "vocabulario"]); // "campos": see 20261123000500 and tests/test_fields.js
   igual(Object.keys(n.vistas).sort(), ["inicio", "pos", "ruta"]);
   igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
-  igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);
+  igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "saldo", "telefono"]);
   igual(Object.keys(n.vistas.pos).sort(), ["existencias", "foto", "orden", "precio", "sku", "vista"]);
   // The consolidated schema carries the current validator (the one from 20261121000100, which extended 20261120000100's; 20261120000300 only wraps it for the template)
   var sql = fs.readFileSync(path.join(ROOT, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
@@ -152,20 +152,24 @@ test("The result of normalize only carries the keys the server accepts (the same
     igual(sql.indexOf("'" + k + "'") >= 0, true, "tarjeta " + k + " en el validador");
   });
 });
-test("Driver's route: by default the same as before (list; everything but products) and damaged values are normalized", function () {
+test("Driver's route: by default the same as before (list, every field) and damaged values are normalized", function () {
   var P = load().LP.pers;
   igual(P.routeView(), {
     modo: "lista",
-    campos: { direccion: true, telefono: true, saldo: true, productos: false, notas: true },
+    campos: { direccion: true, telefono: true, saldo: true, notas: true },
   });
-  igual(P.esDeFabrica({ vistas: { ruta: { modo: "lista", campos: { productos: false } } } }), true);
+  igual(
+    P.esDeFabrica({ vistas: { ruta: { modo: "lista", campos: { productos: false } } } }),
+    true,
+    "the products are no longer a choice"
+  );
   igual(P.esDeFabrica({ vistas: { ruta: { modo: "zona" } } }), false);
   var n = P.normalizar({
-    vistas: { ruta: { modo: "mapa", campos: { telefono: false, saldo: "no", productos: true, precio: false } } },
+    vistas: { ruta: { modo: "mapa", campos: { telefono: false, saldo: "no", precio: false } } },
   }).vistas.ruta;
   igual(n, {
     modo: "lista",
-    campos: { direccion: true, telefono: false, saldo: true, productos: true, notas: true },
+    campos: { direccion: true, telefono: false, saldo: true, notas: true },
   });
   igual(P.normalizar({ vistas: { ruta: "zona" } }).vistas.ruta.modo, "lista");
   igual(P.normalizar({ vistas: { ruta: { modo: "zona", campos: [] } } }).vistas.ruta, {
@@ -178,21 +182,21 @@ test("Driver's route: by default the same as before (list; everything but produc
   ).vistas.ruta;
   igual(f, {
     modo: "zona",
-    campos: { direccion: true, telefono: false, saldo: false, productos: false, notas: true },
+    campos: { direccion: true, telefono: false, saldo: false, notas: true },
   });
 });
 test("Driver's route: the customization rules; the old config.vistas.ruta only counts if there is no other", function () {
   var c = load({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } });
   igual(c.LP.pers.routeView().modo, "zona");
   igual(c.LP.pers.routeView().campos.telefono, false);
-  c.cfg.vistas = { ruta: { modo: "lista", campos: { telefono: true, productos: true } } }; // the old doesn't overwrite the new
+  c.cfg.vistas = { ruta: { modo: "lista", campos: { telefono: true, saldo: false } } }; // the old doesn't overwrite the new
   igual(c.LP.pers.routeView().modo, "zona");
-  igual(c.LP.pers.routeView().campos.productos, false);
+  igual(c.LP.pers.routeView().campos.saldo, true);
   var v = load();
-  v.cfg.vistas = { ruta: { modo: "zona", campos: { saldo: false, productos: true } } };
+  v.cfg.vistas = { ruta: { modo: "zona", campos: { saldo: false } } };
   igual(v.LP.pers.routeView(), {
     modo: "zona",
-    campos: { direccion: true, telefono: true, saldo: false, productos: true, notas: true },
+    campos: { direccion: true, telefono: true, saldo: false, notas: true },
   });
   var copy = v.LP.pers.routeView();
   copy.modo = "lista";

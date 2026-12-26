@@ -1332,7 +1332,7 @@ LP.datos = (function () {
     );
   }
 
-  /** Voids: returns inventory, removes the applied payments from the account (they stay as customer credit). The number isn't reused. */
+  /** Voids: returns inventory and voids the payments applied to the sale (as the server does). The number isn't reused. */
   function voidSale(id, reason) {
     var v = sale(id);
     if (!v || v.estado === "anulada") return null;
@@ -1346,6 +1346,11 @@ LP.datos = (function () {
     v.estado = "anulada";
     v.anuladaEn = new Date().toISOString();
     v.motivoAnulacion = reason || "";
+    db.pagos.forEach(function (p) {
+      voidPaymentParts(p, v.anuladaEn, function (a) {
+        return a.ventaId === v.id;
+      });
+    });
     if (v.tipo === "venta" && v.inventarioDescontado !== false) {
       inventoryLines(v).forEach(function (l) {
         moveInventory(
@@ -1358,7 +1363,7 @@ LP.datos = (function () {
         );
       });
     }
-    change(["ventas", "productos", "movimientos"]);
+    change(["ventas", "pagos", "productos", "movimientos"]);
     return v;
   }
 
@@ -1370,6 +1375,7 @@ LP.datos = (function () {
     var v = sale(id);
     if (!v || v.estado !== "anulada" || !v.anuladaAqui || !v.previaAnulacion) return false;
     var pre = v.previaAnulacion;
+    restorePaymentParts(v);
     v.estado = pre.estado;
     if (pre.anuladaEn) v.anuladaEn = pre.anuladaEn;
     else delete v.anuladaEn;
@@ -1382,7 +1388,7 @@ LP.datos = (function () {
         moveInventory(l.varianteId, "venta", -l.cajas, LP.t("alm.w") + v.ticket, v.id, v.demo ? { demo: true } : null);
       });
     }
-    change(["ventas", "productos", "movimientos"]);
+    change(["ventas", "pagos", "productos", "movimientos"]);
     return true;
   }
 
@@ -1523,15 +1529,114 @@ LP.datos = (function () {
     if (!v || v.tipo !== "venta" || v.estado === "anulada") return 0;
     return v.total - salePaid(v.id);
   }
-  function salePayments(saleId) {
-    return db.pagos.filter(function (p) {
-      return (
-        !p.anulado &&
+  /**
+   * Voids the parts of a payment that match. The whole payment is voided when nothing else is left in it; if it also paid other
+   * tickets, only that part leaves it. A part that was already voided no longer matches, so doing it twice changes nothing.
+   */
+  function voidPaymentParts(p, when, matches) {
+    if (p.anulado) return;
+    var parts = p.aplicaciones.filter(matches);
+    if (!parts.length) return;
+    if (parts.length === p.aplicaciones.length) {
+      p.anulado = true;
+      p.anuladoEn = when;
+      return;
+    }
+    parts.forEach(function (a) {
+      a.anuladoEn = when;
+      p.aplicaciones.splice(p.aplicaciones.indexOf(a), 1);
+      p.monto -= a.monto;
+    });
+    p.aplicacionesAnuladas = (p.aplicacionesAnuladas || []).concat(parts);
+  }
+  /** Undoes what voiding this sale did to its payments (the server refused the void). */
+  function restorePaymentParts(v) {
+    db.pagos.forEach(function (p) {
+      (p.aplicacionesAnuladas || []).slice().forEach(function (a) {
+        if (a.ventaId !== v.id || a.anuladoEn !== v.anuladaEn) return;
+        p.aplicacionesAnuladas.splice(p.aplicacionesAnuladas.indexOf(a), 1);
+        delete a.anuladoEn;
+        p.aplicaciones.push(a);
+        p.monto += a.monto;
+      });
+      if (
+        p.anulado &&
+        p.anuladoEn === v.anuladaEn &&
         p.aplicaciones.some(function (a) {
-          return a.ventaId === saleId;
+          return a.ventaId === v.id;
+        })
+      ) {
+        p.anulado = false;
+        delete p.anuladoEn;
+      }
+    });
+  }
+  /** Every part of a payment, with the moment it was voided ("" = it stands). */
+  function paymentParts(p) {
+    return p.aplicaciones
+      .map(function (a) {
+        return { ventaId: a.ventaId, monto: a.monto, anuladoEn: p.anulado ? p.anuladoEn : "" };
+      })
+      .concat(
+        (p.aplicacionesAnuladas || []).map(function (a) {
+          return { ventaId: a.ventaId, monto: a.monto, anuladoEn: a.anuladoEn };
         })
       );
+  }
+  /** What was paid on a sale: [{ pago, monto }]. For a voided sale, the payments that were voided with it. */
+  function salePayments(saleId) {
+    var voided = (sale(saleId) || {}).estado === "anulada",
+      list = [];
+    db.pagos.forEach(function (p) {
+      var amount = paymentParts(p).reduce(function (s, a) {
+        return a.ventaId === saleId && !!a.anuladoEn === voided ? s + a.monto : s;
+      }, 0);
+      if (amount) list.push({ pago: p, monto: amount });
     });
+    return list;
+  }
+  /**
+   * What a payment's receipt says was owed: { anterior, posterior, tickets: { saleId: left to pay } }, all right after THAT payment.
+   * It is worked out from the sales and payments of that moment: the server keeps no balances, and today's balance gave the first
+   * of two payments a "Current balance: $0.00" once the second one existed.
+   */
+  function paymentBalances(p) {
+    var at = Date.parse(p.fecha);
+    function stoodThen(voidedAt) {
+      return !voidedAt || Date.parse(voidedAt) > at;
+    }
+    function before(q) {
+      var t = Date.parse(q.fecha);
+      // a payment over several tickets reaches other devices as one payment per ticket, all with the same date
+      return t < at || (t === at && (q.recibo || q.id) < (p.recibo || p.id));
+    }
+    var own = {},
+      tickets = {},
+      owed = 0,
+      now = 0;
+    paymentParts(p).forEach(function (a) {
+      own[a.ventaId] = true;
+      now += a.monto;
+    });
+    db.ventas.forEach(function (v) {
+      if (v.tipo !== "venta" || v.clienteId !== p.clienteId) return;
+      // the sales it paid count even if the two dates come from devices whose clocks disagree
+      if (!own[v.id] && (Date.parse(v.fecha) > at || (v.estado === "anulada" && !stoodThen(v.anuladaEn)))) return;
+      owed += v.total;
+      tickets[v.id] = v.total;
+    });
+    db.pagos.forEach(function (q) {
+      if (q !== p && (q.clienteId !== p.clienteId || !before(q))) return;
+      paymentParts(q).forEach(function (a) {
+        if (tickets[a.ventaId] === undefined || (q !== p && !stoodThen(a.anuladoEn))) return;
+        tickets[a.ventaId] -= a.monto;
+        owed -= a.monto;
+      });
+    });
+    Object.keys(tickets).forEach(function (id) {
+      if (!own[id]) delete tickets[id];
+    });
+    return { anterior: owed + now, posterior: owed, tickets: tickets };
   }
   /** "Pagado" | "Parcial" | "Pendiente" */
   function paymentState(v) {
@@ -1561,27 +1666,10 @@ LP.datos = (function () {
   function collectible(v) {
     return !LP.permisos || !LP.permisos.puedeCobrar || LP.permisos.puedeCobrar(v);
   }
-  /** The part of a payment that was not applied to standing tickets. */
-  function paymentCredit(p) {
-    return p.aplicaciones.reduce(function (rest, a) {
-      var v = sale(a.ventaId);
-      return v && v.estado !== "anulada" ? rest - a.monto : rest;
-    }, p.monto);
-  }
-  /** Dinero a favor del cliente: pagos (no anulados) que no quedaron aplicados a tickets abiertos. */
-  function customerCredit(customerId) {
-    var s = 0;
-    db.pagos.forEach(function (p) {
-      if (!p.anulado && p.clienteId === customerId) s += paymentCredit(p);
-    });
-    return s;
-  }
   function customerBalance(customerId) {
-    return (
-      salesWithBalance(customerId).reduce(function (s, v) {
-        return s + saleBalance(v);
-      }, 0) - customerCredit(customerId)
-    );
+    return salesWithBalance(customerId).reduce(function (s, v) {
+      return s + saleBalance(v);
+    }, 0);
   }
   /** Days since the oldest sale with a balance (0 if nothing is owed). */
   function customerAge(customerId) {
@@ -1590,12 +1678,12 @@ LP.datos = (function () {
   }
   /**
    * What every customer owes, read in one pass. For screens that show many customers: asking one by one (saldoCliente) goes through every
-   * sale and payment again for each. Returns a function: customer id → { ventas (with a balance, oldest first), saldo, favor, dias, cobrable }.
+   * sale and payment again for each. Returns a function: customer id → { ventas (with a balance, oldest first), saldo, dias, cobrable }.
    */
   function receivables() {
     var by = new Map();
     function of(id) {
-      if (!by.has(id)) by.set(id, { ventas: [], saldo: 0, favor: 0, dias: 0, cobrable: false });
+      if (!by.has(id)) by.set(id, { ventas: [], saldo: 0, dias: 0, cobrable: false });
       return by.get(id);
     }
     db.ventas.forEach(function (v) {
@@ -1604,12 +1692,8 @@ LP.datos = (function () {
       of(v.clienteId).ventas.push(v);
       of(v.clienteId).saldo += s;
     });
-    db.pagos.forEach(function (p) {
-      if (!p.anulado) of(p.clienteId).favor += paymentCredit(p);
-    });
     by.forEach(function (x) {
       x.ventas.sort(oldestFirst);
-      x.saldo -= x.favor;
       x.dias = x.ventas.length ? U.daysSince(x.ventas[0].fecha) : 0;
       x.cobrable = x.ventas.some(collectible);
     });
@@ -1628,8 +1712,8 @@ LP.datos = (function () {
     return { aplicaciones: apps, sobrante: rest };
   }
   /**
-   * Records a payment. datos = { clienteId, monto, metodo, referencia, nota, aplicaciones? , aFavor:bool }
-   * If the amount exceeds the balance and aFavor wasn't confirmed, throws an error.
+   * Records a payment. datos = { clienteId, monto, metodo, referencia, nota, aplicaciones? }
+   * There is no customer credit: an amount above what the tickets owe is refused.
    */
   function recordPayment(d) {
     var c = customer(d.clienteId);
@@ -1650,10 +1734,7 @@ LP.datos = (function () {
       if (LP.permisos && LP.permisos.puedeCobrar && !LP.permisos.puedeCobrar(v))
         throw new Error(LP.t("alm.13") + v.ticket + ".");
     });
-    // signed in to Routero there is no customer credit on the server: only what is applied to tickets is kept
-    if (d.monto > applied && routeroMode()) throw new Error(LP.t("alm.sinCredito"));
-    if (d.monto > applied && !d.aFavor) throw new Error(LP.t("alm.14"));
-    var previousBalance = customerBalance(c.id);
+    if (d.monto > applied) throw new Error(LP.t("alm.14"));
     var nDemo = apps.filter(function (a) {
       var v = sale(a.ventaId);
       return v && v.demo;
@@ -1673,7 +1754,6 @@ LP.datos = (function () {
       vendedor: db.config.vendedorActual || "",
       aplicaciones: apps,
       anulado: false,
-      saldoAnterior: previousBalance,
     };
     if (demo) p.demo = true;
     else if (routeroMode()) {
@@ -1682,62 +1762,8 @@ LP.datos = (function () {
     }
     db.pagos.push(p);
     change(["pagos", "config"]);
-    p.saldoPosterior = customerBalance(c.id);
     return p;
   }
-  /**
-   * Applies the customer's credit (payments left without a ticket or whose
-   * ticket was voided) to their open tickets, oldest to newest.
-   * Returns the total applied in cents.
-   */
-  function applyCredit(customerId) {
-    var total = 0;
-    if (routeroMode()) return 0; // the server doesn't reassign collections: in Routero a collection is only corrected by voiding the sale
-    var list = db.pagos
-      .filter(function (p) {
-        return !p.anulado && p.clienteId === customerId;
-      })
-      .sort(function (a, b) {
-        return a.fecha < b.fecha ? -1 : 1;
-      });
-    list.forEach(function (p) {
-      var valid = p.aplicaciones.filter(function (a) {
-        var v = sale(a.ventaId);
-        return v && v.estado !== "anulada";
-      });
-      var free =
-        p.monto -
-        valid.reduce(function (s, a) {
-          return s + a.monto;
-        }, 0);
-      if (free <= 0) return;
-      var tickets = salesWithBalance(customerId);
-      if (!tickets.length) return;
-      var removed = p.aplicaciones.filter(function (a) {
-        return valid.indexOf(a) < 0;
-      });
-      if (removed.length) p.aplicacionesAnuladas = (p.aplicacionesAnuladas || []).concat(removed);
-      p.aplicaciones = valid;
-      tickets.forEach(function (v) {
-        if (free <= 0) return;
-        paidCache = null;
-        var m = Math.min(free, saleBalance(v));
-        if (m <= 0) return;
-        var already = p.aplicaciones.filter(function (a) {
-          return a.ventaId === v.id;
-        })[0];
-        if (already) already.monto += m;
-        else p.aplicaciones.push({ ventaId: v.id, ticket: v.ticket, monto: m });
-        free -= m;
-        total += m;
-      });
-      p.nota = (p.nota ? p.nota + " · " : "") + LP.t("alm.16") + " " + U.shortDate(new Date().toISOString());
-      paidCache = null;
-    });
-    if (total) change(["pagos"]);
-    return total;
-  }
-
   /** A payment already sent to Routero has no void of its own on the server: it is corrected by voiding the sale. */
   function canVoidPayment(p) {
     return !!p && !p.anulado && !(routeroMode() && p.enRoutero);
@@ -2286,14 +2312,14 @@ LP.datos = (function () {
     ventasCobrables: collectibleSales,
     revertVoid: revertVoid,
     saldoCliente: customerBalance,
-    customerCredit: customerCredit,
+    paymentBalances: paymentBalances,
+    voidPaymentParts: voidPaymentParts,
     customerAge: customerAge,
     receivables: receivables,
     distributePayment: distributePayment,
     registrarPago: recordPayment,
     canVoidPayment: canVoidPayment,
     anularPago: voidPayment,
-    aplicarAFavor: applyCredit,
     meta: meta,
     guardarMeta: saveMeta,
     exportAll: exportAll,

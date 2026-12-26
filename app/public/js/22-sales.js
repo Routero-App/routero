@@ -581,7 +581,7 @@
           '</span><span class="valor verde">' +
           U.dinero(paid) +
           '</span><span class="det">' +
-          (payments.length === 0 ? LP.t("ven.1i") : U.plural(payments.length, LP.t("fx.pago"), LP.t("fx.pagos"))) +
+          (paid === 0 ? LP.t("ven.1i") : U.plural(payments.length, LP.t("fx.pago"), LP.t("fx.pagos"))) +
           "</span></div>" +
           '<div class="tarjeta indicador"><span class="etq">' +
           LP.t("ini.f") +
@@ -730,15 +730,13 @@
     if (!isQuote) {
       h +=
         '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' +
-        LP.t("ven.1r") +
+        LP.t(v.estado === "anulada" ? "ven.pagosAnulados" : "ven.1r") +
         "</h3></div>" +
         (payments.length
           ? '<div class="lista-filas">' +
             payments
-              .map(function (p) {
-                var a = p.aplicaciones.filter(function (x) {
-                  return x.ventaId === v.id;
-                })[0];
+              .map(function (x) {
+                var p = x.pago;
                 return (
                   '<a class="fila-lista" href="#/pagos/recibo/' +
                   esc(p.id) +
@@ -750,8 +748,10 @@
                   esc(U.dateTime(p.fecha)) +
                   (p.referencia ? " " + LP.t("ven.1s") + " " + esc(p.referencia) : "") +
                   "</div></div>" +
-                  '<span class="verde negrita num">' +
-                  U.dinero(a ? a.monto : 0) +
+                  '<span class="negrita num ' +
+                  (v.estado === "anulada" ? "terc" : "verde") +
+                  '">' +
+                  U.dinero(x.monto) +
                   "</span></a>"
                 );
               })
@@ -840,11 +840,7 @@
           " " +
           LP.t("ven.1y")
         : LP.t("ven.1z") + " " + v.cotizacion + ".") +
-        (withPayments
-          ? requiresReason
-            ? " " + LP.t("ven.20") + U.dinero(D.salePaid(v.id)) + LP.t("ven.21")
-            : " " + LP.t("ven.22") + U.dinero(D.salePaid(v.id)) + LP.t("ven.23")
-          : "") +
+        (withPayments ? " " + LP.t("ven.20") + U.dinero(D.salePaid(v.id)) + LP.t("ven.21") : "") +
         " " +
         LP.t("ven.24"),
       {

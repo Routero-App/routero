@@ -430,7 +430,7 @@
             id: c.clave,
             nombre: c.nombre,
             direccion: cli ? cli.direccion : "",
-            zona: cli ? cli.zona : "",
+            zona: cli && LP.pers.modulo("zonas") ? cli.zona : "",
             saldo: c.total,
             dias: c.dias,
             tickets: c.tickets,
@@ -1101,7 +1101,7 @@
     dataRows.slice(0, 7).forEach(function (it) {
       var c = it.cliente;
       var meta = [
-        c.zona || null,
+        (LP.pers.modulo("zonas") && c.zona) || null,
         LP.t.val(it.contacto),
         it.hora || LP.t("dash.sinHorario"),
         it.saldo > 0 ? LP.t("ini.f") + " " + U.dinero(it.saldo) : null,

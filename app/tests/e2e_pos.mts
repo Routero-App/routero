@@ -996,6 +996,65 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await ctx.close();
   }
 
+  // ------------------------------------------------------------ 9b) a plan without deliveries (Essential): no trace of zones or deliveries
+  {
+    const { ctx, pg } = await open(nav, url);
+    const sale: { id: string; cliente: string; zona: string } = await pg.evaluate(() => {
+      const v = LP.datos.ventas().find((x: any) => x.tipo === "venta" && x.entrega && x.clienteId !== "CL-0000");
+      const c = LP.datos.config();
+      c.zonas = ["Harbor Side"];
+      LP.datos.guardarConfig(c);
+      LP.datos.guardarCliente({ ...LP.datos.cliente(v.clienteId), zona: "Harbor Side" });
+      v.cliente.zona = "Harbor Side";
+      return { id: v.id, cliente: v.clienteId, zona: v.cliente.zona };
+    });
+    const seen = async () => {
+      const r: Record<string, number> = {};
+      await go(pg, "clientes", null);
+      r["customer filter"] = await pg.locator('[data-f="zona"]').count();
+      r["customer column"] = await pg.locator("#c-tabla thead th", { hasText: /^Zone$/i }).count();
+      r["customer cells"] = await pg.locator("#c-tabla tbody tr").first().locator("td").count();
+      await go(pg, "clientes/" + sale.cliente, null);
+      r["customer page"] = (await pg.locator("main").innerText()).split(sale.zona).length - 1;
+      await go(pg, "clientes/" + sale.cliente + "/editar", null);
+      r["customer form"] = await pg.locator('[name="zona"]').count();
+      await go(pg, "ventas", null);
+      r["sales cells"] = await pg.locator("#v-tabla tbody tr").first().locator("td").count();
+      await go(pg, "ventas/" + sale.id, null);
+      r["delivery card"] = await pg.locator('main a[href^="#/entregas"]').count();
+      r["sale page"] = (await pg.locator("main").innerText()).split(sale.zona).length - 1;
+      return r;
+    };
+    const full = await seen();
+    for (const [k, n] of Object.entries(full)) assert.ok(n > 0, `with deliveries, ${k} is there: ${n}`);
+    await pg.evaluate(() => {
+      const c = LP.datos.config();
+      c.personalizacion = LP.pers.fusionar(c.personalizacion, {
+        modulos: { entregas: false, zonas: false, camiones: false },
+      });
+      LP.datos.guardarConfig(c);
+      LP.pers.refrescar();
+    });
+    assert.deepEqual(await seen(), {
+      "customer filter": 0,
+      "customer column": 0,
+      "customer cells": full["customer cells"] - 1,
+      "customer page": 0,
+      "customer form": 0,
+      "sales cells": full["sales cells"] - 1,
+      "delivery card": 0,
+      "sale page": 0,
+    });
+    await go(pg, "clientes/" + sale.cliente + "/editar", null);
+    await pg.fill('[name="telefono"]', "215-555-0141"); // the sample one is too short to be saved
+    await pg.fill('[name="notas"]', "Saved without deliveries");
+    await pg.click("#cf-guardar");
+    await pg.waitForFunction((id) => LP.datos.cliente(id).notas === "Saved without deliveries", sale.cliente);
+    assert.equal(await pg.evaluate((id) => LP.datos.cliente(id).zona, sale.cliente), sale.zona, "the zone isn't lost");
+    step("Without deliveries: no zone or delivery in customers and sales, and saving a customer keeps their zone");
+    await ctx.close();
+  }
+
   // ------------------------------------------------------------ 10) Personalize → Views: the tap-mode option
   {
     const { ctx, pg } = await open(nav, url);

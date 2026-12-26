@@ -505,7 +505,7 @@
       '<div class="crece"><div class="cs-nombre">' +
       esc(LP.t.val(c.nombre)) +
       '</div><div class="sub">' +
-      esc([c.direccion, c.zona, c.id].filter(Boolean).join(" · ")) +
+      esc([c.direccion, mod("zonas") && c.zona, c.id].filter(Boolean).join(" · ")) +
       "</div>" +
       (!mod("cobros")
         ? ""
@@ -550,7 +550,7 @@
         .join("");
     var z = customer().zona,
       av = root.querySelector("#pos-aviso-zona");
-    if (z && !D.zoneLeavesThatDay(z, b.entrega.fecha)) {
+    if (mod("zonas") && z && !D.zoneLeavesThatDay(z, b.entrega.fecha)) {
       var next = D.nextZoneDelivery(z, U.addDays(b.entrega.fecha, -1));
       av.innerHTML =
         '<div class="aviso-caja aviso mt-s">' +

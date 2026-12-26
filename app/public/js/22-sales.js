@@ -213,8 +213,7 @@
           LP.t("imp.w") +
           "</th><th>" +
           LP.t("pers.1") +
-          '</th><th class="ocultar-movil">' +
-          LP.t("imp.y") +
+          (LP.pers.modulo("zonas") ? '</th><th class="ocultar-movil">' + LP.t("imp.y") : "") +
           '</th><th class="ocultar-movil">' +
           LP.t("pos.q") +
           '</th><th class="num">' +
@@ -261,9 +260,8 @@
                 '</div><div class="sub solo-movil">' +
                 esc(U.dateTime(v.fecha)) +
                 "</div></td>" +
+                (LP.pers.modulo("zonas") ? '<td class="ocultar-movil">' + esc(v.cliente.zona) + "</td>" : "") +
                 '<td class="ocultar-movil">' +
-                esc(v.cliente.zona) +
-                '</td><td class="ocultar-movil">' +
                 esc(U.shortDate(v.fecha)) +
                 '<div class="sub">' +
                 esc(U.hora(v.fecha)) +
@@ -403,7 +401,7 @@
           return b.nombre.localeCompare(a.nombre);
         }) +
         table(LP.t("ven.s"), sellers, byTotal) +
-        table(LP.t("pers.1i"), zones, byTotal) +
+        (LP.pers.modulo("zonas") ? table(LP.t("pers.1i"), zones, byTotal) : "") +
         table(
           LP.t("ven.t"),
           products,
@@ -613,11 +611,15 @@
       esc([v.cliente.direccion, v.cliente.ciudad, v.cliente.cp].filter(Boolean).join(", ")) +
       "</div>" +
       '<div class="sub">' +
-      esc([v.cliente.zona && LP.t("imp.y") + " " + v.cliente.zona, v.cliente.telefono].filter(Boolean).join(" · ")) +
+      esc(
+        [LP.pers.modulo("zonas") && v.cliente.zona && LP.t("imp.y") + " " + v.cliente.zona, v.cliente.telefono]
+          .filter(Boolean)
+          .join(" · ")
+      ) +
       "</div>" +
       (v.notas ? '<p class="mt-s"><b>' + LP.t("ven.1l") + "</b> " + esc(v.notas) + "</p>" : "") +
       "</div>";
-    if (!isQuote && v.entrega) {
+    if (!isQuote && v.entrega && LP.pers.modulo("entregas")) {
       h +=
         '<div class="tarjeta"><div class="tarjeta-cab"><h3>' +
         LP.t("pos.p") +

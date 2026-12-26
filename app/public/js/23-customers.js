@@ -158,7 +158,7 @@
       field("ciudad", LP.t("asis.e"), c.ciudad) +
       field("estado", LP.t("asis.f"), c.estado, { ph: LP.t("asis.f") }) +
       field("cp", LP.t("cli.r"), c.cp, { modo: "numeric", ph: "19140" }) +
-      selector("zona", LP.t("cli.s"), cfg.zonas, c.zona, LP.t("cli.t")) +
+      (withZones() ? selector("zona", LP.t("cli.s"), cfg.zonas, c.zona, LP.t("cli.t")) : "") +
       "</div></fieldset>" +
       '<fieldset class="seccion"><legend>' +
       LP.t("cli.u") +
@@ -199,6 +199,11 @@
       LP.campos.formHtml("clientes", c.campos, { deshabilitado: !LP.permisos.puede("clientes:editar") }) +
       "</form>"
     );
+  }
+
+  /** Zones belong to deliveries: a plan or a company without them doesn't see the zone anywhere, and what was saved stays saved. */
+  function withZones() {
+    return LP.pers.modulo("zonas");
   }
 
   /** "?" help on the fields that are hard to understand: payment terms (credit), delivery zone and fixed delivery days. */
@@ -369,11 +374,13 @@
       '">' +
       ui.opciones(cfg.tiposCliente || [], filters.tipo, LP.t("ven.8")) +
       "</select>" +
-      '<select class="chip" data-f="zona" aria-label="' +
-      esc(LP.t("imp.y")) +
-      '">' +
-      ui.opciones(cfg.zonas, filters.zona, LP.t("ven.3")) +
-      "</select>" +
+      (withZones()
+        ? '<select class="chip" data-f="zona" aria-label="' +
+          esc(LP.t("imp.y")) +
+          '">' +
+          ui.opciones(cfg.zonas, filters.zona, LP.t("ven.3")) +
+          "</select>"
+        : "") +
       '<select class="chip" data-f="vendedor" aria-label="' +
       esc(LP.t("pers.a")) +
       '">' +
@@ -425,8 +432,7 @@
           LP.t("cli.1j") +
           '</th><th class="ocultar-movil">' +
           LP.t("ven.7") +
-          '</th><th class="ocultar-movil">' +
-          LP.t("imp.y") +
+          (withZones() ? '</th><th class="ocultar-movil">' + LP.t("imp.y") : "") +
           '</th><th class="ocultar-movil">' +
           LP.t("pers.a") +
           "</th><th>" +
@@ -450,8 +456,7 @@
                 "</div></td>" +
                 '<td class="ocultar-movil">' +
                 esc(c.tipo || "—") +
-                '</td><td class="ocultar-movil">' +
-                esc(c.zona || "—") +
+                (withZones() ? '</td><td class="ocultar-movil">' + esc(c.zona || "—") : "") +
                 '</td><td class="ocultar-movil">' +
                 esc(c.vendedor || "—") +
                 "</td>" +
@@ -600,8 +605,7 @@
       LP.t.val(c.nombre),
       (c.demo ? LP.t("cli.1q") + " " : "") +
         c.id +
-        " · " +
-        (c.zona ? LP.t("imp.y") + " " + c.zona : LP.t("ven.o")) +
+        (withZones() ? " · " + (c.zona ? LP.t("imp.y") + " " + c.zona : LP.t("ven.o")) : "") +
         " · " +
         LP.t.val(c.estadoCliente || ""),
       '<a class="btn btn-secundario" href="#/clientes">' +
@@ -704,7 +708,7 @@
       stateBadge(c.estadoCliente) +
       '</div><dl class="ficha-datos">' +
       datum(LP.t("cli.p"), [c.direccion, c.ciudad, c.estado, c.cp].filter(Boolean).join(", ")) +
-      datum(LP.t("imp.y"), c.zona) +
+      datum(LP.t("imp.y"), withZones() && c.zona) +
       datum(LP.t("pers.1k"), c.telefono) +
       datum(LP.t("cli.k"), c.telefono2) +
       datum(LP.t("login.s"), c.email) +

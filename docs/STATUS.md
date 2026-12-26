@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 26 2026 (night), everything that could move without Matías (section "Night of Dec 26" below), on `test`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 26 2026 (night), everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -266,7 +266,7 @@ architecture; (c) Payments drew every debtor without pages (done on Dec 26: page
 
 ## Night of Dec 26 2026
 
-Matías asked to work on what was left while he slept. All on `test`; nothing here is on `prod`.
+Matías asked to work on what was left while he slept. Published to `prod` the same day.
 
 - **Opening the app costs the server a third** (migration `20261226000200`, `RESULTS.md` phase 6): with 60 people opening it in the same 30
   seconds all of them get in (before, 44 to 46); with 100, twice as many as before, but the Free plan's processor is still full.
@@ -280,8 +280,8 @@ Matías asked to work on what was left while he slept. All on `test`; nothing he
   seller and driver signed in) were compared with the old ones: they are the same, except for one old mistake that got fixed by itself
   (Settings → Customize → Vocabulary read "in singular></div><div class=" to a screen reader).
 - **Payments shows the customers who owe in pages of 40** (`e2e_empty_states.mts`), so a company with hundreds of debtors opens it at once.
-- **At the next publish:** apply `20261226000200` to both hosted projects at the same moment. The order doesn't matter: old and new app work
-  with either version of the function.
+- **Still to do:** apply `20261226000200` to `routero-pruebas` when Matías reconnects the Supabase connector. Old and new app work with either
+  version of the function.
 
 ## Load test with 1,000 people (Dec 24 and 25 2026)
 
@@ -364,6 +364,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-23 | —       | Published `test` → `prod` on Matías's choice "Publish everything": batches 3 and 4, legal version 2026-12-23 loaded on `routero-produccion`, outage alert on                                                                                                                                                         | `prod` = `42f671a`; CI green on that commit; both Cloudflare Pages deploys "success"; live app serves the new code and legal texts, hashes equal to the server's. Not tested: a real sign-in                                                                    |
 | 2026-12-25 | —       | Published `test` → `prod` (76876a5) on Matías's choice "Publish now": the three load-test fixes, with migrations `20261225000100` and `20261226000100` applied on `routero-produccion` just before the push                                                                                                          | `prod` = `76876a5`; both Cloudflare Pages deploys "success"; production functions identical to the repo's (hashes); the live app serves the new code. Not tested: a real sign-in                                                                                |
 | 2026-12-26 | —       | Published `7aaaadb` to `prod` on Matías's "publish": Leo's four reports only, no migrations or functions. The later commits on `test` (night of Dec 26) stayed out                                                                                                                                                   | `prod` = `7aaaadb`; both Cloudflare Pages deploys "success"; CI green on that commit on `test`. Not tested: the live app opened by hand, a real phone, a real printer                                                                                           |
+| 2026-12-26 | —       | Published `0686a1d` to `prod` on Matías's OK (card "Publish it"): the night of Dec 26. Migration `20261226000200` applied on `routero-produccion` at the same moment (file checked by its sha256). `routero-pruebas` still needs it: the connector doesn't reach it yet                                              | `prod` = `0686a1d`; both Cloudflare Pages deploys and GitHub's checks green; the new read answers "ok" on production. Not tested: a real sign-in on the live app                                                                                                |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 

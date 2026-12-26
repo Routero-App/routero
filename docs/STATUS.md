@@ -388,9 +388,10 @@ whenever something is installed.
    - GitHub accounts (Matías, Dec 20) and their role, checked on reload: `VBonsai7` and `viewingbonsai07` = Matías (Admin; only
      `VBonsai7` owns the organization and bypasses the `prod` rule); `frywl` = Luis (**Write**); `Jayco29` = Jacobo, the same work
      as Luis, plus consulting (**Write**, formerly Maintain); `sornerito` = Leo (**Triage**).
-   - **Tomorrow (Dec 21):** Supabase: a separate organization for `routero-pruebas` and then invite Luis, Jacobo and Leo as
-     Developer (today the test project shares a Free organization with production and the role covers both).
-   - **Later:** Cloudflare, role **Workers Platform (Read-only)**.
+   - **Dec 26:** `routero-pruebas` moved to its own Free Supabase organization, "Routero Pruebas" (Claude, in Matías's Chrome,
+     with his OK on a card); production stays in "ViewingBonsai7's Org". **No Supabase or Cloudflare invites** (Matías, Dec 26:
+     "olvídalos a ellos, estamos solos por ahora"): Luis, Jacobo and Leo get nothing new. To do: reconnect the Supabase connector
+     in claude.ai so it sees "Routero Pruebas" too (until then the connector only sees production).
 1. ~~Secret scanning and push protection~~: Matías turned them on on Dec 20; verified by API (`enabled` both).
 2. ~~The `prod` rule~~: done on Dec 20 (rulesets `prod`, `test`, `sin-ramas-nuevas`; see item 0). A repo Admin doesn't bypass it,
    but can edit or delete it: that is why nobody but Matías should stay Admin.

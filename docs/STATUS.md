@@ -415,10 +415,10 @@ The visual group passes again: 133 screens and dialogs at four sizes, and the re
 
 ## Large companies open faster (Dec 27 2026)
 
-On `test`, **not on `prod`**. Notion task 34. Two migrations, applied on no hosted project yet: `20261227160000` and `20261227160100`.
-**At the next publish both go in first, then the push** (steps and what an open old app does: [`DEPLOYMENT.md`](DEPLOYMENT.md) §7). Until
-`routero-pruebas` has `20261227160000`, the preview of `test` shows wrong stock figures: that server still sends the movements apart
-and the new app takes them as already added up.
+On `test`, **not on `prod`**. Notion task 34. Two migrations, `20261227160000` and `20261227160100`: on `routero-pruebas` since Dec 27,
+not on `routero-produccion`. **At the next publish both go in first, then the push** (steps and what an open old app does: [`DEPLOYMENT.md`](DEPLOYMENT.md) §7). On
+`routero-pruebas` both functions are identical to the repository's, and the stock the new read gives for the test company with the most
+movements equals the sum of its movements.
 
 Same method as the fourth batch (real app in Chrome, local PostgreSQL, processor 4 times slower, 120 ms per request), old and new code on
 the same machine. The company has 20,000 sales, except the small one (2,000):

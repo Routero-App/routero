@@ -8,11 +8,11 @@ Version: {{version}}. Effective date: {{fechaVigencia}}.
 Routero uses only **strictly necessary** storage to make the app work. We do not use analytics, advertising or third-party tracking cookies or similar technologies. Because nothing optional is used, we do not show a cookie consent banner.
 
 ### 2. What Routero stores on your device
-- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone.
+- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone. If you share a receipt from the app, a picture of it, which can show the customer's name and the sale, is kept in the app's temporary folder. It is erased the next time you share a receipt, open the app or sign out.
 - **This tab's choices.** The company you opened in this tab and, before you sign in, the language and accessibility options you pick on the sign-in screen; also in session storage. Once you sign in, your preferences (language, accessibility, printer, list layout) are stored in your account on our servers, not on the device.
 - **App cache.** A service worker stores the app's own files (not your business data) so the app loads fast and can be installed on the home screen.
 
-Routero does not keep a copy of your business data on the device: everything is read from and written to our servers while you use it. These items are needed to deliver the service you asked for and do not mean tracking.
+Apart from that shared receipt, Routero does not keep a copy of your business data on the device: everything is read from and written to our servers while you use it. These items are needed to deliver the service you asked for and do not mean tracking.
 
 ### 3. Cookies from our providers
 Our website itself does not set cookies. Our hosting provider (Cloudflare) and database and authentication provider (Supabase) receive technical data, such as your IP address and request logs, when your device connects, and may use technical measures to deliver and protect the service. They do not use it to advertise to you. See the Privacy Policy for details.
@@ -25,7 +25,7 @@ If you open a link to another third-party service (for example WhatsApp or maps)
 
 ### 4. How long it stays and how to clear it
 - The sign-in session ends when you sign out or when it expires or is revoked.
-- In a browser, the session and this tab's choices disappear when you close the tab or sign out. No business records remain on the device.
+- In a browser, the session and this tab's choices disappear when you close the tab or sign out. No business records remain in the browser. In the iPhone and Android apps, signing out erases the saved sign-in and any shared receipt.
 - The app cache stays until the browser removes it or you clear the site data for Routero in your browser settings (cookies and site data); the app simply downloads its files again.
 - A change that could not reach the server because the connection dropped is shown as not saved; the app warns you before you close a tab with such changes.
 
@@ -45,11 +45,11 @@ Questions: {{correoPrivacidad}}
 Routero usa solo almacenamiento **estrictamente necesario** para que la app funcione. No usamos cookies ni tecnologías similares de analítica, publicidad ni seguimiento de terceros. Como no usamos nada opcional, no mostramos un banner de consentimiento de cookies.
 
 ### 2. Qué guarda Routero en su dispositivo
-- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono.
+- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono. Si comparte un recibo desde la app, una imagen de él, que puede mostrar el nombre del cliente y la venta, queda en la carpeta temporal de la app. Se borra la próxima vez que comparta un recibo, abra la app o cierre sesión.
 - **Elecciones de esta pestaña.** La empresa que abrió en esta pestaña y, antes de iniciar sesión, el idioma y las opciones de accesibilidad que elija en la pantalla de inicio; también en el almacenamiento de sesión. Una vez que inicia sesión, sus preferencias (idioma, accesibilidad, impresora, columnas de las listas) se guardan en su cuenta en nuestros servidores, no en el dispositivo.
 - **Caché de la app.** Un service worker guarda los archivos propios de la app (no los datos de su negocio) para que cargue rápido y pueda instalarse en la pantalla de inicio.
 
-Routero no guarda una copia de los datos de su negocio en el dispositivo: todo se lee y se escribe en nuestros servidores mientras la usa. Estos elementos son necesarios para prestar el servicio que usted pidió y no implican seguimiento.
+Aparte de ese recibo compartido, Routero no guarda una copia de los datos de su negocio en el dispositivo: todo se lee y se escribe en nuestros servidores mientras la usa. Estos elementos son necesarios para prestar el servicio que usted pidió y no implican seguimiento.
 
 ### 3. Cookies de nuestros proveedores
 Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Cloudflare) y el de base de datos y autenticación (Supabase) reciben datos técnicos, como su dirección IP y registros de solicitudes, cuando su dispositivo se conecta, y pueden usar medidas técnicas para prestar y proteger el servicio. No los usan para mostrarle publicidad. Vea la Política de privacidad para más detalles.
@@ -62,7 +62,7 @@ Si abre un enlace a otro servicio de terceros (por ejemplo WhatsApp o mapas), es
 
 ### 4. Cuánto dura y cómo borrarlo
 - La sesión termina cuando cierra sesión o cuando vence o se revoca.
-- En un navegador, la sesión y las elecciones de esta pestaña desaparecen al cerrar la pestaña o al cerrar sesión. No quedan registros del negocio en el dispositivo.
+- En un navegador, la sesión y las elecciones de esta pestaña desaparecen al cerrar la pestaña o al cerrar sesión. No quedan registros del negocio en el navegador. En las apps de iPhone y Android, cerrar sesión borra el inicio de sesión guardado y cualquier recibo compartido.
 - La caché de la app permanece hasta que el navegador la elimine o usted borre los datos del sitio de Routero en la configuración de su navegador (cookies y datos del sitio); la app simplemente vuelve a descargar sus archivos.
 - Un cambio que no llegó al servidor porque se cortó la conexión se muestra como no guardado; la app le avisa antes de cerrar una pestaña con cambios así.
 

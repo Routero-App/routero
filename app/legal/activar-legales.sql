@@ -269,7 +269,7 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 - Who created or changed each record and when (for audit and to show each user their own sales).
 
 **Automatically:**
-- Your preferences in the app (language, accessibility settings, printer choice, list layout), stored with your account on our servers so they follow you to any device. When you use Routero in a browser, only your sign-in session and this tab's choices are kept, in the browser's session storage, until you close the tab; no copy of your business data is stored on the device. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone.
+- Your preferences in the app (language, accessibility settings, printer choice, list layout), stored with your account on our servers so they follow you to any device. When you use Routero in a browser, only your sign-in session and this tab's choices are kept, in the browser's session storage, until you close the tab; no copy of your business data is stored by the browser version on the device. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone. If you share a receipt from the app, a picture of it, which can show the customer's name and the sale, is kept in the app's temporary folder. It is erased the next time you share a receipt, open the app or sign out.
 - Technical data our hosting and database providers receive when your device connects, such as IP address, device and browser type, and request logs. They use it to deliver and protect the service.
 - To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store three one-way fingerprints (salted SHA-256 hashes): one of your account ID, one of your email address (normalized) and one of your network address (IP address). We do not store the IP address, the email address or the account ID in the fingerprints in readable form. A fingerprint is a coded value, not anonymous data: it lets us recognize the same account, email or network if it is used again. They are not used for advertising, profiling or tracking.
 
@@ -314,7 +314,7 @@ When you accept the Terms and this Policy, we keep: your user ID, your business 
 - **Acceptance records** (which version of these documents you accepted, and when): 2 years after the account ends, then deleted.
 - **Records we must keep by law** (including payment and tax records): up to 6 years after the account ends, then deleted. Stripe keeps its own payment records as the law requires it to.
 - **Free-trial abuse prevention:** the account and email fingerprints (one-way hashes, not your email, name or account ID) are kept even after you delete your business or account, so that a deleted account cannot be used to start a new free trial for the same account or email address. These fingerprints are kept only for this purpose and to enforce the new-customer offer. The network fingerprint is deleted after 180 days.
-- **Data on your device:** in a browser, your sign-in session and this tab's choices are erased when you sign out or close the tab. In the iPhone and Android apps, your sign-in stays on the phone until you sign out or it expires. The app's own files, which contain no business data, stay until you remove the app or clear the site data.
+- **Data on your device:** in a browser, your sign-in session and this tab's choices are erased when you sign out or close the tab. In the iPhone and Android apps, your sign-in stays on the phone until you sign out or it expires, and the picture of the last receipt you shared stays until you share another, open the app or sign out. The app's own files, which contain no business data, stay until you remove the app or clear the site data.
 
 ### 8. Deleting your account
 - **In the app:** Settings → My account → Delete my account. A business owner can also delete the whole business there.
@@ -381,7 +381,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 - Quién creó o cambió cada registro y cuándo (para auditoría y para que cada usuario vea sus propias ventas).
 
 **De forma automática:**
-- Sus preferencias en la app (idioma, ajustes de accesibilidad, impresora elegida, columnas de las listas), guardadas con su cuenta en nuestros servidores para que le sigan a cualquier dispositivo. Cuando usa Routero en un navegador, en el dispositivo solo quedan su sesión y las elecciones de esta pestaña, en el almacenamiento de sesión del navegador, hasta que cierre la pestaña; no se guarda ninguna copia de los datos de su negocio en el dispositivo. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono.
+- Sus preferencias en la app (idioma, ajustes de accesibilidad, impresora elegida, columnas de las listas), guardadas con su cuenta en nuestros servidores para que le sigan a cualquier dispositivo. Cuando usa Routero en un navegador, en el dispositivo solo quedan su sesión y las elecciones de esta pestaña, en el almacenamiento de sesión del navegador, hasta que cierre la pestaña; la versión de navegador no guarda ninguna copia de los datos de su negocio en el dispositivo. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono. Si comparte un recibo desde la app, una imagen de él, que puede mostrar el nombre del cliente y la venta, queda en la carpeta temporal de la app. Se borra la próxima vez que comparta un recibo, abra la app o cierre sesión.
 - Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
 - Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos tres huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta, otra de su correo electrónico (normalizado) y otra de su dirección de red (dirección IP). Las huellas no guardan la dirección IP, el correo ni el identificador de cuenta en forma legible. Una huella es un valor codificado, no un dato anónimo: nos permite reconocer la misma cuenta, el mismo correo o la misma red si se vuelve a usar. No se usan para publicidad, perfiles ni seguimiento.
 
@@ -426,7 +426,7 @@ Cuando acepta los Términos y esta Política, guardamos: su identificador de usu
 - **Registros de aceptación** (qué versión de estos documentos aceptó y cuándo): 2 años después de terminada la cuenta; luego se borran.
 - **Registros que la ley nos obliga a guardar** (incluidos los de pagos e impuestos): hasta 6 años después de terminada la cuenta; luego se borran. Stripe guarda sus propios registros de pagos según lo exige la ley.
 - **Prevención del abuso de la prueba gratuita:** las huellas de la cuenta y del correo (hashes irreversibles, no su correo, nombre ni identificador de cuenta) se conservan aunque usted elimine su negocio o su cuenta, para que una cuenta eliminada no sirva para iniciar otra prueba gratuita de la misma cuenta o del mismo correo. Estas huellas se conservan solo con este fin y para aplicar la oferta para clientes nuevos. La huella de la red se borra a los 180 días.
-- **Datos en su dispositivo:** en un navegador, su sesión y las elecciones de esta pestaña se borran al cerrar sesión o cerrar la pestaña. En las apps de iPhone y Android, su inicio de sesión queda en el teléfono hasta que cierre sesión o venza. Los archivos propios de la app, que no contienen datos del negocio, quedan hasta que elimine la app o borre los datos del sitio.
+- **Datos en su dispositivo:** en un navegador, su sesión y las elecciones de esta pestaña se borran al cerrar sesión o cerrar la pestaña. En las apps de iPhone y Android, su inicio de sesión queda en el teléfono hasta que cierre sesión o venza, y la imagen del último recibo que compartió queda hasta que comparta otro, abra la app o cierre sesión. Los archivos propios de la app, que no contienen datos del negocio, quedan hasta que elimine la app o borre los datos del sitio.
 
 ### 8. Eliminar su cuenta
 - **En la app:** Configuración → Mi cuenta → Eliminar mi cuenta. El dueño de un negocio también puede eliminar ahí el negocio completo.
@@ -461,7 +461,7 @@ Si hacemos cambios importantes, se lo avisaremos en la app o por correo al menos
 
 ### 14. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'f7df0c9b4a190f9228d7db3428e99441d8411e4444abba0c4e8ed02e13d4f926',false)
+$routero_legal$,'79b13eec7e5b031d2e0fdd8b909e78acd38efc57cf90ca28488d1fbfb28ace83',false)
   on conflict (id) do nothing;
 insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('cookies-2026-12-26','cookies','2026-12-26',$routero_legal$# Cookie Notice / Aviso de cookies
 
@@ -473,11 +473,11 @@ Version: 2026-12-26. Effective date: 2026-12-26.
 Routero uses only **strictly necessary** storage to make the app work. We do not use analytics, advertising or third-party tracking cookies or similar technologies. Because nothing optional is used, we do not show a cookie consent banner.
 
 ### 2. What Routero stores on your device
-- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone.
+- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone. If you share a receipt from the app, a picture of it, which can show the customer's name and the sale, is kept in the app's temporary folder. It is erased the next time you share a receipt, open the app or sign out.
 - **This tab's choices.** The company you opened in this tab and, before you sign in, the language and accessibility options you pick on the sign-in screen; also in session storage. Once you sign in, your preferences (language, accessibility, printer, list layout) are stored in your account on our servers, not on the device.
 - **App cache.** A service worker stores the app's own files (not your business data) so the app loads fast and can be installed on the home screen.
 
-Routero does not keep a copy of your business data on the device: everything is read from and written to our servers while you use it. These items are needed to deliver the service you asked for and do not mean tracking.
+Apart from that shared receipt, Routero does not keep a copy of your business data on the device: everything is read from and written to our servers while you use it. These items are needed to deliver the service you asked for and do not mean tracking.
 
 ### 3. Cookies from our providers
 Our website itself does not set cookies. Our hosting provider (Cloudflare) and database and authentication provider (Supabase) receive technical data, such as your IP address and request logs, when your device connects, and may use technical measures to deliver and protect the service. They do not use it to advertise to you. See the Privacy Policy for details.
@@ -490,7 +490,7 @@ If you open a link to another third-party service (for example WhatsApp or maps)
 
 ### 4. How long it stays and how to clear it
 - The sign-in session ends when you sign out or when it expires or is revoked.
-- In a browser, the session and this tab's choices disappear when you close the tab or sign out. No business records remain on the device.
+- In a browser, the session and this tab's choices disappear when you close the tab or sign out. No business records remain in the browser. In the iPhone and Android apps, signing out erases the saved sign-in and any shared receipt.
 - The app cache stays until the browser removes it or you clear the site data for Routero in your browser settings (cookies and site data); the app simply downloads its files again.
 - A change that could not reach the server because the connection dropped is shown as not saved; the app warns you before you close a tab with such changes.
 
@@ -510,11 +510,11 @@ Questions: routero.support@gmail.com
 Routero usa solo almacenamiento **estrictamente necesario** para que la app funcione. No usamos cookies ni tecnologías similares de analítica, publicidad ni seguimiento de terceros. Como no usamos nada opcional, no mostramos un banner de consentimiento de cookies.
 
 ### 2. Qué guarda Routero en su dispositivo
-- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono.
+- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono. Si comparte un recibo desde la app, una imagen de él, que puede mostrar el nombre del cliente y la venta, queda en la carpeta temporal de la app. Se borra la próxima vez que comparta un recibo, abra la app o cierre sesión.
 - **Elecciones de esta pestaña.** La empresa que abrió en esta pestaña y, antes de iniciar sesión, el idioma y las opciones de accesibilidad que elija en la pantalla de inicio; también en el almacenamiento de sesión. Una vez que inicia sesión, sus preferencias (idioma, accesibilidad, impresora, columnas de las listas) se guardan en su cuenta en nuestros servidores, no en el dispositivo.
 - **Caché de la app.** Un service worker guarda los archivos propios de la app (no los datos de su negocio) para que cargue rápido y pueda instalarse en la pantalla de inicio.
 
-Routero no guarda una copia de los datos de su negocio en el dispositivo: todo se lee y se escribe en nuestros servidores mientras la usa. Estos elementos son necesarios para prestar el servicio que usted pidió y no implican seguimiento.
+Aparte de ese recibo compartido, Routero no guarda una copia de los datos de su negocio en el dispositivo: todo se lee y se escribe en nuestros servidores mientras la usa. Estos elementos son necesarios para prestar el servicio que usted pidió y no implican seguimiento.
 
 ### 3. Cookies de nuestros proveedores
 Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Cloudflare) y el de base de datos y autenticación (Supabase) reciben datos técnicos, como su dirección IP y registros de solicitudes, cuando su dispositivo se conecta, y pueden usar medidas técnicas para prestar y proteger el servicio. No los usan para mostrarle publicidad. Vea la Política de privacidad para más detalles.
@@ -527,7 +527,7 @@ Si abre un enlace a otro servicio de terceros (por ejemplo WhatsApp o mapas), es
 
 ### 4. Cuánto dura y cómo borrarlo
 - La sesión termina cuando cierra sesión o cuando vence o se revoca.
-- En un navegador, la sesión y las elecciones de esta pestaña desaparecen al cerrar la pestaña o al cerrar sesión. No quedan registros del negocio en el dispositivo.
+- En un navegador, la sesión y las elecciones de esta pestaña desaparecen al cerrar la pestaña o al cerrar sesión. No quedan registros del negocio en el navegador. En las apps de iPhone y Android, cerrar sesión borra el inicio de sesión guardado y cualquier recibo compartido.
 - La caché de la app permanece hasta que el navegador la elimine o usted borre los datos del sitio de Routero en la configuración de su navegador (cookies y datos del sitio); la app simplemente vuelve a descargar sus archivos.
 - Un cambio que no llegó al servidor porque se cortó la conexión se muestra como no guardado; la app le avisa antes de cerrar una pestaña con cambios así.
 
@@ -538,7 +538,7 @@ Respetamos las señales de Global Privacy Control. Como no vendemos datos person
 
 ### 6. Contacto
 Preguntas: routero.support@gmail.com
-$routero_legal$,'7620a3cb64e5c6e354fe3feebe83ce9bdc1bfcbd92ef9a324734aea08972d01f',false)
+$routero_legal$,'7773465570fb66f1a4f5c3dcd4f9179e85986769ca35aed8fa19d00e2cc9d886',false)
   on conflict (id) do nothing;
 insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('reembolsos-2026-12-26','reembolsos','2026-12-26',$routero_legal$# Refund and Cancellation Policy / Política de reembolsos y cancelación
 

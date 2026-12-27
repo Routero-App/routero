@@ -7,12 +7,12 @@
   {
     "tipo": "privacidad",
     "id": "privacidad-2026-12-26",
-    "sha256": "f7df0c9b4a190f9228d7db3428e99441d8411e4444abba0c4e8ed02e13d4f926"
+    "sha256": "79b13eec7e5b031d2e0fdd8b909e78acd38efc57cf90ca28488d1fbfb28ace83"
   },
   {
     "tipo": "cookies",
     "id": "cookies-2026-12-26",
-    "sha256": "7620a3cb64e5c6e354fe3feebe83ce9bdc1bfcbd92ef9a324734aea08972d01f"
+    "sha256": "7773465570fb66f1a4f5c3dcd4f9179e85986769ca35aed8fa19d00e2cc9d886"
   },
   {
     "tipo": "reembolsos",

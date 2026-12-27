@@ -170,27 +170,27 @@ repeat it: `git fetch origin 'refs/pull/*/head:refs/pull/*/head' && node app/her
 **Proved:** a test in CI breaks if the rule stops being true. **Configuration:** true on the date given, but nothing warns if somebody
 changes it. **Intention:** depends on people remembering it.
 
-| Rule                                                             | State                           | Proof                                                                                                                      |
-| ---------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| §1 Only email and password; confirmation required                | Configuration (Dec 19)          | Supabase Auth logs; `e2e_login_create.mts` only against a simulated Supabase                                               |
-| §1 Invitation only for the confirmed email                       | Proved                          | `test_email_invitation.sql`                                                                                                |
-| §1 Operator functions refuse everyone else                       | Proved                          | `test_subscriptions.sql`, `test_security.sql`                                                                              |
-| §2 The server decides what each profile can do                   | Proved                          | `test_profiles.sql`, `test_permissions.js` (same catalog on both sides)                                                    |
-| §3.1 Isolation per company                                       | Proved                          | `test_closed_doors.sql`, `test_security.sql`                                                                               |
-| §3.2 The client writes no table; `search_path` fixed             | Proved                          | `test_closed_doors.sql`                                                                                                    |
-| §3.3 Money validated on the server                               | Proved                          | `test_v2.sql`, `test_dispatch_credits.sql`                                                                                 |
-| §3.4 Price and payment status decided by the server              | Proved                          | `test_stripe.js`, `test_stripe.sql`                                                                                        |
-| §3.5 Private photos, limited name and company path               | Proved                          | `test_photo_storage.sql`, `test_logo_storage.sql`                                                                          |
-| §3.6 No new HTML in text                                         | Proved                          | `test_no_html.js`                                                                                                          |
-| §3.7 CSP and headers                                             | Proved, and read live on Dec 23 | `test_csp.js`, `e2e_csp.mts`, `e2e_sales_site.mts`                                                                         |
-| §3.8 Deletion deletes what it promises                           | Proved                          | `test_delete_account.sql`, `test_event_deletion.sql`                                                                       |
-| §5.1 No secrets in the repo                                      | Proved                          | `test_no_secrets.js`; GitHub push protection (read by API on Dec 23)                                                       |
-| §5.2 Secret keys never reach the browser                         | Proved                          | `verify-published-site.js` in the build, `test_csp.js`                                                                     |
-| §5.4 No change to Auth, RLS, payments or DNS without Matías's OK | Intention                       | A rule of conduct: a migration on `test` is only stopped by whoever reviews it                                             |
-| §5.6 Tests never touch a real server                             | Proved for the browser          | The walkthroughs fail on any request outside. The SQL ones depend on what `PGURL` is given                                 |
-| §6 CAPTCHA on in `prod`                                          | Configuration (Dec 19)          | The live CSP carries the Turnstile origin only when the build has the key (read on Dec 23)                                 |
-| §6 Auth settings reviewed before each publish                    | Intention                       | No record of it on the Dec 22 publish                                                                                      |
-| `routero-pruebas` equal to production                            | Configuration (Dec 23)          | It lacked migration `20261221000100`, applied on Dec 23. Its Edge Functions are still the ones before the Dec 21 hardening |
+| Rule                                                             | State                           | Proof                                                                                                        |
+| ---------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| §1 Only email and password; confirmation required                | Configuration (Dec 19)          | Supabase Auth logs; `e2e_login_create.mts` only against a simulated Supabase                                 |
+| §1 Invitation only for the confirmed email                       | Proved                          | `test_email_invitation.sql`                                                                                  |
+| §1 Operator functions refuse everyone else                       | Proved                          | `test_subscriptions.sql`, `test_security.sql`                                                                |
+| §2 The server decides what each profile can do                   | Proved                          | `test_profiles.sql`, `test_permissions.js` (same catalog on both sides)                                      |
+| §3.1 Isolation per company                                       | Proved                          | `test_closed_doors.sql`, `test_security.sql`                                                                 |
+| §3.2 The client writes no table; `search_path` fixed             | Proved                          | `test_closed_doors.sql`                                                                                      |
+| §3.3 Money validated on the server                               | Proved                          | `test_v2.sql`, `test_dispatch_credits.sql`                                                                   |
+| §3.4 Price and payment status decided by the server              | Proved                          | `test_stripe.js`, `test_stripe.sql`                                                                          |
+| §3.5 Private photos, limited name and company path               | Proved                          | `test_photo_storage.sql`, `test_logo_storage.sql`                                                            |
+| §3.6 No new HTML in text                                         | Proved                          | `test_no_html.js`                                                                                            |
+| §3.7 CSP and headers                                             | Proved, and read live on Dec 23 | `test_csp.js`, `e2e_csp.mts`, `e2e_sales_site.mts`                                                           |
+| §3.8 Deletion deletes what it promises                           | Proved                          | `test_delete_account.sql`, `test_event_deletion.sql`                                                         |
+| §5.1 No secrets in the repo                                      | Proved                          | `test_no_secrets.js`; GitHub push protection (read by API on Dec 23)                                         |
+| §5.2 Secret keys never reach the browser                         | Proved                          | `verify-published-site.js` in the build, `test_csp.js`                                                       |
+| §5.4 No change to Auth, RLS, payments or DNS without Matías's OK | Intention                       | A rule of conduct: a migration on `test` is only stopped by whoever reviews it                               |
+| §5.6 Tests never touch a real server                             | Proved for the browser          | The walkthroughs fail on any request outside. The SQL ones depend on what `PGURL` is given                   |
+| §6 CAPTCHA on in `prod`                                          | Configuration (Dec 19)          | The live CSP carries the Turnstile origin only when the build has the key (read on Dec 23)                   |
+| §6 Auth settings reviewed before each publish                    | Intention                       | No record of it on the Dec 22 publish                                                                        |
+| `routero-pruebas` equal to production                            | Configuration (Dec 27)          | Same migrations and payment functions as the repository; `eliminar-cuenta` is older on purpose (`STATUS.md`) |
 
 ## 9. Packages with known vulnerabilities
 

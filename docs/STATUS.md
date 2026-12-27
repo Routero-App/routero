@@ -192,8 +192,10 @@ documents that the code contradicted (the documents were wrong), and `routero-pr
 
 - Unusual sign-ins are recorded by Supabase but nobody is told. Looked at again on Dec 27: nothing free can tell us (`SECURITY.md` §6).
 - Supabase's leaked-password check is off (needs Pro, decided "not yet"): a customer can reuse a stolen password.
-- `routero-pruebas` runs the Edge Functions from before the Dec 21 hardening; the signature check works (tested live). Redeploy
-  them before testing payments.
+- `routero-pruebas`: the three payment Edge Functions run the code of `7f5f757` since Dec 27 (each one answers; no test payment was
+  made). `eliminar-cuenta` is still the one from before the Dec 21 hardening, on purpose: the new one only accepts the address in the
+  `ROUTERO_APP_URL` secret, which there is `http://localhost:3000`, so deleting an account from the hosted test app would stop working.
+  Before redeploying it, set that secret to the test app's address (it also decides where Stripe sends people back).
 - ~~A vulnerable package would be noticed only by looking~~: CI checks them since Dec 27 (`SECURITY.md` §9).
 
 **T2, load and alerts.** Numbers and method: `supabase/tests/load/RESULTS.md` "Phase 3". 100 sign-ups in the same second: 100 of 100
@@ -279,8 +281,7 @@ Matías asked to work on what was left while he slept. Published to `prod` the s
   seller and driver signed in) were compared with the old ones: they are the same, except for one old mistake that got fixed by itself
   (Settings → Customize → Vocabulary read "in singular></div><div class=" to a screen reader).
 - **Payments shows the customers who owe in pages of 40** (`e2e_empty_states.mts`), so a company with hundreds of debtors opens it at once.
-- **Still to do:** apply `20261226000200` to `routero-pruebas` when Matías reconnects the Supabase connector. Old and new app work with either
-  version of the function.
+- `20261226000200` is on `routero-pruebas` too since Dec 27. Old and new app work with either version of the function.
 
 ## Mobile app (Dec 26 2026)
 
@@ -317,7 +318,9 @@ method: `supabase/tests/load/RESULTS.md`, phases 4 and 5.
 ## Fifth batch (Dec 27 2026, nine ideas)
 
 **Published to `prod` as `15419a5`** (Dec 27) on Matías's card ("Publish if checks pass"), with migrations `20261227000100` and
-`20261227000200` on `routero-produccion`. Edge Functions not deployed (billing is off). `routero-pruebas` has neither migration yet.
+`20261227000200` on `routero-produccion`. Edge Functions not deployed (billing is off). `routero-pruebas` has both
+migrations since Dec 27: its tables, functions, rules and triggers were compared with the repository's and match, except comments inside
+a few functions and `rls_auto_enable()`, which exists only there.
 
 One night, one session; only what earlier batches had not done. A reviewer who had not written the code read the whole change before
 publishing: 9 findings, the two that could lose a person's work fixed with a test each.
@@ -463,7 +466,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-23 | —       | Published `test` → `prod` on Matías's choice "Publish everything": batches 3 and 4, legal version 2026-12-23 loaded on `routero-produccion`, outage alert on                                                                                                                                                                                                                             | `prod` = `42f671a`; CI green on that commit; both Cloudflare Pages deploys "success"; live app serves the new code and legal texts, hashes equal to the server's. Not tested: a real sign-in                                                                    |
 | 2026-12-25 | —       | Published `test` → `prod` (76876a5) on Matías's choice "Publish now": the three load-test fixes, with migrations `20261225000100` and `20261226000100` applied on `routero-produccion` just before the push                                                                                                                                                                              | `prod` = `76876a5`; both Cloudflare Pages deploys "success"; production functions identical to the repo's (hashes); the live app serves the new code. Not tested: a real sign-in                                                                                |
 | 2026-12-26 | —       | Published `7aaaadb` to `prod` on Matías's "publish": Leo's four reports only, no migrations or functions. The later commits on `test` (night of Dec 26) stayed out                                                                                                                                                                                                                       | `prod` = `7aaaadb`; both Cloudflare Pages deploys "success"; CI green on that commit on `test`. Not tested: the live app opened by hand, a real phone, a real printer                                                                                           |
-| 2026-12-26 | —       | Published `0686a1d` to `prod` on Matías's OK (card "Publish it"): the night of Dec 26. Migration `20261226000200` applied on `routero-produccion` at the same moment (file checked by its sha256). `routero-pruebas` still needs it: the connector doesn't reach it yet                                                                                                                  | `prod` = `0686a1d`; both Cloudflare Pages deploys and GitHub's checks green; the new read answers "ok" on production. Not tested: a real sign-in on the live app                                                                                                |
+| 2026-12-26 | —       | Published `0686a1d` to `prod` on Matías's OK (card "Publish it"): the night of Dec 26. Migration `20261226000200` applied on `routero-produccion` at the same moment (file checked by its sha256). Applied on `routero-pruebas` on Dec 27                                                                                                                                                | `prod` = `0686a1d`; both Cloudflare Pages deploys and GitHub's checks green; the new read answers "ok" on production. Not tested: a real sign-in on the live app                                                                                                |
 | 2026-12-26 | —       | Published `e89cf43` to `prod` on Matías's choice "Now, all accounts are ours": legal version 2026-12-26, loaded on `routero-produccion` when the deploy finished (file checked by SHA-256, the four fingerprints match, the live pages show it)                                                                                                                                          |
 | 2026-12-27 | —       | Open points of T1 and T2: vulnerable packages checked in CI (`check-packages.js`; `cross-spawn`, `minimatch` and `tar` updated in the mobile app's build tools), a notice with an email to support when the app's code fails (`e2e_screen_error.mts`), the outage alert chains its own runs (waits for one setting). Failed sign-ins: not possible for free, reasons in `SECURITY.md` §6 |
 

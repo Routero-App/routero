@@ -188,6 +188,11 @@ async function main() {
       ui: {},
       util: {},
       permisos: {},
+      nativo: {
+        borrarGuardado: async function () {
+          localCalls.push("telefono");
+        },
+      },
       prefs: {
         descargar: function () {
           localCalls.push("descargar");
@@ -210,7 +215,7 @@ async function main() {
   require("./helper_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, "public/js/17-local-wipe.js"), "utf8"), ctx);
   await ctx.LP.localWipe({ locales: ["e"], usuario: "u", tipo: "empresa" });
-  assert.deepStrictEqual(localCalls, ["detener", "vaciar", "descargar"]);
+  assert.deepStrictEqual(localCalls, ["detener", "vaciar", "telefono", "descargar"]);
   assert.deepStrictEqual(Object.keys(tabSession), [], "nothing of this tab survives (session, chosen company)");
   console.log("✓ Cleanup: stops sync, empties memory and clears the tab (nothing stays on the device)");
   vm.runInContext(fs.readFileSync(path.join(root, "public/js/17-account.js"), "utf8"), ctx);

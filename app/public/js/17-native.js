@@ -8,6 +8,8 @@
      normal address and reloaded, so 15-login.js (#type=recovery) and 12-printing.js (?lp_doc=…)
      process it the same as on the web.
    - Phone features: share a receipt as a picture (Share + Filesystem) and short vibrations (Haptics).
+   - What stays on the phone: the sign-in session (localStorage, js/15-login.js) and the last shared receipt, erased as the privacy
+     policy says (eraseSaved, eraseReceipts).
    See native-app/STORES.md ("Links and email" section).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
@@ -106,11 +108,36 @@ LP.nativo = (function () {
     return (active && cap.Plugins && cap.Plugins[name]) || null;
   }
 
+  var RECEIPTS = "recibos"; // folder of the shared pictures, inside the app's temporary folder
+
+  /** A shared receipt can't be erased right after sharing (the app that got it may still be reading it): it goes when the app opens,
+   *  before the next share and on sign-out. */
+  function eraseReceipts() {
+    var F = plugin("Filesystem");
+    if (!F) return Promise.resolve();
+    // it rejects when nothing was shared yet: the folder doesn't exist
+    return F.rmdir({ path: RECEIPTS, directory: "CACHE", recursive: true }).catch(function () {});
+  }
+
+  /** Sign-out and account deletion: nothing of this person stays on the phone, even if the server didn't answer. */
+  function eraseSaved() {
+    if (!active) return Promise.resolve();
+    localStorage.clear();
+    return eraseReceipts();
+  }
+
   /** Opens the phone's share sheet with a picture (canvas). Resolves also when the person closes the sheet without sharing. */
   function shareImage(canvas, name, title) {
     var file = String(name).replace(/[^A-Za-z0-9_-]+/g, "-") + ".png";
-    return plugin("Filesystem")
-      .writeFile({ path: file, data: canvas.toDataURL("image/png").split(",")[1], directory: "CACHE" })
+    return eraseReceipts()
+      .then(function () {
+        return plugin("Filesystem").writeFile({
+          path: RECEIPTS + "/" + file,
+          data: canvas.toDataURL("image/png").split(",")[1],
+          directory: "CACHE",
+          recursive: true,
+        });
+      })
       .then(function (r) {
         return plugin("Share").share({ title: title, files: [r.uri] });
       })
@@ -130,6 +157,7 @@ LP.nativo = (function () {
   if (active) {
     document.documentElement.classList.add("native-app");
     withoutServiceWorker();
+    eraseReceipts();
     start();
   }
 
@@ -140,6 +168,7 @@ LP.nativo = (function () {
     backUrl: backUrl,
     compartirImagen: shareImage,
     vibrar: vibrate,
+    borrarGuardado: eraseSaved,
     get esquema() {
       return schema;
     },

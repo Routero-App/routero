@@ -1,5 +1,5 @@
-/* After an accepted deletion request: Routero stores nothing on the computer, so only the
-   sync is stopped, the in-memory copy is emptied and this tab's things are cleared (session, chosen company, anon preferences). */
+/* After an accepted deletion request: the sync is stopped, the in-memory copy is emptied and this tab's things are cleared (session,
+   chosen company, anon preferences), plus what the store apps keep on the phone (js/17-native.js). */
 var LP = (window.LP = window.LP || {});
 LP.localWipe = async function () {
   if (LP.syncEntidad && LP.syncEntidad.detener) LP.syncEntidad.detener();
@@ -9,5 +9,6 @@ LP.localWipe = async function () {
   } catch (e) {
     /* almacenamiento no disponible */
   }
+  await LP.nativo.borrarGuardado();
   if (LP.prefs && LP.prefs.descargar) LP.prefs.descargar();
 };

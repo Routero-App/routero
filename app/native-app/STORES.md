@@ -40,7 +40,7 @@ Who: **M** = Matías · **C** = Claude/Codex (technical). `[x]` done · `[ ]` mi
 4. [ ] **M — Decide the final `appId`** (`app.routero` is provisional; it cannot change after the first upload) and tell me so I change it in `identity.json` and `codemagic.yaml`.
 5. [x] **M — Domain `routerodispatch.com`** bought (app at `app.routerodispatch.com`). The listing URLs already point there; still for M: Supabase Site URL and Redirect URLs (see `DOMAIN.md`).
 6. [ ] **M — Codemagic account** and connect the repository; upload the Android keystore (sec. 5) and the App Store Connect key (`.p8` + Key ID + Issuer ID) as an integration; create the variable groups. Free plan for a personal account: 250 min/month on a Mac M2 and none on Linux (docs.codemagic.io/billing/pricing, Dec 27, 2026), so both workflows use the Mac.
-7. [ ] **M — Supabase Redirect URL**: add `<appId>://**` (sec. 2).
+7. [x] **C — Supabase Redirect URL**: `app.routero://**` is in production since Dec 19 (sec. 2). Change it if the appId changes.
 8. [ ] **C + M — First `android-aab` build** and test on a real Android phone; upload the AAB to the closed test. **C + M — first `ios-testflight`** and test on real iPhone/iPad **with a real Star printer** (not tested yet).
 9. [ ] **M + C — Publish the final privacy policy and terms**: done on Nov 25, 2026 (`legal/config.json`: `publicado: true`, version and effective date 2026-11-25; recommended: review by a NJ/NY/PA lawyer). Still missing: set `ROUTERO_PRODUCCION=1` in Codemagic (it also requires `ROUTERO_TURNSTILE_SITEKEY`).
 10. [x] **C — Account deletion on the server**: active in production. Repeat it on the installed app before sending.
@@ -49,7 +49,7 @@ Who: **M** = Matías · **C** = Claude/Codex (technical). `[x]` done · `[ ]` mi
 13. [ ] **M — Fill in App Store Connect and Play Console** with `STORE_LISTING.md`, the screenshots and the privacy / Data safety / content rating forms.
 14. [~] **C + M — Screenshots**: regenerated on Nov 23, in English, without test-data notices (done). Optional: take them from the app installed on a real phone.
 15. [ ] **M — Send iOS to review**; request Production on Google Play when the 14 days are done (section 10).
-16. [x] **C — Native improvements for 4.2** (sec. 7): share a receipt and vibration, Dec 27.
+16. [x] **C — Native improvements for 4.2** (sec. 7): share a receipt and vibration, Dec 27; the apps also keep people signed in until they sign out.
 17. [ ] **M — Publish `test` to `prod`** so `/native/captcha` exists; then **C + M** sign in from an installed build on Android and on an iPhone.
 
 **Technical leftovers seen during the review (not Matías's)**

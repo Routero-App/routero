@@ -1308,6 +1308,7 @@ LP.login = (function () {
       } catch (e) {
         /* almacenamiento no disponible */
       }
+      LP.nativo.borrarGuardado();
       LP.prefs.descargar(); // the next person doesn't inherit this account's language or accessibility
       LP.permisos.poner(null);
       location.reload();
@@ -1334,11 +1335,12 @@ LP.login = (function () {
         /* nada */
       }
     }
-    // The Auth session lives in sessionStorage: it dies with the tab and never stays on the shared computer's disk.
+    /* In a browser the Auth session lives in sessionStorage: it dies with the tab and never stays on a shared computer's disk. A phone
+       belongs to one person, so the store apps keep it until they sign out (Matías, 2026-12-26). */
     customer = window.supabase.createClient(cfg.url, cfg.publishableKey, {
       auth: {
         storageKey: "routero-auth",
-        storage: window.sessionStorage,
+        storage: LP.nativo.activo ? window.localStorage : window.sessionStorage,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,

@@ -9,8 +9,11 @@ security problem is reported privately to Matías (support email in `venta/confi
   (`app/public/js/15-login.js`).
 - **Sign-up:** email confirmation through a link ("Confirm email" must be on in Supabase Auth; invitations depend on it). Password
   recovery: also through a link. The strength that `15-password.js` shows is only a local guide; Supabase Auth decides the policy.
-- **Session:** lives in the tab's `sessionStorage` (`15-login.js`, `storage: window.sessionStorage`): it dies when the tab closes
-  and does not stay on the disk of a shared computer. None of the company's data is stored on the device.
+- **Session:** in a browser it lives in the tab's `sessionStorage` (`15-login.js`): it dies when the tab closes
+  and does not stay on the disk of a shared computer. The iPhone and Android apps keep it in the app's own `localStorage` until the
+  person signs out (Matías, 2026-12-26), and Android's cloud backup is off. None of the company's data is stored on the device, except
+  the picture of the last receipt shared from the app, in its temporary folder: erased on the next share, on opening the app and on
+  sign-out (`17-native.js`).
 - **Invitations:** by email, with a profile; they are accepted only if the session's confirmed email matches
   (`20261205000800_routero_invitacion_por_correo.sql`). There is no code or token to steal or forward.
 - **Routero operator:** table `routero_private.operadores`; the `routero_operador_*` functions check it on the server. No operators

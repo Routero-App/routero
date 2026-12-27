@@ -6,6 +6,7 @@
     1) sign-in with CAPTCHA: Turnstile runs in our website's page inside a frame, never in the app itself; each request carries a new
        token; a page that isn't the app gets no token
     2) the two vibrations; "Share" sends the receipt as a PNG to the phone's share sheet
+    3) closing and opening the app keeps the person signed in; signing out erases the session and the shared receipt, even offline
 
   NOT covered: the real iPhone (capacitor://localhost) and the real Turnstile.   Usage: node tests/e2e_native.mts
 */
@@ -35,7 +36,8 @@ if (location.origin === "https://localhost") window.Capacitor = {
            getLaunchUrl: function () { return Promise.resolve(null); } },
     Haptics: { impact: function (o) { __fono.push(["impact", o.style]); return Promise.resolve(); },
                notification: function (o) { __fono.push(["notification", o.type]); return Promise.resolve(); } },
-    Filesystem: { writeFile: function (o) { __fono.push(["writeFile", o]); return Promise.resolve({ uri: "file:///cache/" + o.path }); } },
+    Filesystem: { rmdir: function (o) { __fono.push(["rmdir", o.path]); return Promise.reject(new Error("Folder does not exist")); },
+                  writeFile: function (o) { __fono.push(["writeFile", o]); return Promise.resolve({ uri: "file:///cache/" + o.path }); } },
     Share: { share: function (o) { __fono.push(["share", o]); return Promise.reject(new Error("Share canceled")); } },
   },
 };`;
@@ -166,7 +168,12 @@ export async function main(): Promise<void> {
     const written = calls.find((x: any) => x[0] === "writeFile")[1];
     const shared = calls.find((x: any) => x[0] === "share")[1];
     assert.equal(written.directory, "CACHE");
-    assert.match(written.path, /^[A-Za-z0-9_-]+\.png$/);
+    assert.match(written.path, /^recibos\/[A-Za-z0-9_-]+\.png$/);
+    assert.equal(
+      calls[calls.findIndex((x: any) => x[0] === "writeFile") - 1][0],
+      "rmdir",
+      "the previous receipt goes first"
+    );
     assert.deepEqual(shared.files, ["file:///cache/" + written.path]);
     const png = Buffer.from(written.data, "base64");
     assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
@@ -184,6 +191,28 @@ export async function main(): Promise<void> {
       ["notification", "SUCCESS"],
     ]);
     console.log("  ✓ vibration: a light one for a tap, the success one for something saved");
+
+    // ---- 3) stay signed in ----
+    const erased = (p: typeof pg) => p.evaluate(() => (window as any).__fono.some((x: any) => x[0] === "rmdir"));
+    const kept = await pg.evaluate(() => Object.keys(localStorage));
+    assert.deepEqual(kept, ["routero-auth"], "only the session is saved on the phone");
+    await pg.close(); // closing the app loses sessionStorage, as closing a tab does
+    const again = await ctx.newPage();
+    again.on("pageerror", (e) => errors.push(e.message));
+    await again.goto(APP_URL);
+    await again.waitForSelector("#nav-lateral .nav-item");
+    assert.equal(await again.locator("#lg-correo").count(), 0);
+    assert.ok(await erased(again), "opening the app erases the shared receipt");
+    console.log("  ✓ closing and opening the app: still signed in, and the shared receipt is erased");
+
+    await ctx.route("https://" + HOST + "/auth/v1/logout**", (route) => route.abort());
+    await again.evaluate(() => ((window as any).__fono = []));
+    await again.evaluate(() => (document.querySelector("#btn-salir") as HTMLElement).click());
+    await again.waitForSelector("#lg-correo");
+    assert.ok(await erased(again));
+    assert.deepEqual(await again.evaluate(() => Object.keys(localStorage)), [], "nothing stays on the phone");
+    console.log("  ✓ signing out without the server's answer: the session leaves the phone");
+
     assert.deepEqual(fake.externas, []);
     assert.deepEqual(errors, []);
     await ctx.close();

@@ -283,6 +283,18 @@ Matías asked to work on what was left while he slept. Published to `prod` the s
 - **Still to do:** apply `20261226000200` to `routero-pruebas` when Matías reconnects the Supabase connector. Old and new app work with either
   version of the function.
 
+## Mobile app (Dec 26 2026)
+
+Matías asked to start on it and approved, on two cards, the sign-in fix with the three Capacitor add-ons and keeping people signed in.
+The guide, the checklist and the calendar are in `app/native-app/STORES.md`; the walkthrough is `e2e_native.mts`.
+
+- **Sign-in inside the app:** the anti-robot check doesn't accept the app's own address on iPhone, so the app shows our page
+  `/native/captcha` in a frame. **That page must be on `prod` before the first build against production.**
+- **Share a receipt as a picture, and short vibrations** (Apple rejects apps that are only a website).
+- **The phone apps keep people signed in** until they sign out. The website still forgets the session with the tab.
+- **Not tried:** a real phone (Android or iPhone), and compiling the iPhone app, which needs a Mac.
+- **Only Matías:** open Google Play (US$25), Apple Developer (US$99/year) and Codemagic; confirm the appId; 12 testers with Android phones.
+
 ## Load test with 1,000 people (Dec 24 and 25 2026)
 
 Matías asked what breaks with 1,000 customers at once and approved fixing the two causes in our own code, and then the read. Numbers and

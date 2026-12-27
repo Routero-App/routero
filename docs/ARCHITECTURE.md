@@ -184,9 +184,6 @@ TypeScript, in `app/src/legal/`:
   acceptance;
 - `legal/manifest.json`, with the hashes.
 
-`app/legal/next/` holds the texts of the next version while it waits to be activated. Nothing reads that folder: the build, the app and
-the sales website use only `app/legal/*.md`.
-
 The `.html` pages are NOT in Git (`app/.gitignore`): the source is TypeScript and they are generated on every build and before
 `npm run dev`. `09-legal-documents.js` and `manifest.json` are in Git. `tests/test_legal_pages.js` checks that those two match
 byte for byte what the generator computes, that no `.html` page comes back into Git, that the legal pages stay without scripts,

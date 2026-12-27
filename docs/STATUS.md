@@ -419,12 +419,10 @@ whenever something is installed.
 3. ~~Delete the 6 old branches~~: on Dec 20 the API already shows only `prod` and `test`.
 4. **The claude.ai account's connectors and plugins**: turn off what the "Claude's configuration" table proposes.
 5. ~~OK for Claude's permissions in the repo~~: approved on Dec 20.
-6. **Next legal version: written, not active.** Legal review for New Jersey and Pennsylvania done on Dec 27 (it doesn't replace a
-   lawyer). The revised texts are in `app/legal/next/`; the texts in force stay in `app/legal/`, so sign-in doesn't change. His:
-   when to publish them. To activate, all in one publish: move the four files over the ones in `app/legal/` and delete `next/`; put
-   the new date in `version` and `fechaVigencia` of `app/legal/config.json`; run `node app/herramientas/sql-activate-legal.js`; update
-   the version named in `docs/OPERATOR_MANUAL.md` and `venta/README.md`; run `app/legal/activar-legales.sql` on each project at the
-   same moment as its app. Everyone accepts again; the Terms promise 30 days' notice of important changes.
+6. **Legal version 2026-12-26**: replaces 2026-12-23. Texts revised on Dec 26 after a review for New Jersey and Pennsylvania (it
+   doesn't replace a lawyer). Matías chose "Now, all accounts are ours" on Dec 26, so without the 30 days' notice the Terms promise
+   for important changes. `app/legal/activar-legales.sql` runs on `routero-produccion` at the same moment as the publish, and
+   everyone accepts again. `routero-pruebas` needs the same file, or the app of `test` refuses to sign in.
    Still only him: rebuild the native apps against production (Codemagic).
 
 7. ~~Migration `20261220000100` in production~~: Matías said "publica" on Dec 20; `prod` = `75bb039` and the migration applied on
@@ -463,7 +461,7 @@ whenever something is installed.
 16. **Load and alerts (T2):** (a) the outage alert is on since the publish of Dec 23, with his OK; it looks every 15 minutes and is the one timer in
     the project (rule 10), because an outage sends no event; (b) before a launch that could bring dozens of sign-ups at
     once: in Supabase, raise the Auth connections from 10 to 20 and the emails per hour above 100. Not needed for today's volume.
-17. **Legal version 2026-12-23**: done. Live on `routero-produccion` since the publish of Dec 23 (late evening, New Jersey time);
+17. **Legal version 2026-12-23**: done (replaced by 2026-12-26, item 6). Live on `routero-produccion` since the publish of Dec 23 (late evening, New Jersey time);
     everyone accepts the documents once more when they sign in.
 18. **Third batch, his choices (T4, T5):** (a) Instagram: name, bio and highlights, and which drafts to record; (b) save or change the
     voice skill; (c) run the audit of old rules on his PC. Before sending the app to Apple: two or three native features, the demo

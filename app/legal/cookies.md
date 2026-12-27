@@ -8,7 +8,7 @@ Version: {{version}}. Effective date: {{fechaVigencia}}.
 Routero uses only **strictly necessary** storage to make the app work. We do not use analytics, advertising or third-party tracking cookies or similar technologies. Because nothing optional is used, we do not show a cookie consent banner.
 
 ### 2. What Routero stores on your device
-- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab.
+- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone.
 - **This tab's choices.** The company you opened in this tab and, before you sign in, the language and accessibility options you pick on the sign-in screen; also in session storage. Once you sign in, your preferences (language, accessibility, printer, list layout) are stored in your account on our servers, not on the device.
 - **App cache.** A service worker stores the app's own files (not your business data) so the app loads fast and can be installed on the home screen.
 
@@ -19,13 +19,13 @@ Our website itself does not set cookies. Our hosting provider (Cloudflare) and d
 
 **Payments.** When you pay or open Manage billing, you leave Routero for Stripe's own pages (checkout.stripe.com and billing.stripe.com). Stripe runs those pages and uses its own cookies there, mainly for security and fraud prevention, under its own cookie and privacy policies. Our website and app do not load Stripe code and do not set Stripe cookies.
 
-If you open a link to another third-party service (for example WhatsApp, maps or Google Drive), that service applies its own cookie and privacy policies.
+If you open a link to another third-party service (for example WhatsApp or maps), that service applies its own cookie and privacy policies.
 
 **Promotional offers:** viewing an offer on this website or in the web app does not add cookies, tracking pixels or device fingerprints. Eligibility is checked automatically on our servers when you pay, using existing account and subscription records and the one-way offer record described in the Privacy Policy, not advertising tracking.
 
 ### 4. How long it stays and how to clear it
 - The sign-in session ends when you sign out or when it expires or is revoked.
-- The session and this tab's choices disappear when you close the tab or sign out. No business records remain on the device.
+- In a browser, the session and this tab's choices disappear when you close the tab or sign out. No business records remain on the device.
 - The app cache stays until the browser removes it or you clear the site data for Routero in your browser settings (cookies and site data); the app simply downloads its files again.
 - A change that could not reach the server because the connection dropped is shown as not saved; the app warns you before you close a tab with such changes.
 
@@ -45,7 +45,7 @@ Questions: {{correoPrivacidad}}
 Routero usa solo almacenamiento **estrictamente necesario** para que la app funcione. No usamos cookies ni tecnologías similares de analítica, publicidad ni seguimiento de terceros. Como no usamos nada opcional, no mostramos un banner de consentimiento de cookies.
 
 ### 2. Qué guarda Routero en su dispositivo
-- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña.
+- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono.
 - **Elecciones de esta pestaña.** La empresa que abrió en esta pestaña y, antes de iniciar sesión, el idioma y las opciones de accesibilidad que elija en la pantalla de inicio; también en el almacenamiento de sesión. Una vez que inicia sesión, sus preferencias (idioma, accesibilidad, impresora, columnas de las listas) se guardan en su cuenta en nuestros servidores, no en el dispositivo.
 - **Caché de la app.** Un service worker guarda los archivos propios de la app (no los datos de su negocio) para que cargue rápido y pueda instalarse en la pantalla de inicio.
 
@@ -56,13 +56,13 @@ Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Cloudfla
 
 **Pagos.** Cuando paga o abre Administrar facturación, sale de Routero hacia las páginas propias de Stripe (checkout.stripe.com y billing.stripe.com). Stripe opera esas páginas y usa ahí sus propias cookies, sobre todo para seguridad y prevención de fraude, según sus propias políticas de cookies y privacidad. Nuestro sitio web y nuestra app no cargan código de Stripe ni instalan cookies de Stripe.
 
-Si abre un enlace a otro servicio de terceros (por ejemplo WhatsApp, mapas o Google Drive), ese servicio aplica sus propias políticas de cookies y privacidad.
+Si abre un enlace a otro servicio de terceros (por ejemplo WhatsApp o mapas), ese servicio aplica sus propias políticas de cookies y privacidad.
 
 **Ofertas promocionales:** ver una oferta en esta web o en la app web no añade cookies, píxeles de seguimiento ni huellas del dispositivo. La elegibilidad se comprueba automáticamente en nuestros servidores al pagar, con los registros existentes de cuenta y suscripción y el registro unidireccional de la oferta descrito en la Política de Privacidad, no mediante seguimiento publicitario.
 
 ### 4. Cuánto dura y cómo borrarlo
 - La sesión termina cuando cierra sesión o cuando vence o se revoca.
-- La sesión y las elecciones de esta pestaña desaparecen al cerrar la pestaña o al cerrar sesión. No quedan registros del negocio en el dispositivo.
+- En un navegador, la sesión y las elecciones de esta pestaña desaparecen al cerrar la pestaña o al cerrar sesión. No quedan registros del negocio en el dispositivo.
 - La caché de la app permanece hasta que el navegador la elimine o usted borre los datos del sitio de Routero en la configuración de su navegador (cookies y datos del sitio); la app simplemente vuelve a descargar sus archivos.
 - Un cambio que no llegó al servidor porque se cortó la conexión se muestra como no guardado; la app le avisa antes de cerrar una pestaña con cambios así.
 

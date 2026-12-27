@@ -27,12 +27,13 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 - Customer names, contact people, phone numbers, addresses, ZIP codes and notes.
 - Products, presentations, prices (including customer special prices), costs, stock and photos you choose to upload.
 - Orders, sales, receipts, payments, balances, delivery routes and delivery status.
+- The name and handwritten signature (as an image) of the person who receives a delivery or signs a receipt, when the business collects them. We do not analyze signatures to identify anyone.
 - Who created or changed each record and when (for audit and to show each user their own sales).
 
 **Automatically:**
-- Your preferences in the app (language, accessibility settings, printer choice, list layout), stored with your account on our servers so they follow you to any device. On the device itself only your sign-in session and this tab's choices are kept, in the browser's session storage, until you close the tab; no copy of your business data is stored on the device.
+- Your preferences in the app (language, accessibility settings, printer choice, list layout), stored with your account on our servers so they follow you to any device. When you use Routero in a browser, only your sign-in session and this tab's choices are kept, in the browser's session storage, until you close the tab; no copy of your business data is stored on the device. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone.
 - Technical data our hosting and database providers receive when your device connects, such as IP address, device and browser type, and request logs. They use it to deliver and protect the service.
-- To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store three one-way fingerprints (salted SHA-256 hashes): one of your account ID, one of your email address (normalized) and one of your network address (IP address). We do not store the IP address, the email address or the account ID in the fingerprints in readable form, and the fingerprints cannot be turned back into them. They are not used for advertising, profiling or tracking.
+- To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store three one-way fingerprints (salted SHA-256 hashes): one of your account ID, one of your email address (normalized) and one of your network address (IP address). We do not store the IP address, the email address or the account ID in the fingerprints in readable form. A fingerprint is a coded value, not anonymous data: it lets us recognize the same account, email or network if it is used again. They are not used for advertising, profiling or tracking.
 
 **Subscription and billing data:** your business's plan, billing frequency, status and dates, and a record of each payment (amount, currency, date and invoice reference). When you pay by card, you type your card details on **Stripe's** payment page: Stripe collects the card number, expiration, security code, billing name, email and billing address. We never receive or store your full card number or security code. From Stripe we receive only identifiers for your customer and subscription records, the payment results and invoice references, and, when you open Manage billing, Stripe shows you its own records.
 
@@ -60,7 +61,7 @@ We share data only with providers that help us run Routero, under contracts that
 - **Google (Gmail)**, which hosts our support and privacy inbox ({{correoPrivacidad}}): it receives the messages you send us and our replies.
 
 Data also leaves Routero when you or your business choose to:
-- **Google Sheets / Google Drive**, if your business connects them.
+- **Files you export or print**, such as customer lists, receipts and reports. Once you download or share a file, you control who sees it.
 - **WhatsApp, email, phone, maps or your printer app** (for example, Star PassPRNT), when you tap an action that opens them. Those services receive only what you send and apply their own policies.
 
 We may disclose data if the law requires it, to protect people's safety or our rights, or as part of a transfer of the Routero service. If Routero is transferred, this policy will continue to protect your data.
@@ -74,14 +75,14 @@ When you accept the Terms and this Policy, we keep: your user ID, your business 
 - **Backups:** copies in backups are overwritten within 30 more days.
 - **Acceptance records** (which version of these documents you accepted, and when): 2 years after the account ends, then deleted.
 - **Records we must keep by law** (including payment and tax records): up to 6 years after the account ends, then deleted. Stripe keeps its own payment records as the law requires it to.
-- **Free-trial abuse prevention:** the account and email fingerprints (one-way hashes, not your email, name or account ID) are kept even after you delete your business or account, so that a deleted account cannot be used to start a new free trial for the same account or email address. It identifies no one and is kept only for this purpose. The network fingerprint is deleted after 180 days.
-- **Data on your device:** stays until you sign out, delete the account or remove the app. Delete the app or clear the site data to remove it from your device.
+- **Free-trial abuse prevention:** the account and email fingerprints (one-way hashes, not your email, name or account ID) are kept even after you delete your business or account, so that a deleted account cannot be used to start a new free trial for the same account or email address. These fingerprints are kept only for this purpose and to enforce the new-customer offer. The network fingerprint is deleted after 180 days.
+- **Data on your device:** in a browser, your sign-in session and this tab's choices are erased when you sign out or close the tab. In the iPhone and Android apps, your sign-in stays on the phone until you sign out or it expires. The app's own files, which contain no business data, stay until you remove the app or clear the site data.
 
 ### 8. Deleting your account
 - **In the app:** Settings → My account → Delete my account. A business owner can also delete the whole business there.
 - **Without the app:** email {{correoPrivacidad}} from your account email and write "Delete my account".
 
-We confirm when we receive your request, and deletion is completed within 30 days. If your business paid by card, we cancel any active subscription and ask Stripe to delete your customer record, except what Stripe or we must keep by law. Some records may be kept as described in section 7 (including the one-way fingerprints used to prevent free-trial abuse, which contain no readable personal data).
+We confirm when we receive your request, and deletion is completed within 30 days. If your business paid by card, we cancel any active subscription and ask Stripe to delete your customer record, except what Stripe or we must keep by law. Some records may be kept as described in section 7 (including the one-way fingerprints used to prevent free-trial abuse, which do not contain your email or name in readable form).
 
 ### 9. Your rights
 Depending on where you live, you may have the right to:
@@ -89,15 +90,15 @@ Depending on where you live, you may have the right to:
 - Correct inaccurate data.
 - Delete your data.
 - Opt out of sale, targeted advertising and certain profiling. We do none of these.
-- Withdraw consent where we rely on it.
+- Withdraw consent where we rely on it. We stop that use within 15 days.
 - Appeal if we deny your request.
 
-To make a request, email {{correoPrivacidad}}. We will verify your identity in a reasonable way, for example by asking you to write from your account email. We do not need your password or identity documents. We respond within 45 days; if we need more time (up to 45 more days), we will tell you why. If we deny your request, you can appeal by replying with "Appeal". We will answer your appeal within 60 days and, if you are a New Jersey resident and still disagree, you may contact the New Jersey Division of Consumer Affairs. You may use an authorized agent. We will never treat you differently for exercising your rights.
+To make a request, email {{correoPrivacidad}}. We will verify your identity in a reasonable way, for example by asking you to write from your account email. We do not need your password or identity documents. We respond within 45 days; if we need more time (up to 45 more days), we will tell you why. If we deny your request, you can appeal by replying with "Appeal". We will answer your appeal in writing within 45 days, with our reasons. If you still disagree, you may complain to the New Jersey Division of Consumer Affairs (njconsumeraffairs.gov) if you live in New Jersey, or to the attorney general of your state. You may use an authorized agent. We will never treat you differently for exercising your rights.
 
 **Global Privacy Control and Do Not Track:** we honor Global Privacy Control signals as a request to opt out of sale and targeted advertising, although we do neither. Routero does not track you across other websites, so it responds the same way to Do Not Track signals.
 
 ### 10. Security
-We use encrypted connections (HTTPS), per-business data separation enforced on the server, role-based permissions and our providers' secure sign-in. Card payments happen on Stripe's page, so card numbers never pass through Routero. No system is completely secure. Protect your devices and passwords and tell us right away at {{correoPrivacidad}} if you think your account was compromised. If a breach affects your personal data, we will notify you and the authorities as required by law.
+We use encrypted connections (HTTPS), per-business data separation enforced on the server, role-based permissions and our providers' secure sign-in. Card payments happen on Stripe's page, so card numbers never pass through Routero. No system is completely secure. Protect your devices and passwords and tell us right away at {{correoPrivacidad}} if you think your account was compromised. If a breach affects your personal data, we will notify you and the authorities without unreasonable delay, as the law requires. If it affects the business data of a business that uses Routero, we will notify that business immediately after we discover it.
 
 ### 11. Children
 Routero is a business tool for adults. It is not directed to children and we do not knowingly collect data from anyone under 18. If you believe a child gave us personal data, contact us and we will delete it.
@@ -106,7 +107,7 @@ Routero is a business tool for adults. It is not directed to children and we do 
 Routero is operated from the United States, and our providers store data in the United States. If you use Routero from another country, your data will be transferred to and processed in the United States.
 
 ### 13. Changes to this policy
-If we make important changes, we will tell you in the app or by email before they take effect, and we will ask you to accept again when required. Previous versions are kept on record.
+If we make important changes, we will tell you in the app or by email at least 30 days before they take effect (sooner if the law or security requires it), and we will ask you to accept again when required. We will not use data we already have in a materially different way without your consent. Previous versions are kept on record.
 
 ### 14. Contact
 {{operador}}. Email: {{correoPrivacidad}}
@@ -138,12 +139,13 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 - Nombres de clientes, personas de contacto, teléfonos, direcciones, códigos postales y notas.
 - Productos, presentaciones, precios (incluidos los precios especiales por cliente), costos, existencias y las fotos que decida subir.
 - Pedidos, ventas, recibos, cobros, saldos, rutas de reparto y estado de las entregas.
+- El nombre y la firma manuscrita (como imagen) de quien recibe una entrega o firma un recibo, cuando el negocio los recoge. No analizamos las firmas para identificar a nadie.
 - Quién creó o cambió cada registro y cuándo (para auditoría y para que cada usuario vea sus propias ventas).
 
 **De forma automática:**
-- Sus preferencias en la app (idioma, ajustes de accesibilidad, impresora elegida, columnas de las listas), guardadas con su cuenta en nuestros servidores para que le sigan a cualquier dispositivo. En el dispositivo solo quedan su sesión y las elecciones de esta pestaña, en el almacenamiento de sesión del navegador, hasta que cierre la pestaña; no se guarda ninguna copia de los datos de su negocio en el dispositivo.
+- Sus preferencias en la app (idioma, ajustes de accesibilidad, impresora elegida, columnas de las listas), guardadas con su cuenta en nuestros servidores para que le sigan a cualquier dispositivo. Cuando usa Routero en un navegador, en el dispositivo solo quedan su sesión y las elecciones de esta pestaña, en el almacenamiento de sesión del navegador, hasta que cierre la pestaña; no se guarda ninguna copia de los datos de su negocio en el dispositivo. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono.
 - Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
-- Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos tres huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta, otra de su correo electrónico (normalizado) y otra de su dirección de red (dirección IP). Las huellas no guardan la dirección IP, el correo ni el identificador de cuenta en forma legible, y las huellas no pueden convertirse de nuevo en ellos. No se usan para publicidad, perfiles ni seguimiento.
+- Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos tres huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta, otra de su correo electrónico (normalizado) y otra de su dirección de red (dirección IP). Las huellas no guardan la dirección IP, el correo ni el identificador de cuenta en forma legible. Una huella es un valor codificado, no un dato anónimo: nos permite reconocer la misma cuenta, el mismo correo o la misma red si se vuelve a usar. No se usan para publicidad, perfiles ni seguimiento.
 
 **Datos de suscripción y facturación:** el plan, la frecuencia de cobro, el estado y las fechas de su negocio, y un registro de cada pago (monto, moneda, fecha y referencia de factura). Cuando paga con tarjeta, usted escribe los datos de la tarjeta en la página de pago de **Stripe**: Stripe recopila el número de la tarjeta, el vencimiento, el código de seguridad, el nombre, el correo y la dirección de facturación. Nunca recibimos ni guardamos el número completo de su tarjeta ni el código de seguridad. De Stripe solo recibimos los identificadores de sus registros de cliente y de suscripción, los resultados de los pagos y las referencias de las facturas; cuando abre Administrar facturación, Stripe le muestra sus propios registros.
 
@@ -171,7 +173,7 @@ Solo con proveedores que nos ayudan a operar Routero, con contratos que limitan 
 - **Google (Gmail)**, que aloja nuestro buzón de soporte y privacidad ({{correoPrivacidad}}): recibe los mensajes que nos envía y nuestras respuestas.
 
 Los datos también salen de Routero cuando usted o su negocio lo eligen:
-- **Google Sheets / Google Drive**, si su negocio los conecta.
+- **Archivos que exporta o imprime**, como listas de clientes, recibos y reportes. Una vez que descarga o comparte un archivo, usted controla quién lo ve.
 - **WhatsApp, correo, teléfono, mapas o la app de su impresora** (por ejemplo, Star PassPRNT), cuando toca una acción que los abre. Esos servicios reciben solo lo que usted envía y aplican sus propias políticas.
 
 Podemos revelar datos si la ley lo exige, para proteger la seguridad de las personas o nuestros derechos, o como parte de un traspaso del servicio Routero. Si Routero se traspasa, esta política seguirá protegiendo sus datos.
@@ -185,14 +187,14 @@ Cuando acepta los Términos y esta Política, guardamos: su identificador de usu
 - **Copias de respaldo:** se sobrescriben dentro de otros 30 días.
 - **Registros de aceptación** (qué versión de estos documentos aceptó y cuándo): 2 años después de terminada la cuenta; luego se borran.
 - **Registros que la ley nos obliga a guardar** (incluidos los de pagos e impuestos): hasta 6 años después de terminada la cuenta; luego se borran. Stripe guarda sus propios registros de pagos según lo exige la ley.
-- **Prevención del abuso de la prueba gratuita:** las huellas de la cuenta y del correo (hashes irreversibles, no su correo, nombre ni identificador de cuenta) se conservan aunque usted elimine su negocio o su cuenta, para que una cuenta eliminada no sirva para iniciar otra prueba gratuita de la misma cuenta o del mismo correo. No identifica a nadie y se conserva solo con este fin. La huella de la red se borra a los 180 días.
-- **Datos en su dispositivo:** quedan hasta que cierre sesión, elimine la cuenta o borre la app. Para quitarlos de su dispositivo, elimine la app o borre los datos del sitio.
+- **Prevención del abuso de la prueba gratuita:** las huellas de la cuenta y del correo (hashes irreversibles, no su correo, nombre ni identificador de cuenta) se conservan aunque usted elimine su negocio o su cuenta, para que una cuenta eliminada no sirva para iniciar otra prueba gratuita de la misma cuenta o del mismo correo. Estas huellas se conservan solo con este fin y para aplicar la oferta para clientes nuevos. La huella de la red se borra a los 180 días.
+- **Datos en su dispositivo:** en un navegador, su sesión y las elecciones de esta pestaña se borran al cerrar sesión o cerrar la pestaña. En las apps de iPhone y Android, su inicio de sesión queda en el teléfono hasta que cierre sesión o venza. Los archivos propios de la app, que no contienen datos del negocio, quedan hasta que elimine la app o borre los datos del sitio.
 
 ### 8. Eliminar su cuenta
 - **En la app:** Configuración → Mi cuenta → Eliminar mi cuenta. El dueño de un negocio también puede eliminar ahí el negocio completo.
 - **Sin la app:** escriba a {{correoPrivacidad}} desde el correo de su cuenta con el texto "Eliminar mi cuenta".
 
-Le confirmamos cuando recibimos su solicitud, y la eliminación se completa dentro de 30 días. Si su negocio pagó con tarjeta, cancelamos cualquier suscripción activa y le pedimos a Stripe que borre su registro de cliente, salvo lo que Stripe o nosotros debamos guardar por ley. Algunos registros pueden conservarse según la sección 7 (incluidas las huellas irreversibles que previenen el abuso de la prueba gratuita, que no contienen datos personales legibles).
+Le confirmamos cuando recibimos su solicitud, y la eliminación se completa dentro de 30 días. Si su negocio pagó con tarjeta, cancelamos cualquier suscripción activa y le pedimos a Stripe que borre su registro de cliente, salvo lo que Stripe o nosotros debamos guardar por ley. Algunos registros pueden conservarse según la sección 7 (incluidas las huellas irreversibles que previenen el abuso de la prueba gratuita, que no contienen su correo ni su nombre en forma legible).
 
 ### 9. Sus derechos
 Según dónde viva, puede tener derecho a:
@@ -200,15 +202,15 @@ Según dónde viva, puede tener derecho a:
 - Corregir datos inexactos.
 - Borrar sus datos.
 - Excluirse de la venta, la publicidad dirigida y ciertos perfiles. No hacemos ninguna de estas cosas.
-- Retirar su consentimiento cuando nos basemos en él.
+- Retirar su consentimiento cuando nos basemos en él. Dejamos ese uso dentro de 15 días.
 - Apelar si rechazamos su solicitud.
 
-Para hacer una solicitud, escriba a {{correoPrivacidad}}. Verificaremos su identidad de forma razonable, por ejemplo pidiéndole que escriba desde el correo de su cuenta. No necesitamos su contraseña ni documentos de identidad. Respondemos dentro de 45 días; si necesitamos más tiempo (hasta 45 días más), le diremos por qué. Si rechazamos su solicitud, puede apelar respondiendo con la palabra "Apelación". Responderemos la apelación dentro de 60 días y, si vive en Nueva Jersey y sigue en desacuerdo, puede acudir a la División de Asuntos del Consumidor de Nueva Jersey. Puede usar un representante autorizado. Nunca le trataremos de forma distinta por ejercer sus derechos.
+Para hacer una solicitud, escriba a {{correoPrivacidad}}. Verificaremos su identidad de forma razonable, por ejemplo pidiéndole que escriba desde el correo de su cuenta. No necesitamos su contraseña ni documentos de identidad. Respondemos dentro de 45 días; si necesitamos más tiempo (hasta 45 días más), le diremos por qué. Si rechazamos su solicitud, puede apelar respondiendo con la palabra "Apelación". Responderemos la apelación por escrito dentro de 45 días, con nuestros motivos. Si sigue en desacuerdo, puede presentar una queja ante la División de Asuntos del Consumidor de Nueva Jersey (njconsumeraffairs.gov) si vive en Nueva Jersey, o ante el fiscal general de su estado. Puede usar un representante autorizado. Nunca le trataremos de forma distinta por ejercer sus derechos.
 
 **Global Privacy Control y Do Not Track:** respetamos las señales de Global Privacy Control como una solicitud de exclusión de la venta y la publicidad dirigida, aunque no hacemos ninguna de las dos. Routero no le rastrea en otros sitios web, así que responde igual a las señales de Do Not Track.
 
 ### 10. Seguridad
-Usamos conexiones cifradas (HTTPS), separación de los datos de cada negocio controlada en el servidor, permisos por función y el inicio de sesión seguro de nuestros proveedores. Los pagos con tarjeta se hacen en la página de Stripe, así que los números de tarjeta nunca pasan por Routero. Ningún sistema es completamente seguro. Proteja sus dispositivos y contraseñas y avísenos de inmediato a {{correoPrivacidad}} si cree que su cuenta fue comprometida. Si una filtración afecta sus datos personales, le avisaremos a usted y a las autoridades según lo exija la ley.
+Usamos conexiones cifradas (HTTPS), separación de los datos de cada negocio controlada en el servidor, permisos por función y el inicio de sesión seguro de nuestros proveedores. Los pagos con tarjeta se hacen en la página de Stripe, así que los números de tarjeta nunca pasan por Routero. Ningún sistema es completamente seguro. Proteja sus dispositivos y contraseñas y avísenos de inmediato a {{correoPrivacidad}} si cree que su cuenta fue comprometida. Si una filtración afecta sus datos personales, le avisaremos a usted y a las autoridades sin demora injustificada, como exige la ley. Si afecta los datos de un negocio que usa Routero, avisaremos a ese negocio de inmediato después de descubrirla.
 
 ### 11. Menores de edad
 Routero es una herramienta de trabajo para adultos. No está dirigida a menores y no recopilamos a sabiendas datos de menores de 18 años. Si cree que un menor nos dio datos personales, contáctenos y los borraremos.
@@ -217,7 +219,7 @@ Routero es una herramienta de trabajo para adultos. No está dirigida a menores 
 Routero se opera desde Estados Unidos y nuestros proveedores guardan los datos en Estados Unidos. Si usa Routero desde otro país, sus datos se transfieren y se tratan en Estados Unidos.
 
 ### 13. Cambios a esta política
-Si hacemos cambios importantes, se lo avisaremos en la app o por correo antes de que entren en vigor y le pediremos aceptarlos de nuevo cuando sea necesario. Las versiones anteriores quedan archivadas.
+Si hacemos cambios importantes, se lo avisaremos en la app o por correo al menos 30 días antes de que entren en vigor (antes si la ley o la seguridad lo exigen) y le pediremos aceptarlos de nuevo cuando sea necesario. No usaremos los datos que ya tenemos de una forma sustancialmente distinta sin su consentimiento. Las versiones anteriores quedan archivadas.
 
 ### 14. Contacto
 {{operador}}. Correo: {{correoPrivacidad}}

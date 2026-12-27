@@ -406,10 +406,12 @@ The visual group passes again: 133 screens and dialogs at four sizes, and the re
   the phone's header buttons and menu button (42), the button that hides the menu (38), the Settings menu (42) and the "Active" box of a
   pack (26: a rule that lines up the labels had shrunk it since Dec 10). The screens keep their layout.
 - **Fixed in the check, steps older than the app:** the printer step opens its own section; the receipt preview loads the dictionaries;
-  the payment step pays one ticket; the inventory step sells the pack it received; and "still there after a reload" became "nothing left on
+  the inventory step sells the pack it received; and "still there after a reload" became "nothing left on
   the device", which is what the app does since Dec 3. The 44 px rule and the rest of the assertions are the same.
-- **Seen, not changed:** when a customer owes a sample ticket and a real one, "Record payment" splits the full balance between both and
-  then refuses to save it ("Do not mix test tickets with real tickets").
+- **"Record payment" no longer mixes sample and real tickets.** It offered both, split the full balance between them and then refused to
+  save. Now it offers one kind (`payableTogether` in `01-store.js`): from a ticket, its kind; otherwise the real ones, and the sample ones
+  only when no real one is owed. Payments already recorded are not touched. It happened only without an account and with a catalog like the
+  tests' one: in a signed-in company the sample tickets belong to sample customers.
 
 ## Waiting for a signal (not done before it)
 

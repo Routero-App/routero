@@ -47,17 +47,14 @@
       ui.toast(LP.t("alm.z"), { tipo: "aviso" });
       return;
     }
-    var tickets = D.ventasCobrables(c.id); // only the tickets this person can collect (the server rejects the rest)
+    var tickets = D.payableTogether(c.id, op.ventaId); // only what this person can collect (the server rejects the rest)
     if (op.ventaId)
       tickets.sort(function (a, b) {
         return a.id === op.ventaId ? -1 : b.id === op.ventaId ? 1 : 0;
       });
-    var totalBalance =
-      tickets.length === D.salesWithBalance(c.id).length
-        ? D.saldoCliente(c.id)
-        : tickets.reduce(function (s, v) {
-            return s + D.saldoVenta(v);
-          }, 0); // when they can't collect all of it, "Owes" is only what they can collect
+    var totalBalance = tickets.reduce(function (s, v) {
+      return s + D.saldoVenta(v);
+    }, 0); // "Owes" is only what this payment can cover
     var st = { monto: null, metodo: "Efectivo", manual: false, apps: {} }; // apps: ventaId → centavos
 
     function distribute() {

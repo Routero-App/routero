@@ -8,11 +8,13 @@
    - the "?" next to the payment method in the Point of Sale opens a dialog with the "Connected to" line
    - saving a new customer without a name shows the error under the field (.campo-error, aria-invalid), focuses the input, shows no toast
    - Payments shows the customers who owe in pages of 40, apart from the pages of the payment history
+   - "Record payment" for a customer who owes a sample ticket and a real one offers only the real one, and "Full balance" saves
    - at 390px wide the help rows never overflow the page horizontally
 */
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
 import { indexPath } from "./helper_page.mts";
+import { INIT as CATALOG, photoPaths } from "./seed_la_popular.mts"; // the invented catalog, with its own customers
 
 declare const LP: any; // page global of the app
 
@@ -25,14 +27,15 @@ function step(t: string): void {
   console.log(`  ${String(steps).padStart(2)}. ${t}`);
 }
 
-async function open(nav: Browser, width: number, demo: boolean): Promise<Page> {
+async function open(nav: Browser, width: number, demo: boolean, catalog = false): Promise<Page> {
   const tap = width < 700;
   const ctx = await nav.newContext({
     viewport: { width: width, height: tap ? 844 : 768 },
     hasTouch: tap,
     isMobile: tap,
   });
-  await ctx.addInitScript(INIT);
+  await ctx.addInitScript((catalog ? CATALOG : "") + INIT);
+  if (catalog) await photoPaths(ctx);
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") errors.push(`console ${m.type()}: ${m.text()}`);
@@ -169,7 +172,50 @@ async function main(): Promise<void> {
   await pg.keyboard.press("Escape");
   step("Payments: " + total + " customers who owe come in two pages, and collecting works from the second");
 
-  // 7) narrow screens: help rows do not widen the page
+  // 7) a customer who owes a sample ticket and a real one: the full balance is the real one's, and it saves
+  //    (only with a catalog of its own do the sample tickets go to customers who are not samples)
+  pg = await open(nav, 1024, true, true);
+  const debt = await pg.evaluate(() => {
+    const D = LP.datos;
+    const sample = D.ventas().find((v: any) => v.demo && D.saldoVenta(v) > 0 && !D.cliente(v.clienteId).demo);
+    const p = D.guardarProducto({
+        nombre: "Test Juice",
+        categoria: "General",
+        aplicaSodaTax: false,
+        variantes: [{ sabor: "", tamano: "12 ct", unidades: 12, oz: 0, precio: 1000, existencias: 5, activo: true }],
+      }),
+      v = p.variantes[0];
+    const line = {
+      productoId: p.id,
+      varianteId: v.id,
+      descripcion: p.nombre,
+      cajas: 1,
+      precio: 1000,
+      unidades: 12,
+      oz: 0,
+    };
+    const real = D.registrarVenta({ tipo: "venta", clienteId: sample.clienteId, lineas: [line] }, null).venta;
+    return { customer: sample.clienteId, sample: sample.id, real: real.id, owedSample: D.saldoVenta(sample) };
+  });
+  await go(pg, "clientes/" + debt.customer, "button[data-a=pago]");
+  await pg.click("button[data-a=pago]");
+  await pg.locator("#rp-monto").waitFor();
+  assert.equal(
+    await pg.locator(`#rp-tickets [data-app="${debt.sample}"]`).count(),
+    0,
+    "the sample ticket is not offered"
+  );
+  await pg.click(".modal [data-monto=saldo]");
+  await pg.click("#rp-guardar");
+  await pg.waitForSelector(".modal #vp-papel", { timeout: 5000 });
+  assert.deepEqual(
+    await pg.evaluate((d) => [d.real, d.sample].map((id) => LP.datos.saldoVenta(LP.datos.venta(id))), debt),
+    [0, debt.owedSample],
+    "the real ticket is paid and the sample one stays as it was"
+  );
+  step("Record payment: with a sample ticket and a real one owed, the full balance pays the real one");
+
+  // 8) narrow screens: help rows do not widen the page
   pg = await open(nav, 390, true);
   for (const r of ["inventario", "entregas", "clientes/nuevo", "config/numeracion"]) {
     await go(pg, r, "#contenido *");

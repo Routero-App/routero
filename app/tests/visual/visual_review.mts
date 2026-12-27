@@ -330,9 +330,7 @@ class Revision {
       await pg.click("button[data-a=pago]");
       await pg.waitForSelector(".modal [data-monto=saldo]");
       await this.revisar("venta-registrar-pago");
-      // this customer also owes a sample ticket, and one payment can't mix sample and real tickets: only this sale is paid
-      const balance = await this.ev((id) => LP.datos.saldoVenta(LP.datos.venta(id)), vid);
-      await pg.fill("#rp-monto", (balance / 100).toFixed(2));
+      await this.modal().locator("[data-monto=saldo]").click();
       await this.botonModal("Guardar pago");
       await pg.waitForSelector(".modal #vp-papel");
       await this.revisar("recibo-pago");

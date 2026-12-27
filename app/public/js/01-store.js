@@ -1665,6 +1665,22 @@ LP.datos = (function () {
   function collectibleSales(customerId) {
     return salesWithBalance(customerId).filter(collectible);
   }
+  /**
+   * The tickets one payment can cover: a payment never mixes sample and real ones (recordPayment refuses it). With a ticket, those of its
+   * kind; without one, the real ones, and the sample ones only when no real one is owed.
+   */
+  function payableTogether(customerId, saleId) {
+    var all = collectibleSales(customerId),
+      from = saleId && sale(saleId);
+    var sample = from
+      ? !!from.demo
+      : all.every(function (v) {
+          return v.demo;
+        });
+    return all.filter(function (v) {
+      return !!v.demo === sample;
+    });
+  }
   function collectible(v) {
     return !LP.permisos || !LP.permisos.puedeCobrar || LP.permisos.puedeCobrar(v);
   }
@@ -1705,7 +1721,7 @@ LP.datos = (function () {
   function distributePayment(customerId, amount) {
     var rest = amount,
       apps = [];
-    collectibleSales(customerId).forEach(function (v) {
+    payableTogether(customerId).forEach(function (v) {
       if (rest <= 0) return;
       var m = Math.min(rest, saleBalance(v));
       apps.push({ ventaId: v.id, ticket: v.ticket, monto: m });
@@ -2312,6 +2328,7 @@ LP.datos = (function () {
     paymentState: paymentState,
     salesWithBalance: salesWithBalance,
     ventasCobrables: collectibleSales,
+    payableTogether: payableTogether,
     revertVoid: revertVoid,
     saldoCliente: customerBalance,
     paymentBalances: paymentBalances,

@@ -382,6 +382,50 @@ check("Payments: applied to the oldest tickets first; more than what is owed is 
     igual(D.saldoCliente("CL-1002"), 15000);
   });
 });
+check("Payments: one payment never mixes sample and real tickets, and the split offers only one kind", function () {
+  var LP = newContext(),
+    D = LP.datos;
+  return D.iniciar().then(function () {
+    cierto(D.cargarDemo());
+    var sample = D.ventas().find(function (v) {
+      return v.demo && D.saldoVenta(v) > 0 && !D.cliente(v.clienteId).demo;
+    });
+    var customer = sample.clienteId,
+      owedSample = D.saldoVenta(sample);
+    var real = D.registrarVenta(
+      { tipo: "venta", clienteId: customer, lineas: [line(LP, varDe(LP, "Coca-Cola"), 1, 5000)] },
+      { metodo: "Crédito" }
+    ).venta;
+    igual(
+      D.distributePayment(customer, 5000 + owedSample).sobrante,
+      owedSample,
+      "nothing of a real payment lands on a sample ticket"
+    );
+    function ids(saleId) {
+      return D.payableTogether(customer, saleId).map(function (v) {
+        return v.id;
+      });
+    }
+    igual(ids(), [real.id], "real tickets go first, though the sample one is older");
+    igual(ids(real.id), [real.id]);
+    igual(ids(sample.id), [sample.id], "from a sample ticket, sample ones only");
+    lanza(function () {
+      D.registrarPago({
+        clienteId: customer,
+        monto: 5000 + owedSample,
+        metodo: "Efectivo",
+        aplicaciones: [
+          { ventaId: real.id, monto: 5000 },
+          { ventaId: sample.id, monto: owedSample },
+        ],
+      });
+    }, "tickets de prueba con tickets reales");
+    var p = D.registrarPago({ clienteId: customer, monto: 5000, metodo: "Efectivo" });
+    igual([!!p.demo, D.saldoVenta(real), D.saldoVenta(sample)], [false, 0, owedSample]);
+    igual(ids(), [sample.id], "with no real ticket left, the sample one can be paid");
+    igual(!!D.registrarPago({ clienteId: customer, monto: owedSample, metodo: "Efectivo" }).demo, true);
+  });
+});
 check("Sale edit: keeps the number, corrects inventory", function () {
   var LP = newContext(),
     D = LP.datos;

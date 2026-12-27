@@ -2109,7 +2109,7 @@ LP.i18n.registrar("es", "Español", {
   "subs.l.trialdays": "Días de prueba restantes",
   "subs.l.trialend": "Fin de la prueba",
   "subs.l.next": "Próximo cobro",
-  "subs.cancel": "Cancelar suscripción",
+  "subs.cancelPlan": "Cancelar suscripción",
   "subs.cancelNote":
     "Para cancelar: una página de Stripe, sin llamadas ni correos. Conserva el acceso hasta el final del período que pagó, y después todavía puede exportar sus datos.",
   "subs.ends": "Su suscripción está cancelada y no se renovará. Conserva el acceso hasta el {date}.",

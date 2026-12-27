@@ -160,7 +160,7 @@ LP.suscripciones = (function () {
                 d.estado !== "cancelada" && !d.cancela_en
                   ? [
                       " ",
-                      dom("button", { type: "button", class: "btn", id: "plan-cancel" }, LP.t("subs.cancel")),
+                      dom("button", { type: "button", class: "btn", id: "plan-cancel" }, LP.t("subs.cancelPlan")),
                       dom("p", { class: "sub" }, LP.t("subs.cancelNote")),
                     ]
                   : null,

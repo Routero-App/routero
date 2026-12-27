@@ -2095,7 +2095,7 @@ LP.i18n.registrar("en", "English", {
   "subs.l.trialdays": "Trial days remaining",
   "subs.l.trialend": "Trial ends",
   "subs.l.next": "Next billing date",
-  "subs.cancel": "Cancel subscription",
+  "subs.cancelPlan": "Cancel subscription",
   "subs.cancelNote":
     "To cancel: one page at Stripe, no calls or emails. You keep access until the end of the period you paid, and you can still export your data after that.",
   "subs.ends": "Your subscription is cancelled and won't renew. You keep access until {date}.",

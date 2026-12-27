@@ -93,6 +93,10 @@ if (!ci) {
   );
   bloquea.push("CI unknown");
 } else {
+  // Not a check of the code: the hourly outage alert waiting to start its next run (vigilancia.yml), pending almost all the time.
+  ci = ci.filter(function (x) {
+    return !(x.nombre === "La próxima, en una hora" && x.estado === "waiting");
+  });
   var bad = ci.filter(function (x) {
     return x.estado !== "completed" || ["success", "skipped", "neutral"].indexOf(x.fin) < 0;
   });

@@ -1,9 +1,9 @@
--- Generado con node herramientas/sql-activate-legal.js (versión 2026-12-26, vigente desde 2026-12-26).
+-- Generado con node herramientas/sql-activate-legal.js (versión 2026-12-27, vigente desde 2026-12-27).
 -- Correr una vez en el SQL Editor de Supabase (proyecto routero-pruebas). No editar a mano: las huellas deben coincidir con la app.
 begin;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('terminos-2026-12-26','terminos','2026-12-26',$routero_legal$# Terms of Service / Términos de servicio
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('terminos-2026-12-27','terminos','2026-12-27',$routero_legal$# Terms of Service / Términos de servicio
 
-Version: 2026-12-26. Effective date: 2026-12-26.
+Version: 2026-12-27. Effective date: 2026-12-27.
 
 ## English
 
@@ -234,11 +234,11 @@ Estos Términos se rigen por las leyes del Estado de Nueva Jersey, sin tener en 
 
 ### 18. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'778b90b8b2bf56bd445f8e63f90bfeab024917e335141e62d946f1c5c778bd9a',false)
+$routero_legal$,'b5f02fa228ed9560dc4e1194679fa5d9aa06ca774dfacf0dbdcc2b1ee737e7eb',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('privacidad-2026-12-26','privacidad','2026-12-26',$routero_legal$# Privacy Policy / Política de privacidad
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('privacidad-2026-12-27','privacidad','2026-12-27',$routero_legal$# Privacy Policy / Política de privacidad
 
-Version: 2026-12-26. Effective date: 2026-12-26.
+Version: 2026-12-27. Effective date: 2026-12-27.
 
 ## English
 
@@ -269,7 +269,7 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 - Who created or changed each record and when (for audit and to show each user their own sales).
 
 **Automatically:**
-- Your preferences in the app (language, accessibility settings, printer choice, list layout), stored with your account on our servers so they follow you to any device. When you use Routero in a browser, only your sign-in session and this tab's choices are kept, in the browser's session storage, until you close the tab; no copy of your business data is stored by the browser version on the device. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone. If you share a receipt from the app, a picture of it, which can show the customer's name and the sale, is kept in the app's temporary folder. It is erased the next time you share a receipt, open the app or sign out.
+- Your preferences in the app (language, accessibility settings, printer choice, list layout), stored with your account on our servers so they follow you to any device. When you use Routero in a browser, only your sign-in session and this tab's choices are kept, in the browser's session storage, until you close the tab; no copy of your business data is stored by the browser version on the device. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone. If you share a receipt from the app, a picture of it, which can show the customer's name, the sale and the customer's signature, is kept in the app's temporary folder. It is erased the next time you share a receipt, open the app or sign out.
 - Technical data our hosting and database providers receive when your device connects, such as IP address, device and browser type, and request logs. They use it to deliver and protect the service.
 - To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store three one-way fingerprints (salted SHA-256 hashes): one of your account ID, one of your email address (normalized) and one of your network address (IP address). We do not store the IP address, the email address or the account ID in the fingerprints in readable form. A fingerprint is a coded value, not anonymous data: it lets us recognize the same account, email or network if it is used again. They are not used for advertising, profiling or tracking.
 
@@ -381,7 +381,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 - Quién creó o cambió cada registro y cuándo (para auditoría y para que cada usuario vea sus propias ventas).
 
 **De forma automática:**
-- Sus preferencias en la app (idioma, ajustes de accesibilidad, impresora elegida, columnas de las listas), guardadas con su cuenta en nuestros servidores para que le sigan a cualquier dispositivo. Cuando usa Routero en un navegador, en el dispositivo solo quedan su sesión y las elecciones de esta pestaña, en el almacenamiento de sesión del navegador, hasta que cierre la pestaña; la versión de navegador no guarda ninguna copia de los datos de su negocio en el dispositivo. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono. Si comparte un recibo desde la app, una imagen de él, que puede mostrar el nombre del cliente y la venta, queda en la carpeta temporal de la app. Se borra la próxima vez que comparta un recibo, abra la app o cierre sesión.
+- Sus preferencias en la app (idioma, ajustes de accesibilidad, impresora elegida, columnas de las listas), guardadas con su cuenta en nuestros servidores para que le sigan a cualquier dispositivo. Cuando usa Routero en un navegador, en el dispositivo solo quedan su sesión y las elecciones de esta pestaña, en el almacenamiento de sesión del navegador, hasta que cierre la pestaña; la versión de navegador no guarda ninguna copia de los datos de su negocio en el dispositivo. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono. Si comparte un recibo desde la app, una imagen de él, que puede mostrar el nombre del cliente, la venta y la firma del cliente, queda en la carpeta temporal de la app. Se borra la próxima vez que comparta un recibo, abra la app o cierre sesión.
 - Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
 - Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos tres huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta, otra de su correo electrónico (normalizado) y otra de su dirección de red (dirección IP). Las huellas no guardan la dirección IP, el correo ni el identificador de cuenta en forma legible. Una huella es un valor codificado, no un dato anónimo: nos permite reconocer la misma cuenta, el mismo correo o la misma red si se vuelve a usar. No se usan para publicidad, perfiles ni seguimiento.
 
@@ -461,11 +461,11 @@ Si hacemos cambios importantes, se lo avisaremos en la app o por correo al menos
 
 ### 14. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'79b13eec7e5b031d2e0fdd8b909e78acd38efc57cf90ca28488d1fbfb28ace83',false)
+$routero_legal$,'2436da498a15c3c758a911c9330267884d10068fc957730825151259e7c6ec0b',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('cookies-2026-12-26','cookies','2026-12-26',$routero_legal$# Cookie Notice / Aviso de cookies
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('cookies-2026-12-27','cookies','2026-12-27',$routero_legal$# Cookie Notice / Aviso de cookies
 
-Version: 2026-12-26. Effective date: 2026-12-26.
+Version: 2026-12-27. Effective date: 2026-12-27.
 
 ## English
 
@@ -473,7 +473,7 @@ Version: 2026-12-26. Effective date: 2026-12-26.
 Routero uses only **strictly necessary** storage to make the app work. We do not use analytics, advertising or third-party tracking cookies or similar technologies. Because nothing optional is used, we do not show a cookie consent banner.
 
 ### 2. What Routero stores on your device
-- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone. If you share a receipt from the app, a picture of it, which can show the customer's name and the sale, is kept in the app's temporary folder. It is erased the next time you share a receipt, open the app or sign out.
+- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens in your browser's **session storage**, which is erased when you close the tab. **In the iPhone and Android apps,** your sign-in is saved on the phone so you stay signed in after you close the app. It stays until you sign out or the session expires or is revoked. Sign out before you lend, sell or give away the phone. If you share a receipt from the app, a picture of it, which can show the customer's name, the sale and the customer's signature, is kept in the app's temporary folder. It is erased the next time you share a receipt, open the app or sign out.
 - **This tab's choices.** The company you opened in this tab and, before you sign in, the language and accessibility options you pick on the sign-in screen; also in session storage. Once you sign in, your preferences (language, accessibility, printer, list layout) are stored in your account on our servers, not on the device.
 - **App cache.** A service worker stores the app's own files (not your business data) so the app loads fast and can be installed on the home screen.
 
@@ -510,7 +510,7 @@ Questions: routero.support@gmail.com
 Routero usa solo almacenamiento **estrictamente necesario** para que la app funcione. No usamos cookies ni tecnologías similares de analítica, publicidad ni seguimiento de terceros. Como no usamos nada opcional, no mostramos un banner de consentimiento de cookies.
 
 ### 2. Qué guarda Routero en su dispositivo
-- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono. Si comparte un recibo desde la app, una imagen de él, que puede mostrar el nombre del cliente y la venta, queda en la carpeta temporal de la app. Se borra la próxima vez que comparta un recibo, abra la app o cierre sesión.
+- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el **almacenamiento de sesión** de su navegador, que se borra al cerrar la pestaña. **En las apps de iPhone y Android,** su inicio de sesión se guarda en el teléfono para que siga conectado después de cerrar la app. Se conserva hasta que cierre sesión o la sesión venza o se revoque. Cierre sesión antes de prestar, vender o regalar el teléfono. Si comparte un recibo desde la app, una imagen de él, que puede mostrar el nombre del cliente, la venta y la firma del cliente, queda en la carpeta temporal de la app. Se borra la próxima vez que comparta un recibo, abra la app o cierre sesión.
 - **Elecciones de esta pestaña.** La empresa que abrió en esta pestaña y, antes de iniciar sesión, el idioma y las opciones de accesibilidad que elija en la pantalla de inicio; también en el almacenamiento de sesión. Una vez que inicia sesión, sus preferencias (idioma, accesibilidad, impresora, columnas de las listas) se guardan en su cuenta en nuestros servidores, no en el dispositivo.
 - **Caché de la app.** Un service worker guarda los archivos propios de la app (no los datos de su negocio) para que cargue rápido y pueda instalarse en la pantalla de inicio.
 
@@ -538,11 +538,11 @@ Respetamos las señales de Global Privacy Control. Como no vendemos datos person
 
 ### 6. Contacto
 Preguntas: routero.support@gmail.com
-$routero_legal$,'7773465570fb66f1a4f5c3dcd4f9179e85986769ca35aed8fa19d00e2cc9d886',false)
+$routero_legal$,'7a843e581796ce1d1920f722747f725aa3bc87ebbf664b6b3eee9ca6b3eb9b32',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('reembolsos-2026-12-26','reembolsos','2026-12-26',$routero_legal$# Refund and Cancellation Policy / Política de reembolsos y cancelación
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('reembolsos-2026-12-27','reembolsos','2026-12-27',$routero_legal$# Refund and Cancellation Policy / Política de reembolsos y cancelación
 
-Version: 2026-12-26. Effective date: 2026-12-26.
+Version: 2026-12-27. Effective date: 2026-12-27.
 
 ## English
 
@@ -613,10 +613,10 @@ Routero no tiene compras dentro de la app: los planes se compran solo en nuestro
 
 ### 8. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'deea71d848b91181ba7253ef6a0ed65ed82cd595a47d6d1ee1402ebad566eeb5',false)
+$routero_legal$,'d100f046c9181bb2265bc3b2082203a10404638c8db125545e278fbf38b1b12a',false)
   on conflict (id) do nothing;
 -- Comprobación: la huella guardada debe coincidir con el texto (el trigger también lo valida).
-do $$ begin if exists (select 1 from public.legal_documentos where version = '2026-12-26' and sha256 <> encode(sha256(convert_to(contenido,'UTF8')),'hex')) then raise exception 'huella legal invalida'; end if; end $$;
-update routero_private.legal_vigencia set habilitado = true, terminos_id = 'terminos-2026-12-26', privacidad_id = 'privacidad-2026-12-26', cookies_id = 'cookies-2026-12-26', reembolsos_id = 'reembolsos-2026-12-26' where unico;
+do $$ begin if exists (select 1 from public.legal_documentos where version = '2026-12-27' and sha256 <> encode(sha256(convert_to(contenido,'UTF8')),'hex')) then raise exception 'huella legal invalida'; end if; end $$;
+update routero_private.legal_vigencia set habilitado = true, terminos_id = 'terminos-2026-12-27', privacidad_id = 'privacidad-2026-12-27', cookies_id = 'cookies-2026-12-27', reembolsos_id = 'reembolsos-2026-12-27' where unico;
 commit;
-select id, tipo, sha256 from public.legal_documentos where version = '2026-12-26' order by tipo;
+select id, tipo, sha256 from public.legal_documentos where version = '2026-12-27' order by tipo;

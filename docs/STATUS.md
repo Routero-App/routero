@@ -602,7 +602,8 @@ whenever something is installed.
 3. ~~Delete the 6 old branches~~: on Dec 20 the API already shows only `prod` and `test`.
 4. **The claude.ai account's connectors and plugins**: turn off what the "Claude's configuration" table proposes.
 5. ~~OK for Claude's permissions in the repo~~: approved on Dec 20.
-6. **Legal version 2026-12-26**: replaces 2026-12-23. Texts revised on Dec 26 after a review for New Jersey and Pennsylvania (it
+6. **Legal version 2026-12-27**: replaces 2026-12-26 with one change, in Privacy and Cookies: the shared receipt picture kept on the
+   phone can also show the customer's signature (Matías's card "Publish it all", Dec 27). About 2026-12-26, which replaced 2026-12-23: Texts revised on Dec 26 after a review for New Jersey and Pennsylvania (it
    doesn't replace a lawyer). Matías chose "Now, all accounts are ours" on Dec 26, so without the 30 days' notice the Terms promise
    for important changes. `app/legal/activar-legales.sql` runs on `routero-produccion` at the same moment as the publish, and
    everyone accepts again. The same file was loaded on `routero-pruebas` on Dec 27.

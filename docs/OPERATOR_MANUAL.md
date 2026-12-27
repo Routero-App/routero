@@ -247,7 +247,7 @@ Labels, trial and grace values in both manuals were checked against the code on 
 - [ ] Confirm the trial (7 days on Distribution, no card) and the 7-day grace period are the values you want to launch with
 - [x] `prod` runs on the production Supabase project `routero-produccion` since Dec 19, 2026 (`test` stays on `routero-pruebas`)
 - [ ] Set up Stripe in test mode, run a full test payment, then go live (steps in Plans, pricing and payments)
-- [ ] Activate the published legal documents (version 2026-12-26) on the server: run `app/legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `app/legal/config.json`
+- [ ] Activate the published legal documents (version 2026-12-27) on the server: run `app/legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `app/legal/config.json`
 - [ ] **Hard requirement:** in Supabase → Authentication → Providers → Email, **Confirm email must be ON**. Invitations are matched by the confirmed email of the signed-in person; with confirmation off (auto-confirm), anyone who registers someone else's address would see that address's invitations. The server also refuses to list or accept invitations while `email_confirmed_at` is empty, but only Confirm email makes that field mean something.
 - [ ] Fix GitHub billing / spending limit so GitHub Actions runs CI again
 - [ ] Ask an accountant about sales tax: New York and Pennsylvania tax this kind of software; New Jersey generally doesn't

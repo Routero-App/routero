@@ -52,20 +52,20 @@ Every Stripe call pins API version `2026-11-18.endive` (`STRIPE_VERSION` in `sup
 
 Leaving has to be as easy as signing up. This holds from the first charge on, whatever a tool, a template or a growth idea suggests. Tests: `app/tests/e2e_billing.mts`, `app/tests/test_stripe.js`.
 
-| Rule                                       | How it is met                                                                                                            | Check                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| Found without searching                    | **Cancel subscription** on My plan, beside Manage billing, same size and style                                           | `e2e_billing.mts`       |
-| Few steps                                  | One tap, then one Stripe page that confirms (`flow_data[type]=subscription_cancel`)                                      | `test_stripe.js`        |
-| Online, with no call, email or chat needed | Stripe's page does it alone                                                                                              | Try it with a test card |
-| No question before cancelling              | The app asks nothing. Stripe's reason survey, if switched on, is optional                                                | Dashboard, below        |
-| No guilt                                   | No "are you sure you want to lose…", no hidden or grey exit, no countdown                                                | Review by eye           |
-| Retention offers                           | None. If Matías ever wants one: a single honest offer, beside an equally visible button that cancels. Never a second one | Dashboard, below        |
-| Says what happens                          | Access until the end of the paid period, then read-only with export; My plan shows the end date                          | `e2e_billing.mts`       |
-| Pausing                                    | Not offered: there is no pause in the database                                                                           | —                       |
+| Rule                                       | How it is met                                                                                                                              | Check                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| Found without searching                    | **Cancel subscription** on My plan, beside Manage billing, same size and style                                                             | `e2e_billing.mts`       |
+| Few steps                                  | One tap, then one Stripe page that confirms (`flow_data[type]=subscription_cancel`)                                                        | `test_stripe.js`        |
+| Online, with no call, email or chat needed | Stripe's page does it alone                                                                                                                | Try it with a test card |
+| No question before cancelling              | The app asks nothing. Stripe's reason survey, if switched on, is optional                                                                  | Dashboard, below        |
+| No guilt                                   | No "are you sure you want to lose…", no hidden or grey exit, no countdown                                                                  | Review by eye           |
+| Retention offers                           | None (Matías, Dec 27 2026). If he ever wants one: a single honest offer, beside an equally visible button that cancels. Never a second one | Dashboard, below        |
+| Says what happens                          | Access until the end of the paid period, then read-only with export; My plan shows the end date                                            | `e2e_billing.mts`       |
+| Pausing                                    | Not offered: there is no pause in the database                                                                                             | —                       |
 
 **Before the first charge, in Stripe → Settings → Billing → Customer portal:** cancellation on, at the end of the period; **retention coupon off**; cancellation reasons off, or on and optional. Then cancel once with a test card, on a phone, and count: My plan → Cancel subscription → confirm.
 
-**Notices to send** (the strictest state rules we know of, California's, used as the floor everywhere):
+**Notices to send** (the strictest state rules we know of, California's, used as the floor everywhere: Matías, Dec 27 2026):
 
 - The Distribution offer lasts 2 months, over 31 days, so it needs a notice 3 to 21 days before the full price starts, with the price and how to cancel. Stripe's "Send emails about expiring trials" covers the timing (7 days before); check that its text says how to cancel.
 - Yearly plans: a notice 15 to 45 days before each renewal. Stripe's upcoming-renewal email has a configurable number of days: set 30.

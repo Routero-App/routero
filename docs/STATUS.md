@@ -386,10 +386,15 @@ Before, someone could write another person's email with a password of their own 
 - **Known limits:** the work lives in the tab. A phone that closes the tab in the background loses it, and the message says so. Keeping
   it on the device would change what the privacy texts promise.
 - **APK 1.0.1 keeps the old sign-up form:** the password typed there stops working once the email is confirmed. Don't sign up from it; the
-  next APK brings the new form. If the web publish is ever undone, drop the trigger too.
+  next APK (approved Dec 27) brings the new form. If the web publish is ever undone, drop the trigger too.
 
 **Cancelling (9).** Migration `20261227000200` and `portal-facturacion`. Billing is still off. When it is turned on, deploy that function
 before the web code. Stripe's settings to check are listed in `venta/PAYMENTS.md`.
+
+**Matías's answers (Dec 27, don't re-ask):** the real sign-up on `prod` works; the first video and the video skill are approved; no offer when
+a customer cancels; California's cancellation rules for everyone; he works alone for now, so Remotion's free licence covers him (check it
+again if the company grows past 3 people); yes to a new Android version with the new sign-up. The lawyer's review before the first charge
+is still pending.
 
 ## Waiting for a signal (not done before it)
 

@@ -317,7 +317,23 @@ LP.impresion = (function () {
           ["3", LP.t("imp.j")],
           ["4", LP.t("imp.k")],
         ];
-    var buttons = [{ texto: LP.t("sync.12") }].concat(op.botones || []).concat(
+    var share = {
+      texto: LP.t("imp.compartir"),
+      id: "vp-compartir",
+      accion: function () {
+        var x = prepare(doc, paper);
+        LP.recibo
+          .aLienzo(x.lineas, { puntos: pointsOf(x.cfg), cols: colsOf(x.cfg) })
+          .then(function (canvas) {
+            return LP.nativo.compartirImagen(canvas, x.titulo, x.titulo);
+          })
+          .catch(function () {
+            ui.toast(LP.t("imp.compartirError"), { tipo: "peligro" });
+          });
+        return false;
+      },
+    };
+    var buttons = [{ texto: LP.t("sync.12") }].concat(op.botones || [], LP.nativo.activo ? [share] : []).concat(
       !LP.pers.modulo("impresion")
         ? []
         : [

@@ -27,6 +27,7 @@ export function readHeaders(text: string): Rules {
       current = rules[line.trim()] ??= {};
       return;
     }
+    if (/^\s+! /.test(line)) return; // "! Name" drops the general value, and this rule sets its own below
     const m = /^\s+([A-Za-z0-9-]+):\s*(.*)$/.exec(line);
     if (!current || !m) throw new Error(`_headers line ${n + 1} invalid: ${JSON.stringify(line)}`);
     current[m[1]] = m[2].trim();

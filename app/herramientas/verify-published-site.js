@@ -116,6 +116,7 @@ const CAP = [
   "iconos",
   "js",
   "legal",
+  "native",
   "index.html",
   "sw.js",
   "manifest.webmanifest",
@@ -132,6 +133,7 @@ const EXT_OK = {
   iconos: /\.(png|svg|ico)$/,
   js: /\.(js|txt)$/,
   legal: /\.html$/,
+  native: /^native\/captcha\.html$/,
 };
 // La Popular identifiers (the owner's confidential data): not its folder, its legal name or its sample customers. Code comments
 // that mention "La Popular" or the technical prefix "lapopular:" of the local store are not data and are not searched.
@@ -256,6 +258,16 @@ function revisarSitio(folder) {
       );
     revisarCabeceras(pub.cabeceras, hostPub || C.SUPABASE_HOST).forEach((e) => bad.push("_headers: " + e));
     // Long cache only for hashed names; index.html and sw.js are always revalidated
+    // Only the CAPTCHA page may leave the general policy, and only to be framed by our two store apps
+    Object.entries(pub.reglas).forEach(([route, h]) => {
+      if (route === "/*" || !Object.keys(h).some((k) => k.replace(/^!/, "") !== "Cache-Control")) return;
+      if (route !== C.PAGINA_CAPTCHA)
+        bad.push("_headers: solo " + C.PAGINA_CAPTCHA + " puede cambiar cabeceras de seguridad: " + route);
+      else if (
+        JSON.stringify(directivas(h["Content-Security-Policy"])["frame-ancestors"]) !== JSON.stringify(C.ORIGENES_APP)
+      )
+        bad.push("_headers: " + route + " solo puede mostrarse dentro de " + C.ORIGENES_APP.join(" y "));
+    });
     Object.entries(pub.reglas).forEach(([route, h]) => {
       if (!h["Cache-Control"]) return;
       if (

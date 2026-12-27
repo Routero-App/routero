@@ -1,20 +1,24 @@
 # Routero on Google Play and the App Store — step-by-step guide
 
-For the owner (Matías). Plain language. Date of this guide: Nov 21, 2026 (checklist updated on Nov 23). Target: **Dec 18, 2026**.
+For the owner (Matías). Plain language. Guide written on Nov 21, 2026; status and calendar updated on **Dec 27, 2026**.
 
-> Note, Nov 26, 2026: the paths in this guide (`legal/`, `js/`, `tests/`, `native-app/`, `iconos/`) are relative to `app/` (repository reorganization of Nov 26: the map is in the root `README.md`); `codemagic.yaml` is still at the root. Since Nov 27, `js/`, `css/`, `iconos/`, `sw.js` and the published `legal/*.html` pages live in `app/public/` (the app is a Next.js project; see `README.md`).
+> Paths in this guide (`legal/`, `js/`, `tests/`, `native-app/`, `iconos/`) are relative to `app/`; `codemagic.yaml` is at the
+> repository root. `js/`, `css/`, `iconos/` and the published `legal/` pages live in `app/public/`.
 
-> **Honest summary (read this first)**
+> **Where it stands**
 >
-> 1. **Blocker A — Delete account:** Routero does NOT have "Delete my account" inside the app. Apple (rule 5.1.1(v)) and Google require it from every app that lets people create accounts. Without it, both stores may reject the app. Proposal in section 8.
-> 2. **Blocker B — Privacy policy:** the documents in `legal/` are still **drafts** (with `[PENDIENTE: …]`, no responsible party, no time limits). Both stores ask for a public web address with the final policy.
-> 3. **Blocker C — appId:** the identifier `app.routero` (file `native-app/identity.json`) is a test value. **It cannot be changed after the first upload.** Decide it now (section 3).
-> 4. **Date risk on Google Play:** a new **personal** account must run a **closed test with at least 12 testers for 14 days in a row** before asking for "Production", and Google takes up to ~7 days to review that request. If the test does not start before ~Dec 1, **Android in production on Dec 18 is not guaranteed**. iOS is possible if the Apple account is approved soon.
-> 5. **Rejection risk at Apple (guideline 4.2, "packaged website")**: medium. See section 7.
+> 1. **The Android app compiles** against production (checked on Dec 27 with the Android SDK, debug and release). The iOS project
+>    generates without errors, but nobody has compiled it: that needs a Mac, so the first Codemagic build is the first test.
+> 2. **Sign-in inside the app** needs our page `/native/captcha` on `prod` (production requires the anti-robot check). Until that
+>    publish, a build against production cannot sign anyone in.
+> 3. **The accounts are what takes longest.** A new personal Google Play account must run a closed test with at least 12 testers for
+>    14 days in a row before asking for production; Google then usually takes up to 7 days.
+> 4. **The appId `app.routero` cannot be changed after the first upload** (section 3).
+> 5. **Nothing has been tried on a real phone yet.**
 
 ---
 
-## Checklist (updated Nov 23, 2026) — in order
+## Checklist (updated Dec 27, 2026) — in order
 
 Who: **M** = Matías · **C** = Claude/Codex (technical). `[x]` done · `[ ]` missing.
 
@@ -31,21 +35,22 @@ Who: **M** = Matías · **C** = Claude/Codex (technical). `[x]` done · `[ ]` mi
 **B. Still to do, in this order**
 
 1. [x] **DECIDED (Nov 23, 2026) — payments only on the website; native apps are "consumption only"** (no prices or payment buttons; the account is bought outside). Recommended; avoids IAP/Play Billing (Apple 3.1.1, 3.1.3(c); Google requires Play Billing for business productivity software). See `STORE_LISTING.md`.
-2. [ ] **M — Open the Google Play account (personal, USD 25) TODAY** and **start the closed test: ≥ 12 active testers for 14 days in a row** before asking for Production (+ up to ~7 days of review). This is what takes longest (~3 weeks in total): without starting before ~Dec 1, Android does not ship on Dec 18.
+2. [ ] **M — Open the Google Play account (personal, USD 25)** and **start the closed test: ≥ 12 active testers for 14 days in a row** before asking for Production (+ up to ~7 days of review). This is what takes longest (~3 weeks in total).
 3. [ ] **M — Open the Apple Developer account (individual, USD 99/year)**; identity verification can take several days.
 4. [ ] **M — Decide the final `appId`** (`app.routero` is provisional; it cannot change after the first upload) and tell me so I change it in `identity.json` and `codemagic.yaml`.
 5. [x] **M — Domain `routerodispatch.com`** bought (app at `app.routerodispatch.com`). The listing URLs already point there; still for M: Supabase Site URL and Redirect URLs (see `DOMAIN.md`).
-6. [ ] **M — Codemagic account** and connect the repository; upload the Android keystore (sec. 5) and the App Store Connect key (`.p8` + Key ID + Issuer ID) as an integration; create the variable groups. Free plan for a personal account: ~500 min/month on a Mac M2 (every iOS build uses minutes; testing with many builds can use them up).
+6. [ ] **M — Codemagic account** and connect the repository; upload the Android keystore (sec. 5) and the App Store Connect key (`.p8` + Key ID + Issuer ID) as an integration; create the variable groups. Free plan for a personal account: 250 min/month on a Mac M2 and none on Linux (docs.codemagic.io/billing/pricing, Dec 27, 2026), so both workflows use the Mac.
 7. [ ] **M — Supabase Redirect URL**: add `<appId>://**` (sec. 2).
 8. [ ] **C + M — First `android-aab` build** and test on a real Android phone; upload the AAB to the closed test. **C + M — first `ios-testflight`** and test on real iPhone/iPad **with a real Star printer** (not tested yet).
-9. [ ] **M + C — Publish the final privacy policy and terms**: done on Nov 25, 2026 (`legal/config.json`: `publicado: true`, version and effective date 2026-11-25; recommended: review by a NJ/NY/PA lawyer). Still missing: set `ROUTERO_PRODUCCION=1` in Codemagic.
-10. [ ] **C — Deploy account deletion on the server** (Edge function, secret and cron: `DELETE_ACCOUNT.md`) and test it end to end. Until then, do not declare it in the listings.
+9. [ ] **M + C — Publish the final privacy policy and terms**: done on Nov 25, 2026 (`legal/config.json`: `publicado: true`, version and effective date 2026-11-25; recommended: review by a NJ/NY/PA lawyer). Still missing: set `ROUTERO_PRODUCCION=1` in Codemagic (it also requires `ROUTERO_TURNSTILE_SITEKEY`).
+10. [x] **C — Account deletion on the server**: active in production. Repeat it on the installed app before sending.
 11. [x] **C — Public support page**: `https://routerodispatch.com/contact/` (shows `routero.support@gmail.com`).
 12. [ ] **M — Create the reviewer's demo account** (STORE_LISTING.md, sec. 3) and write its credentials only in App Store Connect and Play Console.
 13. [ ] **M — Fill in App Store Connect and Play Console** with `STORE_LISTING.md`, the screenshots and the privacy / Data safety / content rating forms.
 14. [~] **C + M — Screenshots**: regenerated on Nov 23, in English, without test-data notices (done). Optional: take them from the app installed on a real phone.
-15. [ ] **M — Send iOS to review ≥ 10 days before the target** (≤ Dec 8); on **Dec 15** request Production on Google Play if the 14 days are done.
-16. [ ] **C — Native improvements for 4.2** (sec. 7), at least one before sending to Apple.
+15. [ ] **M — Send iOS to review**; request Production on Google Play when the 14 days are done (section 10).
+16. [x] **C — Native improvements for 4.2** (sec. 7): share a receipt and vibration, Dec 27.
+17. [ ] **M — Publish `test` to `prod`** so `/native/captcha` exists; then **C + M** sign in from an installed build on Android and on an iPhone.
 
 **Technical leftovers seen during the review (not Matías's)**
 
@@ -123,8 +128,8 @@ Open `native-app/identity.json`. Valid examples: `app.routero`, `com.yourname.ro
    It will ask for two passwords and some details. **Keep the file and the passwords in a password manager and in a backup. NEVER in the repository.** In Codemagic: Team settings → Code signing identities → Android keystores → upload it. Use `routero_upload_keystore` as the reference name (or change the name in `codemagic.yaml`). In Play Console turn on "Play App Signing" when offered: Google keeps the final key and this one is only the upload key.
 3. **App Store Connect key (API).** App Store Connect → Users and Access → Integrations → App Store Connect API → Generate key, role **App Manager**. Download the `.p8` (**it can only be downloaded once**) and note the _Key ID_ and the _Issuer ID_. In Codemagic: Team integrations → Developer Portal → Manage keys → upload it with a name; that name goes in `codemagic.yaml` under `integrations: app_store_connect:` (today `<NOMBRE_LLAVE_APP_STORE_CONNECT>`). With an individual account only the account holder may see this option; check.
 4. **Variable groups** (Codemagic → Environment variables), all marked Secure; the names are in `codemagic.yaml` and can be changed:
-   - `routero_android` (must define `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY`: the URL of Routero's Supabase project and its _publishable_ key; without them the app build fails; later `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` with the Google service account JSON if you turn on automatic upload).
-   - `routero_ios` (must also define `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY`).
+   - `routero_android` (must define `ROUTERO_SUPABASE_URL`, `ROUTERO_SUPABASE_KEY` and `ROUTERO_TURNSTILE_SITEKEY`: the same three values as Cloudflare Pages' Production environment, all public; without them the app build fails; later `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` with the Google service account JSON if you turn on automatic upload).
+   - `routero_ios` (the same three variables).
    - Normal variable `ROUTERO_PRODUCCION`: `0` while testing; **`1` when you are about to send to review** (stops the build if the legal text is still a draft or if the seed carries real customers).
 5. **Automatic iOS signing:** with the App Store Connect key, Codemagic creates the certificate and profile itself (`ios_signing: distribution_type: app_store`). First register the Bundle ID (Apple: Certificates, Identifiers & Profiles → Identifiers) or let Codemagic create it.
 6. **First upload to Google Play:** the first AAB **is uploaded by hand** in Play Console (Closed testing → Create release). After that the `publishing: google_play` block can be turned on (commented out in `codemagic.yaml`; it needs a Google Cloud service account invited to Play Console with permission to publish releases; keep `submit_as_draft: true` while the app is not published).
@@ -154,7 +159,7 @@ Sizes and memory limits: **check them in the form when uploading**, they change.
 
 ## 7. Apple 4.2 — "packaged website": the risk and how to reduce it
 
-**Risk: high until something native is added** (it was medium while the app worked offline; since it became online only, that argument is gone). Guideline 4.2 asks that the app be more than "a packaged website"; Apple often rejects WebView wrappers with no features of their own. In Routero's favor: it is a **work tool** with real value outside the browser. Against: almost everything is web inside a WebView and the only Capacitor plugins are `app`, `splash-screen` and `status-bar`.
+**Risk: medium** since Dec 27 (it was high before the two native features below). Guideline 4.2 asks that the app be more than "a packaged website"; Apple often rejects WebView wrappers with no features of their own. In Routero's favor: it is a **work tool** with real value outside the browser. Against: almost everything is web inside a WebView.
 
 **What it has today (checked in the code):**
 
@@ -162,14 +167,17 @@ Sizes and memory limits: **check them in the form when uploading**, they change.
 2. **Bluetooth thermal printing** on Star Micronics printers through the Star PassPRNT app (`starpassprnt://`), with return to the app through the own scheme `<appId>://imprimir` and detection that it is installed (`LSApplicationQueriesSchemes` / `<queries>`).
 3. **Own link scheme** (`<appId>://`) to come back from Supabase's recovery/confirmation email and from Star (`js/17-native.js`).
 4. System **camera / photos** picker for product photos and the logo; delivery signature on the touch screen.
-5. Profiles and permissions per role with server-side security; multi-company; English/Spanish; splash screen and its own layout for phone and iPad (bottom bar on phone, side menu on iPad).
+5. **Share a receipt** as a picture with the phone's share sheet (WhatsApp, Messages, Mail…) and **AirPrint / Android print** for receipts.
+6. **Vibration** when a product is added and when a sale or a payment is saved.
+7. **Call and WhatsApp** the customer from their card.
+8. Profiles and permissions per role with server-side security; multi-company; English/Spanish; splash screen and its own layout for phone and iPad (bottom bar on phone, side menu on iPad).
 
 **What I propose to add (not implemented here):** ordered by value/effort.
 
-- Small (1–2 days each, with an official Capacitor plugin): **share receipt** as PDF/image with the system share sheet (`@capacitor/share` + `@capacitor/filesystem`); **haptics** when adding to the ticket and when charging (`@capacitor/haptics`); **call / open map / WhatsApp** the customer with native actions; **Face ID / fingerprint lock** when opening the app (community biometrics plugin).
+- Small (1–2 days each, with an official Capacitor plugin): **Face ID / fingerprint lock** when opening the app (community biometrics plugin).
 - Medium: **barcode / SKU scanner with the camera** in the point of sale and inventory (ML Kit); **local notifications** with the day's deliveries; **AirPrint / Android Print** printing of letter-size sheets (receipts already have it: "System printing", sec. 2; the route/load letter sheets still use `window.print()` in an iframe).
-- Large (not recommended before Dec 18): **own Bluetooth plugin** to print without Star PassPRNT (Star SDK); widgets; driver mode with background location.
-  With 2–3 of the small ones + clear review notes, the risk drops to **low-medium**. Send **early** so there is time to react to a rejection.
+- Large (not for the first version): **own Bluetooth plugin** to print without Star PassPRNT (Star SDK); widgets; driver mode with background location.
+  Send **early** so there is time to react to a rejection.
 
 **About Bluetooth permissions:** on purpose, `NSBluetoothAlwaysUsageDescription` (iOS) and `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (Android) are **not** added: the app does not use Bluetooth, Star PassPRNT does. Declaring unused permissions leads to questions in review. If an own Bluetooth plugin is added in the future, they must be added (Android 12+: with `neverForLocation`). The reviewer notes explain this.
 
@@ -179,7 +187,7 @@ Sizes and memory limits: **check them in the form when uploading**, they change.
 
 Prepared in the web/app: Settings → My account, reachable from My session for any profile, and a public page `legal/eliminar-cuenta.html` that needs no install. Account and company have separate confirmations and the server protects the last manager.
 
-**The blocker stays open until the server is turned on and verified.** The schema (the "Account and company deletion" section of `supabase/migrations/20261125000500_routero_esquema.sql`) is applied through GitHub, but the Edge function, secret/cron and the approved retention policy need a deploy: read [DELETE_ACCOUNT.md](../public/js/DELETE_ACCOUNT.md). The button showing up is not enough.
+**Active in production since Dec 19, 2026.** The schema (the "Account and company deletion" section of `supabase/migrations/20261125000500_routero_esquema.sql`), the Edge function, secret/cron and the retention policy are described in [DELETE_ACCOUNT.md](../public/js/DELETE_ACCOUNT.md).
 
 For Google Play, web link: https://app.routerodispatch.com/legal/eliminar-cuenta.html . Complete the privacy policy and the backup cycle; also test the flow on a device before sending to review.
 
@@ -191,24 +199,20 @@ Apple (guideline 2.1(a)) asks for an active test account or a full demo mode, an
 - Do not delete it or change the password while a review is open. Write the credentials **only** in App Store Connect (Review notes) and Play Console (App access), not in the repository.
 - Note for Apple: "No printer is needed; the receipt preview shows the result. Printing uses the free Star PassPRNT app with Star Micronics printers over Bluetooth. The app needs an internet connection."
 
-## 10. Calendar towards Dec 18, 2026 (today Nov 21)
+## 10. Calendar (from Dec 27, 2026)
 
-| Deadline     | Task                                                                                                                                                             | Who             |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Nov 21–24    | Decide the appId (sec. 3). Open the Apple **and** Google Play accounts (identity, payment). Create the Codemagic account                                         | Matías          |
-| Nov 24–27    | Supabase Redirect URL. Android keystore. First `android-aab` build on Codemagic and test on an Android phone                                                     | Matías + Claude |
-| **≤ Nov 30** | Upload the first AAB to **Closed testing**; find **12 testers** (Gmail addresses) who accept and **do not leave for 14 days**                                    | Matías          |
-| Dec 1        | App Store Connect key; first `ios-testflight`; test on a real iPhone/iPad with a Star printer                                                                    | Matías          |
-| **≤ Dec 3**  | Delete account (sec. 8) done and in production                                                                                                                   | Development     |
-| **≤ Dec 5**  | **Final** privacy policy and terms published (`legal/config.json`: `publicado: true`, responsible party, email, time limits…) and `ROUTERO_PRODUCCION=1` passing | Matías + legal  |
-| Dec 5–8      | Complete listings, real screenshots, privacy forms, demo account                                                                                                 | Matías          |
-| **≤ Dec 8**  | **Send iOS to review** (margin for a rejection)                                                                                                                  | Matías          |
-| Dec 8–12     | Answer Apple; release on the App Store                                                                                                                           |                 |
-| **Dec 15**   | If the closed test has completed 14 days: **request production** on Google Play                                                                                  | Matías          |
-| Dec 15–22    | Google review (up to ~7 days): **may go past Dec 18**                                                                                                            | Google          |
-| Dec 18       | Target: iOS published; Android depends on Google                                                                                                                 |                 |
+Counted from the day the accounts are open ("day 0"), because everything else waits for them. With both accounts open by Jan 4:
 
-If the closed test does not start on Dec 1, move the Android target to January and tell La Popular to use the web/PWA in the meantime.
+| When               | Task                                                                                                    | Who             |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | --------------- |
+| Before day 0       | Confirm the appId; open Google Play, Apple Developer and Codemagic; list 12 testers with Android phones | Matías          |
+| Before day 0       | Publish `test` to `prod` (the app's sign-in needs `/native/captcha`)                                    | Matías          |
+| Day 0–2 (Jan 4–6)  | Keystore, App Store Connect key and variables in Codemagic; first builds; sign in on a real phone       | Matías + Claude |
+| Day 2 (Jan 6)      | First AAB to **Closed testing**, 12 testers accept: the 14 days start                                   | Matías          |
+| Day 2–8 (Jan 6–12) | TestFlight on a real iPhone/iPad (IPv6, printing, sharing); demo account; new screenshots; listings     | Matías + Claude |
+| Day 8 (Jan 12)     | **Send iOS to review**                                                                                  | Matías          |
+| Day 16 (Jan 20)    | 14 days done: **request production** on Google Play (usually 7 days or less)                            | Matías          |
+| About Jan 27       | Android can be public, if Google asks for nothing more                                                  | Google          |
 
 ## 11. Twenty common rejections, checked on Dec 23, 2026
 
@@ -217,7 +221,7 @@ tried on a real iPhone, and the app has not been submitted.
 
 | #   | Reason for rejection                    | Rule              | Routero today                                                                                                         |
 | --- | --------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 1   | The website wrapped in an app           | 4.2               | **Open, the biggest risk.** Add 2 or 3 native features from section 7 before sending                                  |
+| 1   | The website wrapped in an app           | 4.2               | Reduced on Dec 27: share a receipt and vibration, besides printing (section 7). Try them on a real iPhone             |
 | 2   | No demo access for the reviewer         | 2.1(a)            | **Open.** Create the demo account (section 9) with data already loaded                                                |
 | 3   | Promising what the app doesn't do       | 2.3.1(a)          | **Fixed today.** The listing and the reviewer notes said it works offline; it doesn't                                 |
 | 4   | Mentioning Android in the listing       | 2.3.10            | **Fixed today** in "What's new"                                                                                       |

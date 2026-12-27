@@ -9,20 +9,21 @@
 # Before the first build:
 #   1) final identity.json (appId), and the SAME appId in `bundle_identifier` below (checked by app/native-app/scripts/verify.js).
 #   2) Create in Codemagic: the Android key (keystore) and the App Store Connect integration, with the names below.
-#   3) Crear los grupos de variables indicados. routero_android and routero_ios MUST define ROUTERO_SUPABASE_URL and
-#      ROUTERO_SUPABASE_KEY (the Routero Supabase project URL and its PUBLISHABLE key): the app's build reads them from the
-#      environment and fails without them (app/herramientas/env-config.js). Never a secret / service_role key.
+#   3) Crear los grupos de variables indicados. routero_android and routero_ios MUST define ROUTERO_SUPABASE_URL,
+#      ROUTERO_SUPABASE_KEY (the Routero Supabase project URL and its PUBLISHABLE key) and ROUTERO_TURNSTILE_SITEKEY (the public
+#      CAPTCHA key), the same values as Cloudflare Pages' Production environment: the app's build reads them from the environment
+#      and fails without them (app/herramientas/env-config.js, app/native-app/scripts/prepare-web.js). Never a secret / service_role key.
 # ROUTERO_PRODUCCION: "0" = test builds (draft legal documents are allowed).
 #                     "1" = to send for review: stops if anything legal is missing or if the build carries real customers.
 
 workflows:
   android-aab:
     name: Android · AAB firmado (Google Play)
-    instance_type: linux_x2
+    instance_type: mac_mini_m2 # the free minutes of a personal account are only for this machine; Linux is billed from the first minute
     max_build_duration: 45
     environment:
       groups:
-        - routero_android # variable group: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (required) and, optionally, GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS (Secure) if automatic upload is turned on
+        - routero_android # variable group: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY, ROUTERO_TURNSTILE_SITEKEY (required) and, optionally, GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS (Secure) if automatic upload is turned on
       android_signing:
         - routero_upload_keystore # the name you gave it in Codemagic → Team settings → Code signing identities → Android keystores
       node: 22
@@ -76,7 +77,7 @@ workflows:
       app_store_connect: routero_asc_key # the key's name in Codemagic → Team integrations → Developer Portal → Manage keys
     environment:
       groups:
-        - routero_ios # variable group: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (required)
+        - routero_ios # variable group: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY, ROUTERO_TURNSTILE_SITEKEY (required)
       ios_signing:
         distribution_type: app_store # automatic signing: Codemagic creates the certificate and profile with the App Store Connect key
         bundle_identifier: app.routero # CHANGE the same as appId in app/native-app/identity.json

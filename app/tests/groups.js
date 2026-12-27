@@ -168,6 +168,12 @@ module.exports = [
     cubre: "System printing on the published site",
   },
   {
+    nombre: "nativa",
+    tipo: "navegador",
+    cmd: P + "e2e_native.mts",
+    cubre: "Store apps (fake Capacitor): CAPTCHA in our website's frame, share a receipt, vibration",
+  },
+  {
     nombre: "plantillas",
     tipo: "navegador",
     cmd: P + "e2e_templates.mts",

@@ -6,7 +6,7 @@
    Android: app links (<appId>:// scheme), Star PassPRNT query, no automatic WebView backup,
             release signing from the Codemagic variables (CM_KEYSTORE_PATH…), versionCode/versionName.
    iOS:     <appId>:// URL scheme, LSApplicationQueriesSchemes (starpassprnt), camera and photo permission texts,
-            ITSAppUsesNonExemptEncryption=false, version and build number.
+            ITSAppUsesNonExemptEncryption=false, privacy manifest (assets/ios/PrivacyInfo.xcprivacy), version and build number.
    Bluetooth: NO permission and no NSBluetoothAlwaysUsageDescription are declared, on purpose. The app doesn't talk to the printer: it opens the
             Star PassPRNT app (starpassprnt:// scheme) and that app handles Bluetooth. If a Bluetooth plugin of our own is ever added,
             NSBluetoothAlwaysUsageDescription (iOS) and BLUETOOTH_CONNECT/BLUETOOTH_SCAN with neverForLocation (Android 12+) must be added.
@@ -150,6 +150,33 @@ function ios() {
       plist
     );
     write(plist, p);
+  }
+  /* Apple refuses an upload that uses certain system APIs without saying why; @capacitor/filesystem (share a receipt) uses one.
+     The declaration only counts if Xcode copies it into the app, so it also goes in the project's list of resources. */
+  const PRIVACY = "PrivacyInfo.xcprivacy";
+  fs.copyFileSync(path.join(APP, "assets/ios", PRIVACY), path.join(APP, "ios/App/App", PRIVACY));
+  if (!x.includes(PRIVACY)) {
+    const ASSETS_FILE = "504EC30E1FED79650016851F /* Assets.xcassets */",
+      ASSETS_BUILD = "504EC30F1FED79650016851F /* Assets.xcassets in Resources */",
+      FILE = "A1B2C3D4E5F6071829304151 /* " + PRIVACY + " */",
+      BUILD = "A1B2C3D4E5F6071829304152 /* " + PRIVACY + " in Resources */";
+    const add = (brand, text) => {
+      if (!x.includes(brand)) fails(pbx + ": no se encontró " + brand + " (¿cambió la plantilla de Capacitor?)");
+      x = x.replace(brand, () => text + brand);
+    };
+    add("\t\t" + ASSETS_BUILD + " = {", "\t\t" + BUILD + " = {isa = PBXBuildFile; fileRef = " + FILE + "; };\n");
+    add(
+      "\t\t" + ASSETS_FILE + " = {",
+      "\t\t" +
+        FILE +
+        " = {isa = PBXFileReference; lastKnownFileType = text.xml; path = " +
+        PRIVACY +
+        '; sourceTree = "GROUP"; };\n'
+    );
+    add("\t\t\t\t" + ASSETS_FILE + ",", "\t\t\t\t" + FILE + ",\n");
+    add("\t\t\t\t" + ASSETS_BUILD + ",", "\t\t\t\t" + BUILD + ",\n");
+    // the group marker is copied from the template's own line
+    x = x.replace('"GROUP"', () => /path = Assets\.xcassets; sourceTree = ("[^"]+");/.exec(x)[1]);
   }
   x = x
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + versionName + ";")

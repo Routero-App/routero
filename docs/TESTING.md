@@ -88,6 +88,7 @@ Helpers: `helper_page.js` (regenerates and reads `out/index.html`), `helper_i18n
 | `e2e_compact_sync.mts`, `e2e_empty_company.mts`, `e2e_import.mts`                            | First sync, new company, CSV import                                                                                                          | 8 s, 8 s, 11 s              |
 | `e2e_subscriptions.mts`, `e2e_billing.mts`                                                   | Plans and billing                                                                                                                            | 4 s, 24 s                   |
 | `e2e_photos.mts`, `e2e_photo_storage.mts`                                                    | Reference photos and private photos                                                                                                          | 12 s, 2 s                   |
+| `e2e_native.mts`                                                                             | Store apps with a fake Capacitor: CAPTCHA in our website's frame, sharing a receipt, vibration                                               | 5 s                         |
 | `e2e_system_printing.mts`, `e2e_splash.mts`, `e2e_iframe.mts`                                | System printer, boot screen, the app inside an `<iframe>`                                                                                    | 12 s, 27 s, 2 s             |
 
 Helpers: `helper_page.mts`, `pos_help.mts`, `language_es.mts`, `seed_la_popular.mts` (injects the catalog of the made-up company

@@ -89,7 +89,8 @@ cannot do; **the server is the one that decides**.
 - **CAPTCHA (Cloudflare Turnstile):** the code exists (`app/public/js/15-captcha.js`, on sign-in, create account, recover password
   and resend) and is switched on with `ROUTERO_TURNSTILE_SITEKEY` (steps in [`DEPLOYMENT.md`](DEPLOYMENT.md)). Since Dec 19 2026 it
   is **on in `prod`** (key in Cloudflare Pages' Production environment; Bot Protection with Turnstile in `routero-produccion`) and
-  **off in `test`** (no key in Preview; `routero-pruebas` does not require it).
+  **off in `test`** (no key in Preview; `routero-pruebas` does not require it). The store apps show it in a frame of our website
+  (`/native/captcha`), the only page that may be framed, and only by the two apps' own addresses.
 - **Supabase leaked-password protection:** off (it needs the Pro plan). The minimum length is Supabase Auth's.
 - **`prod` does not wait for CI:** since Dec 20 2026 the GitHub rulesets `prod`, `test` and `sin-ramas-nuevas` are active (only the
   organization owner and the Claude app update `prod`; no delete, no force push), but none of them requires green checks. Whoever

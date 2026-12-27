@@ -517,6 +517,8 @@ LP.i18n.registrar("en", "English", {
   "imp.f": "Printer",
   "imp.g": "Print from browser",
   "imp.h": "Print",
+  "imp.compartir": "Share",
+  "imp.compartirError": "Could not share the receipt.",
   "imp.i": "Paper",
   "imp.j": "3″ paper",
   "imp.k": "4″ paper",
@@ -700,6 +702,7 @@ LP.i18n.registrar("en", "English", {
   "login.1m": "Join the company",
   "login.1o": "Joining…",
   "login.reenviar": "Send the email again",
+  "login.captchaMarco": "Check that you are human",
   "login.captchaMarcar": 'Tick "Verify you are human" above to continue.',
   "login.reenviarEspera": "Send again in {s} s",
   "login.reenvioOk":

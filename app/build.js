@@ -563,6 +563,7 @@ function construirSitio(original) {
     page("legal/" + k + ".html", readText("legal/" + k + ".html"), k);
   });
   page("legal/eliminar-cuenta.html", readText("legal/eliminar-cuenta.html"), "eliminar-cuenta");
+  page("native/captcha.html", readText("native/captcha.html"), "captcha");
   put("manifest.webmanifest", readText("manifest.webmanifest"));
   put("robots.txt", readText("robots.txt")); // the app is not indexed: only the sales site is
   listarCarpeta(FONT, "iconos", []).forEach(function (f) {
@@ -647,9 +648,13 @@ function construirSitio(original) {
   } catch (e) {
     /* avisado arriba */
   }
+  // native/ is only shown inside the store apps, which have no service worker
+  var webPages = pages.filter(function (p) {
+    return !/^native\//.test(p);
+  });
   var preload = ["./", "index.html"].concat(
     fromIndex
-      .concat(fromSheets, pages, ["manifest.webmanifest"])
+      .concat(fromSheets, webPages, ["manifest.webmanifest"])
       .filter(function (f, i, a) {
         return f !== "index.html" && a.indexOf(f) === i;
       })

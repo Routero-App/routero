@@ -7,6 +7,7 @@
    nothing on disk) and writes the output:
      public/legal/<type>.html            the four static pages (the app links them and the service worker preloads them)
      public/legal/eliminar-cuenta.html   the account deletion page (src/legal/deleteAccount.tsx)
+     public/native/captcha.html          the CAPTCHA page the store apps show in a frame (src/native/captchaPage.tsx)
      public/js/09-legal-documents.js    LP.LEGALES: the exact text and its fingerprint, what the app shows and records on acceptance
      legal/manifest.json                 the fingerprints
    The .html pages are NOT in git (.gitignore): the source is TypeScript and they are generated on every build and before `npm run dev`.
@@ -63,6 +64,7 @@ function compute() {
   // served pages (public/legal); the sources stay in legal/
   for (const type of font.TYPES) files["public/legal/" + type + ".html"] = font.legalPage(docs[type], config.publicado);
   files["public/legal/eliminar-cuenta.html"] = font.deleteAccountPage();
+  files["public/native/captcha.html"] = font.captchaPage();
   files["public/js/09-legal-documents.js"] = font.legalScript(data);
   files["legal/manifest.json"] = JSON.stringify(font.buildManifest(docs), null, 2) + "\n";
   return { datos: data, archivos: files };
@@ -80,6 +82,7 @@ const OUTPUTS = [
   "public/legal/cookies.html",
   "public/legal/reembolsos.html",
   "public/legal/eliminar-cuenta.html",
+  "public/native/captcha.html",
   "public/js/09-legal-documents.js",
   "legal/manifest.json",
 ];

@@ -212,6 +212,10 @@ A Capacitor wrapper for Android and iOS. `scripts/prepare-web.js` runs the publi
 without the service worker. The native projects are generated; they are not in Git. The builds are done in Codemagic
 (`codemagic.yaml`).
 
+Only in the store apps: sharing a receipt as a picture and short vibrations (`js/17-native.js`, official Capacitor plugins), the
+phone's print sheet (`js/12-system-printing.js`), and the sign-in CAPTCHA shown in a frame of our website
+(`/native/captcha`, see `DEPLOYMENT.md`).
+
 ## 11. Tests
 
 The full map is in [`TESTING.md`](TESTING.md). In short: Node tests that load the real runtime files, browser walkthroughs with

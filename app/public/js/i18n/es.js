@@ -521,6 +521,8 @@ LP.i18n.registrar("es", "Español", {
   "imp.f": "Impresora",
   "imp.g": "Imprimir desde el navegador",
   "imp.h": "Imprimir",
+  "imp.compartir": "Compartir",
+  "imp.compartirError": "No se pudo compartir el recibo.",
   "imp.i": "Papel",
   "imp.j": "Papel 3″",
   "imp.k": "Papel 4″",
@@ -707,6 +709,7 @@ LP.i18n.registrar("es", "Español", {
   "login.1m": "Unirme a la empresa",
   "login.1o": "Uniéndome…",
   "login.reenviar": "Reenviar el correo",
+  "login.captchaMarco": "Comprobar que es una persona",
   "login.captchaMarcar": 'Marca "Verifica que eres humano" arriba para continuar.',
   "login.reenviarEspera": "Reenviar en {s} s",
   "login.reenvioOk":

@@ -72,7 +72,7 @@ const HEADERS = {
    Cloudflare Pages merges the headers of every matching rule: Cache-Control only appears in these rules, never in "/*". */
 const IMMUTABLE = "public, max-age=31536000, immutable",
   REVALIDATE = "no-cache";
-const HASH_PREFIXES = ["/js/app.", "/js/cabecera.", "/js/splash.", "/js/eliminar-cuenta.", "/css/app."];
+const HASH_PREFIXES = ["/js/app.", "/js/cabecera.", "/js/splash.", "/js/eliminar-cuenta.", "/js/captcha.", "/css/app."];
 const RULES = { "/*": HEADERS };
 HASH_PREFIXES.forEach((p) => {
   RULES[p + "*"] = { "Cache-Control": IMMUTABLE };
@@ -80,6 +80,23 @@ HASH_PREFIXES.forEach((p) => {
 ["/", "/index.html", "/sw.js"].forEach((p) => {
   RULES[p] = { "Cache-Control": REVALIDATE };
 });
+
+/* Turnstile refuses to run in a page whose own address is not http(s), and the iOS app lives at capacitor://localhost. The store
+   apps show the widget through this page of ours in a frame (js/15-captcha.js), so it is the only page that may be framed, and only
+   by them. Cloudflare Pages joins the values of every matching rule, and two joined policies are both enforced: the general ones
+   are removed ("! Name") before setting this page's. */
+const APP_SITE = "https://app.routerodispatch.com";
+const CAPTCHA_PAGE = "/native/captcha";
+const APP_ORIGINS = ["https://localhost", "capacitor://localhost"]; // Android and iOS (native-app/capacitor.config.js keeps the defaults)
+if (CAPTCHA)
+  RULES[CAPTCHA_PAGE] = {
+    "!X-Frame-Options": null,
+    "!Content-Security-Policy": null,
+    "Content-Security-Policy": HEADERS["Content-Security-Policy"].replace(
+      "frame-ancestors 'none'",
+      "frame-ancestors " + APP_ORIGINS.join(" ")
+    ),
+  };
 
 /* Text of the _headers file (Cloudflare Pages format: the path on one line and below it "  Name: value"). */
 function headersText(rules) {
@@ -92,7 +109,7 @@ function headersText(rules) {
           route +
           "\n" +
           Object.entries(h)
-            .map(([k, v]) => "  " + k + ": " + v + "\n")
+            .map(([k, v]) => (k[0] === "!" ? "  ! " + k.slice(1) + "\n" : "  " + k + ": " + v + "\n"))
             .join("")
       )
       .join("\n")
@@ -128,7 +145,10 @@ function readHeaders(text) {
         errors.push("línea " + (i + 1) + ": no es «Nombre: valor»: " + line.trim());
         return;
       }
-      if (m[1]) return; // "! Name" removes a header: we do not use it
+      if (m[1]) {
+        current["!" + m[2]] = null; // removes a header set by an earlier rule
+        return;
+      }
       if (line.trim().length > 2000)
         errors.push("línea " + (i + 1) + ": cabecera de más de 2000 caracteres (límite de Cloudflare Pages)");
       current[m[2]] = m[3].trim();
@@ -138,9 +158,12 @@ function readHeaders(text) {
 }
 
 /* Same policy for the native app (Capacitor), which receives no headers: it goes in as <meta http-equiv>. A <meta> cannot set
-   frame-ancestors (nor report-uri nor sandbox): that directive is removed; the rest is the same as the web's. */
+   frame-ancestors (nor report-uri nor sandbox): that directive is removed. The app never runs Turnstile itself: with CAPTCHA it may
+   frame our own site (CAPTCHA_PAGE) and nothing of Cloudflare's. The rest is the same as the web's. */
 function cspMeta() {
   return HEADERS["Content-Security-Policy"]
+    .replace("script-src 'self' " + TURNSTILE, "script-src 'self'")
+    .replace("frame-src " + TURNSTILE, "frame-src " + APP_SITE)
     .split(";")
     .map((x) => x.trim())
     .filter((x) => x && !/^(frame-ancestors|report-uri|sandbox)\b/i.test(x))
@@ -154,6 +177,8 @@ module.exports = {
   SUPABASE_HOST,
   TURNSTILE,
   CAPTCHA,
+  PAGINA_CAPTCHA: CAPTCHA_PAGE,
+  ORIGENES_APP: APP_ORIGINS,
   PREFIJOS_HASH: HASH_PREFIXES,
   INMUTABLE: IMMUTABLE,
   REVALIDAR: REVALIDATE,

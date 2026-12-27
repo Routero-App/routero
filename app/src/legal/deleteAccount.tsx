@@ -1,4 +1,5 @@
 /* Account deletion page (published as legal/eliminar-cuenta.html). Rendered from TSX by herramientas/generate-legal.js. */
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const DELETION_STYLE =
@@ -93,6 +94,10 @@ function DeleteAccountPage() {
 }
 
 /* The complete page, as served. */
+export function completePage(page: ReactElement): string {
+  return "<!doctype html>\n" + renderToStaticMarkup(page) + "\n";
+}
+
 export function deleteAccountPage(): string {
-  return "<!doctype html>\n" + renderToStaticMarkup(<DeleteAccountPage />) + "\n";
+  return completePage(<DeleteAccountPage />);
 }

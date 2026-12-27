@@ -45,8 +45,11 @@ with `#/routes`.
 3. With that build published: Supabase → Authentication → Attack Protection → _Enable CAPTCHA protection_, Turnstile provider, the
    **secret** key. From then on, a request without a valid token fails with our message (`login.captcha`).
 
-Native app: Turnstile needs an `https://` origin; the iOS app runs on `capacitor://localhost`. Before step 3 on the project the
-native apps use, check sign-in on a phone with a native build that has the variable.
+Native app: Turnstile needs an `https://` origin and the iOS app runs on `capacitor://localhost`, so the store apps show the widget
+in a frame of our website, `https://app.routerodispatch.com/native/captcha` (`src/native/captchaPage.tsx`, `js/15-captcha.js`). It is
+the only page that may be framed, and only by `https://localhost` and `capacitor://localhost` (rule in `herramientas/headers.js`).
+Order: that page must be on `prod` before a native build against production can sign anyone in, and the Codemagic groups need
+`ROUTERO_TURNSTILE_SITEKEY`. Not tried on a real iPhone yet.
 
 ## 2. Project `routero-venta` (sales website) → `routerodispatch.com`
 

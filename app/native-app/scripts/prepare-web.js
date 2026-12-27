@@ -46,6 +46,11 @@ if (!fs.existsSync(path.join(SITE, "index.html"))) {
 }
 
 if (production) {
+  // Production's sign-in refuses every request without a CAPTCHA token: a build without the site key could not sign anyone in
+  if (!require(path.join(ROOT, "herramientas", "env-config.js")).captchaActivo()) {
+    console.error("✗ ROUTERO_TURNSTILE_SITEKEY is missing: nobody could sign in from the app against production");
+    process.exit(1);
+  }
   // The compiled bundles (the seed travels inside js/app.<hash>.js) must not carry customer records or La Popular data
   for (const f of fs.readdirSync(path.join(SITE, "js")).filter((n) => /\.js$/.test(n))) {
     const t = fs.readFileSync(path.join(SITE, "js", f), "utf8");
@@ -73,7 +78,8 @@ let n = 0;
     const o = path.join(origin, e.name),
       d = path.join(target, e.name);
     if (e.isDirectory()) {
-      if (origin === SITE && e.name === "datos-empresas") continue;
+      // native/ is the page our website serves to the app, never a copy inside it
+      if (origin === SITE && (e.name === "datos-empresas" || e.name === "native")) continue;
       copy(o, d);
     } // S-12: not even if dist/sitio comes from a local build
     else if (e.name !== "sw.js" && e.name !== ".nojekyll") {

@@ -41,7 +41,7 @@ Routero is a sales and delivery app for wholesale distributors and their teams: 
 SELL
 • Point of sale with tickets and quotes, by case or presentation (size, flavor, pack).
 • Customer-specific prices and notes on each order.
-• Receipts you can preview on screen, in 3-inch or 4-inch thermal format.
+• Receipts you can preview on screen, share as a picture or print, in 3-inch or 4-inch thermal format.
 
 KEEP YOUR CUSTOMERS AND CATALOG
 • Customer list with contact, address, delivery zone and balance.
@@ -94,7 +94,7 @@ Routero es una app de ventas y reparto para distribuidores mayoristas y sus equi
 VENDA
 • Punto de venta con tickets y cotizaciones, por caja o presentación (tamaño, sabor, paquete).
 • Precios especiales por cliente y notas en cada pedido.
-• Recibos con vista previa en pantalla, en formato térmico de 3 o 4 pulgadas.
+• Recibos con vista previa en pantalla, para compartir como imagen o imprimir, en formato térmico de 3 o 4 pulgadas.
 
 CLIENTES Y CATÁLOGO
 • Lista de clientes con contacto, dirección, zona de entrega y saldo.

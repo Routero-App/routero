@@ -7,6 +7,7 @@
    - When the app opens with one of those addresses (appUrlOpen or the startup address) it's translated to the app's
      normal address and reloaded, so 15-login.js (#type=recovery) and 12-printing.js (?lp_doc=…)
      process it the same as on the web.
+   - Phone features: share a receipt as a picture (Share + Filesystem) and short vibrations (Haptics).
    See native-app/STORES.md ("Links and email" section).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
@@ -101,6 +102,31 @@ LP.nativo = (function () {
     }
   }
 
+  function plugin(name) {
+    return (active && cap.Plugins && cap.Plugins[name]) || null;
+  }
+
+  /** Opens the phone's share sheet with a picture (canvas). Resolves also when the person closes the sheet without sharing. */
+  function shareImage(canvas, name, title) {
+    var file = String(name).replace(/[^A-Za-z0-9_-]+/g, "-") + ".png";
+    return plugin("Filesystem")
+      .writeFile({ path: file, data: canvas.toDataURL("image/png").split(",")[1], directory: "CACHE" })
+      .then(function (r) {
+        return plugin("Share").share({ title: title, files: [r.uri] });
+      })
+      .catch(function (e) {
+        if (!/cancel/i.test(String(e && e.message))) throw e;
+      });
+  }
+
+  /** Short vibration: "toque" (something was added) or "listo" (a sale or a payment was saved). */
+  function vibrate(kind) {
+    var H = plugin("Haptics");
+    if (!H) return;
+    // a phone without vibration rejects: there is nothing to tell the person
+    (kind === "listo" ? H.notification({ type: "SUCCESS" }) : H.impact({ style: "LIGHT" })).catch(function () {});
+  }
+
   if (active) {
     document.documentElement.classList.add("native-app");
     withoutServiceWorker();
@@ -112,6 +138,8 @@ LP.nativo = (function () {
     plataforma: active ? cap.getPlatform() : "web",
     destinoDeUrl: targetFromUrl,
     backUrl: backUrl,
+    compartirImagen: shareImage,
+    vibrar: vibrate,
     get esquema() {
       return schema;
     },

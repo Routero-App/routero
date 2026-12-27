@@ -207,6 +207,12 @@ function verificar(op) {
       if (!t.includes("<string>" + id.appId + "</string>")) bad("Info.plist: el esquema de URL no es " + id.appId);
       if (/NSBluetooth(Always|Peripheral)UsageDescription/.test(t))
         bad("Info.plist: Bluetooth usage text is declared but the app does not use Bluetooth (STORES.md, sec. 7)");
+      const project = fs.readFileSync(rel("ios/App/App.xcodeproj/project.pbxproj"), "utf8");
+      if (
+        !fs.existsSync(rel("ios/App/App/PrivacyInfo.xcprivacy")) ||
+        !/PrivacyInfo\.xcprivacy in Resources \*\/,/.test(project)
+      )
+        bad("ios: PrivacyInfo.xcprivacy is not in the app (node scripts/prepare-native.js)");
       const spm = rel("ios/App/CapApp-SPM/Package.swift"),
         pod = rel("ios/App/Podfile");
       const ios =

@@ -26,8 +26,51 @@ LP.captcha = (function () {
     e.code = "captcha_failed";
     return e;
   }
+  /* Turnstile does not run in a page whose address is not http(s), and the iOS app lives at capacitor://localhost. The store apps
+     (both, so there is one way) show it through our own page in a frame; this object has the same render/reset/remove as
+     window.turnstile. The page answers with messages: { routero: "captcha", tipo: "listo" | "token" | "vencido" | "error", token } */
+  var FRAME_SITE = "https://app.routerodispatch.com",
+    FRAME_PAGE = FRAME_SITE + "/native/captcha";
+  var framed = {
+    render: function (el, op) {
+      var f = document.createElement("iframe"),
+        ready = false;
+      function listen(ev) {
+        if (ev.source !== f.contentWindow || ev.origin !== FRAME_SITE) return;
+        var d = ev.data || {};
+        if (d.routero !== "captcha") return;
+        ready = true;
+        if (d.tipo === "token") op.callback(String(d.token || ""));
+        else if (d.tipo === "vencido") op["expired-callback"]();
+        else if (d.tipo === "error") op["error-callback"]();
+      }
+      window.addEventListener("message", listen);
+      f.className = "lg-captcha-marco";
+      f.title = LP.t("login.captchaMarco");
+      // a page that could not load fires "load" too (the browser's own error page), but never says "listo"
+      f.addEventListener("load", function () {
+        setTimeout(function () {
+          if (!ready && f.isConnected) op["error-callback"]();
+        }, 2000);
+      });
+      f.src =
+        FRAME_PAGE + "?app=" + encodeURIComponent(LP.nativo.plataforma) + "&lang=" + encodeURIComponent(op.language);
+      el.appendChild(f);
+      return { frame: f, listen: listen };
+    },
+    reset: function (w) {
+      if (w.frame.contentWindow) w.frame.contentWindow.postMessage({ routero: "captcha", tipo: "otro" }, FRAME_SITE);
+    },
+    remove: function (w) {
+      window.removeEventListener("message", w.listen);
+      w.frame.remove();
+    },
+  };
+  function widgets() {
+    return LP.nativo && LP.nativo.activo ? framed : window.turnstile;
+  }
   function loadIt() {
-    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (widgets()) return Promise.resolve(widgets());
     if (!load)
       load = new Promise(function (ok, bad) {
         var s = document.createElement("script");
@@ -68,7 +111,7 @@ LP.captcha = (function () {
     });
   }
   function remove() {
-    if (widget !== null && window.turnstile) window.turnstile.remove(widget);
+    if (widget !== null && widgets()) widgets().remove(widget);
     if (box && box.parentNode) box.parentNode.removeChild(box);
     box = null;
     widget = null;
@@ -121,7 +164,7 @@ LP.captcha = (function () {
   /** A token is single-use: after each request the widget gives a new one. */
   function restart() {
     current = "";
-    if (widget !== null && window.turnstile) window.turnstile.reset(widget);
+    if (widget !== null && widgets()) widgets().reset(widget);
   }
   /** Runs pedir(extra) with extra = { captchaToken } (or {} when CAPTCHA is off) and gets a fresh token afterwards. */
   function withToken(request) {

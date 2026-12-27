@@ -310,6 +310,29 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   assert.deepEqual(r.problemas, []);
   assert.deepEqual(r.d["script-src"], ["'self'", C.TURNSTILE]);
   assert.deepEqual(r.d["frame-src"], [C.TURNSTILE]);
+  // the store apps show the widget through one page of ours: only that page may be framed, only by them, and the app itself
+  // runs nothing of Cloudflare's
+  var only = JSON.parse(
+    cp.execFileSync(
+      process.execPath,
+      [
+        "-e",
+        'var C=require("./herramientas/headers.js"),V=require("./herramientas/verify-published-site.js"),l=C.leerHeaders(C.textoHeaders());' +
+          "console.log(JSON.stringify({errores:l.errores,reglas:l.reglas,igual:JSON.stringify(l.reglas)===JSON.stringify(C.REGLAS)," +
+          'meta:V.directivas(C.cspMeta()),pagina:V.directivas(C.REGLAS["/native/captcha"]["Content-Security-Policy"])}))',
+      ],
+      { cwd: ROOT, env: env, encoding: "utf8" }
+    )
+  );
+  assert.deepEqual(only.errores, []);
+  assert.equal(only.igual, true, "_headers with removed headers reads back the same");
+  assert.deepEqual(only.pagina["frame-ancestors"], ["https://localhost", "capacitor://localhost"]);
+  assert.deepEqual(only.pagina["script-src"], ["'self'", C.TURNSTILE]);
+  assert("!Content-Security-Policy" in only.reglas["/native/captcha"], "the general policy is removed, not joined");
+  assert("!X-Frame-Options" in only.reglas["/native/captcha"]);
+  assert.deepEqual(only.meta["script-src"], ["'self'"], "the app does not load Cloudflare's script");
+  assert.deepEqual(only.meta["frame-src"], ["https://app.routerodispatch.com"]);
+  assert.equal(C.REGLAS["/native/captcha"], undefined, "without CAPTCHA no page may be framed");
   assert(/captchaSiteKey: "1x00000000000000000000AA"/.test(r.texto), "window.ROUTERO carries the site key");
   // the widget's SECRET key (same prefix, ~35 characters; here Cloudflare's test secret) or garbage don't get into the build
   ["1x0000000000000000000000000000000AA", "0x4AAAAAAA:secreta", "secreto", "sk_live_123"].forEach(function (bad) {

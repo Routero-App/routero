@@ -74,8 +74,7 @@ settings (`18-accessibility.js`), a bilingual 40-page sales website without Java
   shows no prices or purchases.
 - Working without internet: the web app is **online only** (everything is saved on the server at once, `01-store.js`). Offline use
   is planned for the native apps and does not exist yet.
-- CAPTCHA (Turnstile): the code is there, but switched off until the key is set and it is turned on in Supabase Auth (see
-  [`SECURITY.md`](SECURITY.md)).
+- CAPTCHA (Turnstile): on in production, off in `test` (see [`SECURITY.md`](SECURITY.md)).
 
 **Retired on Dec 20 2026:** "Delete everything" (`config:borrar`) no longer exists: no button, no permission on client or server,
 no texts (rule 10; decided on Dec 18). The real path is "Delete company". The **backup** stays: exporting the company to .json and

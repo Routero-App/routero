@@ -85,7 +85,11 @@ function generada(t) {
 
 testCase("what the generator computes matches the files in the repository", function () {
   var routes = Object.keys(calculado.archivos);
-  igual(routes, PAGINAS.concat(["public/js/09-legal-documents.js", "legal/manifest.json"]), "archivos generados:");
+  igual(
+    routes,
+    PAGINAS.concat(["public/native/captcha.html", "public/js/09-legal-documents.js", "legal/manifest.json"]),
+    "archivos generados:"
+  );
   ["public/js/09-legal-documents.js", "legal/manifest.json"].forEach(function (rel) {
     cierto(
       calculado.archivos[rel] === read(rel),

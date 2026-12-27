@@ -2,3 +2,4 @@
 export * from "./documents";
 export * from "./render";
 export * from "./deleteAccount";
+export * from "../native/captchaPage";

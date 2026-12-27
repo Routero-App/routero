@@ -1,0 +1,196 @@
+/*
+  tests/e2e_native.mts — what only happens inside the store apps, in Chrome with a fake Capacitor.
+  The page is served at the app's own address (https://localhost, as on Android) and our website at app.routerodispatch.com, both from
+  app/out, so origins, frames and messages are the real ones. Supabase and Cloudflare Turnstile are fake: nothing leaves the computer.
+
+    1) sign-in with CAPTCHA: Turnstile runs in our website's page inside a frame, never in the app itself; each request carries a new
+       token; a page that isn't the app gets no token
+    2) the two vibrations; "Share" sends the receipt as a PNG to the phone's share sheet
+
+  NOT covered: the real iPhone (capacitor://localhost) and the real Turnstile.   Usage: node tests/e2e_native.mts
+*/
+import path from "node:path";
+import fs from "node:fs";
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { expect } from "@playwright/test";
+import { FakeServer, HOST, KEY, newSession } from "./e2e_login.mts";
+import { APP, INDEX_ROOT, indexPath } from "./helper_page.mts";
+import { fileOf, typeOf } from "./helper_server.mts";
+
+declare const LP: any; // page global of the app
+
+const SITEKEY = "1x00000000000000000000AA"; // Cloudflare's public test key
+const APP_URL = "https://localhost/";
+const WEB = "https://app.routerodispatch.com";
+
+const FAKE_CAPACITOR = `
+window.__fono = [];
+if (location.origin === "https://localhost") window.Capacitor = {
+  isNativePlatform: function () { return true; },
+  getPlatform: function () { return "android"; },
+  Plugins: {
+    App: { getInfo: function () { return Promise.resolve({ id: "app.routero" }); }, addListener: function () {},
+           getLaunchUrl: function () { return Promise.resolve(null); } },
+    Haptics: { impact: function (o) { __fono.push(["impact", o.style]); return Promise.resolve(); },
+               notification: function (o) { __fono.push(["notification", o.type]); return Promise.resolve(); } },
+    Filesystem: { writeFile: function (o) { __fono.push(["writeFile", o]); return Promise.resolve({ uri: "file:///cache/" + o.path }); } },
+    Share: { share: function (o) { __fono.push(["share", o]); return Promise.reject(new Error("Share canceled")); } },
+  },
+};`;
+
+const FAKE_TURNSTILE = `window.turnstile = (function () {
+  var n = 0, op;
+  function give() { setTimeout(function () { op.callback("tok-app-" + (++n)); }, 20); }
+  return {
+    render: function (el, o) { op = o; el.textContent = o.sitekey + " " + o.language; give(); return "w1"; },
+    reset: give, remove: function () {},
+  };
+})();`;
+
+/** The policy the published page carries when CAPTCHA is on (herramientas/headers.js decides it on load, from the environment). */
+function captchaPolicy(): string {
+  const rules = JSON.parse(
+    execFileSync("node", [path.join(APP, "herramientas", "headers.js"), "--json"], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        ROUTERO_SUPABASE_URL: "https://" + HOST,
+        ROUTERO_SUPABASE_KEY: KEY,
+        ROUTERO_TURNSTILE_SITEKEY: SITEKEY,
+      },
+    })
+  );
+  return rules["/native/captcha"]["Content-Security-Policy"];
+}
+
+export async function main(): Promise<void> {
+  indexPath();
+  const policy = captchaPolicy();
+  const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  try {
+    const fake = new FakeServer(
+      { "dueno@x.com": { clave: "clave-dueno", nombre: "Dora" } },
+      {
+        "dueno@x.com": [
+          { empresa_id: "e-1", empresa: "Harbor Fresh", rol: "dueno", marca: { nombre: "Harbor Fresh" } },
+        ],
+      }
+    );
+    fake.captcha = true;
+    const {
+      ctx,
+      pg,
+      errores: errors,
+    } = await newSession(
+      nav,
+      fake,
+      FAKE_CAPACITOR +
+        `window.ROUTERO = { url: 'https://${HOST}', publishableKey: '${KEY}', captchaSiteKey: '${SITEKEY}' };`
+    );
+    const turnstileFrom: string[] = [];
+    await ctx.route(/^https:\/\/(localhost|app\.routerodispatch\.com)\//, (route, req) => {
+      const u = new URL(req.url());
+      const captcha = u.origin === WEB && u.pathname === "/native/captcha";
+      const f = fileOf(INDEX_ROOT, captcha ? "/native/captcha.html" : u.pathname);
+      if (!f) return route.fulfill({ status: 404 });
+      return route.fulfill({
+        body: fs.readFileSync(f),
+        contentType: typeOf(f),
+        headers: captcha ? { "content-security-policy": policy } : {},
+      });
+    });
+    await ctx.route("https://challenges.cloudflare.com/**", (route, req) => {
+      turnstileFrom.push(new URL(req.frame().url()).origin);
+      return route.fulfill({ contentType: "text/javascript", body: FAKE_TURNSTILE });
+    });
+
+    // ---- 1) sign-in ----
+    await pg.goto(APP_URL);
+    const frame = pg.frameLocator(".lg-captcha-marco");
+    await expect(frame.locator("#captcha")).toHaveText(SITEKEY + " es");
+    await pg.fill("#lg-correo", "dueno@x.com");
+    await pg.fill("#lg-clave", "mala");
+    await pg.click("#lg-entrar");
+    await expect(pg.locator("#lg-error")).toHaveText("Correo o contraseña incorrectos.");
+    await pg.fill("#lg-clave", "clave-dueno");
+    await pg.click("#lg-entrar");
+    await pg.waitForSelector("body.listo");
+    await pg.waitForSelector("#nav-lateral .nav-item");
+    const tokens = fake.llamadas
+      .filter((c) => c[1] === "/auth/v1/token")
+      .map((c) => (c[2].gotrue_meta_security || {}).captcha_token as string);
+    assert.deepEqual(tokens.slice(0, 2), ["tok-app-1", "tok-app-2"], "each attempt carries its own token");
+    assert.deepEqual(turnstileFrom, [WEB], "Turnstile runs in our website's page, never in the app");
+    assert.equal(await pg.locator(".lg-captcha-marco").count(), 0, "the frame leaves with the sign-in screen");
+    console.log("  ✓ sign-in in the app: the CAPTCHA runs in our website's frame and each attempt carries a new token");
+
+    // a website that frames the page gets nothing (the browser refuses to show it there)
+    const other = await ctx.newPage();
+    await ctx.route("https://otra.example/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<iframe src="${WEB}/native/captcha?app=android&lang=en"></iframe>`,
+      })
+    );
+    await other.goto("https://otra.example/");
+    await other.waitForLoadState("load");
+    assert.equal(turnstileFrom.length, 1, "another site cannot frame the CAPTCHA page");
+    await other.close();
+    console.log("  ✓ another website cannot show the CAPTCHA page inside it");
+
+    // ---- 2) phone features ----
+    const sale = await pg.evaluate(() => {
+      const pr = LP.datos.guardarProducto({
+        nombre: "Sourdough loaf",
+        categoria: "General",
+        activo: true,
+        variantes: [{ tamano: "Unit", sabor: "", unidades: 1, precio: 650, existencias: 50, minimo: 0, activo: true }],
+      });
+      const v = pr.variantes[0];
+      return LP.datos.registrarVenta(
+        {
+          tipo: "venta",
+          clienteId: "CL-0000",
+          lineas: [{ productoId: pr.id, varianteId: v.id, descripcion: "Sourdough loaf", cajas: 1, precio: 650 }],
+          entrega: { fecha: LP.util.hoy(), camionId: "" },
+        },
+        { metodo: "Efectivo", recibido: 650 }
+      ).venta.id;
+    });
+    await pg.evaluate((id) => LP.impresion.vistaPrevia({ tipo: "venta", id }), sale);
+    await pg.click("#vp-compartir");
+    await pg.waitForFunction(() => (window as any).__fono.some((x: any) => x[0] === "share"));
+    const calls = await pg.evaluate(() => (window as any).__fono);
+    const written = calls.find((x: any) => x[0] === "writeFile")[1];
+    const shared = calls.find((x: any) => x[0] === "share")[1];
+    assert.equal(written.directory, "CACHE");
+    assert.match(written.path, /^[A-Za-z0-9_-]+\.png$/);
+    assert.deepEqual(shared.files, ["file:///cache/" + written.path]);
+    const png = Buffer.from(written.data, "base64");
+    assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
+    assert.ok(png.readUInt32BE(16) === 576 && png.readUInt32BE(20) > 300, "80 mm receipt, with its full height");
+    if (process.env.ROUTERO_GUARDAR_RECIBO) fs.writeFileSync(process.env.ROUTERO_GUARDAR_RECIBO, png);
+    assert.equal(await pg.locator("#toasts .toast.peligro").count(), 0, "closing the share sheet is not an error");
+    console.log("  ✓ Share: the receipt goes to the share sheet as a PNG; closing the sheet shows no error");
+    await pg.evaluate(() => {
+      LP.nativo.vibrar("toque");
+      LP.nativo.vibrar("listo");
+    });
+    const vib = await pg.evaluate(() => (window as any).__fono.filter((x: any) => /impact|notif/.test(x[0])));
+    assert.deepEqual(vib.slice(-2), [
+      ["impact", "LIGHT"],
+      ["notification", "SUCCESS"],
+    ]);
+    console.log("  ✓ vibration: a light one for a tap, the success one for something saved");
+    assert.deepEqual(fake.externas, []);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    await nav.close();
+  }
+  console.log("ALL GREEN");
+}
+
+if (import.meta.main) await main();

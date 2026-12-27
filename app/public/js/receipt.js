@@ -1895,6 +1895,67 @@
     return res;
   }
 
+  /**
+   * The receipt drawn on a canvas, to share it as a picture. Same rows and measures as the preview.
+   * @param {Lineas} lineas
+   * @param {OpcionesHtml|null} [options]
+   * @returns {Promise<HTMLCanvasElement>}
+   */
+  function toCanvas(lineas, options) {
+    var o = optionsHtml(options),
+      m = measures(o.puntos, o.cols),
+      rens = lines(lineas, o.cols);
+    var canvas = document.createElement("canvas");
+    canvas.width = m.puntos;
+    canvas.height = Math.ceil(heightOf(rens, m) + m.margen);
+    var cx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+    cx.fillStyle = "#fff";
+    cx.fillRect(0, 0, canvas.width, canvas.height);
+    cx.textBaseline = "middle";
+    /** @param {string} src @returns {Promise<HTMLImageElement>} */
+    function load(src) {
+      return new Promise(function (ok, bad) {
+        var im = new Image();
+        im.onload = function () {
+          ok(im);
+        };
+        im.onerror = bad;
+        im.src = src;
+      });
+    }
+    return Promise.all(
+      rens.map(function (r) {
+        return r.tipo === "imagen" ? load(r.src) : null;
+      })
+    ).then(function (images) {
+      var y = m.margen;
+      rens.forEach(function (r, i) {
+        if (r.tipo === "imagen") {
+          var im = /** @type {HTMLImageElement} */ (images[i]);
+          var w = Math.min(m.area, (im.naturalWidth / im.naturalHeight) * r.altoPx);
+          cx.drawImage(im, (m.puntos - w) / 2, y, w, r.altoPx);
+          y += r.altoPx;
+          return;
+        }
+        if (r.tipo !== "texto") return;
+        var h = m.lh * (r.dobleAlto ? 2 : 1);
+        if (r.inverso) {
+          cx.fillStyle = "#000";
+          cx.fillRect(0, y, m.puntos, h);
+        }
+        cx.fillStyle = r.inverso ? "#fff" : "#000";
+        cx.font = (r.negrita ? "bold " : "") + m.fuente + "px " + SETTINGS.fuente;
+        cx.save();
+        cx.translate(m.margen, y + h / 2);
+        cx.scale(r.dobleAncho ? 2 : 1, r.dobleAlto ? 2 : 1);
+        cx.fillText(r.texto, 0, 0);
+        cx.restore();
+        y += h;
+      });
+      return canvas;
+    });
+  }
+
   /* ------------------------------------------------------------------
      8. PRINTING
      ------------------------------------------------------------------ */
@@ -2376,6 +2437,7 @@
     aTexto: toText,
     html: html,
     vistaPrevia: preview,
+    aLienzo: toCanvas,
     urlPassPRNT: urlPassPRNT,
     imprimir: print,
     resultadoPassPRNT: passPRNTResult,

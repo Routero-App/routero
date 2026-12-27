@@ -1175,6 +1175,7 @@
     var index = existing ? b.lineas.indexOf(existing) : b.lineas.length - 1;
     change();
     paintLines(index);
+    LP.nativo.vibrar("toque");
     ui.toast(LP.t("pos.23") + " " + x.cajas + " × " + D.descripcion(p, v), { grupo: "pos-agregado" });
     return { indice: index, nueva: newOne };
   }
@@ -1598,6 +1599,7 @@
       res.avisos.forEach(function (a) {
         ui.toast(LP.t("pos.2m") + " " + a, { tipo: "aviso", ms: 6000 });
       });
+      LP.nativo.vibrar("listo");
       ui.toast(
         res.venta.tipo === "cotizacion"
           ? LP.t("pos.2o") + " " + res.venta.cotizacion

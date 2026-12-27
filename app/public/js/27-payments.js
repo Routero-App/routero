@@ -354,6 +354,7 @@
         ui.toast(e.message, { tipo: "aviso", ms: 5000 });
         return false;
       }
+      LP.nativo.vibrar("listo");
       ui.toast(LP.t("pag.o") + " " + p.recibo + " · " + U.dinero(p.monto));
       setTimeout(function () {
         if (op.alTerminar) op.alTerminar(p);

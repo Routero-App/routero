@@ -1,7 +1,7 @@
 /* The pages that come from the content collections (features, guides, solutions, demos, announcements) and the contact forms.
    Each component writes the content of <main>; the texts are written here in both languages (pair). The forms only open an
    e-mail draft (mailto:): nothing is sent or stored by the site. */
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 import { usePage } from "./context.tsx";
 import { DemoImage, Phone, WhatsApp } from "./pieces.tsx";
 import { translate } from "./texts.ts";
@@ -71,6 +71,16 @@ function Tarjeta({ r, clave: key }: { r: Entry; clave: string }) {
   );
 }
 
+/** Matias speaking (his answer of Dec 27 2026: he replies himself). Only for what he really does; the signature is handwriting. */
+function FromMatias({ children }: { children: ReactNode }) {
+  return (
+    <div className="de-matias">
+      <p>{children}</p>
+      <p className="a-mano">Matias</p>
+    </div>
+  );
+}
+
 function Cierre() {
   const { ruta: route } = usePage().ayudas;
   const par = usePair();
@@ -122,11 +132,16 @@ function ContactForm({ tipo: type }: { tipo: FormType }) {
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(config.SOPORTE))
     throw new Error("Correo de soporte inválido");
   const labels: Record<FormType, string> = {
-    contact: par("Contact the Routero team", "Contacta al equipo de Routero"),
-    demo: par("Request a demo", "Solicita una demo"),
-    support: par("Private support request", "Solicitud privada de soporte"),
+    contact: par("Write to Matias", "Escríbele a Matias"),
+    demo: par("Ask me for a demo", "Pídeme una demo"),
+    support: par("Help with your account", "Ayuda con tu cuenta"),
   };
-  const subject = "Routero: " + labels[type];
+  const subjects: Record<FormType, string> = {
+    contact: par("a question", "una pregunta"),
+    demo: par("demo request", "solicitud de demo"),
+    support: par("help with my account", "ayuda con mi cuenta"),
+  };
+  const subject = "Routero: " + subjects[type];
   const asunto = "?subject=" + encodeURIComponent(subject);
   const published = !!ctx.legalConfig.publicado;
   return (
@@ -134,12 +149,12 @@ function ContactForm({ tipo: type }: { tipo: FormType }) {
       <h2 id={type + "-h"}>{labels[type]}</h2>
       <p className="formulario-explica" id={type + "-explica"}>
         {par(
-          "This opens a draft in your email app addressed to " +
+          "The button opens your email app with the message written to " +
             config.SOPORTE +
-            ". Review it and press Send there. Nothing is sent automatically or published on this website.",
-          "Se abrirá un borrador en tu aplicación de correo dirigido a " +
+            ". Press Send there and it reaches me. I reply within 2 business days. Nothing is sent or published by this website.",
+          "El botón abre tu aplicación de correo con el mensaje escrito para " +
             config.SOPORTE +
-            ". Revísalo y pulsa Enviar allí. Nada se envía automáticamente ni se publica en este sitio."
+            ". Pulsa Enviar allí y me llega a mí. Respondo en 2 días hábiles. Este sitio no envía ni publica nada."
         )}
       </p>
       <form
@@ -166,8 +181,8 @@ function ContactForm({ tipo: type }: { tipo: FormType }) {
         <div className="campo">
           <label htmlFor={type + "-message"}>
             {par(
-              type === "demo" ? "What would you like to see? (required)" : "How can we help? (required)",
-              type === "demo" ? "¿Qué te gustaría ver? (obligatorio)" : "¿Cómo podemos ayudarte? (obligatorio)"
+              type === "demo" ? "What would you like to see? (required)" : "How can I help? (required)",
+              type === "demo" ? "¿Qué te gustaría ver? (obligatorio)" : "¿Cómo puedo ayudarte? (obligatorio)"
             )}
           </label>
           <textarea
@@ -331,6 +346,13 @@ export function QuickStart() {
             </p>
             <CtaButton />
           </div>
+          <FromMatias>
+            {par(
+              "If you get stuck setting up your company, write to me. I built Routero and I answer the messages myself. ",
+              "Si te atoras configurando tu empresa, escríbeme. Yo hice Routero y yo mismo contesto los mensajes. "
+            )}
+            <a href={route("contact")}>{par("Write to me", "Escríbeme")}</a>
+          </FromMatias>
         </div>
       </section>
       <section className="seccion">
@@ -439,7 +461,7 @@ export function Resources() {
             <h2>{par("Need help with your account?", "¿Necesitas ayuda con tu cuenta?")}</h2>
             <p>
               <a href={route("contact") + "#support"}>
-                {par("Write a private support request", "Escribe una solicitud privada de soporte")}
+                {par("Write to me about your account", "Escríbeme sobre tu cuenta")}
               </a>
             </p>
           </div>
@@ -481,6 +503,12 @@ export function DemoPage() {
       </section>
       <section className="seccion">
         <div className="envoltura envoltura--estrecha">
+          <FromMatias>
+            {par(
+              "Tell me what you sell and how you deliver it today. I'll show you Routero with a case like yours, and if it doesn't fit I'll tell you.",
+              "Cuéntame qué vendes y cómo lo entregas hoy. Te enseño Routero con un caso como el tuyo y, si no te sirve, te lo digo."
+            )}
+          </FromMatias>
           <ContactForm tipo="demo" />
         </div>
       </section>
@@ -530,10 +558,10 @@ export function ContactPage() {
   return (
     <>
       <Titulo
-        h={par("Let's talk about your next route", "Hablemos de tu próxima ruta")}
+        h={par("You write. I answer.", "Tú escribes. Yo contesto.")}
         p={par(
-          "Questions about the product, a demo or your account? Tell us what you need. We reply by email.",
-          "¿Tienes preguntas del producto, una demo o tu cuenta? Cuéntanos qué necesitas. Respondemos por correo."
+          "I'm Matias. I built Routero, and I'm the one who replies about the product, a demo or your account.",
+          "Soy Matias. Yo hice Routero y soy quien responde sobre el producto, una demo o tu cuenta."
         )}
       />
       <section className="seccion seccion--menta">
@@ -545,14 +573,14 @@ export function ContactPage() {
             <h2>{par("Want to see Routero first?", "¿Quieres conocer Routero primero?")}</h2>
             <p>
               <a href={route("demo")}>
-                {par("See the screens and request a demo", "Mira las pantallas y solicita una demo")}
+                {par("See the screens and ask me for a demo", "Mira las pantallas y pídeme una demo")}
               </a>
             </p>
-            <h2>{par("Support hours", "Horario de soporte")}</h2>
+            <h2>{par("When I answer", "Cuándo contesto")}</h2>
             <p>
               {par(
-                "Email: any time, and we reply within 2 business days (10 for refunds).",
-                "Correo: a cualquier hora; respondemos en 2 días hábiles (10 para reembolsos)."
+                "Email: write any time. I reply within 2 business days (10 for refunds).",
+                "Correo: escribe a cualquier hora. Respondo en 2 días hábiles (10 para reembolsos)."
               )}
             </p>
             <p>

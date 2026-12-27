@@ -455,8 +455,8 @@ people ask; "Why I built Routero" is new, with the story Matias confirmed on Dec
 A second reader found ten points on the first version and all are fixed on the home page: receipt lines that the app does not print, a water
 price that contradicted the sale screen, a store with two tickets, "Everything" promised next to offline mode, small screenshots on phones.
 Later the same day: the sample products in the screenshots got their own drawings (`venta/herramientas/product-pictures.mts`), each
-solution opens with an example ticket (`slip` in its record), and the whole Spanish site says "tú". Get started, Demo and Contact wait for
-Matias to say who answers customers. Nothing of this batch is on `prod`.
+solution opens with an example ticket (`slip` in its record), and the whole Spanish site says "tú". Matias chose to
+answer customers by name, so Get started, Demo and Contact speak in his first person. Nothing of this batch is on `prod`.
 
 Kept on purpose: the two palettes, no JavaScript, no component library, the road, the receipt. Not automated: nothing new was turned on.
 

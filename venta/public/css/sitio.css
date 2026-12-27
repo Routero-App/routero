@@ -351,6 +351,9 @@ a:hover { color: var(--verde-oscuro); }
 .preparacion { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: start; }
 .checklist { margin-top: 1.5rem; padding-left: 1.3rem; list-style: disc; }
 .checklist li { padding: .4rem 0; }
+.de-matias { max-width: 38rem; }
+.de-matias .a-mano { margin-top: .5rem; font-size: 1.9rem; line-height: 1.2; }
+.de-matias + .formulario-caja { margin-top: 2.5rem; }
 .preparacion__cta { padding: 2rem; background: var(--verde); color: #fff; border-radius: 18px; }
 .preparacion__cta .boton { margin-top: 1.5rem; }
 .siguientes-pasos { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 2rem; }

@@ -94,18 +94,19 @@ page's first one with high priority and the rest lazy. The files come from `vent
 Written after the identity audit of Dec 27 2026. A trait is here because it comes from something real about the product or about
 Matias. Improve how it is made; never smooth it into what any other product could have.
 
-| Trait                                                                              | Where                                     | Why it is ours                                                            |
-| ---------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
-| "Know who owes you. Collect it on the route."                                      | Home headline, launch video               | The question he put first when he built the app                           |
-| The receipt that prints itself, with a signature and a balance still owed          | Home, `Receipt`                           | It is the real output of the product, and it shows a debt on purpose      |
-| One ticket followed to the last dollar: #1042, $382.74, $200 in cash, $182.74 owed | Home, `day.*`                             | Three sections tell the same case; its numbers must always add up         |
-| The handwritten note beside the list that replaces it                              | Home, `PaperNote`; launch and reel videos | The competitor is paper. The note and the screenshot carry the same names |
-| Questions the way a customer or a driver asks them                                 | Home, `ask.*`; Instagram captions         | "They paid half. Now what?" is said at a counter, not in a brochure       |
-| The road between the steps                                                         | `.pasos`                                  | It is a route                                                             |
-| "Why I built Routero", in the first person and signed                              | Home, `why.*`; the reel                   | His confirmed story. Don't add to it: anything new is asked first         |
-| Saying what it doesn't do yet (offline)                                            | FAQ, home, Instagram                      | An honest limit is part of the voice                                      |
-| Blue, lime and turquoise in flat blocks; dashed ticket lines; hard offset shadows  | `sitio.css`                               | No gradients, glass or glow                                               |
-| The logo made of four pieces of the job                                            | Logo, end of the videos                   | Each piece is a part of the work                                          |
+| Trait                                                                              | Where                                     | Why it is ours                                                                    |
+| ---------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------- |
+| "Know who owes you. Collect it on the route."                                      | Home headline, launch video               | The question he put first when he built the app                                   |
+| The receipt that prints itself, with a signature and a balance still owed          | Home, `Receipt`                           | It is the real output of the product, and it shows a debt on purpose              |
+| One ticket followed to the last dollar: #1042, $382.74, $200 in cash, $182.74 owed | Home, `day.*`                             | Three sections tell the same case; its numbers must always add up                 |
+| The handwritten note beside the list that replaces it                              | Home, `PaperNote`; launch and reel videos | The competitor is paper. The note and the screenshot carry the same names         |
+| Questions the way a customer or a driver asks them                                 | Home, `ask.*`; Instagram captions         | "They paid half. Now what?" is said at a counter, not in a brochure               |
+| The road between the steps                                                         | `.pasos`                                  | It is a route                                                                     |
+| "Why I built Routero", in the first person and signed                              | Home, `why.*`; the reel                   | His confirmed story. Don't add to it: anything new is asked first                 |
+| Matias answers, by name and in the first person                                    | Get started, Demo, Contact                | He replies himself (his choice, Dec 27 2026). Change it the day someone else does |
+| Saying what it doesn't do yet (offline)                                            | FAQ, home, Instagram                      | An honest limit is part of the voice                                              |
+| Blue, lime and turquoise in flat blocks; dashed ticket lines; hard offset shadows  | `sitio.css`                               | No gradients, glass or glow                                                       |
+| The logo made of four pieces of the job                                            | Logo, end of the videos                   | Each piece is a part of the work                                                  |
 
 **Handwriting** (`.a-mano`, Shantell Sans 600, OFL, 20 KB subset) is only for what a person wrote: the note and the signature. In the
 handwritten videos it is the whole voice, always with the same two characters: Memory in blue `#8fb8ff`, sure of itself and sloppy, and

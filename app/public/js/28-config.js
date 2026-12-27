@@ -849,6 +849,22 @@
             inp("ci-c4", LP.t("cfg.15"), im.columnas["4"], { modo: "numeric" }),
             inp("ci-p3", LP.t("cfg.16"), im.puntos["3"], { modo: "numeric", ayuda: "120–832" }),
             inp("ci-p4", LP.t("cfg.17"), im.puntos["4"], { modo: "numeric", ayuda: "120–832" })
+          ),
+          dom(
+            "div",
+            { class: "campo mt" },
+            dom("label", { for: "ci-lenguaje" }, LP.t("imp.lenguaje")),
+            dom(
+              "select",
+              { id: "ci-lenguaje" },
+              ui.opciones(
+                ["auto", "starprnt", "escpos"].map(function (x) {
+                  return { v: x, t: LP.t("imp.lenguaje." + x) };
+                }),
+                pref.lenguaje
+              )
+            ),
+            dom("span", { class: "sub" }, LP.t("imp.lenguajeAyuda"))
           )
         ),
         dom(
@@ -897,6 +913,7 @@
           metodo: el.querySelector('input[name="ci-metodo"]:checked').value,
           papel: sysPaper,
           rollo: paper,
+          lenguaje: el.querySelector("#ci-lenguaje").value,
         });
         return c;
       }

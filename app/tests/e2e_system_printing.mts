@@ -155,14 +155,17 @@ async function run(): Promise<void> {
       await pg.locator("#sec-impresora input[name=ci-metodo][value=sistema]").check();
       await pg.locator("#ci-papel-sis [data-ps='58']").click();
       await pg.locator("#ci-papel [data-p='4']").click();
+      await pg.locator("#sec-impresora details summary").click();
+      assert.equal(await pg.locator("#ci-lenguaje").inputValue(), "auto", "by default PassPRNT decides the language");
+      await pg.locator("#ci-lenguaje").selectOption("escpos");
       await pg.locator("#sec-impresora button[data-a=guardar]").click();
       await pg.waitForTimeout(300);
       const pref = await pg.evaluate(() => LP.prefs.leer("impresion"));
-      assert.deepEqual(pref, { metodo: "sistema", papel: "58", rollo: "4" });
+      assert.deepEqual(pref, { metodo: "sistema", papel: "58", rollo: "4", lenguaje: "escpos" });
       const saved = fake.llamadas.filter((c) => c[1].endsWith("routero_guardar_preferencia")).at(-1)![2];
       assert.deepEqual(
         saved,
-        { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58", rollo: "4" } },
+        { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58", rollo: "4", lenguaje: "escpos" } },
         "sent to the server"
       );
       assert.equal(await pg.evaluate(() => localStorage.length), 0, "nothing in localStorage");
@@ -178,10 +181,11 @@ async function run(): Promise<void> {
       assert.ok(
         (await pg.locator("#sec-impresora input[name=ci-metodo][value=sistema]").isChecked()) &&
           (await pg.locator("#ci-papel-sis [data-ps='58']").getAttribute("class"))!.includes("activo") &&
-          (await pg.locator("#ci-papel [data-p='4']").getAttribute("class"))!.includes("activo")
+          (await pg.locator("#ci-papel [data-p='4']").getAttribute("class"))!.includes("activo") &&
+          (await pg.locator("#ci-lenguaje").inputValue()) === "escpos"
       );
       step(
-        "Settings → Printer: 'System printer' + 58 mm + 4″ Star roll saved as the person's preference (server), company config untouched, kept after reload"
+        "Settings → Printer: 'System printer' + 58 mm + 4″ Star roll + ESC/POS saved as the person's preference (server), company config untouched, kept after reload"
       );
 
       // ---- 2) sale with the company logo ----
@@ -422,7 +426,12 @@ async function run(): Promise<void> {
         const w = window as any;
         w.__pass = [];
         LP.recibo.imprimir = (_l: unknown, c: any, op: any) => {
-          w.__pass.push({ metodo: c.impresion.metodo, papel: c.impresion.papel, back: op && op.back });
+          w.__pass.push({
+            metodo: c.impresion.metodo,
+            papel: c.impresion.papel,
+            lenguaje: c.impresion.lenguaje,
+            back: op && op.back,
+          });
           return { ok: true, metodo: "passprnt", copias: 1 };
         };
       });
@@ -440,7 +449,11 @@ async function run(): Promise<void> {
       await pg.waitForTimeout(300);
       const ps = await pg.evaluate(() => (window as any).__pass);
       assert.ok(
-        ps.length === 1 && ps[0].metodo === "passprnt" && ps[0].papel === "4" && ps[0].back.includes("lp_doc=venta"),
+        ps.length === 1 &&
+          ps[0].metodo === "passprnt" &&
+          ps[0].papel === "4" &&
+          ps[0].lenguaje === "escpos" &&
+          ps[0].back.includes("lp_doc=venta"),
         JSON.stringify(ps)
       );
       assert.ok(!(await pg.evaluate(() => !!document.getElementById("lp-impresion-sistema"))));

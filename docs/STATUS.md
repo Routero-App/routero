@@ -474,7 +474,10 @@ options; in the receipt only the wording changed. Two things around printing wer
   session lives only in the tab that printed. Now that page says "Printed ✓" or the printer's error, and that Routero is still open.
 - **The 4″ roll was forgotten on reload** (since Dec 3 it was saved nowhere). It is now one of the person's printer preferences (`rollo`).
 
-So no change of ours is known to stop the paper; next is the print test inside the PassPRNT app, which does not go through Routero. The
+So no change of ours is known to stop the paper. Also ruled out: the width (the printer and Routero both use 576 dots) and an empty
+picture (the receipt, drawn in Chrome from the exact PassPRNT address, has its text). An iPadOS update looks unlikely: Matias believes the
+iPad is on 27.0.2, older than 27.2 (Oct 26), so it did not change after Nov 14. **To try:** Settings → Printer → Advanced options now has
+a printer language (`lenguaje`: automatic, StarPRNT, ESC/POS), sent to PassPRNT as `settings`. It is a trial, not a known fix. The
 WSP-i350 is not in the list of printers Star publishes for PassPRNT, and Woosim, its maker, has not answered the emails of Nov 23 and 27.
 
 ## Waiting for a signal (not done before it)

@@ -830,6 +830,22 @@ check("resultadoPassPRNT: codes 0,3,4,5,6,7,8,9,12 and URL without result", func
   cierto(/99/.test(odd.mensaje) && /Unknown error/.test(odd.mensaje), "unknown code");
   igual(R.limpiarUrl(base + "&passprnt_code=0&passprnt_message=SUCCESS"), base);
 });
+check("printer language: PassPRNT gets settings only when one is chosen, and the test page names it", function () {
+  function settings(language) {
+    var m = /&settings=([^&]*)/.exec(R.urlPassPRNT("x", { back: "https://x/", lenguaje: language }));
+    return m && decodeURIComponent(m[1]);
+  }
+  igual(settings(undefined), null, "not chosen");
+  igual(settings("auto"), null, "automatic");
+  igual(settings("raro"), null, "unknown");
+  igual(settings("starprnt"), "portable;");
+  igual(settings("escpos"), "portable;escpos");
+  cierto(R.urlPassPRNT("x", { back: "https://x/", lenguaje: "escpos" }).indexOf(";") < 0, "sin codificar");
+  function page(language) {
+    return R.aTexto(R.lineasPrueba({ config: conf({ lenguaje: language }), cols: 42 }), 42).join("\n");
+  }
+  cierto(/ESC\/POS/.test(page("escpos")) && /StarPRNT/.test(page("starprnt")), "the test page says which one it used");
+});
 check("imprimir() passprnt: navigates to the URL, N copies in a single HTML, notice > 8000 px", function () {
   var visited = null;
   global.window = { location: {}, top: null };
@@ -845,7 +861,7 @@ check("imprimir() passprnt: navigates to the URL, N copies in a single HTML, not
   global.window.top = global.window;
   try {
     var L = R.lineasVenta(sale(), { config: CONFIG, pagos: [] });
-    var r = R.imprimir(L, conf({ copias: 2 }), { back: "https://lapopular.app/?impreso=v1" });
+    var r = R.imprimir(L, conf({ copias: 2, lenguaje: "starprnt" }), { back: "https://lapopular.app/?impreso=v1" });
     igual(r.ok, true);
     igual(r.metodo, "passprnt");
     igual(r.copias, 2);
@@ -853,6 +869,7 @@ check("imprimir() passprnt: navigates to the URL, N copies in a single HTML, not
     cierto(visited && visited.indexOf("starpassprnt://") === 0, "did not navigate");
     var html = decodeURIComponent(/html=([^&]*)/.exec(visited)[1]);
     igual(html.split("Firma del cliente").length - 1, 2, "two copies in the same HTML");
+    cierto(visited.indexOf("&settings=portable%3B&") > 0, "the chosen printer language reaches PassPRNT");
     // very long receipt → warning
     var lengthL = R.lineasVenta(hardSale(), { config: CONFIG, pagos: HARD_PAYMENTS });
     var many = [];

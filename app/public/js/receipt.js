@@ -110,6 +110,7 @@
    */
   /**
    * config.impresion. papel: "3" or "4" (inches; any other value counts as "3"). puntos and columnas go per paper ("3", "4").
+   * lenguaje: a key of PRINTER_LANGUAGES (otherwise PassPRNT decides).
    * metodo: "passprnt", "navegador" or "sistema". papelSistema ("58", "80", "carta") is only set by configSistema().
    * @typedef {{
    *   metodo?: string,
@@ -117,6 +118,7 @@
    *   papelSistema?: string,
    *   copias?: Numero,
    *   corte?: string,
+   *   lenguaje?: string,
    *   puntos?: Record<string, Numero>,
    *   columnas?: Record<string, Numero>,
    *   mostrarFirma?: boolean
@@ -1465,6 +1467,8 @@
         cols
       )
     );
+    var language = (cfg.impresion && cfg.impresion.lenguaje) || "auto";
+    if (method === "passprnt") add(par(LP.t("rec.lenguaje"), LP.t("imp.lenguaje." + language), cols));
     add(E(1));
     add(T(LP.t("rec.1e")));
     add(T(tens));
@@ -2004,12 +2008,18 @@
 
   var CUTS = ["partial", "full", "tearbar", "nocut"];
   /**
+   * PassPRNT's "settings" value (StarIO port settings) per command language. It wins over the model chosen in PassPRNT, which is
+   * what a printer missing from Star's list needs: sent in the wrong language, it connects and the paper stays blank or never moves.
+   * @type {Record<string, string>}
+   */
+  var PRINTER_LANGUAGES = { starprnt: "portable;", escpos: "portable;escpos" };
+  /**
    * Star PassPRNT URL.
    * → "starpassprnt://v1/print/nopreview?html=…&size=576&cut=partial&popup=enable&back=…"
    * @param {Texto} htmlDoc
-   * @param {{ puntos?: Numero, corte?: string, back?: string, popup?: string }|null} [o] puntos: 120–832 (otherwise 576).
+   * @param {{ puntos?: Numero, corte?: string, back?: string, popup?: string, lenguaje?: string }|null} [o] puntos: 120–832 (otherwise 576).
    *   corte: one of CORTES (otherwise "partial"). back: return URL (by default, the current one without the previous result).
-   *   popup: "disable" turns it off
+   *   popup: "disable" turns it off. lenguaje: a key of PRINTER_LANGUAGES (otherwise nothing is sent and PassPRNT decides)
    * @returns {string}
    */
   function urlPassPRNT(htmlDoc, o) {
@@ -2018,6 +2028,7 @@
     if (!(size >= 120 && size <= 832)) size = 576;
     var cut = CUTS.indexOf(o.corte) >= 0 ? o.corte : "partial";
     var back = o.back || returnUrl();
+    var language = PRINTER_LANGUAGES[o.lenguaje || ""];
     return (
       "starpassprnt://v1/print/nopreview?html=" +
       encode(htmlDoc) +
@@ -2027,6 +2038,7 @@
       cut +
       "&popup=" +
       (o.popup === "disable" ? "disable" : "enable") +
+      (language ? "&settings=" + encode(language) : "") +
       "&back=" +
       encode(back)
     );
@@ -2124,6 +2136,7 @@
         puntos: pts,
         back: options.back,
         corte: imp.corte || "partial",
+        lenguaje: imp.lenguaje,
       });
       res.url = url;
       if (typeof window === "undefined") {

@@ -9,7 +9,8 @@
      plugin's printHtml() gets a standalone copy of the receipt. Without the plugin it falls back to window.print().
    Per-person preference "impresion" (LP.prefs: saved in Supabase for the signed-in person, so it follows them to any device;
    in this tab's sessionStorage without a session): { metodo: "passprnt" | "sistema", papel: "58" | "80" | "carta",
-   rollo: "3" | "4" }. papel is the system printer's paper; rollo, the inches of the Star printer's roll.
+   rollo: "3" | "4", lenguaje: "auto" | "starprnt" | "escpos" }. papel is the system printer's paper; rollo, the inches of the
+   Star printer's roll; lenguaje, the command language Star PassPRNT is told to use ("auto": PassPRNT decides).
    With nothing saved, the method follows the old company setting (config.impresion.metodo: "navegador" means system
    printing), so the default is the current behaviour. See native-app/STORES.md ("System printing").
    ===================================================================== */
@@ -20,6 +21,7 @@ LP.systemPrinting = (function () {
   var KEY = "impresion";
   var METHODS = ["passprnt", "sistema"];
   var ROLLS = ["3", "4"];
+  var LANGUAGES = ["auto", "starprnt", "escpos"];
   var ID_CONT = "lp-impresion-sistema",
     STYLE_ID = "lp-impresion-sistema-estilo",
     RECEIPT_ID = "lp-impresion-sistema-recibo";
@@ -37,6 +39,7 @@ LP.systemPrinting = (function () {
       metodo: METHODS.indexOf(g.metodo) >= 0 ? g.metodo : legacy,
       papel: LP.recibo.papelSistemaValido(g.papel),
       rollo: ROLLS.indexOf(g.rollo) >= 0 ? g.rollo : cfg && cfg.impresion && cfg.impresion.papel === "4" ? "4" : "3",
+      lenguaje: LANGUAGES.indexOf(g.lenguaje) >= 0 ? g.lenguaje : "auto",
       guardado: METHODS.indexOf(g.metodo) >= 0,
     };
   }
@@ -49,6 +52,9 @@ LP.systemPrinting = (function () {
   function roll(cfg) {
     return preferences(cfg).rollo;
   }
+  function language(cfg) {
+    return preferences(cfg).lenguaje;
+  }
 
   /** Saves the person's preference (LP.prefs). Returns what was stored. */
   function save(p) {
@@ -57,6 +63,7 @@ LP.systemPrinting = (function () {
     if (METHODS.indexOf(p.metodo) >= 0) g.metodo = p.metodo;
     if (p.papel !== undefined) g.papel = LP.recibo.papelSistemaValido(p.papel);
     if (ROLLS.indexOf(p.rollo) >= 0) g.rollo = p.rollo;
+    if (LANGUAGES.indexOf(p.lenguaje) >= 0) g.lenguaje = p.lenguaje;
     if (LP.prefs) LP.prefs.guardar(KEY, g).catch(function () {});
     return g;
   }
@@ -201,6 +208,7 @@ LP.systemPrinting = (function () {
     metodo: method,
     papel: paper,
     rollo: roll,
+    lenguaje: language,
     guardar: save,
     nativePlugin: nativePlugin,
     imprimir: print,

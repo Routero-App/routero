@@ -234,7 +234,7 @@ check("method preference: default = current behaviour (company setting), then th
     P = x.LP.systemPrinting;
   igual(
     P.preferencias(conf()),
-    { metodo: "passprnt", papel: "80", rollo: "3", guardado: false },
+    { metodo: "passprnt", papel: "80", rollo: "3", lenguaje: "auto", guardado: false },
     "default PassPRNT, 80 mm"
   );
   igual(P.metodo(conf({ metodo: "navegador" })), "sistema", "old 'From the browser' setting = system printer");
@@ -244,18 +244,22 @@ check("method preference: default = current behaviour (company setting), then th
     { metodo: "sistema", papel: "58" },
     "stored as the preference (no session: this tab)"
   );
-  igual(P.preferencias(conf()), { metodo: "sistema", papel: "58", rollo: "3", guardado: true });
+  igual(P.preferencias(conf()), { metodo: "sistema", papel: "58", rollo: "3", lenguaje: "auto", guardado: true });
   P.guardar({ rollo: "4" });
   igual(P.rollo(conf()), "4", "Star roll of 4 inches");
   P.guardar({ rollo: "5" });
   igual(P.rollo(conf()), "4", "an unknown roll is ignored");
+  P.guardar({ lenguaje: "escpos" });
+  igual(P.lenguaje(conf()), "escpos", "printer language");
+  P.guardar({ lenguaje: "zpl" });
+  igual(P.lenguaje(conf()), "escpos", "an unknown language is ignored");
   P.guardar({ metodo: "passprnt" });
   igual(P.metodo(conf({ metodo: "navegador" })), "passprnt", "the person's choice wins over the company setting");
   igual(P.papel(conf()), "58", "paper kept when only the method changes");
   P.guardar({ metodo: "bluetooth", papel: "a4" });
   igual(
     JSON.parse(x.ls[PREF_KEY]),
-    { metodo: "passprnt", papel: "80", rollo: "4" },
+    { metodo: "passprnt", papel: "80", rollo: "4", lenguaje: "escpos" },
     "invalid values ignored / normalised"
   );
 });

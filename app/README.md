@@ -177,7 +177,7 @@ PassPRNT is a free app from Star Micronics. The La Popular app hands it the rece
 1. **Install PassPRNT:** on the iPad, App Store → search for **"Star PassPRNT"** (by Star Micronics) → Get. It is free.
 2. **Pair the printer over Bluetooth:** turn the printer on. On the iPad: _Settings → Bluetooth_ → tap the printer (it shows as "Star Micronics" or with its model). If it asks for a code, look for it in the printer's manual; on many Star printers it is `1234`.
 3. **Choose the printer in PassPRNT:** open PassPRNT → _Printer_ → choose the printer → _Print test_ to check.
-4. **Paper:** in PassPRNT set the roll's paper width. In La Popular: _Settings → Printer → Paper_ **3 inches (80 mm)** or **4 inches (112 mm)**; both have to match. Right there are also: the method (**Star PassPRNT** or **From the browser**), copies (1–5), cut (partial, full, bar or no cut), the signature line, and the advanced columns (42 on 3″ and 60 on 4″).
+4. **Paper:** in PassPRNT set the roll's paper width. In La Popular: _Settings → Printer → Paper_ **3 inches (80 mm)** or **4 inches (112 mm)**; both have to match. Right there are also: the method (**Star PassPRNT** or **From the browser**), copies (1–5), cut (partial, full, bar or no cut), the signature line, and the advanced options: columns (42 on 3″ and 60 on 4″), dots and **printer language** (automatic, StarPRNT or ESC/POS; only for a printer that connects and prints nothing).
 5. **Print a test:** _Settings → Printer → Print test_. The iPad opens PassPRNT, prints and returns to the app on its own. In a browser the return opens a new page that says "Printed ✓" or the error: close it, and Routero is still open where you printed. The phone app shows it itself, with **Retry** on an error. The test page carries a ruler `1234567890…`: if it fits whole on one line and the black bar reaches from edge to edge, the width is right.
 6. **If PassPRNT doesn't open** (not installed, or the app runs inside another page): the app offers **"Print from the browser"**. That method uses the system's print dialog (AirPrint or the computer's printer) with an 80 mm page (112 mm on 4″). The route sheet, the load list and the shortages can also be printed on a **letter sheet**.
 
@@ -198,7 +198,7 @@ PassPRNT is a free app from Star Micronics. The La Popular app hands it the rece
 
 Technical notes:
 
-- The `starpassprnt://v1/print/nopreview` scheme is used with `html`, `size` (576 dots on 3″, 832 on 4″), `cut`, `popup` and `back`.
+- The `starpassprnt://v1/print/nopreview` scheme is used with `html`, `size` (576 dots on 3″, 832 on 4″), `cut`, `popup` and `back`, plus `settings` when a printer language is chosen (`portable;` = StarPRNT, `portable;escpos` = ESC/POS). `settings` wins over the model chosen in PassPRNT; on automatic it is not sent.
 - PassPRNT draws at most about 8000 px tall. If a receipt goes over that, the app warns. Several copies go in a single send, separated by a cut line.
 - **None of this could be tested with a physical printer.** The URL, reading the result and the look in Chrome were tested. The first real prints are worth checking with the test page.
 

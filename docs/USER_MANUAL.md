@@ -214,6 +214,8 @@ For system printing, pick the paper size: 58 mm, 80 mm or Letter. The company lo
 
 Most portable Bluetooth receipt printers do not support AirPrint, so they will not show up under System printer. Keep those on Star PassPRNT.
 
+**If the printer connects but nothing prints:** in **Settings → Printer → Advanced options**, set **Printer language** to StarPRNT and tap **Print test**. If no paper comes out, try ESC/POS. The test page says which one it used. If neither prints, set it back to Automatic.
+
 ## Routes and deliveries
 
 Drivers are assigned to a **daily route**, not to customers. If your company prefers a fixed driver per customer or zone, the owner can switch that on in company settings.

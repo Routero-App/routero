@@ -46,6 +46,7 @@ LP.impresion = (function () {
       paper === "4" || paper === "3" ? paper : LP.systemPrinting ? LP.systemPrinting.rollo(D.config()) : null
     );
     c.impresion.metodo = method;
+    if (LP.systemPrinting) c.impresion.lenguaje = LP.systemPrinting.lenguaje(D.config());
     return c;
   }
   function colsOf(cfg) {

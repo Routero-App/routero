@@ -442,15 +442,20 @@ the same machine. The company has 20,000 sales, except the small one (2,000):
 
 ## Sixth batch (Dec 27 2026, two ideas)
 
-| #   | Idea                                      | Verdict           | Reason in one line                                                                             |
-| --- | ----------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
-| 1   | Identity audit of the site and the videos | Applied on `test` | Protected traits in `DESIGN_SYSTEM.md` §3; the generic parts of the home page replaced         |
-| 2   | Handwritten video of two voices           | Script approved   | "I'll remember": outside the repository, like the other videos (project files, `sixth-batch/`) |
+| #   | Idea                                      | Verdict           | Reason in one line                                                                      |
+| --- | ----------------------------------------- | ----------------- | --------------------------------------------------------------------------------------- |
+| 1   | Identity audit of the site and the videos | Applied on `test` | Protected traits in `DESIGN_SYSTEM.md` §3; the generic parts of the home page replaced  |
+| 2   | Handwritten video of two voices           | First version     | "I'll remember", 27.6 s: outside the repository, like the other videos (`sixth-batch/`) |
 
 What changed on the home page, in the order a visitor meets it: the fake browser window around the app screen is gone; the $69 offer moved
 from the second block to after the product is explained; the strip of four icons is gone; "Your first working day" (which described setup)
 became the story of ticket #1042; a handwritten note sits beside the real list of who owes; the four feature cards became four questions
 people ask; "Why I built Routero" is new, with the story Matias confirmed on Dec 26. Headings of Product, Pricing and Solutions rewritten.
+
+A second reader found ten points on the first version and all are fixed on the home page: receipt lines that the app does not print, a water
+price that contradicted the sale screen, a store with two tickets, "Everything" promised next to offline mode, small screenshots on phones.
+Left for later: FAQ, contact and page descriptions still say "usted" in Spanish while the rest says "tú"; Solutions, Get started and Demo
+still look like a template. Nothing of this batch is on `prod`.
 
 Kept on purpose: the two palettes, no JavaScript, no component library, the road, the receipt. Not automated: nothing new was turned on.
 

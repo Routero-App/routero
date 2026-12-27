@@ -108,7 +108,8 @@ Matias. Improve how it is made; never smooth it into what any other product coul
 | The logo made of four pieces of the job                                            | Logo, end of the videos                   | Each piece is a part of the work                                          |
 
 **Handwriting** (`.a-mano`, Shantell Sans 600, OFL, 20 KB subset) is only for what a person wrote: the note and the signature. In the
-handwritten videos it is the whole voice. It is never used for headings, buttons or labels.
+handwritten videos it is the whole voice, always with the same two characters: Memory in blue `#8fb8ff`, sure of itself and sloppy, and
+Routero in orange `#ff8a2b`, calm and exact. It is never used for headings, buttons or labels.
 
 **Before adding a section, change the name and the logo in your head.** If it would still work for a competitor, it isn't finished.
 Signs seen here and removed: a strip of four icons, a fake browser window with three dots, a two by two grid of feature cards, "One

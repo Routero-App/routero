@@ -192,18 +192,21 @@ try {
     await pg.waitForTimeout(1500);
     // a driver has one screen, the route, and it is the first one
     if (ROLE !== "chofer") {
-      for (const [name, route] of [
+      for (const [name, route, ready] of [
         ["point of sale", "pos"],
         ["sales", "ventas"],
         ["customers", "clientes"],
         ["catalog", "catalogo"],
         ["inventory", "inventario"],
+        ["stock movements, first rows", "inventario/movimientos", "#im-tabla tbody tr"],
         ["deliveries", "entregas"],
         ["payments", "pagos"],
         ["reports", "reportes"],
         ["home", "inicio"],
-      ])
-        await profile(cdp, name, () => time(pg, name, go(route), 900));
+      ]) {
+        if (ready && !(await pg.evaluate(() => LP.permisos.puede("ver:inventario")))) continue; // its rows would never come
+        await profile(cdp, name, () => time(pg, name, go(route, ready), 900));
+      }
       await pg.evaluate(() => (location.hash = "#/pos"));
       await pg.waitForSelector("#pos-resultados .renglon-var");
       await pg.waitForTimeout(900);

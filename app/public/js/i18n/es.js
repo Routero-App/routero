@@ -1838,6 +1838,8 @@ LP.i18n.registrar("es", "Español", {
   "com.sinres2": "Revise lo escrito o agregue {y}.",
   "alm.dev": "(se devuelve lo anterior)",
   "sy.stub": "(producto)",
+  "inv.movCargando": "Cargando los movimientos de inventario…",
+  "inv.movError": "No se pudieron cargar los movimientos de inventario.",
   "sy.saldo": "Saldo que viene de los movimientos anteriores al {fecha}",
   "sy.hist.aviso":
     "Este dispositivo tiene historial desde el {fecha}. Las ventas, cobros y cambios de inventario anteriores aún no están.",

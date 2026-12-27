@@ -1828,6 +1828,8 @@ LP.i18n.registrar("en", "English", {
   "com.sinres2": "Check what you typed or add {y}.",
   "alm.dev": "(previous stock is returned)",
   "sy.stub": "(product)",
+  "inv.movCargando": "Loading the stock movements…",
+  "inv.movError": "The stock movements could not be loaded.",
   "sy.saldo": "Balance carried over from movements before {fecha}",
   "sy.hist.aviso": "This device has history from {fecha} on. Older sales, payments and stock changes are not here yet.",
   "sy.hist.cargar": "Load older history",

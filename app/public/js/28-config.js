@@ -1694,11 +1694,24 @@
             ]
           : null,
       ]);
-      ui.al(el, "click", "[data-a]", function () {
+      function download() {
         var name = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
         if (U.descargar(name, JSON.stringify(D.exportAll(), null, 1), "application/json")) {
           ui.toast(LP.t("cfg.42") + " " + name);
         } else ui.toast(LP.t("cfg.43"), { tipo: "peligro", titulo: LP.t("cfg.6") });
+      }
+      ui.al(el, "click", "[data-a]", function (b) {
+        if (!LP.syncEntidad || !LP.syncEntidad.movementsPending()) return download();
+        // the backup carries the stock movements, and opening the company leaves them for when they are needed
+        b.disabled = true;
+        LP.syncEntidad
+          .loadMovements()
+          .then(download, function (e) {
+            ui.toast(LP.t("inv.movError") + " " + e.message, { tipo: "peligro", titulo: LP.t("cfg.6") });
+          })
+          .then(function () {
+            b.disabled = false;
+          });
       });
       ui.al(el, "click", "[data-csv]", function (b) {
         exportCSV(b.getAttribute("data-csv"));
@@ -1940,7 +1953,7 @@
               " · " +
               U.plural(D.pagos().length, LP.t("fx.pago"), LP.t("fx.pagos")) +
               " · " +
-              U.plural(D.movimientos().length, LP.t("fx.movimiento"), LP.t("fx.movimientos"))
+              U.plural(D.movementCount(), LP.t("fx.movimiento"), LP.t("fx.movimientos"))
           ),
           dom("dt", null, LP.t("login.29")),
           dom("dd", null, cfg2.empresa.nombre)

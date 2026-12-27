@@ -19,6 +19,8 @@ var COMPANY = A.EMP,
   C1 = A.C1;
 var CORTE = "2026-08-28",
   SINCE = "2026-08-28T04:00:00.000Z",
+  MOMENT = "2026-11-26T12:00:00Z",
+  SECOND = { inicial: "existencias", historial: "movimientos" }, // what the second page of each mode starts with
   CAP = 6;
 var VT_VIEJA = "e1000000-0000-4000-8000-000000000001",
   VT_ABIERTA = "e1000000-0000-4000-8000-000000000002",
@@ -36,6 +38,12 @@ function row(entity, id, review, f) {
 }
 function server() {
   var s = { llamadas: [], rev: CAP, filas: [], desconectado: false, fallar: {} };
+  // the pages of mode 'movimientos', newest first
+  s.recientes = [
+    function () {
+      return de(["m-nueva"]);
+    },
+  ];
   // current state: catalog, a customer, an old paid sale, an old sale that still owes, and the stock movements of V1
   s.filas = [
     row("productos", P1, 1, { datos: { nombre: "Agua", activo: true } }),
@@ -120,7 +128,16 @@ function server() {
       id: V1,
       revision: CAP,
       baja: false,
-      fila: { variante_id: V1, unidades: 95, cargado: true, movimientos: 2, corte: CORTE, tope: CAP },
+      fila: {
+        variante_id: V1,
+        unidades: 100,
+        cargado: true,
+        recientes: 1,
+        anteriores: 2,
+        unidades_anteriores: 95,
+        corte: CORTE,
+        tope: CAP,
+      },
     };
   }
   function de(ids) {
@@ -128,16 +145,17 @@ function server() {
       return ids.indexOf(f.id) >= 0;
     });
   }
-  // what routero_sync_compacto answers: page 1 = catalog, customer and the open sale; page 2 = stock (aggregate + recent rows)
+  // what routero_sync_compacto answers: page 1 = catalog, customer and the open sale; page 2 = stock (one total per presentation)
   var pages = {
     inicial: [
       function () {
         return de([P1, V1, C1, VT_ABIERTA, "l-abierta", "p-abierta"]).concat(s.saldoPrimero ? [balance()] : []);
       },
       function () {
-        return (s.saldoPrimero ? [] : [balance()]).concat(de(["m-nueva"]));
+        return s.saldoPrimero ? [] : [balance()];
       },
     ],
+    movimientos: s.recientes,
     historial: [
       function () {
         return de([VT_VIEJA, "l-vieja", "p-vieja", VT_ABIERTA, "l-abierta", "p-abierta"]);
@@ -178,7 +196,22 @@ function server() {
           },
         };
       }
-      var n = a.p_entidad === "movimientos" ? 1 : 0;
+      var n =
+        a.p_modo === "movimientos"
+          ? s.recientes.length === 2 && a.p_despues
+            ? 1
+            : 0
+          : a.p_entidad === SECOND[a.p_modo]
+            ? 1
+            : 0;
+      var next =
+        a.p_modo === "movimientos"
+          ? n + 1 < s.recientes.length
+            ? { entidad: "movimientos", despues: "m-nueva" }
+            : null
+          : n === 0
+            ? { entidad: SECOND[a.p_modo], despues: null }
+            : null;
       if (s.fallar[a.p_modo + n]) return s.fallar[a.p_modo + n];
       var changes = pages[a.p_modo][n]();
       if (a.p_limite) changes = changes.slice(0, a.p_limite); // like the real server: at most p_limite rows per page
@@ -192,7 +225,8 @@ function server() {
           cambios: changes,
           perfil: profile,
           empresa: {},
-          siguiente: n === 0 ? { entidad: "movimientos", despues: null } : null,
+          momento: MOMENT,
+          siguiente: next,
           numeracion: a.p_tope === null ? { ticket_max: 2, recibo_max: 2 } : null,
         },
       };
@@ -291,7 +325,9 @@ test("First sync: two pages, opening balance + recent movement = server stock, o
     return x.tipo === "saldo";
   });
   assert.equal(balance.length, 1);
-  assert.equal(balance[0].cajas, 95);
+  assert.equal(balance[0].cajas, 100, "every movement up to the snapshot");
+  assert.equal(m.D.movimientos().length, 1, "the recent movement itself has not travelled");
+  assert.equal(m.D.movementCount(), 2, "but it is counted: the opening balance and the recent one");
   assert.equal(m.D.stockState(m.D.variante(V1).variante), "ok", "an opening balance with a load counts as loaded");
   assert.ok(m.D.variantWithSales(V1));
   assert.ok(
@@ -320,7 +356,7 @@ test("Failure half-way (an error that is not the network): the cycle fails, no f
   await m.S.sincronizar();
   assert.ok(st(m).terminado);
   assert.equal(srv.de("routero_cambios_desde")[0].args.p_revision, CAP, "the incremental read starts at the snapshot");
-  assert.equal(stock(m), 100, "95 (balance) + 5 (recent), counted once");
+  assert.equal(stock(m), 100, "the total, counted once");
 });
 
 test("Interrupted (offline after page 1): the state stays in memory with the rows; the next sync resumes page 2 of the SAME snapshot", async function () {
@@ -340,7 +376,7 @@ test("Interrupted (offline after page 1): the state stays in memory with the row
   m = A.nuevoMundo({ srv: srv });
   await assert.rejects(A.arrancar(m), /fetch/, "opening the company fails while the first read is incomplete");
   assert.ok(st(m) && !st(m).terminado);
-  A.eq(st(m).siguiente, { entidad: "movimientos", despues: null }, "kept in memory with the page");
+  A.eq(st(m).siguiente, { entidad: "existencias", despues: null }, "kept in memory with the page");
   assert.equal(
     m.D.cola().cursores[COMPANY + "|" + USR] || 0,
     0,
@@ -353,7 +389,7 @@ test("Interrupted (offline after page 1): the state stays in memory with the row
     return l.args.p_modo === "inicial";
   });
   var last = initial.pop();
-  assert.equal(last.args.p_entidad, "movimientos");
+  assert.equal(last.args.p_entidad, "existencias");
   assert.equal(last.args.p_tope, CAP);
   assert.equal(initial.length + 1, 3, "page 1 was not asked again");
   assert.equal(stock(m), 100);
@@ -378,16 +414,17 @@ test("Repeated page (answer applied, then asked again): rows and opening balance
   var srv = server(),
     m = await A.arrancar(mundo(srv));
   st(m).terminado = false;
-  st(m).siguiente = { entidad: "movimientos", despues: null };
+  st(m).siguiente = { entidad: "existencias", despues: null };
   m.D.cola().cursores[COMPANY + "|" + USR] = 0;
   await m.S.sincronizar();
   assert.equal(stock(m), 100);
-  assert.equal(m.D.movimientos().length, 2);
+  assert.equal(m.D.movimientos().length, 1);
 });
 
 test("Hand-over: a late old-dated movement (revision > tope) is added; a row sent again is not doubled; a tombstone removes the sale", async function () {
   var srv = server(),
     m = await A.arrancar(mundo(srv));
+  await m.S.loadMovements();
   srv.filas.push(
     row("movimientos", "m-tarde", 7, {
       variante_id: V1,
@@ -571,6 +608,118 @@ test("History interrupted: it resumes from its page; an error is reported and th
     "page 1 was not asked again"
   );
   assert.equal(stock(m), 100);
+});
+
+function movementIds(m) {
+  return m.D.movimientos().map(function (x) {
+    return x.id;
+  });
+}
+/** A second recent movement, older than m-nueva: the server sends it in the second page (newest first). */
+function twoPages(srv) {
+  srv.filas.push(
+    row("movimientos", "m-media", 6, {
+      variante_id: V1,
+      unidades: -2,
+      tipo: "ajuste",
+      creado_en: "2026-10-01T12:00:00Z",
+    })
+  );
+  srv.recientes.push(function () {
+    return srv.filas.filter(function (f) {
+      return f.id === "m-media";
+    });
+  });
+}
+
+test("Recent movements on demand: the list fills oldest first, the opening balance shrinks to what came before the cut-off, the stock stays", async function () {
+  var srv = server();
+  twoPages(srv);
+  var m = await A.arrancar(mundo(srv)),
+    progress = [];
+  assert.ok(m.S.movementsPending());
+  var mode = function () {
+    return srv.de("routero_sync_compacto").filter(function (l) {
+      return l.args.p_modo === "movimientos";
+    });
+  };
+  assert.equal(mode().length, 0, "opening the company does not ask for them");
+  assert.equal(
+    await m.S.loadMovements(function (n) {
+      progress.push(n);
+    }),
+    true
+  );
+  A.eq(progress, [1, 2]);
+  A.eq(movementIds(m), ["saldo-" + V1, "m-media", "m-nueva"], "oldest first, as the screen expects");
+  assert.equal(m.D.movimientos()[0].cajas, 95);
+  assert.equal(m.D.movementCount(), 3);
+  assert.equal(stock(m), 100);
+  assert.ok(!m.S.movementsPending());
+  assert.equal(mode()[0].args.p_tope, CAP);
+  assert.equal(mode()[0].args.p_corte, CORTE);
+  await m.S.loadMovements();
+  assert.equal(mode().length, 2, "asked once");
+  await m.S.loadHistory();
+  assert.ok(movementIds(m).indexOf("saldo-" + V1) < 0, "with the history here too, no opening balance is left");
+  assert.equal(stock(m), 100);
+});
+
+test("Recent movements: a work movement of this session stays the newest, and is not counted twice", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv));
+  srv.filas.push(
+    row("movimientos", "m-hoy", 7, { variante_id: V1, unidades: 4, tipo: "entrada", creado_en: "2026-11-26T13:00:00Z" })
+  );
+  srv.rev = 7;
+  await m.S.sincronizar();
+  assert.equal(stock(m), 104);
+  await m.S.loadMovements();
+  A.eq(movementIds(m), ["saldo-" + V1, "m-nueva", "m-hoy"]);
+  assert.equal(stock(m), 104);
+});
+
+test("Recent movements interrupted: an error is reported, asking again resumes at its page; a page whose starting row was deleted starts over", async function () {
+  var srv = server();
+  twoPages(srv);
+  var m = await A.arrancar(mundo(srv));
+  srv.fallar.movimientos1 = { error: { message: "Failed to fetch", code: "" } };
+  await assert.rejects(m.S.loadMovements());
+  assert.ok(m.S.movementsPending());
+  assert.equal(m.D.movimientos()[0].cajas, 100, "the opening balance still stands for what is missing");
+  srv.fallar.movimientos1 = { data: { estado: "cursor_invalido", revision: CAP } };
+  var again = m.S.loadMovements(function () {
+    delete srv.fallar.movimientos1;
+  });
+  assert.equal(await again, true);
+  A.eq(movementIds(m), ["saldo-" + V1, "m-media", "m-nueva"], "nothing repeated");
+  assert.equal(stock(m), 100);
+});
+
+test("A person's account is deleted: their movements come back with a new revision and without a person, and the stock does not count them again", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv));
+  ["m-vieja-1", "m-nueva"].forEach(function (id, i) {
+    var f = srv.filas.filter(function (x) {
+      return x.id === id;
+    })[0];
+    srv.filas.push(row("movimientos", id, 7 + i, Object.assign({}, f.fila, { usuario_id: null, revision: 7 + i })));
+  });
+  srv.rev = 8;
+  await m.S.sincronizar();
+  assert.equal(stock(m), 100);
+});
+
+test("A product whose only movements are recent and has no sales can still be deleted: its opening balance is not history", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv)),
+    balance = m.D.movimientos()[0];
+  m.D.ventas().length = 0;
+  assert.ok(m.D.variantWithSales(V1), "movements from before the cut-off: only the server knows");
+  balance.anteriores = 0;
+  assert.ok(!m.D.variantWithSales(V1));
+  await m.S.loadMovements();
+  A.eq(movementIds(m), ["m-nueva"], "an opening balance of nothing leaves the list");
 });
 
 test("A company with nothing older than the cut-off: the one-row probe finds nothing, so there is no older-history notice", async function () {

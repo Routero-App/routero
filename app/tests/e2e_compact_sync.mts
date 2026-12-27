@@ -173,17 +173,29 @@ class FakeData {
     let rows: Row[];
     if (mode === "inicial") {
       rows = this.filas.filter((f) => !this.esViejo(f) && f.entidad !== "movimientos");
-      const balance = this.filas
-        .filter((f) => f.entidad === "movimientos" && this.esViejo(f))
-        .reduce((s, f) => s + f.fila.unidades, 0);
+      const moves = this.filas.filter((f) => f.entidad === "movimientos"),
+        old = moves.filter((f) => this.esViejo(f)),
+        units = (l: Row[]): number => l.reduce((n, f) => n + f.fila.unidades, 0);
       rows.push({
         entidad: "existencias",
         id: this.V,
         revision: this.tope,
         baja: false,
-        fila: { variante_id: this.V, unidades: balance, cargado: true, corte: this.corte, tope: this.tope },
+        fila: {
+          variante_id: this.V,
+          unidades: units(moves),
+          cargado: true,
+          recientes: moves.length - old.length,
+          anteriores: old.length,
+          unidades_anteriores: units(old),
+          corte: this.corte,
+          tope: this.tope,
+        },
       });
-      rows.push(...this.filas.filter((f) => f.entidad === "movimientos" && !this.esViejo(f)));
+    } else if (mode === "movimientos") {
+      rows = this.filas
+        .filter((f) => f.entidad === "movimientos" && !this.esViejo(f))
+        .sort((x, y) => (x.fila.creado_en < y.fila.creado_en ? 1 : -1));
     } else {
       rows = this.filas.filter((f) => this.esViejo(f));
     }
@@ -196,6 +208,7 @@ class FakeData {
       tope: this.tope,
       corte: this.corte,
       desde: this.desde,
+      momento: iso(Date.now()),
       siguiente: sig,
       cambios: page,
       numeracion: a.p_tope == null ? { ticket_max: this.ventas.length, recibo_max: this.ventas.length } : null,
@@ -356,7 +369,15 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector(sel);
     await expect(pg.locator(notice)).toBeVisible();
   }
-  await expect(pg.locator("#inv-cuerpo")).toContainText("Opening balance");
+  await expect(pg.locator("#im-tabla tbody tr").first()).toContainText("Sale");
+  await expect(pg.locator("#im-carga")).toBeEmpty();
+  const moves = (): L.Json[] => calls(fake, "routero_sync_compacto").filter((c) => c.p_modo === "movimientos");
+  assert.equal(moves().length, 1, "asked when the list opened, not before");
+  assert.equal(await pg.evaluate(() => LP.datos.movimientos().length), RECENT + 1, "the recent ones and the balance");
+  await pg.selectOption("#im-f [data-f=tipo]", "saldo");
+  await expect(pg.locator("#im-tabla tbody tr")).toHaveCount(1);
+  await expect(pg.locator("#im-tabla")).toContainText("Opening balance");
+  await pg.selectOption("#im-f [data-f=tipo]", "");
   await pg.evaluate(() => {
     location.hash = "#/entregas?fecha=" + LP.util.hoy();
   });

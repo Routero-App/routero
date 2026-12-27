@@ -52,8 +52,8 @@ LP.syncEntidad = (function () {
   // (today, this week, this month, last month: at most 62 days back) stays complete; older periods show a notice and a button.
   var RECENT_DAYS = 90,
     COMPACT_PAGE = 2000;
-  var historyPage = null,
-    historyInProgress = null;
+  var latePage = null,
+    loading = { movimientos: null, historial: null };
   var text = "",
     resendTimer = 0;
 
@@ -1450,6 +1450,28 @@ LP.syncEntidad = (function () {
         return l[i];
     return null;
   }
+  /** Every payment by its id and by the id of each of its parts: a page brings hundreds of payments, and looking each one up in the
+      whole list was most of the wait of a large company. */
+  function paymentIndex() {
+    var ids = new Map();
+    D()
+      .pagos()
+      .forEach(function (p) {
+        rememberPayment(ids, p);
+      });
+    return ids;
+  }
+  function rememberPayment(ids, p) {
+    [p.id]
+      .concat(
+        p.aplicaciones.concat(p.aplicacionesAnuladas || []).map(function (a) {
+          return a.pagoId;
+        })
+      )
+      .forEach(function (id) {
+        if (id && !ids.has(id)) ids.set(id, p);
+      });
+  }
   var RESPONSES = {
     "venta.confirmar": function (op, r, T) {
       var v = D().venta(op.id);
@@ -1949,7 +1971,7 @@ LP.syncEntidad = (function () {
       if (row.ticket && v.ticket !== row.ticket && v.origen === "servidor") {
         v.ticket = row.ticket;
       }
-      releaseOrphans(v, T);
+      releaseOrphans(v, T, ix);
       if (row.estado === "anulada" && v.estado !== "anulada") {
         v.estado = "anulada";
         v.anuladaEn = row.anulada_en;
@@ -1993,10 +2015,11 @@ LP.syncEntidad = (function () {
       });
       T.ventas = true;
     },
-    pagos: function (f, T) {
+    pagos: function (f, T, ix) {
+      if (!ix.pagos) ix.pagos = paymentIndex();
       var row = f.fila,
         d = row.datos || {},
-        p = paymentFromId(f.id),
+        p = ix.pagos.get(f.id),
         v = D().venta(row.venta_id);
       var receipt = row.recibo ? "REC-" + String(row.recibo).padStart(5, "0") : null;
       if (!p) {
@@ -2018,6 +2041,7 @@ LP.syncEntidad = (function () {
           origen: "servidor",
         };
         D().pagos().push(p);
+        rememberPayment(ix.pagos, p);
       } else {
         var app = p.aplicaciones.filter(function (a) {
           return a.pagoId === f.id;
@@ -2052,7 +2076,7 @@ LP.syncEntidad = (function () {
       // the row of its presentation can have a newer revision than the movement (a price edit), so it arrives later: the
       // units wait for it instead of being dropped (applied once the presentation exists, see releaseMovements)
       if (!x) return retain("movimientos", row, row.variante_id);
-      // an older movement already counted in the opening balance of the compact first sync only joins the list
+      // a movement already counted in the stock total of the compact first sync only joins the list
       var inBalance = !!ix.movimientos["saldo-" + row.variante_id] && coveredByBalance(row);
       if (x && !inBalance) x.variante.existencias = (x.variante.existencias || 0) + row.unidades;
       var m = {
@@ -2072,8 +2096,9 @@ LP.syncEntidad = (function () {
       T.movimientos = true;
       T.productos = true;
     },
-    /* Compact first sync: the sum of a variant's movements older than the cut-off (revision <= tope), as ONE "saldo" movement.
-       Applied once (its id is fixed), so a repeated page never counts it twice. */
+    /* Compact first sync: the sum of ALL of a variant's movements up to the snapshot (revision <= tope), as ONE "saldo" movement.
+       Applied once (its id is fixed), so a repeated page never counts it twice. It stands for "recientes" movements that
+       loadMovements brings when a screen needs them, and for "anteriores" from before the cut-off (settleBalances). */
     existencias: function (f, T, ix) {
       var d = f.fila || {},
         id = "saldo-" + d.variante_id;
@@ -2094,6 +2119,9 @@ LP.syncEntidad = (function () {
           ref: "",
           remoto: true,
           cargado: !!d.cargado,
+          recientes: integer(d.recientes),
+          anteriores: integer(d.anteriores),
+          cajasAnteriores: integer(d.unidades_anteriores),
         });
       ix.movimientos[id] = true;
       T.movimientos = true;
@@ -2170,7 +2198,7 @@ LP.syncEntidad = (function () {
       ROWS.movimientos({ id: row.id, fila: row }, T, ix);
     });
   }
-  function releaseOrphans(v, T) {
+  function releaseOrphans(v, T, ix) {
     var h = queue().huerfanas;
     if (h.lineas && h.lineas[v.id]) {
       h.lineas[v.id].forEach(function (row) {
@@ -2180,7 +2208,7 @@ LP.syncEntidad = (function () {
     }
     if (h.pagos && h.pagos[v.id]) {
       h.pagos[v.id].forEach(function (row) {
-        ROWS.pagos({ id: row.id, fila: row }, T);
+        ROWS.pagos({ id: row.id, fila: row }, T, ix || {});
       });
       delete h.pagos[v.id];
     }
@@ -2281,7 +2309,7 @@ LP.syncEntidad = (function () {
     },
     // Tombstones a driver receives when the stop that made a sale visible is removed or the route goes to another driver.
     // Only what came from the server and has nothing pending in the queue is deleted: what was done on this device is not lost.
-    ventas: function (f, T) {
+    ventas: function (f, T, ix) {
       var l = D().ventas(),
         i = l.findIndex(function (v) {
           return v.id === f.id;
@@ -2298,6 +2326,7 @@ LP.syncEntidad = (function () {
         .forEach(function (p) {
           D().pagos().splice(D().pagos().indexOf(p), 1);
         });
+      ix.pagos = null;
       var h = queue().huerfanas;
       if (h.lineas) delete h.lineas[f.id];
       if (h.pagos) delete h.pagos[f.id];
@@ -2316,10 +2345,11 @@ LP.syncEntidad = (function () {
           if (v.lineas.length !== n) T.ventas = true;
         });
     },
-    pagos: function (f, T) {
+    pagos: function (f, T, ix) {
       var p = paymentFromId(f.id);
       if (p && p.origen === "servidor") {
         D().pagos().splice(D().pagos().indexOf(p), 1);
+        ix.pagos = null;
         T.pagos = true;
       }
     },
@@ -2472,7 +2502,11 @@ LP.syncEntidad = (function () {
       var newOne = Number(r.revision);
       if (newOne >= cursor) cl.cursores[key] = newOne;
       // a full read from revision 0 brings every older row too: whatever the compact first sync left out is now on the device
-      if (fromScratch && !r.hay_mas) fullHistory(key, T);
+      if (fromScratch && !r.hay_mas) {
+        var whole = compactState(key);
+        if (whole) whole.movimientos.completo = true;
+        fullHistory(key, T);
+      }
       // rows and cursor in a single transaction: the cursor only advances if what was received has been applied
       D().remotoAplicado(Object.keys(T));
       if (!r.hay_mas) break;
@@ -2485,7 +2519,9 @@ LP.syncEntidad = (function () {
   /* ------------------------------------------------------------------
      Compact first sync and older history (COMPACT_SYNC.md)
      State per company|user in cola().compacto[clave], saved with the rows of every page:
-       { tope, corte, desde, siguiente, terminado, abandonado, historial: { siguiente, completo, cargadas } }
+       { tope, corte, desde, momento, siguiente, terminado, abandonado, movimientos: { siguiente, completo, cargadas },
+         historial: { siguiente, completo, cargadas } }
+     movimientos = the ones since the cut-off (loadMovements); historial = every row from before it (loadHistory).
      ------------------------------------------------------------------ */
   function compactState(key) {
     var c = queue();
@@ -2500,11 +2536,14 @@ LP.syncEntidad = (function () {
     var d = new Date(String(key || "") + "T00:00:00");
     return isNaN(d.getTime()) ? now() : d.toISOString();
   }
-  /** Was this older movement already counted in the opening balance (created before the cut-off, revision <= tope)? */
+  /** Was this movement already counted in the stock total of the first sync? */
   function coveredByBalance(row) {
     var st = compactState(sessionKey());
-    if (!st || !st.desde || !(Number(row.revision) <= Number(st.tope))) return false;
-    return new Date(row.creado_en).getTime() < new Date(st.desde).getTime();
+    if (!st) return false;
+    if (Number(row.revision) <= Number(st.tope)) return true;
+    // Deleting a person's account clears usuario_id in their movements, which gives them a new revision: the row comes back, but
+    // its units were already in the total.
+    return row.usuario_id === null && new Date(row.creado_en).getTime() < new Date(st.momento).getTime();
   }
   /**
    * The compact first sync is used only by a device that never read anything from the server for this company and person
@@ -2633,9 +2672,11 @@ LP.syncEntidad = (function () {
           tope: Number(r.tope),
           corte: String(r.corte),
           desde: String(r.desde || dayStart(r.corte)),
+          momento: String(r.momento),
           siguiente: null,
           terminado: false,
           abandonado: false,
+          movimientos: { siguiente: null, completo: false },
           historial: { siguiente: null, completo: false },
         };
         numbering(r.numeracion);
@@ -2651,23 +2692,45 @@ LP.syncEntidad = (function () {
       if (!st.siguiente) {
         st.terminado = true;
         cl.cursores[key] = st.tope;
+        // nothing recent to ask for later: a new company, or a person who doesn't see the stock
+        st.movimientos.completo = !D()
+          .movimientos()
+          .some(function (m) {
+            return m.recientes > 0;
+          });
       } // hand-over: the incremental read starts at the snapshot revision
       D().remotoAplicado(Object.keys(T));
       if (st.terminado) return appliedOnes;
     }
     return appliedOnes;
   }
-  /** Every older row is on the device: the opening balances leave the movement list (the stock already includes them). */
+  /** Every older row is on the device. */
   function fullHistory(key, T) {
     var st = compactState(key);
     if (!st || (st.historial && st.historial.completo)) return;
     st.historial = st.historial || {};
     st.historial.completo = true;
     st.historial.siguiente = null;
-    var l = D().movimientos();
-    for (var i = l.length - 1; i >= 0; i--) if (l[i].tipo === "saldo" && /^saldo-/.test(l[i].id)) l.splice(i, 1);
+    settleBalances(st);
     D().invalidate();
     T.movimientos = true;
+  }
+  /** Once the recent movements are in the list, an opening balance stands only for what came before the cut-off, and leaves the list when
+      that is here too or never existed. The stock doesn't change: it always included everything. */
+  function settleBalances(st) {
+    if (!st.movimientos.completo) return;
+    var l = D().movimientos(),
+      kept = l.filter(function (m) {
+        if (m.tipo !== "saldo" || !/^saldo-/.test(m.id)) return true;
+        m.cajas = m.cajasAnteriores;
+        m.recientes = 0;
+        return !st.historial.completo && m.anteriores > 0;
+      });
+    l.length = 0;
+    kept.forEach(function (m) {
+      l.push(m);
+    });
+    movementIds.list = null; // same array with other rows: read again
   }
   /* Older rows only fill gaps: a row the device already has is never replaced by the history copy (anything that changed after the
      snapshot already arrived through routero_cambios_desde). */
@@ -2675,8 +2738,8 @@ LP.syncEntidad = (function () {
     ventas: function (f) {
       return !!D().venta(f.id);
     },
-    pagos: function (f) {
-      return !!paymentFromId(f.id);
+    pagos: function (f, payments) {
+      return payments.has(f.id);
     },
     rutas: function (f) {
       return !!queue().rutas[f.id];
@@ -2686,9 +2749,10 @@ LP.syncEntidad = (function () {
     },
   };
   function applyHistory(changes, T) {
+    var payments = paymentIndex();
     applyChanges(
       changes.filter(function (f) {
-        return !(ALREADY[f.entidad] && ALREADY[f.entidad](f));
+        return !(ALREADY[f.entidad] && ALREADY[f.entidad](f, payments));
       }),
       T
     );
@@ -2735,53 +2799,77 @@ LP.syncEntidad = (function () {
     }
     return rows;
   }
-  /** One page of history, never at the same time as a sync cycle (a tombstone read by the cycle must not be undone by an older copy). */
-  async function historyPageOf(c, key) {
-    while (running || historyPage) {
+  /**
+   * One page of what the first sync left out, never at the same time as a sync cycle (a tombstone read by the cycle must not be undone
+   * by an older copy). part = "movimientos" or "historial": the server's mode and the place in the state. Resolves true when it was the last.
+   */
+  async function latePageOf(c, key, part) {
+    while (running || latePage) {
       try {
-        await (running || historyPage);
+        await (running || latePage);
       } catch (e) {
         /* the cycle reports its own error */
       }
     }
-    historyPage = (async function () {
+    latePage = (async function () {
       var st = compactState(key);
-      if (!st || !st.historial || st.historial.completo) return true;
-      var r = await requestCompact(c, "historial", st, st.historial.siguiente);
+      if (!st || !st[part] || st[part].completo) return true;
+      var r = await requestCompact(c, part, st, st[part].siguiente);
+      if (r && r.estado === "cursor_invalido" && st[part].siguiente) {
+        st[part].siguiente = null; // the row the next page started from was deleted: from the first page (what is here is not repeated)
+        return false;
+      }
       if (!r || typeof r !== "object" || r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error(LP.t("sy.q"));
       var T = {};
-      applyHistory(r.cambios, T);
-      st.historial.cargadas = (st.historial.cargadas || 0) + r.cambios.length;
-      st.historial.siguiente =
+      if (part === "movimientos") applyMovements(r.cambios, T);
+      else applyHistory(r.cambios, T);
+      st[part].cargadas = (st[part].cargadas || 0) + r.cambios.length;
+      st[part].siguiente =
         r.siguiente && r.siguiente.entidad
           ? { entidad: String(r.siguiente.entidad), despues: r.siguiente.despues || null }
           : null;
-      if (!st.historial.siguiente) fullHistory(key, T);
+      var last = !st[part].siguiente;
+      if (last && part === "movimientos") {
+        st.movimientos.completo = true;
+        settleBalances(st);
+      } else if (last) fullHistory(key, T);
       D().remotoAplicado(Object.keys(T));
-      return !st.historial.siguiente;
+      return last;
     })();
     try {
-      return await historyPage;
+      return await latePage;
     } finally {
-      historyPage = null;
+      latePage = null;
     }
   }
-  /**
-   * Loads the older history this device left out at the first sync, page by page (resumes where it stopped). onAdvance(n) gets
-   * the rows received so far. Resolves true when everything is on the device.
-   */
-  function loadHistory(onAdvance) {
-    if (historyInProgress) return historyInProgress;
-    historyInProgress = (async function () {
+  /** Pages come newest first and the list is kept oldest first: each page goes before what is already there, after the opening balances. */
+  function applyMovements(changes, T) {
+    var l = D().movimientos(),
+      before = l.length;
+    applyChanges(changes, T);
+    var page = l.splice(before).reverse(),
+      start = l.findIndex(function (m) {
+        return m.tipo !== "saldo";
+      });
+    var rest = l.splice(start < 0 ? l.length : start);
+    page.concat(rest).forEach(function (m) {
+      l.push(m);
+    });
+    rememberMovements();
+  }
+  /** Every page of one part, one load at a time. onAdvance(n) gets the rows received so far. */
+  function loadPart(part, onAdvance) {
+    if (loading[part]) return loading[part];
+    loading[part] = (async function () {
       var c = ctx(),
         key = sessionKey();
       if (!c) throw new Error(LP.t("sy.hist.sinRed"));
       for (var i = 0; i < MAX_PAGES * 10; i++) {
-        var ready = await historyPageOf(c, key);
+        var ready = await latePageOf(c, key, part);
         var st = compactState(key);
         if (onAdvance) {
           try {
-            onAdvance(st && st.historial ? st.historial.cargadas || 0 : 0);
+            onAdvance(st && st[part] ? st[part].cargadas || 0 : 0);
           } catch (e) {
             /* nada */
           }
@@ -2790,21 +2878,36 @@ LP.syncEntidad = (function () {
       }
       return false;
     })();
-    historyInProgress.then(
-      function () {
-        historyInProgress = null;
-      },
-      function () {
-        historyInProgress = null;
-      }
-    );
-    return historyInProgress;
+    var over = function () {
+      loading[part] = null;
+    };
+    loading[part].then(over, over);
+    return loading[part];
+  }
+  /** Are there stock movements since the cut-off that this device has not asked for? (The stock itself is always complete.) */
+  function movementsPending() {
+    var st = compactState(sessionKey());
+    return !!st && st.terminado && !st.movimientos.completo;
+  }
+  /** Brings the stock movements since the cut-off, for the screens that list them. Resumes where it stopped. */
+  function loadMovements(onAdvance) {
+    return movementsPending() ? loadPart("movimientos", onAdvance) : Promise.resolve(true);
+  }
+  /**
+   * Loads the older history this device left out at the first sync, page by page (resumes where it stopped). Resolves true when
+   * everything is on the device.
+   */
+  function loadHistory(onAdvance) {
+    // the recent movements first: the opening balances can only leave the list when nothing is missing after them either
+    return loadMovements().then(function () {
+      return loadPart("historial", onAdvance);
+    });
   }
   /** For the screens: null when this device has the whole history, else { desde: "YYYY-MM-DD" (first day it has), cargando }. */
   function history() {
     var st = compactState(sessionKey());
     if (!st || !st.corte || !st.terminado || (st.historial && st.historial.completo)) return null;
-    return { desde: st.corte, cargando: !!historyInProgress };
+    return { desde: st.corte, cargando: !!loading.historial };
   }
   /**
    * The notice a screen shows while older history is not on this device. desde = first day the screen needs ("YYYY-MM-DD"); without
@@ -2951,9 +3054,9 @@ LP.syncEntidad = (function () {
     }
     running = (async function () {
       try {
-        while (historyPage) {
+        while (latePage) {
           try {
-            await historyPage;
+            await latePage;
           } catch (e) {
             /* the history loader reports it */
           }
@@ -3318,6 +3421,8 @@ LP.syncEntidad = (function () {
     historial: history,
     historyNotice: historyNotice,
     loadHistory: loadHistory,
+    movementsPending: movementsPending,
+    loadMovements: loadMovements,
     RECENT_DAYS: RECENT_DAYS,
   };
 })();

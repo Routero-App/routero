@@ -92,7 +92,8 @@ without a session live in the tab's `sessionStorage` (`02-preferences.js`). Mone
 In Routero mode (`15-login.js` and `04-entity-sync.js`):
 
 1. When a company is chosen the store starts empty and fills from the server: a first compact read (`routero_sync_compacto`,
-   `public/js/COMPACT_SYNC.md`) and then by cursor (`routero_cambios_desde`).
+   `public/js/COMPACT_SYNC.md`) and then by cursor (`routero_cambios_desde`). The first read brings the stock as totals; the list of
+   stock movements is read when a screen shows it.
 2. Every write is sent **right away** as an operation with its own identifier to `routero_aplicar` or to that action's function
    (`routero_venta_confirmar`, `routero_abono_registrar`…). Retries use the same identifier, so the server never applies anything
    twice (`routero_private.operaciones_aplicadas`). If the server refuses one for being overloaded, the app sends it again by itself when

@@ -138,7 +138,7 @@ begin
   perform pg_temp.check_(pg_temp.ids(c, 'pagos') = '02,03,04,05,06', '1e every payment of those sales, old ones too: ' || pg_temp.ids(c, 'pagos'));
   perform pg_temp.check_(pg_temp.ids(c, 'rutas') = '01,02', '1f the old route with a pending stop and the recent route: ' || pg_temp.ids(c, 'rutas'));
   perform pg_temp.check_(pg_temp.ids(c, 'paradas') = '01,02,03', '1g their stops: ' || pg_temp.ids(c, 'paradas'));
-  perform pg_temp.check_(pg_temp.ids(c, 'movimientos') = '04,05', '1h only the movements since the cut-off: ' || pg_temp.ids(c, 'movimientos'));
+  perform pg_temp.check_(pg_temp.ids(c, 'movimientos') = '', '1h no movements: they wait until a screen lists them: ' || pg_temp.ids(c, 'movimientos'));
   perform pg_temp.check_(pg_temp.ids(c, 'clientes') = '01,02,03' and pg_temp.ids(c, 'productos') = '01' and pg_temp.ids(c, 'variantes') = '01,02'
     and pg_temp.ids(c, 'camiones') = '01' and pg_temp.ids(c, 'config') = '01', '1i every customer, the catalog, trucks and config');
   perform pg_temp.check_((select (e->'fila'->>'costo_centavos')::int from jsonb_array_elements(c) e where e->>'entidad' = 'variantes' and e->>'id' = pg_temp.id('d9',1)::text) = 300,
@@ -155,17 +155,25 @@ begin
   x := pg_temp.todo(ea, 'inicial', 90, 1000); c := x->'cambios'; t := (x->>'tope')::bigint;
   select e->'fila' into a1 from jsonb_array_elements(c) e where e->>'entidad' = 'existencias' and e->>'id' = pg_temp.id('d9',1)::text;
   select e->'fila' into a2 from jsonb_array_elements(c) e where e->>'entidad' = 'existencias' and e->>'id' = pg_temp.id('d9',2)::text;
-  perform pg_temp.check_((a1->>'unidades')::int = 95 and (a1->>'cargado')::boolean and (a1->>'movimientos')::int = 3, '2a v1 older movements = 100-2-3: ' || a1::text);
-  perform pg_temp.check_((a2->>'unidades')::int = -4 and not (a2->>'cargado')::boolean, '2b v2: one old sale, stock never loaded: ' || a2::text);
-  perform pg_temp.check_((a1->>'unidades')::int + (select sum((e->'fila'->>'unidades')::int) from jsonb_array_elements(c) e
-      where e->>'entidad' = 'movimientos' and e->'fila'->>'variante_id' = pg_temp.id('d9',1)::text) = 99, '2c aggregate + recent rows = 99 (server total)');
+  perform pg_temp.check_((a1->>'unidades')::int = 99 and (a1->>'cargado')::boolean, '2a v1 = the server total: ' || a1::text);
+  perform pg_temp.check_((a1->>'unidades_anteriores')::int = 95 and (a1->>'anteriores')::int = 3, '2b of which before the cut-off = 100-2-3: ' || a1::text);
+  perform pg_temp.check_((a2->>'unidades_anteriores')::int = -4 and not (a2->>'cargado')::boolean, '2b v2: one old sale, stock never loaded: ' || a2::text);
+  r := pg_temp.todo(ea, 'movimientos', null, 1000, t, (x->>'corte')::date);
+  perform pg_temp.check_(pg_temp.ids(r->'cambios', 'movimientos') = '04,05', '2c mode movimientos: only the ones since the cut-off: ' || pg_temp.ids(r->'cambios', 'movimientos'));
+  perform pg_temp.check_((select sum((e->'fila'->>'recientes')::int) from jsonb_array_elements(c) e where e->>'entidad' = 'existencias') = 2, '2c the stock rows announce them');
+  perform pg_temp.check_((a1->>'unidades_anteriores')::int + (select sum((e->'fila'->>'unidades')::int) from jsonb_array_elements(r->'cambios') e
+      where e->'fila'->>'variante_id' = pg_temp.id('d9',1)::text) = 99, '2c before the cut-off + recent rows = 99 (server total)');
+  perform pg_temp.check_((select array_agg(q.e->'fila'->>'creado_en' order by q.n) = array_agg(q.e->'fila'->>'creado_en' order by (q.e->'fila'->>'creado_en')::timestamptz desc, q.e->>'id' desc)
+      from jsonb_array_elements(pg_temp.todo(ea, 'movimientos', null, 1, t, (x->>'corte')::date)->'cambios') with ordinality q(e, n)), '2c newest first, page after page');
+  perform pg_temp.check_(public.routero_sync_compacto(ea, 'movimientos', t, (x->>'corte')::date, 90, 'movimientos', pg_temp.id('6a',99), 1000)->>'estado' = 'cursor_invalido',
+    '2c a page that starts from a row that no longer exists is refused, not empty');
   -- an old-dated movement written AFTER the snapshot (revision > tope): not in the aggregate of that tope, but cambios_desde(tope) sends it
   reset role;
   perform routero_private.bloquear_senal(ea); -- a later write is another operation, with its own block of revisions
   insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo,creado_en) values (ea,pg_temp.id('6a',7),pg_temp.id('d9',1),7,'entrada',now()-interval '400 days');
   set local role authenticated; perform pg_temp.como(pg_temp.u(1));
   r := public.routero_sync_compacto(ea, 'inicial', t, (x->>'corte')::date, 90, 'existencias', null, 1000);
-  perform pg_temp.check_((select (e->'fila'->>'unidades')::int from jsonb_array_elements(r->'cambios') e where e->>'entidad' = 'existencias' and e->>'id' = pg_temp.id('d9',1)::text) = 95,
+  perform pg_temp.check_((select (e->'fila'->>'unidades')::int from jsonb_array_elements(r->'cambios') e where e->>'entidad' = 'existencias' and e->>'id' = pg_temp.id('d9',1)::text) = 99,
     '2d the aggregate of the old tope does not include the newer movement');
   perform pg_temp.check_(pg_temp.ids(public.routero_cambios_desde(ea, t, 500)->'cambios', 'movimientos') = '07', '2e cambios_desde(tope) sends it');
   reset role; delete from public.movimientos where id = pg_temp.id('6a',7); set local role authenticated;
@@ -173,18 +181,21 @@ end $$;
 
 -- ===== 3. Same visibility as routero_cambios_desde, for every role
 do $$
-declare ea uuid := pg_temp.id('e9',1); u integer; viejo jsonb; todo jsonb; ini jsonb; his jsonb;
+declare ea uuid := pg_temp.id('e9',1); u integer; viejo jsonb; todo jsonb; ini jsonb; his jsonb; mov jsonb;
 begin
   foreach u in array array[1, 2, 3, 5, 6, 8, 9] loop
     perform pg_temp.como(pg_temp.u(u));
     viejo := pg_temp.viejo(ea);
     todo := pg_temp.todo(ea, 'inicial', 36600, 1000);
-    perform pg_temp.check_(pg_temp.iguales(todo->'cambios', viejo), '3a user ' || u || ': unlimited window = the old path, row by row');
+    mov := pg_temp.todo(ea, 'movimientos', null, 1000, (todo->>'tope')::bigint, (todo->>'corte')::date);
+    perform pg_temp.check_(pg_temp.iguales((todo->'cambios') || (mov->'cambios'), viejo), '3a user ' || u || ': unlimited window = the old path, row by row');
     ini := pg_temp.todo(ea, 'inicial', 90, 1000);
     perform pg_temp.check_(pg_temp.subconjunto(ini->'cambios', viejo), '3b user ' || u || ': the 90-day first sync never sends a row the old path would not');
+    mov := pg_temp.todo(ea, 'movimientos', null, 1000, (ini->>'tope')::bigint, (ini->>'corte')::date);
+    perform pg_temp.check_(pg_temp.subconjunto(mov->'cambios', viejo), '3b user ' || u || ': nor do the recent movements');
     his := pg_temp.todo(ea, 'historial', null, 1000, (ini->>'tope')::bigint, (ini->>'corte')::date);
     perform pg_temp.check_(pg_temp.subconjunto(his->'cambios', viejo), '3c user ' || u || ': history never sends a row the old path would not');
-    perform pg_temp.check_(pg_temp.iguales((ini->'cambios') || (his->'cambios'), viejo), '3d user ' || u || ': first sync + history = the old path');
+    perform pg_temp.check_(pg_temp.iguales((ini->'cambios') || (mov->'cambios') || (his->'cambios'), viejo), '3d user ' || u || ': first sync + recent movements + history = the old path');
   end loop;
 end $$;
 
@@ -214,6 +225,7 @@ begin
     perform pg_temp.falla(format('select public.routero_cambios_desde(%L, 0, 500)', ea), '42501');
     perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L)', ea, 'inicial'), '42501');
     perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L, 1, current_date)', ea, 'historial'), '42501');
+    perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L, 1, current_date)', ea, 'movimientos'), '42501');
   end loop;
   -- company B's owner gets only company B
   perform pg_temp.como(pg_temp.u(7));
@@ -236,6 +248,7 @@ begin
   c := pg_temp.todo(ea, 'inicial', 90, 1000)->'cambios';
   perform pg_temp.check_(pg_temp.ids(c, 'ventas') = '05,06', '5g driver: pending/recent stops of HIS routes: ' || pg_temp.ids(c, 'ventas'));
   perform pg_temp.check_(pg_temp.ids(c, 'movimientos') = '' and pg_temp.ids(c, 'existencias') = '' and pg_temp.ids(c, 'productos') = '', '5h driver: no stock, no catalog');
+  perform pg_temp.check_(pg_temp.todo(ea, 'movimientos', null, 1000, 1, current_date - 90)->'cambios' = '[]', '5h driver: no recent movements either');
   perform pg_temp.check_(pg_temp.ids(c, 'clientes') = '03', '5i driver: only the customers of his stops');
   perform pg_temp.check_(pg_temp.ids(c, 'camiones') = '01', '5j driver: only the trucks of his routes');
   perform pg_temp.como(pg_temp.u(6));
@@ -248,7 +261,8 @@ begin
   perform pg_temp.check_((public.routero_acceso_plan(ea)->>'solo_lectura')::boolean, '5l the plan is read-only now');
   viejo := pg_temp.viejo(ea);
   perform pg_temp.check_(jsonb_array_length(viejo) > 0, '5m suspended: the old path still reads');
-  perform pg_temp.check_(pg_temp.iguales(pg_temp.todo(ea, 'inicial', 36600, 1000)->'cambios', viejo), '5n suspended: the new path sends exactly the same');
+  perform pg_temp.check_(pg_temp.iguales((pg_temp.todo(ea, 'inicial', 36600, 1000)->'cambios')
+    || (pg_temp.todo(ea, 'movimientos', null, 1000, (select revision from public.routero_senal where empresa_id = ea), current_date - 36600)->'cambios'), viejo), '5n suspended: the new path sends exactly the same');
   reset role; update routero_private.suscripciones set estado = 'prueba' where empresa_id = ea; set local role authenticated;
 end $$;
 

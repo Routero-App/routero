@@ -604,12 +604,19 @@
           })
         )
       ),
+      dom("div", { id: "im-carga", role: "status" }),
       dom("div", { class: "tarjeta mt", id: "im-tabla" }),
     ]);
     el.prepend(C.filaAyudas([["invMovimientos", LP.t("ayuda.invMovimientos.t")]]));
+    var S = LP.syncEntidad;
+    function arriving() {
+      return !!S && S.movementsPending();
+    }
     function paint() {
+      var partial = arriving();
       var r = D.movimientos()
         .filter(function (m) {
+          if (partial && m.tipo === "saldo") return false; // it still stands for the ones that are on their way
           var d = U.dateKey(m.fecha);
           if (fm.tipo && m.tipo !== fm.tipo) return false;
           if (fm.desde && d < fm.desde) return false;
@@ -679,7 +686,8 @@
             ]
           : null
       );
-      if (!r.length)
+      el.querySelector("#im-tabla").hidden = partial && !r.length;
+      if (!r.length && !partial)
         el.querySelector("#im-tabla").replaceChildren(
           C.emptyListing(
             !!(fm.q || fm.tipo || fm.desde || fm.hasta),
@@ -695,6 +703,32 @@
             }
           )
         );
+    }
+    /** Opening the company leaves this list for when someone looks at it: it arrives newest first, page by page. */
+    function bring() {
+      var state = el.querySelector("#im-carga"),
+        line = dom("p", { class: "sub mt" }, LP.t("inv.movCargando"));
+      state.replaceChildren(line);
+      S.loadMovements(function (n) {
+        line.textContent = LP.t("sy.hist.progreso", { n: n.toLocaleString(LP.i18n.idioma()) });
+        if (el.isConnected) paint();
+      }).then(
+        function () {
+          state.replaceChildren();
+        },
+        function (e) {
+          state.replaceChildren(
+            dom(
+              "div",
+              { class: "aviso-caja aviso mt" },
+              IC.alerta,
+              dom("span", { class: "crece" }, LP.t("inv.movError") + " " + e.message),
+              dom("button", { type: "button", class: "btn btn-chico", "data-mov-reintentar": "" }, LP.t("imp.p"))
+            )
+          );
+          state.querySelector("button").onclick = bring;
+        }
+      );
     }
     el.querySelector("#im-q").addEventListener(
       "input",
@@ -717,6 +751,7 @@
       paint();
     });
     paint();
+    if (arriving()) bring();
   }
 
   /* ---------------- Faltantes ---------------- */

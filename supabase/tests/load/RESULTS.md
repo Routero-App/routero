@@ -565,3 +565,30 @@ per row, the second with other people and the order of the versions swapped.
 * **Not measured:** typing the password. Its cost is Supabase Auth's own hashing, which our code can't make cheaper; people who already
   have a session don't pay it.
 * The live updates' socket was refused by the local stack in all of these runs, before and after, so they are not part of the numbers.
+
+
+---
+
+# Phase 7: the first read without stock movements, and the driver's read (27 Dec 2026, local)
+
+**Every number was MEASURED on one machine (4 vCPU)**, PostgreSQL 16, the seed of steps 1 and 2 of the README. Migrations `20261227160000`
+and `20261227160100`.
+
+| Whole first read | Rows' pages | JSON | Compressed | Server time |
+|---|---|---|---|---|
+| 20,000 sales, owner | 33 → 19 | 40.4 → 26.7 MB | 6.9 → 3.8 MB | 2.7 → 2.3 s |
+| 20,000 sales, seller | 16 → 2 | 14.8 → 1.1 MB | 3.3 → 0.16 MB | 1.0 → 0.13 s |
+| 20,000 sales, driver | 4 → 4 | 5.0 → 5.0 MB | 0.7 → 0.7 MB | 0.4 → 0.4 s |
+| 2,000 sales, owner | 4 → 3 | 4.2 → 2.8 MB | 0.66 → 0.37 MB | 0.19 → 0.16 s |
+
+| Incremental read with something new, median of 7 | Before | After |
+|---|---|---|
+| Driver, 2,000 sales | 10.9 ms | 5.1 ms |
+| Driver, 20,000 sales | 40.1 ms | 5.0 ms |
+| Driver, 100,000 sales | 61.1 ms | 3.4 ms |
+| Seller, any size | 1 to 2 ms | 2 to 3 ms |
+
+**Same answers for the driver:** 648 reads compared between the old and the new function (every driver of five companies; as a plain driver, one who
+also sees their own sales and one who also edits routes; random cursors and page sizes, and reads of given rows), 73,181 rows, 0 differences.
+
+* The people-at-once runs of phase 6 were not repeated: each opening now asks the server for less, so they should improve; that is an inference, not a measurement.

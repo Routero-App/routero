@@ -494,7 +494,7 @@ test("A product with a sale: borrarProducto returns false and queues nothing", a
   assert.equal(m.D.movimientos().length, nMoves, "los movimientos siguen");
 });
 
-test("An opening balance counts as history: the presentation can't be deleted", async function () {
+test("An opening balance with movements from before the cut-off counts as history: the presentation can't be deleted", async function () {
   var m = await mundoSembrado();
   m.D.movimientos().push({
     id: "saldo-1",
@@ -503,6 +503,8 @@ test("An opening balance counts as history: the presentation can't be deleted", 
     cajas: 5,
     fecha: "2026-01-01T00:00:00.000Z",
     remoto: true,
+    recientes: 0,
+    anteriores: 1, // what the server sends with the stock total: how many are older than the cut-off
   });
   assert.equal(m.D.variantWithSales(V2), true);
   assert.equal(m.D.borrarProducto(P1), false);

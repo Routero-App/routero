@@ -658,7 +658,7 @@ LP.datos = (function () {
         });
       }) ||
       db.movimientos.some(function (m) {
-        return m.varianteId === vid && m.tipo === "saldo";
+        return m.varianteId === vid && m.tipo === "saldo" && m.anteriores > 0;
       })
     );
   }
@@ -737,6 +737,12 @@ LP.datos = (function () {
      ------------------------------------------------------------------ */
   function movements() {
     return db.movimientos;
+  }
+  /** How many there are, counting the recent ones that an opening balance still stands for (04-entity-sync.js, loadMovements). */
+  function movementCount() {
+    return db.movimientos.reduce(function (n, m) {
+      return n + (m.recientes > 0 ? m.recientes + (m.anteriores > 0 ? 1 : 0) : 1);
+    }, 0);
   }
   /** Records a movement and updates the stock. cajas: + in, − out. */
   function moveInventory(vid, type, boxes, note, ref, extra) {
@@ -2297,6 +2303,7 @@ LP.datos = (function () {
     withoutListPrice: withoutListPrice,
     invalidate: invalidate,
     movimientos: movements,
+    movementCount: movementCount,
     recibirMercancia: receiveGoods,
     ajustarExistencia: adjustStock,
     devolucion: refund,

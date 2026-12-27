@@ -2,7 +2,8 @@
 
 Code: `js/04-entity-sync.js` (section "Compact first sync and older history"), server: `supabase/migrations/20261126000100_routero_sync_compacto.sql`
 (`routero_sync_compacto`), rewritten to cost the server a third by `20261226000200_routero_primera_lectura_mas_barata.sql` (same rows;
-numbers in `supabase/tests/load/RESULTS.md`, phase 6). Tests: `supabase/tests/test_compact_sync.sql`, `tests/test_compact_sync.js`,
+numbers in `supabase/tests/load/RESULTS.md`, phase 6) and changed by `20261227160000_routero_primera_lectura_sin_movimientos.sql`
+(the stock movements stay out of it, phase 7). Tests: `supabase/tests/test_compact_sync.sql`, `tests/test_compact_sync.js`,
 `tests/test_compact_sync_pg.js` (large history, prints the sizes), `tests/e2e_compact_sync.mts` (browser, simulated Supabase).
 
 ## Problem
@@ -21,8 +22,9 @@ page by page. In the load test a company with 2,709 sales needed 49 pages, ~12.7
   payment taken or voided on/after the cut-off, is on a stop that is still pending or changed after the snapshot revision, is on a route
   dated on/after the cut-off, or itself changed after the snapshot revision;
 - the routes and stops that matter now (dated on/after the cut-off, with a pending stop, or with a stop of a recent sale);
-- the stock movements created on/after the cut-off, and **one stock aggregate per variant** for every older movement
-  (sum of units, and whether stock was ever loaded). The app stores it as one movement of type `saldo` ("Opening balance").
+- **one stock total per variant**: the sum of every movement up to the snapshot, and whether stock was ever loaded, with the part from
+  before the cut-off apart. The app stores it as one movement of type `saldo` ("Opening balance"). The movements themselves do not
+  travel (next section).
 
 Visibility is exactly the one of `routero_cambios_desde` (membership, profile permissions, sales scope `propias_dia` / `propias` /
 `todas`, the driver's routes, costs). The window only removes rows. The SQL tests prove, for owner, dispatch, seller, two drivers and two
@@ -31,6 +33,22 @@ the 90-day first sync is a subset of it, that first sync + history equals it, an
 lines and payments. `test_compact_sync_pg.js` checks the same at the device level (compact + all the history = full read) for owner,
 driver, seller and dispatch. Reading is not gated by the subscription plan, exactly like `routero_cambios_desde` (a read-only company can still
 see and export its data); a test proves both paths return the same for a suspended plan.
+
+## Recent stock movements: only when a screen lists them
+
+The movements since the cut-off were more than a third of the rows of a large company, and only two places use them one by one:
+Inventory → Movements and the backup. `LP.syncEntidad.loadMovements(onAdvance)` brings them when one of the two is opened
+(`movementsPending()` says if they are missing): mode `movimientos`, **newest first**, so the first page already fills the first screens
+of the list while the rest arrives. While they are on their way the screen says how many have come and hides the opening balances, which
+still stand for them. If one page fails, the notice has a Retry button and it resumes at that page.
+
+Nothing else changes: the stock, "out of stock" / "never loaded" and "can this product be deleted?" come from the totals
+(`recientes`, `anteriores`, `unidades_anteriores` of each row). When the list is complete `settleBalances` leaves in each opening
+balance only what came before the cut-off, or removes it when there was nothing. "Load older history" brings the recent ones first.
+
+A movement is **already in the total** when its revision is `<= tope`. One exception: deleting a person's account clears `usuario_id` in
+their movements, which gives those rows a new revision; they are recognised because they have no person and were created before the
+snapshot (`momento`, the time of the first page).
 
 ## The "recent" window: 90 days (`DIAS_RECIENTES` in `04-entity-sync.js`)
 
@@ -59,7 +77,7 @@ highest ticket/receipt among the sales the person can see, so provisional number
 The first page fixes `tope` (the company's `routero_senal.revision` at that moment) and `corte` (company's today − 90 days); the client
 sends both back on every page. When the last page is applied the cursor becomes `tope` and the normal `routero_cambios_desde(tope)`
 continues. Anything that changed after `tope` (new rows, updates, tombstones) arrives that way; rows sent by both are applied twice
-idempotently. The stock aggregate only counts movements with `revision <= tope`, so a movement written later is counted once. The page
+idempotently. The stock total only counts movements with `revision <= tope`, so a movement written later is counted once. The page
 state lives in memory with its rows (`cola().compacto[empresa|usuario]`): an interrupted first sync resumes from the same page of the
 same snapshot while the tab is open; the incremental read does not start before the hand-over. Nothing is kept on the device (online-only
 app, Dec 3 2026): every opening of the company starts a new first sync, and `LP.syncEntidad.abrir()` rejects — the login screen stays —
@@ -79,7 +97,7 @@ deleted), the route and sale tombstones keep the driver scoping. `routero_privat
 
 A device uses the compact path only if it never received a server row for that company and person. A device that already has server
 rows and goes back to revision 0 (profile change, invalid cursor) keeps the full read; older movements already counted in an opening
-balance (`created < corte` and `revision <= tope`) only join the movement list (`cubiertoPorSaldo`), so stock is never doubled. A full
+balance (`revision <= tope`) only join the movement list (`cubiertoPorSaldo`), so stock is never doubled. A full
 read from 0 that completes also completes the history (the opening balance rows leave the list).
 
 ## An old sale that changes after the first sync (mode `ventas`)
@@ -123,6 +141,8 @@ incremental read after the hand-over has the same limitation for a variant creat
 movements. `test_compact_sync_pg.js` compares stock with the server for that reason.
 
 ## Measured (local PostgreSQL 16, `test_compact_sync_pg.js`, 3,000 sales over 2 years, 9,000 lines, 3,000 payments, ~12,000 movements)
+
+Run of 2026-11-27, before the movements left the first sync. Since then the "compact first sync" row is smaller: `phase 7` of RESULTS.md.
 
 |                                                   | bytes downloaded | requests | server time (inside PostgreSQL) | sales on the device |
 | ------------------------------------------------- | ---------------- | -------- | ------------------------------- | ------------------- |

@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 27 2026, package check, screen-error notice and outage alert (last row of "Done"). Before that, the same day, fifth batch (nine ideas, section "Fifth batch" below). Before that, Dec 26 (night): everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 27 2026, faster opening of large companies (section "Large companies open faster" below), on `test`. Before that, the same day, package check, screen-error notice and outage alert (last row of "Done"). Before that, the same day, fifth batch (nine ideas, section "Fifth batch" below). Before that, Dec 26 (night): everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -251,7 +251,7 @@ it already did when editing one. Left as it is on purpose: Enter does nothing in
 **Idea 4, compared** (minified and compressed): GSAP 3.15.1, 27.7 KB, free also for commercial use but under its own license, not open source;
 Motion 15.0.3, 31.0 KB or 3.3 KB in its mini version, MIT; Anime.js 5.1.0, 14.5 KB, MIT. If a real need appears one day: Motion mini.
 
-**Not applied, for when it hurts:** (a) the driver's sync reads a whole year of routes each time (59 ms today); (b) a company with 20,000
+**Not applied, for when it hurts** ((a) and most of (b) done on Dec 27, section "Large companies open faster"): (a) the driver's sync reads a whole year of routes each time (59 ms today); (b) a company with 20,000
 sales still waits about 13 s on a slow phone the first time it opens: going lower means loading old sales later, a change of
 architecture; (c) Payments drew every debtor without pages (done on Dec 26: pages of 40). Not tested: a real phone, Safari, and the hosted server.
 
@@ -412,6 +412,33 @@ The visual group passes again: 133 screens and dialogs at four sizes, and the re
   save. Now it offers one kind (`payableTogether` in `01-store.js`): from a ticket, its kind; otherwise the real ones, and the sample ones
   only when no real one is owed. Payments already recorded are not touched. It happened only without an account and with a catalog like the
   tests' one: in a signed-in company the sample tickets belong to sample customers.
+
+## Large companies open faster (Dec 27 2026)
+
+On `test`, **not on `prod`**. Notion task 34. Two migrations, applied on no hosted project yet: `20261227160000` and `20261227160100`.
+**At the next publish both go in before the app** (the new app needs the first one; the app that is live today works with both, except
+that Inventory → Movements lacks the last 90 days until the page is reloaded). Until `routero-pruebas` has `20261227160000`, the preview
+of `test` shows wrong stock figures: the server still sends the movements apart and the new app takes them as already added up.
+
+Same method as the fourth batch (real app in Chrome, local PostgreSQL, processor 4 times slower, 120 ms per request), old and new code on
+the same machine. The company has 20,000 sales, except the small one (2,000):
+
+| Sign in until the first screen | Before | Now   | Download, compressed |
+| ------------------------------ | ------ | ----- | -------------------- |
+| Owner                          | 15.1 s | 7.6 s | 6.9 → 3.8 MB         |
+| Seller                         | 5.2 s  | 1.6 s | 3.3 → 0.16 MB        |
+| Driver                         | 2.5 s  | 2.5 s | 0.7 MB, the same     |
+| Owner, small company           | 2.2 s  | 1.8 s | 0.66 → 0.37 MB       |
+
+- **Stock movements wait until someone lists them** (Inventory → Movements, or the backup). The stock itself always arrives complete, as
+  one total per presentation. The list shows its newest rows in 0.3 s and fills up while you look (`COMPACT_SYNC.md`).
+- **Payments are found by an index, not one by one**: it alone was about 2.5 s of the owner's wait.
+- **A driver's update starts from what changed**, not from a year of routes: 40 → 5 ms (20,000 sales) and 61 → 3 ms (100,000 sales) each time
+  a colleague saves something. 648 reads compared old against new, 73,181 rows, all identical.
+- **Bug fixed on the way:** when a person's account was deleted, their old stock movements came back as new and an open app counted them twice.
+- **What is left of the owner's 7.6 s** is the last 90 days of sales with their lines (18 of 20 pages), which Home and Reports use. Going
+  lower means those screens would wait or show less, so it is a product decision, not a fix.
+- **Not tested:** a real phone, Safari, the hosted server.
 
 ## Waiting for a signal (not done before it)
 

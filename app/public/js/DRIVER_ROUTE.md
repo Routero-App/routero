@@ -43,7 +43,9 @@ Validation: `node app/tests/test_driver_route.js` (real render with simulated da
 
 When marking delivered, the status, the receiver's name and the new signature are applied in memory together with the stop's operation, which goes out to the server right away. If the network drops, the operation keeps its identifier and is sent when it comes back (as long as the tab stays open).
 
-The evidence belongs to `venta.entrega` (`firma`, `firmaNombre`, `recibidoPor`, `entregadoEn`); it doesn't replace the sale's signature or the receipt's. After syncing, another authorized device receives the evidence in the stop's data and can open **View delivery signature / Ver firma de entrega**. Confirming without a new signature keeps the previous one; the signature stays optional.
+The evidence belongs to `venta.entrega` (`firma`, `firmaNombre`, `recibidoPor`, `entregadoEn`); it doesn't replace the sale's signature.
+On the receipt (preview, print and share) it fills the blank signature space of a delivered ticket whose sale was not signed; it doesn't print if the company
+turned off the signature line or deliveries. After syncing, another authorized device receives the evidence in the stop's data and can open **View delivery signature / Ver firma de entrega**. Confirming without a new signature keeps the previous one; the signature stays optional.
 
 The server checks the stop's version, the permission and the driver's route, the company and the subscription status. Repeating the same `op_id` returns the previous answer. Older clients that send only the status keep the existing evidence. A conflict is kept for review in the queue, without overwriting the remote version.
 

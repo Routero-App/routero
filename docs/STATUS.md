@@ -458,6 +458,10 @@ Later the same day: the sample products in the screenshots got their own drawing
 solution opens with an example ticket (`slip` in its record), and the whole Spanish site says "tú". Matias chose to
 answer customers by name, so Get started, Demo and Contact speak in his first person. Nothing of this batch is on `prod`.
 
+Matias also said yes (Dec 27) to printing the customer's delivery signature: on a delivered ticket whose sale was not signed, it fills the
+receipt's blank signature space on screen, printed and shared (`receipt.js`, block 14). Signatures are now saved trimmed to the strokes,
+because the empty canvas around them made the printed lines thinner than one thermal dot; one saved before Dec 27 still prints small.
+
 Kept on purpose: the two palettes, no JavaScript, no component library, the road, the receipt. Not automated: nothing new was turned on.
 
 ## Waiting for a signal (not done before it)

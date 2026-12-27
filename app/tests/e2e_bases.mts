@@ -287,6 +287,47 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(await pg.locator(".modal-capa img").getAttribute("src"), evidence.firma);
   assert.ok((await pg.locator(".modal-capa").last().innerText()).includes("Demo Receiver"));
   await pg.locator(".modal-capa").last().locator('[data-boton="0"]').click();
+
+  const onReceipt = await pg.evaluate(async (id) => {
+    const size = async (src: string) => {
+      const im = new Image();
+      im.src = src;
+      await im.decode();
+      return [im.naturalWidth, im.naturalHeight];
+    };
+    const v = LP.datos.venta(id),
+      atSale = v.firma,
+      atDelivery = v.entrega.firma;
+    v.firma = null;
+    const images = (doc: any) =>
+      doc.lineas.filter((l: any) => l.tipo === "imagen" && !l.etiqueta).map((l: any) => l.src);
+    const prepared = LP.impresion.preparar({ tipo: "venta", id });
+    const result: any = { images: images(prepared), size: await size(atDelivery) };
+    // passes the format check and cannot be drawn
+    v.entrega.firma = "data:image/png;base64,iVBORw0KGgoAAAAA";
+    const damaged = LP.impresion.preparar({ tipo: "venta", id });
+    result.damaged = images(damaged).length;
+    result.shared = (await LP.recibo.aLienzo(damaged.lineas, { puntos: 384, cols: 32 })).width;
+    const print = window.print;
+    result.printed = 0;
+    window.print = () => {
+      result.printed++;
+    };
+    result.ok = (await LP.systemPrinting.imprimir(damaged.lineas, damaged.cfg, "58")).ok;
+    window.print = print;
+    LP.systemPrinting.quitar();
+    v.firma = atSale;
+    v.entrega.firma = atDelivery;
+    return result;
+  }, deliveryId);
+  assert.deepEqual(onReceipt.images, [evidence.firma], "the delivery signature is on the receipt");
+  assert.deepEqual(onReceipt.size, [160, 80], "a small signature is saved trimmed, without the empty canvas");
+  assert.deepEqual(
+    [onReceipt.damaged, onReceipt.shared, onReceipt.ok, onReceipt.printed],
+    [1, 384, true, 1],
+    "a damaged signature stops neither sharing nor printing"
+  );
+  step("The delivery signature is on the receipt, trimmed; a damaged one stops neither sharing nor printing");
   await ctx.setOffline(false);
   step(
     "Delivery signature and receiver survive offline and a reload; viewer available without altering the sale signature"

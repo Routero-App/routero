@@ -175,7 +175,14 @@
    *   notas?: Texto,
    *   firma?: string|null,
    *   firmaNombre?: Texto,
-   *   entrega?: { fecha?: Fecha, camionId?: string }|null,
+   *   entrega?: {
+   *     fecha?: Fecha,
+   *     camionId?: string,
+   *     estado?: string,
+   *     recibidoPor?: Texto,
+   *     firma?: string|null,
+   *     firmaNombre?: Texto
+   *   }|null,
    *   [otro: string]: unknown
    * }} VentaRecibo
    */
@@ -680,6 +687,14 @@
       .replace(/'/g, "&#39;");
   }
 
+  /**
+   * @param {unknown} src
+   * @returns {src is string}
+   */
+  function isImage(src) {
+    return typeof src === "string" && /^data:image\//.test(src);
+  }
+
   // Short Linea constructors
   /**
    * @param {Texto} text
@@ -1148,14 +1163,20 @@
       add(T(TEXTS.notas + " " + txt(sale.notas).trim()));
     }
 
-    // 14. Signature: image (or space), line and "Customer signature"
-    var hasSignature = typeof sale.firma === "string" && sale.firma.indexOf("data:image/") === 0;
+    // 14. Signature: image (or space), line and "Customer signature". The one given at delivery only fills the blank
+    // space: it never replaces the sale's own, nor prints where the company turned the line off.
+    var delivery = sale.entrega || {};
+    var hasSignature = isImage(sale.firma);
+    var signedAtDelivery =
+      !hasSignature && delivery.estado === "entregado" && persMod.entregas !== false && isImage(delivery.firma);
     if ((hasSignature || imp.mostrarFirma !== false) && opts("firma")) {
+      var signature = signedAtDelivery ? delivery.firma : sale.firma;
+      var signer = signedAtDelivery ? delivery.firmaNombre || delivery.recibidoPor : sale.firmaNombre;
       add(E(1));
-      if (hasSignature) add({ tipo: "imagen", src: sale.firma, altoPx: SETTINGS.altoFirmaPx });
+      if (isImage(signature)) add({ tipo: "imagen", src: signature, altoPx: SETTINGS.altoFirmaPx });
       else add(E(3));
       add(R("_"));
-      add(T(TEXTS.firmaCliente + (sale.firmaNombre ? ": " + sale.firmaNombre : ""), "cen"));
+      add(T(TEXTS.firmaCliente + (signer ? ": " + signer : ""), "cen"));
     }
     add(E(1));
     // 15–16. Pies centrados
@@ -1497,7 +1518,7 @@
         return;
       }
       if (type === "imagen") {
-        if (typeof l.src === "string" && /^data:image\//.test(l.src)) {
+        if (isImage(l.src)) {
           out.push({
             tipo: "imagen",
             src: l.src,
@@ -1643,7 +1664,7 @@
       m.margen +
       "px;text-align:center;overflow:hidden}" +
       s +
-      " .img img{display:inline-block;vertical-align:top;max-width:100%}" +
+      " .img img{display:inline-block;vertical-align:top;max-width:100%;object-fit:contain}" +
       s +
       " .salto{height:0;break-after:page;page-break-after:always}" +
       s +
@@ -1912,14 +1933,20 @@
     cx.fillStyle = "#fff";
     cx.fillRect(0, 0, canvas.width, canvas.height);
     cx.textBaseline = "middle";
-    /** @param {string} src @returns {Promise<HTMLImageElement>} */
+    /**
+     * A damaged picture leaves its space blank, as when printing: it must not stop the receipt from being shared.
+     * @param {string} src
+     * @returns {Promise<HTMLImageElement|null>}
+     */
     function load(src) {
-      return new Promise(function (ok, bad) {
+      return new Promise(function (ok) {
         var im = new Image();
         im.onload = function () {
           ok(im);
         };
-        im.onerror = bad;
+        im.onerror = function () {
+          ok(null);
+        };
         im.src = src;
       });
     }
@@ -1931,9 +1958,13 @@
       var y = m.margen;
       rens.forEach(function (r, i) {
         if (r.tipo === "imagen") {
-          var im = /** @type {HTMLImageElement} */ (images[i]);
-          var w = Math.min(m.area, (im.naturalWidth / im.naturalHeight) * r.altoPx);
-          cx.drawImage(im, (m.puntos - w) / 2, y, w, r.altoPx);
+          var im = images[i];
+          if (im) {
+            var scale = Math.min(m.area / im.naturalWidth, r.altoPx / im.naturalHeight);
+            var w = im.naturalWidth * scale,
+              hi = im.naturalHeight * scale;
+            cx.drawImage(im, (m.puntos - w) / 2, y + (r.altoPx - hi) / 2, w, hi);
+          }
           y += r.altoPx;
           return;
         }

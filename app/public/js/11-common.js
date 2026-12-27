@@ -706,7 +706,8 @@ LP.comun = (function () {
   /**
    * Large canvas for signing with a finger.
    * op = { titulo, nombre, alConfirmar(dataURL, nombre) }
-   * Saved as a small PNG (max 400 px wide) in black and white.
+   * Saved as a small black and white PNG, trimmed to the strokes: with the empty canvas around it, the receipt printed
+   * lines thinner than one dot of the thermal head. Max 400 × 1200 px, the server's limit.
    */
   function signature(op) {
     op = op || {};
@@ -763,8 +764,16 @@ LP.comun = (function () {
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, r.width, r.height);
     }
+    var ink = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    function mark(p) {
+      ink.x0 = Math.min(ink.x0, p.x);
+      ink.y0 = Math.min(ink.y0, p.y);
+      ink.x1 = Math.max(ink.x1, p.x);
+      ink.y1 = Math.max(ink.y1, p.y);
+    }
     function clear() {
       strokes = 0;
+      ink = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
       adjust();
     }
     var drawing = false,
@@ -777,6 +786,7 @@ LP.comun = (function () {
       ev.preventDefault();
       drawing = true;
       last = pos(ev);
+      mark(last);
       strokes++;
       try {
         cv.setPointerCapture(ev.pointerId);
@@ -792,6 +802,7 @@ LP.comun = (function () {
       if (!drawing) return;
       ev.preventDefault();
       var p = pos(ev);
+      mark(p);
       ctx.beginPath();
       ctx.moveTo(last.x, last.y);
       ctx.lineTo(p.x, p.y);
@@ -804,16 +815,28 @@ LP.comun = (function () {
       });
     });
     function exportIt() {
-      var r = cv.getBoundingClientRect();
-      var width = Math.min(400, Math.round(r.width)),
-        height = Math.round((width * r.height) / r.width);
+      var r = cv.getBoundingClientRect(),
+        dpr = cv.width / r.width,
+        margin = 8;
+      // the minimum keeps a dot or a short initial from being blown up to the full height of the receipt's space
+      function side(from, to, min, max) {
+        var a = Math.max(0, from - margin),
+          b = Math.min(max, to + margin),
+          size = Math.min(max, Math.max(min, b - a));
+        return { from: Math.max(0, Math.min(max - size, (a + b - size) / 2)), size: size };
+      }
+      var h = side(ink.x0, ink.x1, 160, r.width),
+        v = side(ink.y0, ink.y1, 80, r.height);
+      var scale = Math.min(dpr, 400 / h.size, 1200 / v.size);
+      var width = Math.max(1, Math.round(h.size * scale)),
+        height = Math.max(1, Math.round(v.size * scale));
       var c2 = document.createElement("canvas");
       c2.width = width;
       c2.height = height;
       var x = c2.getContext("2d");
       x.fillStyle = "#fff";
       x.fillRect(0, 0, width, height);
-      x.drawImage(cv, 0, 0, width, height);
+      x.drawImage(cv, h.from * dpr, v.from * dpr, h.size * dpr, v.size * dpr, 0, 0, width, height);
       return c2.toDataURL("image/png");
     }
     setTimeout(adjust, 30);

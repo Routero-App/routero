@@ -447,6 +447,50 @@ check(
     cierto(h.indexOf("javascript:") < 0, "src peligroso en HTML");
   }
 );
+check("delivery signature: takes the blank space, never the sale's own signature nor a line turned off", function () {
+  var AT_SALE = "data:image/png;base64,iVBORw0KGgoSALE",
+    AT_DELIVERY = "data:image/png;base64,iVBORw0KGgoDELIVERY";
+  /**
+   * @param {Record<string, unknown>} [entrega]
+   * @param {Record<string, unknown>} [extra]
+   * @param {ReturnType<typeof conf>} [config]
+   */
+  function receipt(entrega, extra, config) {
+    var delivery = Object.assign(
+      { fecha: "2026-11-13", estado: "entregado", recibidoPor: "Leo", firma: AT_DELIVERY, firmaNombre: "Luis" },
+      entrega
+    );
+    var L = R.lineasVenta(sale(Object.assign({ entrega: delivery }, extra)), { config: config || CONFIG, pagos: [] });
+    return {
+      images: L.filter(function (l) {
+        return l.tipo === "imagen";
+      }).map(function (l) {
+        return l.src;
+      }),
+      text: textOf(L, 42),
+    };
+  }
+  var signed = receipt();
+  igual(signed.images.join(), AT_DELIVERY, "the delivery signature is printed");
+  cierto(signed.text.indexOf("Firma del cliente: Luis") >= 0);
+  cierto(receipt({ firmaNombre: "" }).text.indexOf("Firma del cliente: Leo") >= 0, "without a signer, the receiver");
+
+  var both = receipt({}, { firma: AT_SALE, firmaNombre: "José" });
+  igual(both.images.join(), AT_SALE, "the sale's own signature stays");
+  cierto(both.text.indexOf("Firma del cliente: José") >= 0);
+
+  var blank = receipt({ firma: undefined, firmaNombre: undefined });
+  igual(blank.images.length, 0);
+  cierto(/Firma del cliente\s*$/m.test(blank.text), "without a signature the blank line stays, with no name");
+  igual(receipt({ firma: "javascript:alert(1)" }).images.length, 0, "only images");
+  igual(receipt({ estado: "pendiente" }).images.length, 0, "a delivery that was undone does not print its signature");
+
+  igual(receipt({}, {}, conf({ mostrarFirma: false })).images.length, 0, "signature line turned off");
+  var noDeliveries = Object.assign({}, CONFIG, { personalizacion: { modulos: { entregas: false } } });
+  igual(receipt({}, {}, noDeliveries).images.length, 0, "deliveries turned off");
+  var noSpace = Object.assign({}, CONFIG, { personalizacion: { recibo: { firma: false } } });
+  igual(receipt({}, {}, noSpace).images.length, 0, "signature space turned off");
+});
 
 /* ---------------- Otros documentos ---------------- */
 function samplePayment() {

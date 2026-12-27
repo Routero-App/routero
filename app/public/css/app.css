@@ -253,8 +253,9 @@ body.listo .cargando {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
+  margin: -3px; /* takes the room of a 38px button, so the company name keeps its width */
   border-radius: var(--r2);
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.05);
@@ -1108,6 +1109,10 @@ a.dash-kpi:hover {
 }
 .dash-agenda-fila .nombre-fila {
   min-height: 0;
+  /* 44px tap target without making the row taller: it reaches over the row's padding and the line below the name */
+  position: relative;
+  padding: 10px 0 14px;
+  margin: -10px 0 -14px;
   line-height: 1.3;
   text-decoration: none;
   color: var(--texto);
@@ -3032,14 +3037,10 @@ button.fila-lista {
   .encabezado .acciones-encabezado .btn,
   .encabezado .acciones-encabezado .btn-grande,
   .encabezado .acciones-encabezado .btn-chico {
-    min-height: 42px;
-    height: 42px;
+    min-height: var(--enc-ctrl-h);
+    height: var(--enc-ctrl-h);
     padding: 0 12px;
     font-size: 0.875rem;
-  }
-  .btn-mostrar-barra {
-    width: 42px;
-    height: 42px;
   }
   .contenido {
     padding: 14px 12px 24px;
@@ -3513,7 +3514,7 @@ button.fila-lista {
   }
 }
 /* every label in a pack card is as tall as one with a "?" button, so all the inputs of a row line up (tester, Dec 10) */
-.var-tarjeta .campo > label,
+.var-tarjeta .campo > label:not(.casilla-celda),
 .var-tarjeta .campo > .etiqueta,
 .var-tarjeta .etiqueta-ayuda {
   min-height: 26px;
@@ -4171,13 +4172,18 @@ body:has(.barra-prueba) .chip-estado.info {
   align-items: center;
   gap: 4px;
 }
+/* The button is the 44px tap target; the circle people see is ::before, and the negative margin leaves the button the circle's room. */
 .btn-ayuda {
+  --circulo: 26px;
+  --sobra: calc((44px - var(--circulo)) / 2);
   position: relative;
+  isolation: isolate;
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--sobra));
   padding: 0;
-  border: 1px solid var(--borde);
+  border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--texto-2);
@@ -4190,10 +4196,15 @@ body:has(.barra-prueba) .chip-estado.info {
 .btn-ayuda::before {
   content: "";
   position: absolute;
-  inset: -9px; /* 44px tap target */
+  inset: var(--sobra);
+  z-index: -1;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
 }
 .btn-ayuda:hover {
   color: var(--texto);
+}
+.btn-ayuda:hover::before {
   border-color: var(--texto-2);
 }
 .campo > .btn-ayuda {
@@ -4366,14 +4377,14 @@ body:has(.barra-prueba) .chip-estado.info {
   gap: 8px;
 }
 .btn-ayuda-seccion {
-  width: 24px;
-  height: 24px;
+  --circulo: 24px;
   font-size: 0.72rem;
+}
+.btn-ayuda-seccion::before {
   background: var(--sup-2, transparent);
 }
 .btn-ayuda-panel {
-  width: 22px;
-  height: 22px;
+  --circulo: 22px;
   font-size: 0.7rem;
 }
 .btn-ayuda-seccion:hover,
@@ -4381,6 +4392,11 @@ body:has(.barra-prueba) .chip-estado.info {
 .btn-ayuda-panel:hover,
 .btn-ayuda-panel[aria-expanded="true"] {
   color: var(--acento-osc, var(--acento));
+}
+.btn-ayuda-seccion:hover::before,
+.btn-ayuda-seccion[aria-expanded="true"]::before,
+.btn-ayuda-panel:hover::before,
+.btn-ayuda-panel[aria-expanded="true"]::before {
   border-color: var(--acento);
   background: var(--acento-suave);
 }

@@ -16,7 +16,7 @@
          - 0 console errors
     3. (only at 1194) the user's requirements end to end: new customer with address and phone, new product with sizes × flavors,
        inventory (receive), sale → sale receipt, payment → payment receipt, deliveries, 3″/4″ preview + Star PassPRNT URL,
-       persistence after reload.
+       nothing left on the device after a reload.
   Exits with a code != 0 if anything fails. The detail is left in tests/screenshots/rev_resultado.json.
 */
 import fs from "node:fs";
@@ -166,7 +166,7 @@ class Revision {
     await r.ctx.addInitScript(
       SEMILLA_REAL +
         LANGUAGE_ES +
-        "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
+        "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
     );
     await photoPaths(r.ctx);
     r.pg = await r.ctx.newPage();
@@ -330,7 +330,9 @@ class Revision {
       await pg.click("button[data-a=pago]");
       await pg.waitForSelector(".modal [data-monto=saldo]");
       await this.revisar("venta-registrar-pago");
-      await this.modal().locator("[data-monto=saldo]").click();
+      // this customer also owes a sample ticket, and one payment can't mix sample and real tickets: only this sale is paid
+      const balance = await this.ev((id) => LP.datos.saldoVenta(LP.datos.venta(id)), vid);
+      await pg.fill("#rp-monto", (balance / 100).toFixed(2));
       await this.botonModal("Guardar pago");
       await pg.waitForSelector(".modal #vp-papel");
       await this.revisar("recibo-pago");
@@ -446,16 +448,13 @@ class Revision {
     });
 
     await this.paso("config-impresora", async () => {
-      await this.ir("config");
-      await this.ev(() => document.getElementById("sec-impresora")!.scrollIntoView());
+      await this.ir("config/impresora");
+      await pg.waitForSelector("#sec-impresora");
       await this.revisar("config-impresora");
-      const g = pg.locator("#sec-impresora button[data-a=guia]");
-      if (await g.count()) {
-        await g.first().click();
-        await pg.waitForTimeout(300);
-        await this.revisar("config-guia-passprnt");
-        await this.ev(() => LP.ui.closeModals());
-      }
+      await pg.locator("#sec-impresora button[data-a=guia]").click();
+      await pg.waitForTimeout(300);
+      await this.revisar("config-guia-passprnt");
+      await this.ev(() => LP.ui.closeModals());
     });
 
     // --- Menu on a phone ---
@@ -533,7 +532,7 @@ class Revision {
     await pg.waitForTimeout(300);
     await this.modal().locator("[data-id]").first().click();
     await pg.waitForTimeout(200);
-    await pg.fill("#pos-q", "Refresco QA");
+    await pg.fill("#pos-q", "Refresco QA 12 oz Limón"); // the pack that was received above: the list has one row per pack
     await pg.waitForTimeout(300);
     await pg.locator(".renglon-var", { hasText: "Refresco QA" }).first().click();
     await pg.waitForTimeout(200);
@@ -653,24 +652,18 @@ class Revision {
       const e = await this.ev((id) => LP.datos.venta(id).entrega, v.id);
       this.comprobar(e.estado === "entregado" && e.camionId === "CAM-2", "asignada al Camión 2 y marcada Entregado");
     }
-    // 6) Persistence after reload
-    await pg.waitForFunction(() => LP.datos.estado() === "guardado", undefined, { timeout: 6000 });
-    const count = () => [
-      LP.datos.clientes().length,
-      LP.datos.productos().length,
-      LP.datos.ventas().length,
-      LP.datos.pagos().length,
-      LP.datos.movimientos().length,
-      LP.datos.config().numeracion.proximoTicket,
-    ];
-    const before = await this.ev(count);
+    // 6) Nothing stays on the device: without an account, a reload starts over (online only, decided Dec 3 2026)
     await pg.reload();
     await pg.waitForSelector("body.listo", { timeout: 15000 });
-    const after = await this.ev(count);
-    const ex2 = vid ? await this.ev((v) => LP.datos.variante(v).variante.existencias, vid) : null;
+    const left = await this.ev(async () => ({
+      ventas: LP.datos.ventas().length,
+      clienteQA: LP.datos.clientes().filter((c: any) => c.nombre === "Revisión Deli QA").length,
+      bases: (await indexedDB.databases()).length,
+      local: localStorage.length,
+    }));
     this.comprobar(
-      JSON.stringify(before) === JSON.stringify(after) && ex2 === 21,
-      `después de recargar todo sigue igual ${repr(after)} (motor ${await this.ev(() => LP.datos.motor())})`
+      Object.values(left).every((n) => n === 0),
+      `después de recargar no queda nada en el dispositivo ${repr(left)}`
     );
     const cons = [...this.erroresConsola];
     this.comprobar(!cons.length, `0 errores de consola en el recorrido funcional ${repr(cons.slice(0, 3))}`);

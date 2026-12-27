@@ -398,6 +398,19 @@ a customer cancels; California's cancellation rules for everyone; he works alone
 again if the company grows past 3 people); yes to a new Android version with the new sign-up. The lawyer's review before the first charge
 is still pending.
 
+## Nightly visual check (Dec 27 2026)
+
+The visual group passes again: 133 screens and dialogs at four sizes, and the receipts.
+
+- **Fixed in the app, targets under 44 px:** the "?" help buttons (38 to 42 px of real tap area), the customer names in Home's lists (20),
+  the phone's header buttons and menu button (42), the button that hides the menu (38), the Settings menu (42) and the "Active" box of a
+  pack (26: a rule that lines up the labels had shrunk it since Dec 10). The screens keep their layout.
+- **Fixed in the check, steps older than the app:** the printer step opens its own section; the receipt preview loads the dictionaries;
+  the payment step pays one ticket; the inventory step sells the pack it received; and "still there after a reload" became "nothing left on
+  the device", which is what the app does since Dec 3. The 44 px rule and the rest of the assertions are the same.
+- **Seen, not changed:** when a customer owes a sample ticket and a real one, "Record payment" splits the full balance between both and
+  then refuses to save it ("Do not mix test tickets with real tickets").
+
 ## Waiting for a signal (not done before it)
 
 | Prompt                    | Signal that triggers it                                                                                           |

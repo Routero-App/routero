@@ -162,9 +162,9 @@ async function main(): Promise<void> {
     testVp,
     '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#F7F9FB">' +
       '<div id="caja" style="box-sizing:border-box;width:360px;margin:15px;padding:12px;background:#fff"></div>' +
-      '<script src="file://' +
-      path.join(ROOT, "public", "js", "receipt.js") +
-      '"></script>' +
+      ["03-i18n.js", "i18n/en.js", "i18n/es.js", "receipt.js"] // receipt.js takes its texts from the dictionaries
+        .map((f) => `<script src="file://${path.join(ROOT, "public", "js", f)}"></script>`)
+        .join("") +
       "<script>window.LINEAS=" +
       JSON.stringify(docs["venta_pagada_firma_3"].lineas) +
       ";" +

@@ -317,6 +317,9 @@ method: `supabase/tests/load/RESULTS.md`, phases 4 and 5.
 
 ## Fifth batch (Dec 27 2026, nine ideas)
 
+**Published to `prod` as `15419a5`** (Dec 27) on Matías's card ("Publish if checks pass"), with migrations `20261227000100` and
+`20261227000200` on `routero-produccion`. Edge Functions not deployed (billing is off). `routero-pruebas` has neither migration yet.
+
 One night, one session; only what earlier batches had not done. A reviewer who had not written the code read the whole change before
 publishing: 9 findings, the two that could lose a person's work fixed with a test each.
 

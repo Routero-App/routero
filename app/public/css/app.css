@@ -4086,6 +4086,25 @@ button.fila-lista {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* The bar already says that nothing is saved: the "local mode" chip would say it twice. Being offline still shows. */
+body:has(.barra-prueba) .chip-estado.info {
+  display: none;
+}
+/* On a phone the products have to be in sight without scrolling: the first receipt is what the trial is for. */
+@media (max-width: 743px) {
+  .barra-prueba {
+    margin: 8px 12px 0;
+    padding: 8px 12px;
+  }
+  .barra-prueba p {
+    flex-basis: 100%;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .barra-prueba-acciones .btn {
+    padding-inline: 12px;
+  }
+}
 
 .lg-invitacion-acciones {
   display: flex;

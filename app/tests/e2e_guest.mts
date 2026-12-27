@@ -36,7 +36,7 @@ async function nameCompany(pg: Page, name: string): Promise<void> {
   await pg.click("#prueba-nombre");
   await pg.fill("#prueba-nombre-campo", name);
   await pg.getByRole("button", { name: "Put it on the receipt" }).click();
-  await expect(pg.locator("#prueba-nombre")).toHaveText("Change my company name");
+  await expect(pg.locator("#prueba-nombre")).toHaveText("Change company name");
 }
 /** What a person would do in Catalog, Customers and the Point of Sale, with the same functions those screens call. */
 async function ownWork(pg: Page): Promise<void> {

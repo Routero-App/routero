@@ -78,16 +78,16 @@ Bucket `routero-fotos`: private, 60 KB per file, only `image/webp|jpeg|png` (`20
 
 ## 5. Sensitive data
 
-| Data                                                  | Where                            | Protection                                                          |
-| ----------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------- |
-| Contact details of each distributor's customers       | `clientes.datos`                 | RLS per company + permission                                        |
-| Costs                                                 | `routero_private.costos`         | Only through a function, with `costos:ver`                          |
-| Invitee emails (there is no invitation token)         | `routero_private.invitaciones`   | Closed to the client                                                |
-| Legal evidence                                        | `legal_aceptaciones`             | Each person reads only their own                                    |
-| Account, email and IP fingerprints for the free trial | `routero_private.pruebas_usadas` | Closed even to `service_role`; the IP one is deleted after 180 days |
-| Stripe ids                                            | `routero_private.suscripciones`  | Closed to the client                                                |
-| Photos and signatures                                 | Storage `routero-fotos`          | Private bucket, no public URL                                       |
-| Accounts (email, password)                            | `auth.users` (Supabase Auth)     | Outside our schema                                                  |
+| Data                                                  | Where                            | Protection                                                                                                                                        |
+| ----------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contact details of each distributor's customers       | `clientes.datos`                 | RLS per company + permission                                                                                                                      |
+| Costs                                                 | `routero_private.costos`         | Only through a function, with `costos:ver`                                                                                                        |
+| Invitee emails (there is no invitation token)         | `routero_private.invitaciones`   | Closed to the client                                                                                                                              |
+| Legal evidence                                        | `legal_aceptaciones`             | Each person reads only their own                                                                                                                  |
+| Account, email and IP fingerprints for the free trial | `routero_private.pruebas_usadas` | Closed even to `service_role`; the IP one is deleted after 180 days                                                                               |
+| Stripe ids                                            | `routero_private.suscripciones`  | Closed to the client                                                                                                                              |
+| Photos and signatures                                 | Storage `routero-fotos`          | Private bucket, no public URL                                                                                                                     |
+| Accounts (email, password)                            | `auth.users` (Supabase Auth)     | Outside our schema. Two triggers of ours: legal acceptance at sign-up and `20261227000100` (a password set before confirming the email is erased) |
 
 ## 6. Access rules (summary)
 

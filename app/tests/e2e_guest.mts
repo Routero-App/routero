@@ -42,6 +42,9 @@ async function nameCompany(pg: Page, name: string): Promise<void> {
 async function ownWork(pg: Page): Promise<void> {
   await pg.evaluate(() => {
     const D = LP.datos;
+    const cfg = D.config();
+    cfg.impuestos = { ...cfg.impuestos, ivaActivo: true, ivaPct: 6 };
+    D.guardarConfig(cfg);
     const p = D.guardarProducto({
       nombre: "Limonada de la casa",
       categoria: "General",
@@ -75,6 +78,13 @@ async function ownWork(pg: Page): Promise<void> {
       monto: 1000,
       metodo: "Efectivo",
       aplicaciones: [{ ventaId: sale.id, ticket: sale.ticket, monto: 1000 }],
+    });
+    const paid = D.registrarVenta({ clienteId: c.id, lineas: [line(1)] }).venta;
+    D.registrarPago({
+      clienteId: c.id,
+      monto: paid.total,
+      metodo: "Efectivo",
+      aplicaciones: [{ ventaId: paid.id, ticket: paid.ticket, monto: paid.total }],
     });
     // and one receipt with a sample product, for the same customer: it can be tried, it is never real
     const sample = D.productos().find((x: any) => x.demo);
@@ -148,7 +158,7 @@ async function main(): Promise<void> {
   await pg.click("#lg-seguir");
   assert.equal(await pg.locator("#login").count(), 0);
   await expect(pg.locator("#prueba-guardar")).toBeFocused();
-  assert.equal(await pg.evaluate(() => LP.datos.ventas().filter((v: any) => !v.demo).length), 1);
+  assert.equal(await pg.evaluate(() => LP.datos.ventas().filter((v: any) => !v.demo).length), 2);
   step("Save my work opens sign-up; Keep trying goes back to the same work, with the focus where it was");
 
   await pg.click("#prueba-guardar");
@@ -156,7 +166,7 @@ async function main(): Promise<void> {
   const boxes = pg.locator("#login .legal-casillas input[type=checkbox]");
   for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check();
   await pg.click("#lg-crear-ok");
-  await expect(pg.locator("#login")).toContainText("your work is waiting here");
+  await expect(pg.locator("#login")).toContainText("your work stays here while this tab is open");
   assert.ok(
     !fake.llamadas.some((c) => JSON.stringify(c).includes("Tienda Esquina")),
     "the work does not travel with the email"
@@ -168,7 +178,7 @@ async function main(): Promise<void> {
   await pg.click("#lg-entrar");
   await expect(pg.locator("#lg-empresa")).toHaveValue("Bebidas Rivera");
   await pg.click("#lg-crear-ok");
-  await expect(pg.locator("#toasts, .toast").first()).toContainText("customers: 1, products: 1, sales: 1");
+  await expect(pg.locator("#toasts, .toast").first()).toContainText("customers: 1, products: 1, sales: 2");
   step(
     "The link, in another tab, chooses the password; back here, signing in creates the company with the name already written"
   );
@@ -180,8 +190,11 @@ async function main(): Promise<void> {
       company: "Bebidas Rivera",
       customers: ["Tienda Esquina"],
       products: ["Limonada de la casa"],
-      stock: 8,
-      sales: [[3000, 2000, false]],
+      stock: 7,
+      sales: [
+        [3180, 2180, false],
+        [1590, 0, false],
+      ],
       demo: false,
     },
     JSON.stringify(s)
@@ -193,11 +206,11 @@ async function main(): Promise<void> {
     await pg.evaluate(() => LP.datos.productos().every((p: any) => /^[0-9a-f-]{36}$/.test(p.id))),
     "new identifiers"
   );
-  step("Their customer, product, stock, sale and payment are in the company; the sample ones stayed behind");
+  step("Their customer, product, stock, taxed sales and payments are in the company; the sample ones stayed behind");
   await close();
 
   // ---- 3) the email of an account that already exists ----
-  {
+  for (const answer of ["Leave it out", "Add it"]) {
     const owner = { "duena@x.com": { clave: "clave de la duena", nombre: "Duena" } };
     const f = new FakeServer(
       owner,
@@ -219,6 +232,19 @@ async function main(): Promise<void> {
     assert.ok(!f.llamadas.some((c) => c[1].includes("/rest/")), "nothing was read or written in that account");
     step("Typing the email of an existing account joins nothing: it asks to sign in");
 
+    // the reset link opens in another tab of the same browser, which tells every tab: the trial stays where it was
+    const s = f.sesion("duena@x.com");
+    const other = await g.pg.context().newPage();
+    await other.goto(
+      `${URL_APP}#access_token=${s.access_token}&refresh_token=r1&expires_in=3600&expires_at=${Math.floor(Date.now() / 1000) + 3600}&token_type=bearer&type=recovery`
+    );
+    await expect(other.locator("#lg-k1")).toBeVisible();
+    await g.pg.waitForTimeout(300);
+    assert.equal(await g.pg.locator("#lg-k1").count(), 0, "the other tab's password screen does not cover the trial");
+    assert.equal(await g.pg.evaluate(() => LP.invitado.activo()), true);
+    await other.close();
+    step("Resetting the password in another tab leaves the trial alone");
+
     await g.pg.click("#lg-volver");
     await g.pg.fill("#lg-correo", "duena@x.com");
     await g.pg.fill("#lg-clave", "clave de la duena");
@@ -230,10 +256,22 @@ async function main(): Promise<void> {
     });
     await g.pg.click("#lg-entrar");
     const ask = g.pg.locator('[role="dialog"]', { hasText: "Empresa Viva already has data" });
-    await ask.getByRole("button", { name: "Leave it out" }).click();
+    await ask.getByRole("button", { name: answer }).click();
     const after = await summary(g.pg);
-    assert.deepEqual([after.customers, after.products, after.sales], [["Cliente de siempre"], [], []]);
-    step("After signing in, a company that already has data asks before adding anything, and No leaves it as it was");
+    if (answer === "Leave it out") {
+      assert.deepEqual([after.customers, after.products, after.sales], [["Cliente de siempre"], [], []]);
+      step("After signing in, a company that already has data asks before adding anything, and No leaves it as it was");
+    } else {
+      // this company charges no tax: the totals are its own and the payment covers only what is owed
+      assert.deepEqual(after.customers, ["Cliente de siempre", "Tienda Esquina"]);
+      assert.deepEqual(after.sales, [
+        [3000, 2000, false],
+        [1500, 0, false],
+      ]);
+      assert.equal(after.stock, 7);
+      await expect(g.pg.locator("#toasts, .toast").filter({ hasText: "has its own taxes" }).first()).toBeVisible();
+      step("Yes adds it with that company's taxes, and says that some totals changed");
+    }
     await g.close();
   }
 
@@ -243,6 +281,8 @@ async function main(): Promise<void> {
     const g = await guest(nav, f);
     await g.pg.setViewportSize({ width: 360, height: 740 });
     assert.ok(await g.pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await g.pg.evaluate(() => LP.i18n.cambiar("es"));
+    assert.equal(await g.pg.evaluate(() => LP.invitado.empresa()), "", "the sample name is not theirs in any language");
     const small = await g.pg
       .locator("#barra-prueba button")
       .evaluateAll((l) => l.filter((b) => b.getBoundingClientRect().height < 40).length);

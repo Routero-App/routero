@@ -660,7 +660,7 @@ LP.i18n.registrar("es", "Español", {
   "login.claveTitulo": "Elija su contraseña",
   "login.claveNota": "Su correo está confirmado. Con esta contraseña entra desde cualquier dispositivo.",
   "login.reviseInvitado":
-    ". Toque el enlace para confirmar su correo y elegir su contraseña. Después vuelva a esta pestaña y entre: su trabajo lo espera aquí. No cierre esta pestaña.",
+    ". Toque el enlace para confirmar su correo y elegir su contraseña. Después vuelva a esta pestaña y entre: su trabajo sigue aquí mientras esta pestaña esté abierta. Un teléfono puede cerrar pestañas por su cuenta: abra el correo pronto.",
   "prueba.titulo": "Está probando Routero.",
   "prueba.nota": "Los productos y clientes son inventados, y nada se guarda al cerrar esta pestaña.",
   "prueba.empresa": "Empresa de ejemplo",
@@ -675,6 +675,10 @@ LP.i18n.registrar("es", "Español", {
   "prueba.llevarSi": "Agregarlo",
   "prueba.llevarNo": "Dejarlo fuera",
   "prueba.llevado": "Guardado en su empresa: {n}. Los recibos toman la numeración de su empresa.",
+  "prueba.otroTotal":
+    "Esta empresa tiene sus propios impuestos, así que algunos totales no son iguales a los de la prueba.",
+  "prueba.llevadoError":
+    "Una parte de lo que hizo en la prueba no se pudo guardar. Revise sus clientes, productos y ventas antes de seguir.",
   "prueba.sinPermiso":
     "Su puesto en esta empresa no puede agregar productos y clientes, así que lo que hizo mientras probaba Routero se quedó fuera.",
   "prueba.nClientes": "clientes: {n}",
@@ -688,7 +692,7 @@ LP.i18n.registrar("es", "Español", {
   "login.t": "Contraseña",
   "login.u": "Olvidé mi contraseña",
   "login.enlaceVencido":
-    "Ese enlace del correo venció o ya se usó. Inicie sesión, o toque “Olvidé mi contraseña” para recibir uno nuevo.",
+    "Ese enlace del correo venció o ya se usó. Si todavía no eligió una contraseña, toque “Olvidé mi contraseña” para recibir uno nuevo.",
   "login.v": "Crear mi empresa",
   "login.x": "Escriba su correo, por ejemplo nombre@correo.com.",
   "login.y": "Escriba su contraseña.",

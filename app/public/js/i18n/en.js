@@ -653,7 +653,7 @@ LP.i18n.registrar("en", "English", {
   "login.claveTitulo": "Choose your password",
   "login.claveNota": "Your email is confirmed. With this password you sign in from any device.",
   "login.reviseInvitado":
-    ". Tap the link to confirm your email and choose your password. Then come back to this tab and sign in: your work is waiting here. Don't close this tab.",
+    ". Tap the link to confirm your email and choose your password. Then come back to this tab and sign in: your work stays here while this tab is open. A phone may close tabs by itself: open the email soon.",
   "prueba.titulo": "You are trying Routero.",
   "prueba.nota": "The products and customers are made up, and nothing is saved when you close this tab.",
   "prueba.empresa": "Sample company",
@@ -668,6 +668,9 @@ LP.i18n.registrar("en", "English", {
   "prueba.llevarSi": "Add it",
   "prueba.llevarNo": "Leave it out",
   "prueba.llevado": "Saved in your company: {n}. Receipts get your company's own numbers.",
+  "prueba.otroTotal": "This company has its own taxes, so some totals are not the same as in the trial.",
+  "prueba.llevadoError":
+    "Part of what you made in the trial could not be saved. Check your customers, products and sales before you go on.",
   "prueba.sinPermiso":
     "Your role in this company can't add products and customers, so what you made while trying Routero was left out.",
   "prueba.nClientes": "customers: {n}",
@@ -681,7 +684,7 @@ LP.i18n.registrar("en", "English", {
   "login.t": "Password",
   "login.u": "Forgot my password",
   "login.enlaceVencido":
-    "That email link has expired or was already used. Sign in, or tap “Forgot my password” to get a new link.",
+    "That email link has expired or was already used. If you haven't chosen a password yet, tap “Forgot my password” to get a new link.",
   "login.v": "Create my company",
   "login.x": "Enter your email, for example name@email.com.",
   "login.y": "Enter your password.",

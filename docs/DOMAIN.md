@@ -18,6 +18,7 @@ Do the same in the production project when it exists.
 
 ## Redirect paths the code uses
 
+- Trying without an account: `/?probar=1` (`15-guest.js`). The address loses the parameter when the person signs in.
 - Email confirmation (`signUp`, `app/public/js/15-login.js`): on the web it returns to `origin + pathname` of the current page (root `https://app.routerodispatch.com/`). In the native app it returns to `app.routero://auth`.
 - Password recovery (`resetPasswordForEmail`, `app/public/js/15-login.js`): web `https://app.routerodispatch.com/`; native `app.routero://auth`.
 - Invitations: there is no link or code; they are matched by the session's email (`routero_invitaciones_pendientes`).

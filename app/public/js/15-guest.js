@@ -14,6 +14,7 @@ LP.invitado = (function () {
   "use strict";
   var D = LP.datos;
   var on = false,
+    sample = "", // the sample company's name in the language the trial started in
     carried = null; // the work on its way to the account, between signing in and the company being open
   var BAR = "barra-prueba";
 
@@ -30,7 +31,8 @@ LP.invitado = (function () {
   /** Fills the tab's memory with a company of invented products. Same store and screens as always, without a session. */
   function start() {
     on = true;
-    return D.iniciar({ empresaId: "prueba", nombre: LP.t("prueba.empresa") }).then(function () {
+    sample = LP.t("prueba.empresa");
+    return D.iniciar({ empresaId: "prueba", nombre: sample }).then(function () {
       D.cargarDemo();
       if (!location.hash || location.hash === "#") history.replaceState(null, "", location.search + "#/pos");
       window.addEventListener("beforeunload", warnBeforeLeaving);
@@ -39,7 +41,7 @@ LP.invitado = (function () {
   /** What this person made, without the sample material. */
   function own() {
     return {
-      nombre: D.config().marca.nombre === LP.t("prueba.empresa") ? "" : D.config().marca.nombre,
+      nombre: D.config().marca.nombre === sample ? "" : D.config().marca.nombre,
       clientes: D.clientes().filter(function (c) {
         return !c.demo && c.id !== "CL-0000";
       }),
@@ -128,8 +130,12 @@ LP.invitado = (function () {
   /* ---------- from the trial to the account ---------- */
   /** Signing in worked and a company is about to open in this tab: the store is emptied for it, so the guest's work is set apart first. */
   function pack() {
+    if (wanted()) forgetAddress(); // also when the address was opened with a session already here
     if (!on) return;
-    var w = own();
+    var w = own(),
+      cfg = D.config();
+    w.impuestos = cfg.impuestos;
+    w.controlarInventario = cfg.controlarInventario;
     w.existencias = {};
     w.productos.forEach(function (p) {
       p.variantes.forEach(function (v) {
@@ -139,7 +145,6 @@ LP.invitado = (function () {
     carried = JSON.parse(JSON.stringify(w));
     on = false;
     paintBar();
-    forgetAddress();
   }
   /** After pack(): records the guest's work in the company that just opened, through the same functions the screens use, so the server checks it all.
       Every record gets a new identifier. An open company that already has data asks first: it may not be the one they were trying it for. */
@@ -162,8 +167,16 @@ LP.invitado = (function () {
         })
     ).then(function (yes) {
       if (!yes) return;
-      record(w);
+      if (fresh) {
+        // the receipts were made with these settings: without them the totals, and what each payment covers, would change
+        var cfg = D.config();
+        cfg.impuestos = w.impuestos;
+        cfg.controlarInventario = w.controlarInventario;
+        D.guardarConfig(cfg);
+      }
+      var sameTotals = record(w);
       LP.ui.toast(LP.t("prueba.llevado", { n: count(w) }));
+      if (!sameTotals) LP.ui.toast(LP.t("prueba.otroTotal"), { tipo: "aviso" });
     });
   }
   function count(w) {
@@ -180,7 +193,9 @@ LP.invitado = (function () {
       })
       .join(", ");
   }
+  /** @returns {boolean} whether every receipt kept its total: a company with data keeps its own taxes */
   function record(w) {
+    var sameTotals = true;
     var id = { "CL-0000": "CL-0000" }; // guest identifier → the one in the company
     w.productos.forEach(function (p) {
       var before = p.variantes.map(function (v) {
@@ -214,7 +229,7 @@ LP.invitado = (function () {
         l.productoId = id[l.productoId];
         l.varianteId = id[l.varianteId];
       });
-      id[v.id] = D.registrarVenta({
+      var sale = D.registrarVenta({
         clienteId: id[v.clienteId],
         lineas: v.lineas,
         otrosCargos: v.otrosCargos,
@@ -222,22 +237,35 @@ LP.invitado = (function () {
         descuentoValor: v.descuentoValor,
         notas: v.notas,
         entrega: { fecha: v.entrega.fecha },
-      }).venta.id;
-    });
-    w.pagos.forEach(function (p) {
-      D.registrarPago({
-        clienteId: id[p.clienteId],
-        monto: p.monto,
-        metodo: p.metodo,
-        referencia: p.referencia,
-        aplicaciones: p.aplicaciones.map(function (a) {
-          return { ventaId: id[a.ventaId], ticket: D.venta(id[a.ventaId]).ticket, monto: a.monto };
-        }),
-      });
+      }).venta;
+      id[v.id] = sale.id;
+      if (sale.total !== v.total) sameTotals = false;
     });
     Object.keys(w.existencias).forEach(function (v) {
       D.ajustarExistencia(id[v], w.existencias[v], LP.t("prueba.titulo"));
     });
+    w.pagos.forEach(function (p) {
+      var over = 0; // a receipt that came out lower takes only what it owes
+      var applied = p.aplicaciones
+        .map(function (a) {
+          var sale = D.venta(id[a.ventaId]),
+            amount = Math.min(a.monto, D.saldoVenta(sale));
+          over += a.monto - amount;
+          return { ventaId: sale.id, ticket: sale.ticket, monto: amount };
+        })
+        .filter(function (a) {
+          return a.monto > 0;
+        });
+      if (p.monto - over <= 0) return;
+      D.registrarPago({
+        clienteId: id[p.clienteId],
+        monto: p.monto - over,
+        metodo: p.metodo,
+        referencia: p.referencia,
+        aplicaciones: applied,
+      });
+    });
+    return sameTotals;
   }
 
   return {

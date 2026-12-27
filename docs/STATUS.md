@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 26 2026 (night), everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 27 2026, fifth batch (nine ideas, section "Fifth batch" below). Before that, Dec 26 (night): everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -314,6 +314,79 @@ method: `supabase/tests/load/RESULTS.md`, phases 4 and 5.
   slowest 5 %).
 - **Still open, from the same report:** 100 people opening the app in the same half minute, the cost of checking many passwords at once, and
   the Free plan's 200 live devices. The three are the size of the plan.
+
+## Fifth batch (Dec 27 2026, nine ideas)
+
+One night, one session; only what earlier batches had not done. A reviewer who had not written the code read the whole change before
+publishing: 9 findings, the two that could lose a person's work fixed with a test each.
+
+| #   | Idea                          | Verdict            | Reason in one line                                                                                                    |
+| --- | ----------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| 1   | Motion-design skill           | Adapted            | Matías already has a video skill: it gets the safe area and the script-first order instead of a second one next to it |
+| 2   | Five taste rules              | Applied            | In the same skill, and the first video reviewed against them                                                          |
+| 3   | Open Higgsfield               | Discarded          | It generates film with AI models on a GPU; our videos show real screens. Details below                                |
+| 4   | Ten speed rules               | Applied            | Four were missing somewhere; table below                                                                              |
+| 5   | Micro-animations              | Two adopted        | Only the ones that show a real state                                                                                  |
+| 6   | Scan of the production build  | Done, clean        | No secrets, no source maps, nothing internal                                                                          |
+| 7   | BLA                           | Measured, not used | The first screen would take 6.3 s instead of 2.7 s and the source is public anyway                                    |
+| 8   | First button gives the result | Applied            | "Make my first receipt" opens the app with made-up products, no account                                               |
+| 9   | Cancelling without tricks     | Applied            | One button that opens Stripe's cancel page; the rule is in `venta/PAYMENTS.md`                                        |
+
+**Speed rules (4).**
+
+| Rule                               | Where it was missing                                            | Where it is solved now                                      |
+| ---------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------- |
+| Accept what people type and format | Amounts with a decimal comma                                    | `U.toCents`, `U.toNumber` (`02-util.js`)                    |
+| Recognition over memory            | Already there: search, last customer, favourites                | —                                                           |
+| Real work while waiting            | The first read after signing in                                 | `followFirstRead` (`15-login.js`): counts what arrived      |
+| Validation in the field            | Customers, catalog, inventory, point of sale, settings, sign-in | `LP.comun.marcarError` and its focus rules (`11-common.js`) |
+| Progressive disclosure             | Already there                                                   | —                                                           |
+| Skeletons                          | My plan, billing                                                | `LP.ui.esqueletoFilas` (`10-app.js`)                        |
+| Optimistic where safe              | Already there: the store answers first and the queue sends      | —                                                           |
+| Instant answer to a press          | Buttons on a touch screen                                       | `:active` in `app.css`                                      |
+| A good default                     | Reviewed: none sells anything                                   | —                                                           |
+| An honest estimate                 | The server gives no total for the first read                    | The count is shown, never an invented percentage            |
+
+**Micro-animations (5).** Adopted: a field's error slides in (state: this field needs a change) and a button sinks when pressed (state:
+received). Discarded: confetti on a sale (the receipt already is the result), numbers that count up in the app (they delay reading an
+amount), page transitions (they delay the next tap), a drawn check mark (the notice already says it).
+
+**Scan (6).** The published build of the app (31 files) and the website (80 files), made with `ROUTERO_PUBLICO`, looked at with `grep` and
+`app/herramientas/verify-published-site.js`; nothing was uploaded anywhere. Secret keys, tokens, source maps, TODOs, references to the test
+project: 0. The only key is Supabase's publishable one, which is public by design. `localhost` appears in the content policy (the phone
+apps' own address) and in Supabase's library, which also has its own `console.log` for its debug mode, off. `npm audit`: 0 in both.
+The test switches (`LP_SIN_*`, `LP_SEMILLA_EJEMPLO`) can still be read in the published code: only the person's own console can set them
+and the server trusts none of them, so they stay.
+
+**BLA (7).** `bla-agents` 3.14.0, MIT, on a copy, without network and without install scripts:
+
+| App code                              | Now    | With BLA ("balanced") |
+| ------------------------------------- | ------ | --------------------- |
+| Weight                                | 1.3 MB | 7.2 MB                |
+| Compressed (brotli)                   | 301 KB | 869 KB                |
+| Sign-in screen, slow phone on slow 4G | 2.7 s  | 6.3 s                 |
+
+The two stronger levels did not finish in 80 seconds. A third of the original code comes out word for word and every text stays readable.
+The analysis cost it announces is its own estimate, not a measurement. And the source is on GitHub: there is nothing to hide in the build.
+It would only make sense with a private repository, and even then the slower start costs more than what it protects.
+
+**Open Higgsfield (3).** `mojomast/open-higgsfield-skills` (MIT; 38 skills that drive ComfyUI). It makes film scenes from a sentence; a
+product video needs exact screens, texts and figures, which those models do not draw reliably. Its own page says that most workflows were
+never run on a GPU by the project, that the model licences are mostly unverified (LTX-2 is not open source, FLUX.2 Klein 9B is believed
+non-commercial) and asks for 16 to 40 GB of video memory. The one piece that would serve us (cutting with ffmpeg) we already have. If a video
+ever needs a filmed scene, check first the licence of the exact model.
+
+**Without an account (8).** `app/public/js/15-guest.js`. Sign-up now asks for the email first and the password after the mailbox is proved.
+Before, someone could write another person's email with a password of their own and wait for the owner to confirm it: migration
+`20261227000100` closes that, proved on the real Supabase Auth server with and without it.
+
+- **Known limits:** the work lives in the tab. A phone that closes the tab in the background loses it, and the message says so. Keeping
+  it on the device would change what the privacy texts promise.
+- **APK 1.0.1 keeps the old sign-up form:** the password typed there stops working once the email is confirmed. Don't sign up from it; the
+  next APK brings the new form. If the web publish is ever undone, drop the trigger too.
+
+**Cancelling (9).** Migration `20261227000200` and `portal-facturacion`. Billing is still off. When it is turned on, deploy that function
+before the web code. Stripe's settings to check are listed in `venta/PAYMENTS.md`.
 
 ## Waiting for a signal (not done before it)
 

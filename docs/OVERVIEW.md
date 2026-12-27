@@ -1,14 +1,14 @@
 # Routero at a glance (to start a session without exploring)
 
 A short snapshot of the project. If something here changes, it's updated in the same commit. Detail is in the base documents
-listed in [`AGENTS.md`](../AGENTS.md); the live plan is in [`STATUS.md`](STATUS.md). Last review: Dec 23 2026, `prod` = `42f671a`.
+listed in [`AGENTS.md`](../AGENTS.md); the live plan is in [`STATUS.md`](STATUS.md). Last review: Dec 27 2026.
 
 ## What it is
 
 A sales, collections and delivery app for small US wholesale distributors (English by default, full Spanish). The number one
 thing is **knowing who owes how much and collecting it** (order → receipt → collection → balance); routes and delivery are the
 second step. Profiles: owner, dispatch, seller, driver and the operator (Matías). Plans US$49 / 99 / 179 a month; 7-day trial
-without a card. 0 paying customers as of Dec 18 2026. Product and scope: [`PRD.md`](PRD.md).
+without a card; anyone can make a receipt without an account (`/?probar=1`). 0 paying customers as of Dec 18 2026. Product and scope: [`PRD.md`](PRD.md).
 
 ## What it's made of
 
@@ -16,7 +16,7 @@ without a card. 0 paying customers as of Dec 18 2026. Product and scope: [`PRD.m
 | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `app/`      | Next.js only as a static generator + ~59 classic scripts in `app/public/js/` sharing a global `LP`; no React in the browser |
 | `venta/`    | Sales website `routerodispatch.com`: 40 static bilingual pages, **no JavaScript**                                           |
-| `supabase/` | The whole back end: 29 migrations, RLS, SQL functions, 4 Edge Functions (Stripe ×3, eliminar-cuenta)                        |
+| `supabase/` | The whole back end: 34 migrations, RLS, SQL functions, 4 Edge Functions (Stripe ×3, eliminar-cuenta)                        |
 | Hosting     | Cloudflare Pages: `routero` (app) and `routero-venta` (website). DNS on Cloudflare                                          |
 | Native      | Capacitor + Codemagic (`app/native-app/`), built but not published                                                          |
 | CI          | GitHub Actions `pruebas.yml`: Node, PostgreSQL, ~39 walkthroughs in Chrome. It's the gate (rule 2)                          |

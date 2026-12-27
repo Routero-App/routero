@@ -148,6 +148,9 @@ short tip). What was discarded on purpose ("squash" switch, hold to confirm, mag
 memory; it is not proposed again without new data. **No animation library** (GSAP, Motion and Anime.js compared on Dec 23 2026,
 `STATUS.md` "Fourth batch"): CSS and the browser's own animations cover what exists. Tests: `app/tests/e2e_motion.mts`, `e2e_password.mts`.
 
+Every movement of a control uses the tokens `--dur-1`, `--dur-2`, `--dur-3` and `--curva`; a new one does not bring its own numbers. Dec 27 2026
+(`STATUS.md`, "Fifth batch"): a field's error slides in under it, every button answers the press at once, lists show their skeleton.
+
 Dec 21 2026 review (23 micro-interactions, one by one) in `STATUS.md`, "Second batch". A rule that doesn't change: no animation
 delays an action or shows progress that doesn't exist, and with reduced motion nothing moves that doesn't need to.
 

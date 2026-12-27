@@ -29,11 +29,17 @@ Your owner can rename these profiles, copy them, or create new ones.
 
 An owner creates the company account once; everyone else signs in with their own account and joins that company.
 
+**Try it first, without an account**
+
+1. Go to routerodispatch.com and tap **Make my first receipt**. The point of sale opens with made-up products.
+2. Make a sale. **Add my company name** puts your company on the receipt. Test receipts say "TEST - NO VALUE".
+3. Nothing is saved when you close the tab. To keep the customers, products and sales you added, tap **Save my work**, create your account and come back to the same tab to sign in.
+
 **Create a company account (owner)**
 
 1. Go to routerodispatch.com and tap **Start free trial**, or open app.routerodispatch.com and tap **New to Routero? Create an account** at the bottom of the sign-in screen.
-2. Enter your email and a password, then confirm your email from the message Routero sends you.
-3. Accept the Terms and the Privacy Policy.
+2. Enter your email. Tap the link in the message Routero sends you: it confirms your email and lets you choose your password.
+3. Create your company. If Routero asks for the Terms and the Privacy Policy again, accept them.
 4. The setup wizard opens. It asks, in order: your type of business (beverage distributor, grocery, bakery, disposables or generic), your company name, logo and colors, which modules to turn on, and how to load your products (empty, from a CSV file, or sample data).
 5. In a hurry? Tap **Skip**. Routero fills the company with made-up sample data so you can try every screen. You can clear it and load your real data later.
 

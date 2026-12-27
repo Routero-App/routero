@@ -1108,10 +1108,16 @@ LP.login = (function () {
           LP.marca.aplicar();
           onShow();
           LP.ui.refrescar();
-          LP.invitado.llevar().then(function () {
-            LP.ui.ir(LP.permisos.inicio()); // after the question it may ask: changing screen closes the dialogs
-            LP.asistente.iniciar();
-          });
+          LP.invitado
+            .llevar()
+            .catch(function (e) {
+              console.error(e);
+              LP.ui.toast(LP.t("prueba.llevadoError"), { tipo: "peligro" });
+            })
+            .then(function () {
+              LP.ui.ir(LP.permisos.inicio()); // after the question it may ask: changing screen closes the dialogs
+              LP.asistente.iniciar();
+            });
         } else if (LP.ui) {
           LP.marca.aplicar();
           LP.ui.ir(LP.permisos.inicio());
@@ -1417,14 +1423,16 @@ LP.login = (function () {
     return new Promise(function (ready) {
       onReady = ready;
       customer.auth.onAuthStateChange(function (ev) {
-        if (ev === "PASSWORD_RECOVERY") {
-          recovering = true;
+        /* The library tells every tab of the browser about it, but only the tab that opened the link has the session to change the
+           password. `recovering` already comes from its address: any other tab, a trial included, stays where it was. */
+        if (ev === "PASSWORD_RECOVERY" && recovering) {
           sessionReview++;
           setTimeout(function () {
             if (!layer || !layer.querySelector("#lg-k1")) pNewPassword();
           }, 0);
         }
-        if (ev === "SIGNED_OUT") {
+        // a trial has no session to lose when another tab signs out
+        if (ev === "SIGNED_OUT" && !LP.invitado.activo()) {
           sessionReview++;
           setTimeout(reauthenticate, 0);
         }

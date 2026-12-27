@@ -48,21 +48,6 @@ LP.campos = (function () {
   }
 
   /* ---------- valores ---------- */
-  /** A number's text as the person typed it ("12,5" or "12.5" → 12.5; "1,234" depends on the language) or null if it isn't a valid number. */
-  function readNumber(t) {
-    var x = String(t).trim().replace(/\s/g, "");
-    if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(x))
-      x = x.replace(/\./g, "").replace(",", "."); // 1.234,50 (thousands dot and decimal comma)
-    else if (/^-?\d{1,3},\d{3}$/.test(x)) {
-      if (LP.i18n.idioma() === "es") x = x.replace(",", ".");
-      else x = x.replace(",", "");
-    } // "1,234" is ambiguous: English → thousands (1234), Spanish → decimal (1.234)
-    else if (/^-?\d+,\d{1,2}$/.test(x)) x = x.replace(",", ".");
-    else x = x.replace(/,(?=\d{3}(\D|$))/g, "");
-    if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(x)) return null;
-    var n = Number(x);
-    return isFinite(n) && Math.abs(n) < 1e12 ? n : null;
-  }
   /** Displayed value (detail and CSV). "" if it has no value. */
   function show(c, v) {
     if (v === undefined || v === null || v === "") return "";
@@ -75,7 +60,7 @@ LP.campos = (function () {
     var t = String(text === undefined || text === null ? "" : text).trim();
     if (!t) return {};
     if (c.tipo === "numero") {
-      var n = readNumber(t);
+      var n = U.toNumber(t);
       return n === null ? { error: true } : { v: n };
     }
     if (c.tipo === "sino") {
@@ -544,7 +529,7 @@ LP.campos = (function () {
     importFields: importFields,
     fromText: fromText,
     mostrar: show,
-    leerNumero: readNumber,
+    leerNumero: U.toNumber,
     nuevoId: newId,
     pintar: paint,
     MAX_TEXT: MAX_TEXT,

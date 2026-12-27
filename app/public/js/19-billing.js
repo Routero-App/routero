@@ -725,7 +725,7 @@ LP.billingUI = (function () {
   }
   async function load(a) {
     var revision = ++a.revision;
-    dom.fill(a.el, dom("p", { role: "status" }, t("loading")));
+    dom.fill(a.el, [dom("p", { role: "status" }, t("loading")), LP.ui.esqueletoFilas(3)]);
     try {
       var d = await LP.suscripciones.rpc("routero_catalogo_planes", { p_empresa: a.empresa });
       if (!same(a) || revision !== a.revision) return;

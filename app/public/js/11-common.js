@@ -1061,8 +1061,8 @@ LP.comun = (function () {
     });
     return row;
   }
-  /** Shows an inline message under a field: aria-invalid + aria-describedby to a .campo-error line (appended to `donde` or the field's .campo); focuses the first invalid field. */
-  function markError(input, message, where) {
+  /** Writes the message under a field: aria-invalid + aria-describedby to a .campo-error line (appended to `donde` or the field's .campo). */
+  function putError(input, message, where) {
     if (!input.id) input.id = "campo-" + Math.random().toString(36).slice(2, 8);
     var id = input.id + "-err",
       box = where || input.closest(".campo") || input.parentNode,
@@ -1076,6 +1076,11 @@ LP.comun = (function () {
     msg.textContent = message;
     input.setAttribute("aria-invalid", "true");
     input.setAttribute("aria-describedby", id);
+    return msg;
+  }
+  /** Shows an inline message under a field and focuses the first invalid one: for a save that was refused. */
+  function markError(input, message, where) {
+    var msg = putError(input, message, where);
     // the first invalid field (in page order) takes the focus and scrolls into view
     var root = input.closest("form, .modal") || document;
     var first = root.querySelector('[aria-invalid="true"]');
@@ -1094,6 +1099,94 @@ LP.comun = (function () {
     markError(i, message);
     return true;
   }
+  /** Removes one field's inline error. */
+  function clearError(input) {
+    var msg = document.getElementById(input.id + "-err");
+    if (msg) msg.remove();
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+
+  /* ---------------- Leaving a field (every form, one place) ----------------
+     The person types an amount, a phone or an email their own way: on leaving the field it is shown tidied up, so they see what was
+     understood, and what can't be understood is said there and then, not after Save. An empty field never complains here (it may be
+     optional, or not reached yet) and the focus is never taken away. As soon as a marked field changes, its message goes. */
+  var LEAVING = [
+    {
+      selector: ".entrada-dinero input, input[data-dinero]",
+      tidy: function (v) {
+        var c = U.aCentavos(v);
+        return c === null ? null : U.centsToText(c);
+      },
+      message: "campo.monto",
+    },
+    {
+      selector: 'input[inputmode="tel"]',
+      tidy: function (v) {
+        return U.digitsOnly(v).length < 10 ? null : U.formatoTelefono(v);
+      },
+      message: "cli.14",
+    },
+    {
+      selector: 'input[type="email"]',
+      tidy: function (v) {
+        return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : null;
+      },
+      message: "login.x",
+    },
+    {
+      selector: 'input[name="cp"]',
+      tidy: function (v) {
+        return /^\d{5}$/.test(v) ? v : null;
+      },
+      message: "cli.16",
+    },
+  ];
+  /* While the mouse button is down, a message that appears would move the button the person is pressing and the click would be lost:
+     it waits for the release. */
+  var pressing = false;
+  ["pointerdown", "pointerup", "pointercancel"].forEach(function (n) {
+    document.addEventListener(
+      n,
+      function () {
+        pressing = n === "pointerdown";
+      },
+      true
+    );
+  });
+  document.addEventListener("focusout", function (ev) {
+    var i = ev.target;
+    if (!i || i.tagName !== "INPUT" || i.readOnly || !i.isConnected) return;
+    var typed = i.value.trim(),
+      rule = LEAVING.filter(function (r) {
+        return i.matches(r.selector);
+      })[0];
+    if (!rule || !typed) return;
+    var tidied = rule.tidy(typed);
+    if (tidied !== null) {
+      if (tidied !== i.value) i.value = tidied;
+      return;
+    }
+    function say() {
+      if (i.isConnected && i.value.trim() === typed && i.getAttribute("aria-invalid") !== "true")
+        putError(i, LP.t(rule.message));
+    }
+    if (!pressing) say();
+    else
+      document.addEventListener(
+        "pointerup",
+        function () {
+          setTimeout(say, 0); // after the click this release produces
+        },
+        { once: true }
+      );
+  });
+  document.addEventListener("input", function (ev) {
+    var i = ev.target;
+    if (i && i.getAttribute && i.getAttribute("aria-invalid") === "true" && document.getElementById(i.id + "-err"))
+      clearError(i);
+  });
+
   /** Removes every inline error inside a form (or container). */
   function clearErrors(form) {
     form.querySelectorAll(".campo-error").forEach(function (m) {

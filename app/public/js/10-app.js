@@ -1029,6 +1029,20 @@ LP.ui = (function () {
     });
   }
 
+  /** Rows with the shape of a list that is on its way from the server. Decorative: the text next to it is what gets read aloud. */
+  function skeletonRows(n) {
+    var rows = [];
+    for (var i = 0; i < n; i++)
+      rows.push(
+        dom(
+          "div",
+          { class: "esqueleto-tarjeta" },
+          dom("span", { class: "esqueleto esqueleto-ancho" }),
+          dom("span", { class: "esqueleto esqueleto-corto" })
+        )
+      );
+    return dom("div", { class: "esqueleto-cuerpo", "aria-hidden": "true" }, rows);
+  }
   function readForm(el) {
     var o = Object.create(null);
     el.querySelectorAll("[name]").forEach(function (i) {
@@ -1300,6 +1314,7 @@ LP.ui = (function () {
     opciones: options,
     truckName: truckName,
     readForm: readForm,
+    esqueletoFilas: skeletonRows,
     chooseSeller: chooseSeller,
     iniciar: start,
   };

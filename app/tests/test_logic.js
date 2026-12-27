@@ -97,6 +97,13 @@ check("aCentavos() without floating point errors", function () {
   igual(U.aCentavos(".29"), 29);
   igual(U.aCentavos("16.19"), 1619);
   igual(U.aCentavos("abc"), null);
+  // a decimal comma is a decimal, never dropped: "12,50" used to be $1,250.00
+  igual(U.aCentavos("12,50"), 1250);
+  igual(U.aCentavos("12,5"), 1250);
+  igual(U.aCentavos("1.234,50"), 123450);
+  igual(U.aCentavos("1,234"), 123400);
+  igual(U.aCentavos("1,234,567.89"), 123456789);
+  igual(U.aCentavos("12,3456"), null);
   igual(U.aCentavos(""), null);
   igual(U.aCentavos("-3.25"), -325);
   // 0.1 + 0.2 in cents comes out exact

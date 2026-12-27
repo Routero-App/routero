@@ -395,6 +395,7 @@
                         dom("input", {
                           "data-i": i,
                           "data-k": "costo",
+                          "data-dinero": "",
                           inputmode: "decimal",
                           value: l.costo !== null && l.costo !== undefined ? U.centsToText(l.costo) : "",
                           "aria-label": LP.t("inv.cost"),

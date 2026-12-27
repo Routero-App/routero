@@ -149,14 +149,17 @@ LP.util = (function () {
 
   /**
    * Text typed by the person → whole cents, without going through floating point.
-   * Accepts "$1,234.5", "12", ".5", "-3.25". Returns null if it isn't a number.
+   * Accepts "$1,234.5", "12", ".5", "-3.25", and a decimal comma ("12,50", "1.234,50"): US keyboards set to Spanish type it, and
+   * dropping the comma turned $12.50 into $1,250.00. Returns null if it isn't an amount.
    * @param {string|number|null|undefined} text  A number is taken as dollars: multiplied by 100 and rounded.
    * @returns {number|null}
    */
   function toCents(text) {
     if (typeof text === "number") return Math.round(text * 100);
-    var s = String(text || "").replace(/[$,\s]/g, "");
-    if (s === "") return null;
+    var s = String(text || "").replace(/[$\s]/g, "");
+    if (/^-?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^-?\d*,\d{1,2}$/.test(s)) s = s.replace(",", ".");
+    else if (/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, "");
     var m = /^(-)?(\d*)(?:\.(\d*))?$/.exec(s);
     if (!m || (m[2] === "" && (m[3] === undefined || m[3] === ""))) return null;
     var integers = parseInt(m[2] || "0", 10);
@@ -176,6 +179,26 @@ LP.util = (function () {
     var s = String(text === undefined || text === null ? "" : text).trim();
     if (!/^-?\d+$/.test(s)) return null;
     return parseInt(s, 10);
+  }
+
+  /**
+   * A number's text as the person typed it ("12,5" or "12.5" → 12.5; "1,234" depends on the language).
+   * @param {string|number} t
+   * @returns {number|null} null if it isn't a valid number.
+   */
+  function toNumber(t) {
+    var x = String(t).trim().replace(/\s/g, "");
+    if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(x))
+      x = x.replace(/\./g, "").replace(",", "."); // 1.234,50 (thousands dot and decimal comma)
+    else if (/^-?\d{1,3},\d{3}$/.test(x)) {
+      if (LP.i18n.idioma() === "es") x = x.replace(",", ".");
+      else x = x.replace(",", "");
+    } // "1,234" is ambiguous: English → thousands (1234), Spanish → decimal (1.234)
+    else if (/^-?\d+,\d{1,2}$/.test(x)) x = x.replace(",", ".");
+    else x = x.replace(/,(?=\d{3}(\D|$))/g, "");
+    if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(x)) return null;
+    var n = Number(x);
+    return isFinite(n) && Math.abs(n) < 1e12 ? n : null;
   }
 
   /* ---------------- Text / search ---------------- */
@@ -932,6 +955,7 @@ LP.util = (function () {
     dinero: money,
     centsToText: centsToText,
     aCentavos: toCents,
+    toNumber: toNumber,
     toInteger: toInteger,
     normalizar: normalize,
     coincide: matches,

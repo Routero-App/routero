@@ -2602,6 +2602,8 @@ LP.syncEntidad = (function () {
     D().remotoAplicado(Object.keys(T));
     refreshScreen();
   }
+  /** Told after each page of the first read (what comes next, rows so far): the loading screen shows it. */
+  var pageRead = null;
   /** Pages of the compact first sync. Returns the rows applied, or null when a profile change dropped it (the caller reads from 0). */
   async function initial(c, key) {
     var cl = queue(),
@@ -2645,6 +2647,7 @@ LP.syncEntidad = (function () {
         r.siguiente && r.siguiente.entidad
           ? { entidad: String(r.siguiente.entidad), despues: r.siguiente.despues || null }
           : null;
+      if (st.siguiente && pageRead) pageRead(st.siguiente.entidad, appliedOnes);
       if (!st.siguiente) {
         st.terminado = true;
         cl.cursores[key] = st.tope;
@@ -3284,6 +3287,9 @@ LP.syncEntidad = (function () {
     activo: active,
     iniciar: start,
     abrir: openIt,
+    alLeerPagina: function (fn) {
+      pageRead = fn;
+    },
     alSenal: onSignal,
     sincronizar: sync,
     texto: function () {

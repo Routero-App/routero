@@ -394,7 +394,7 @@ body.listo .cargando {
    (window resize, rotation) must not animate it: the old 244px margin would push the page sideways while it eases out. */
 @media (min-width: 1024px) {
   .principal {
-    transition: margin-left 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: margin-left var(--dur-2) var(--curva);
   }
 }
 /* No slide while the app is starting: the saved hidden/visible sidebar state is applied at load and must not animate (the leading html raises the specificity above the
@@ -994,7 +994,7 @@ a.dash-kpi:hover {
   background: var(--fondo);
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.14s ease;
+  transition: border-color var(--dur-1) var(--curva);
 }
 .dash-aging-celda:hover {
   border-color: var(--acento);
@@ -1168,6 +1168,30 @@ a.dash-kpi:hover {
 .tarjeta-boton:active {
   transform: scale(0.985);
 }
+/* Everything else that is tapped answers in the same instant too, whatever the result takes. No transform here: these are rows, tabs
+   and tiles whose neighbours touch them, so they darken (filter, so it works on any background, selected or not). */
+:is(
+    .btn-icono,
+    .segmentado button,
+    .pestanas button,
+    .tabla tr.clic,
+    button.fila-lista,
+    .opcion-grande,
+    .tarjeta-producto,
+    .lt-abrir,
+    .cliente-sel,
+    .metodos button,
+    .cant-grande button,
+    .opcion-var,
+    .inf-item,
+    .lg-enlace,
+    .btn-salir,
+    .btn-texto,
+    .btn-barra-toggle,
+    .vendedor-actual
+  ):active:not(:disabled) {
+  filter: brightness(0.93);
+}
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
     background: var(--sup-2);
@@ -1334,7 +1358,7 @@ a.dash-kpi:hover {
 .pildora-llega > button {
   position: relative;
   z-index: 1;
-  transition: color 0.14s ease;
+  transition: color var(--dur-1) var(--curva);
 }
 .segmentado.pildora-viaja > button.activo {
   background: transparent;
@@ -1635,7 +1659,7 @@ table.tabla {
   text-decoration: none;
   color: inherit;
   border-radius: var(--r2);
-  transition: background 0.12s ease;
+  transition: background var(--dur-1) var(--curva);
 }
 .fila-lista:last-child {
   border-bottom: 0;
@@ -1917,7 +1941,7 @@ button.fila-lista {
   cursor: pointer;
   opacity: 1;
   transform: none;
-  animation: toast-entra 180ms ease-out;
+  animation: toast-entra var(--dur-2) var(--curva);
   transition:
     opacity 150ms ease-in,
     transform 150ms ease-in;
@@ -4264,7 +4288,7 @@ button.fila-lista {
   outline: none;
 }
 .guia-entra {
-  animation: guia-sube 160ms ease-out;
+  animation: guia-sube var(--dur-2) var(--curva);
 }
 @keyframes guia-sube {
   from {
@@ -4340,7 +4364,7 @@ button.fila-lista {
   padding: 14px 16px;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
   /* grows out of the "?" that opened it: js/10-guide.js (colocarPopover) sets transform-origin on the trigger, above or below */
-  animation: ayuda-crece 160ms var(--curva);
+  animation: ayuda-crece var(--dur-2) var(--curva);
 }
 @keyframes ayuda-crece {
   from {
@@ -4520,6 +4544,13 @@ button.fila-lista {
   font-size: 13px;
   font-weight: 600;
   color: var(--peligro-texto);
+  animation: campo-error-entra var(--dur-2) var(--curva);
+}
+@keyframes campo-error-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 [aria-invalid="true"] {
   border-color: var(--peligro);

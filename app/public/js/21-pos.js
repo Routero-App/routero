@@ -1091,8 +1091,8 @@
     if (root.querySelector("#pos-desc"))
       root.querySelector("#pos-desc").addEventListener("input", function (ev) {
         if (b.descuentoModo === "%") {
-          var n = parseFloat(ev.target.value);
-          b.descuentoValor = isFinite(n) && n > 0 ? Math.min(n, 100) : 0;
+          var n = U.toNumber(ev.target.value.replace("%", ""));
+          b.descuentoValor = n > 0 ? Math.min(n, 100) : 0;
         } else {
           var c = U.aCentavos(ev.target.value);
           b.descuentoValor = c && c > 0 ? c : 0;

@@ -599,12 +599,6 @@
       )
     );
     formHints(el);
-    // the phone is formatted when leaving the field
-    ["telefono", "telefono2"].forEach(function (n) {
-      el.querySelector('[name="' + n + '"]').addEventListener("blur", function (ev) {
-        ev.target.value = U.formatoTelefono(ev.target.value);
-      });
-    });
     el.querySelector("#cf-guardar").onclick = function () {
       var x = read(el, base);
       if (!x) return;

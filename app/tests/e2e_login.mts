@@ -1130,7 +1130,8 @@ export async function run(name: string, url: string, nav: Browser): Promise<void
     assert.equal(await pg.getAttribute("#lg-clave", "type"), "password");
     await pg.fill("#lg-correo", "no-es-correo");
     await pg.click("#lg-entrar");
-    await expect(pg.locator("#lg-error")).toContainText("Escriba su correo");
+    await expect(pg.locator("#lg-correo-err")).toContainText("Escriba su correo");
+    await expect(pg.locator("#lg-correo")).toBeFocused();
     step("Wrong password: error in Spanish, stays on the sign-in screen; show/hide and email validation");
     await pg.fill("#lg-correo", "dueno@x.com");
     await pg.click("#lg-olvide");

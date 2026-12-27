@@ -198,6 +198,23 @@ LP.login = (function () {
       }, 30);
     return layer;
   }
+  /** A big company arrives in several pages: says what is being read and how many records have arrived. No percentage and no time
+   *  left, because the server doesn't say how many there are. A small company fits in one page and never sees this. */
+  function followFirstRead(line) {
+    var KIND = {
+      clientes: "login.lee.clientes",
+      productos: "login.lee.productos",
+      variantes: "login.lee.productos",
+      rutas: "login.lee.entregas",
+      paradas: "login.lee.entregas",
+      ventas: "login.lee.ventas",
+      existencias: "login.lee.inventario",
+      movimientos: "login.lee.inventario",
+    };
+    LP.syncEntidad.alLeerPagina(function (entity, rows) {
+      line.textContent = LP.t(KIND[entity] || "login.lee.resto", { n: rows.toLocaleString(LP.i18n.idioma()) });
+    });
+  }
   /** Shimmering preview of the app (sidebar strip + three cards) shown while the company's first read runs.
    *  Decorative only: the text under it is what assistive technology reads. */
   function loadingSkeleton() {
@@ -354,6 +371,11 @@ LP.login = (function () {
     var i = layer.querySelector("#" + id);
     return i ? i.value.trim() : "";
   }
+  /** What is missing or wrong is said at its own field, with the focus there; the line under the form is for the server's answers. */
+  function refuse(id, key) {
+    error("");
+    LP.comun.marcarError(layer.querySelector("#" + id), LP.t(key));
+  }
   function valid(email) {
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   }
@@ -389,8 +411,8 @@ LP.login = (function () {
     el.querySelector("#lg-entrar").onclick = function () {
       var c = value("lg-correo").toLowerCase(),
         k = el.querySelector("#lg-clave").value;
-      if (!valid(c)) return error(LP.t("login.x"));
-      if (!k) return error(LP.t("login.y"));
+      if (!valid(c)) return refuse("lg-correo", "login.x");
+      if (!k) return refuse("lg-clave", "login.y");
       var b = el.querySelector("#lg-entrar");
       error("");
       busy(b, true, LP.t("login.z"));
@@ -439,7 +461,7 @@ LP.login = (function () {
     };
     el.querySelector("#lg-enviar").onclick = function () {
       var c = value("lg-correo").toLowerCase();
-      if (!valid(c)) return error(LP.t("login.x"));
+      if (!valid(c)) return refuse("lg-correo", "login.x");
       var b = el.querySelector("#lg-enviar");
       error("");
       busy(b, true, LP.t("login.13"));
@@ -494,7 +516,7 @@ LP.login = (function () {
         meter.rechazar();
         return error(LP.t("login.5"));
       }
-      if (a !== b2) return error(LP.t("login.1b"));
+      if (a !== b2) return refuse("lg-k2", "login.1b");
       var b = el.querySelector("#lg-guardar");
       error("");
       busy(b, true, LP.t("login.guardando"));
@@ -727,7 +749,7 @@ LP.login = (function () {
         name = value("lg-nombre"),
         c = value("lg-correo").toLowerCase(),
         k = el.querySelector("#lg-clave").value;
-      if (!valid(c)) return error(LP.t("login.x"));
+      if (!valid(c)) return refuse("lg-correo", "login.x");
       if (k.length < LP.clave.MINIMUM) {
         meter.rechazar();
         return error(LP.t("login.5"));
@@ -1072,7 +1094,10 @@ LP.login = (function () {
     });
     tab(user.id).guardar("empresa", m.empresa_id);
     removeNotice();
-    screen(LP.t("login.1w"), [loadingSkeleton(), node("p", "sub", LP.t("login.cargando"))]);
+    var line = node("p", "sub", LP.t("login.cargando"));
+    line.setAttribute("role", "status");
+    screen(LP.t("login.1w"), [loadingSkeleton(), line]);
+    followFirstRead(line);
     // The in-memory copy belongs to THIS company and starts empty: before showing anything everything is fetched from the server
     // (the person's preferences and the company's data). Without a server there's no entering: Routero only works online.
     return LP.datos
@@ -1591,7 +1616,11 @@ LP.login = (function () {
     cont.appendChild(rows);
   }
   function paintPeople(el, root) {
-    dom.fill(el, [dom("h4", null, LP.t("login.2c")), dom("p", { class: "sub" }, LP.t("login.2d"))]);
+    dom.fill(el, [
+      dom("h4", null, LP.t("login.2c")),
+      dom("p", { class: "sub", role: "status" }, LP.t("login.2d")),
+      LP.ui.esqueletoFilas(3),
+    ]);
     Promise.all([
       customer.rpc("routero_equipo", { p_empresa: session.empresaId }),
       customer.rpc("routero_perfiles", { p_empresa: session.empresaId }),

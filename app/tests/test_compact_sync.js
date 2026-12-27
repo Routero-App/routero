@@ -260,7 +260,17 @@ function test(n, f) {
 }
 
 test("First sync: two pages, opening balance + recent movement = server stock, open sale with its line and payment, cursor = tope", async function () {
-  var m = await A.arrancar(mundo());
+  var world = mundo(),
+    told = [];
+  world.S.alLeerPagina(function (entity, rows) {
+    told.push([typeof entity, rows > 0]);
+  });
+  var m = await A.arrancar(world);
+  A.eq(
+    told,
+    [["string", true]],
+    "the loading screen hears of the page between, with real counts, and not of the last one"
+  );
   var initial = m.srv.de("routero_sync_compacto").filter(function (l) {
     return l.args.p_modo === "inicial";
   });

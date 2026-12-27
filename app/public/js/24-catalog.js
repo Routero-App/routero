@@ -494,6 +494,7 @@
           "data-k": k,
           value: value === null || value === undefined ? "" : value,
           inputmode: extra.modo ? extra.modo : null,
+          "data-dinero": k === "precio" || k === "costo" ? "" : null,
           placeholder: extra.ph ? extra.ph : null,
           class: extra.resaltar ? "resaltar-precio" : null,
         }),
@@ -683,8 +684,8 @@
         return;
       }
       if (k === "oz") {
-        var o = parseFloat(val);
-        v.oz = isFinite(o) && o > 0 ? o : null;
+        var o = U.toNumber(val);
+        v.oz = o > 0 ? o : null;
         return;
       }
       v[k] = val;

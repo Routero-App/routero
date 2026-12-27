@@ -75,6 +75,14 @@ module.exports = [
     cubre: 'Friendly empty screens, "?" help buttons and field errors next to the field (no pop-up notice)',
   },
   {
+    nombre: "al-salir-del-campo",
+    tipo: "navegador",
+    humo: true,
+    cmd: P + "e2e_leaving_a_field.mts",
+    cubre:
+      "Leaving a field: amounts, phones and emails tidied up or refused there and then; everything tapped answers at once",
+  },
+  {
     nombre: "avisos",
     tipo: "navegador",
     humo: true,

@@ -1027,14 +1027,17 @@
         ),
       ]);
       el.querySelector("[data-g]").onclick = function () {
-        var p = parseFloat(el.querySelector("#cx-ivap").value),
-          s = parseFloat(el.querySelector("#cx-sodac").value);
-        if (!isFinite(p) || p < 0 || p > 30) {
-          ui.toast(LP.t("cfg.22"), { tipo: "aviso" });
+        var pct = el.querySelector("#cx-ivap"),
+          perOz = el.querySelector("#cx-sodac"),
+          p = U.toNumber(pct.value.replace("%", "")),
+          s = U.toNumber(perOz.value);
+        LP.comun.limpiarErrores(el);
+        if (p === null || p < 0 || p > 30) {
+          LP.comun.marcarError(pct, LP.t("cfg.22"));
           return;
         }
-        if (!isFinite(s) || s < 0 || s > 10) {
-          ui.toast(LP.t("cfg.23"), { tipo: "aviso" });
+        if (s === null || s < 0 || s > 10) {
+          LP.comun.marcarError(perOz, LP.t("cfg.23"));
           return;
         }
         var c = D.config();
@@ -1603,12 +1606,13 @@
         var m = U.aCentavos(el.querySelector("#cp-margen").value),
           minField = el.querySelector("#cp-min"),
           n = minField ? U.toInteger(minField.value) : cfg.pedidoMinimoCajas;
+        LP.comun.limpiarErrores(el);
         if (m === null || m < 0) {
-          ui.toast(LP.t("cfg.3r"), { tipo: "aviso" });
+          LP.comun.marcarError(el.querySelector("#cp-margen"), LP.t("cfg.3r"));
           return;
         }
         if (n === null || n < 0) {
-          ui.toast(LP.t("cfg.3s"), { tipo: "aviso" });
+          LP.comun.marcarError(minField, LP.t("cfg.3s"));
           return;
         }
         var c = D.config();

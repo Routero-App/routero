@@ -124,6 +124,7 @@ function mundo(opts) {
         },
       },
       syncEntidad: {
+        alLeerPagina: function () {},
         abrir: async function () {
           m.aperturas = (m.aperturas || 0) + 1;
         },

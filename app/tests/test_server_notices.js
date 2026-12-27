@@ -205,10 +205,13 @@ function text(t) {
           guardarConfig: function () {},
           iniciar: async function () {},
         },
-        syncEntidad: { abrir: async function () {} },
+        syncEntidad: { abrir: async function () {}, alLeerPagina: function () {} },
         marca: { aplicar: function () {} },
         ui: {
           ir: function () {},
+          esqueletoFilas: function () {
+            return ctx.document.createElement("div");
+          },
           toast: function (t) {
             if (rpcResponse) throw new Error("a rejected write must go through avisoServidor, not a raw toast");
             m.toasts.push(t);

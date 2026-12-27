@@ -136,7 +136,7 @@ LP.suscripciones = (function () {
   async function myPlan(el) {
     var actor = key(s());
     LP.ui.encabezado(t("title"), LP.t("subs.sub"), dom("a", { class: "btn", href: "#/cuenta" }, LP.t("subs.myacc")));
-    dom.fill(el, dom("p", { role: "status" }, t("loading")));
+    dom.fill(el, [dom("p", { role: "status" }, t("loading")), LP.ui.esqueletoFilas(2)]);
     try {
       var d = await rpc("routero_mi_plan", { p_empresa: s().empresaId });
       if (!vigente(el, actor)) return;

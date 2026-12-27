@@ -604,9 +604,9 @@ whenever something is installed.
 15. **Third batch, answered on Dec 23:** he gave the texts for the voice skill (kept out of the repository);
     Routero's Instagram is `routero.dispatch`; Opus 5.6 is the default for the audit of old rules; 2FA is **not** mandatory in the GitHub
     organization. Still his: turn it on once Luis, Jacobo and Leo have it (whoever doesn't loses access).
-16. **Load and alerts (T2):** (a) the outage alert is on since the publish of Dec 23, with his OK; it was meant to look every 15 minutes and is the one timer in
+16. **Load and alerts (T2):** (a) the outage alert is on since the publish of Dec 23, with his OK; it looks once an hour (Matías, Dec 27; before, every 15 minutes) and is the one timer in
     the project (rule 10), because an outage sends no event. GitHub really ran it every 2.5 to 7 hours; the fix is on `test` (Dec 27) and needs
-    **a publish and one setting of his**: GitHub → Settings → Environments → `vigilancia` → Wait timer 15 (`DEPLOYMENT.md` §8); (b) before a launch that could bring dozens of sign-ups at
+    **a publish and one setting of his**: GitHub → Settings → Environments → `vigilancia` → Wait timer 60 (`DEPLOYMENT.md` §8); (b) before a launch that could bring dozens of sign-ups at
     once: in Supabase, raise the Auth connections from 10 to 20 and the emails per hour above 100. Not needed for today's volume.
 17. **Legal version 2026-12-23**: done (replaced by 2026-12-26, item 6). Live on `routero-produccion` since the publish of Dec 23 (late evening, New Jersey time);
     everyone accepts the documents once more when they sign in.

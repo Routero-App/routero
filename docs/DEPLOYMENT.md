@@ -185,14 +185,14 @@ measured like this:
 
 ## 8. When an alert arrives
 
-`.github/workflows/vigilancia.yml` runs `herramientas/watch-service.js` every 15 minutes: the app's page and code, the sales website,
+`.github/workflows/vigilancia.yml` runs `herramientas/watch-service.js` once an hour: the app's page and code, the sales website,
 the sign-in service and the database. Three failures in a row open an issue, "Routero is not answering", which GitHub emails to whoever
 watches the repository (Watch → All activity, or Custom → Issues); it closes by itself when everything answers.
 
-**What makes it 15 minutes.** GitHub runs a schedule only from `prod` and only when it has room: between Dec 24 and 27 2026 it ran every
+**What makes it hourly.** GitHub runs a schedule only from `prod` and only when it has room: between Dec 24 and 27 2026 it ran every
 2.5 to 7 hours. So each run starts the next one after the wait timer of the `vigilancia` environment, and the schedule only starts the
 chain again if it stops. Waiting uses no machine and costs nothing while the repository is public. **It needs one setting, once** (repository
-admin): GitHub → Settings → Environments → `vigilancia` (create it if it isn't there) → Wait timer: 15 → Save protection rules. Without it
+admin): GitHub → Settings → Environments → `vigilancia` (create it if it isn't there) → Wait timer: 60 → Save protection rules. Without it
 the runs end with a warning and only the schedule is left. To stop it: Actions → Vigilancia → ⋯ → Disable workflow.
 
 | Part named in the alert   | Look at                                                                                                                                    |

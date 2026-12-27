@@ -49,7 +49,7 @@ LP.VERSION = "1.4.0-perfiles";
           logo.textContent = "ROUTERO";
           var msg = document.createElement("p");
           msg.textContent = LP.t("arr.4") + " " + String((e && e.message) || "");
-          loading.append(logo, msg);
+          loading.append(logo, msg, LP.errorPantalla.enlace(e));
         }
         if (window.console) console.error(e);
       });

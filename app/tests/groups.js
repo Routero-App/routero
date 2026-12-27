@@ -91,6 +91,13 @@ module.exports = [
       "Trying Routero without an account and keeping the work: nothing sent, sign-up with a way back, the work moves only after signing in",
   },
   {
+    nombre: "error-de-pantalla",
+    tipo: "navegador",
+    humo: true,
+    cmd: P + "e2e_screen_error.mts",
+    cubre: "An error in the app's code is told once, and the email to support carries no customer data",
+  },
+  {
     nombre: "avisos",
     tipo: "navegador",
     humo: true,

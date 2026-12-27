@@ -104,6 +104,14 @@ cannot do; **the server is the one that decides**.
 - **`prod` does not wait for CI:** since Dec 20 2026 the GitHub rulesets `prod`, `test` and `sin-ramas-nuevas` are active (only the
   organization owner and the Claude app update `prod`; no delete, no force push), but none of them requires green checks. Whoever
   publishes looks at CI with `herramientas/before-publishing.js`.
+- **Nobody is told about failed sign-ins:** Supabase Auth keeps them only in its log, one day on the Free plan. Checked on Dec 27 2026
+  what would tell us, and nothing free does: the hook that runs on each password attempt is for the Team and Enterprise plans; sending
+  the log elsewhere (log drains) needs Pro and is billed apart; and asking for the log on a timer needs a key to the whole Supabase account
+  in GitHub and goes against rules 4 and 10. Counting them in the app would miss whoever matters: an attacker doesn't use our screen.
+  What stands in the way today is the CAPTCHA and Supabase Auth's own limits. Revisit with Supabase Pro.
+- **An error inside a screen reaches us only if the person writes:** the app says that something failed and opens an email to support
+  with the screen, the error and its place in the code (`js/11-screen-error.js`). Nothing is sent or stored by itself: the privacy policy
+  says there are no trackers, and an automatic report would need a place to keep it, a way to tell us and a new line in that policy.
 - **HTML written as text:** all the app's screens build the page with DOM calls since Dec 26 2026 (`dom()` in `js/02-util.js`), so a
   person's text can't become markup by a slip. What is left as text: the receipt document for the Star printer and system printing
   (`receipt.js`, `12-system-printing.js`, 21 marks, every text escaped) and one mark in `src/legal/render.tsx`
@@ -144,7 +152,7 @@ server keys, which give all of the above; (5) the **domain and the email address
 | Whoever wants the plan for free                | Send another price, forge "paid", repeat an event                          | Price from the server, signed webhook with 5-minute tolerance, each event once                              | `test_stripe.js`, `test_stripe.sql`; live attempt on `routero-pruebas`: unsigned and forged both 400    |
 | Whoever plants code in a name or a file        | Run JavaScript in another person's session, upload a script as a photo     | Escaping, CSP with no inline scripts, private bucket that only accepts `<uuid>.webp/jpeg/png`               | `e2e_csp.mts`, `test_no_html.js`, `test_photo_storage.sql`, `test_adversarial_security.js`              |
 | Whoever gets into a developer's GitHub account | Publish changed code, look for keys                                        | Rulesets, minimum roles, no keys in the repo or its history, CI actions pinned by commit                    | Rulesets read by API on Dec 23; `test_no_secrets.js`. Organization 2FA: **not verified**                |
-| A poisoned npm package                         | Run in the build or reach the browser                                      | Few direct dependencies, exact versions with a lock, `npm ci`; the only library in the browser is vendored  | `npm audit` on Dec 23: 0. Not in CI, and Dependabot is off                                              |
+| A poisoned npm package                         | Run in the build or reach the browser                                      | Few direct dependencies, exact versions with a lock, `npm ci`; the only library in the browser is vendored  | `herramientas/check-packages.js`, a CI job on every push and every night (§9)                           |
 | Whoever impersonates Routero by email          | Ask customers for their password from `@routerodispatch.com`               | DMARC record with `p=reject` since Dec 23 (`STATUS.md`, "Waiting on Matías" 13)                             | Covered                                                                                                 |
 
 **Break-in attempt of Dec 23 2026.** Two companies with sales on a disposable database with the same migrations: the owner of one read
@@ -183,3 +191,16 @@ changes it. **Intention:** depends on people remembering it.
 | §6 CAPTCHA on in `prod`                                          | Configuration (Dec 19)          | The live CSP carries the Turnstile origin only when the build has the key (read on Dec 23)                                 |
 | §6 Auth settings reviewed before each publish                    | Intention                       | No record of it on the Dec 22 publish                                                                                      |
 | `routero-pruebas` equal to production                            | Configuration (Dec 23)          | It lacked migration `20261221000100`, applied on Dec 23. Its Edge Functions are still the ones before the Dec 21 hardening |
+
+## 9. Packages with known vulnerabilities
+
+`node herramientas/check-packages.js` asks npm about the three lock files and the two copies of `supabase-js` that are in none of them (the
+browser's and the Edge Functions'). CI runs it on every push and every night (job "Paquetes con fallas de seguridad conocidas"), and it
+fails from moderate severity up. It can turn red without any change of ours. Then:
+
+1. `npm audit fix --package-lock-only` in the folder it names, without `--force`, and run the tests.
+2. If there is no fixed version, read the advisory. Only if the package can't receive anything from outside (a build tool that reads our own
+   files), add it to `ACCEPTED` in the script with its exact version and the reason. If it reaches customers, tell Matías.
+
+Dependabot stays off on purpose: it works by opening branches, and only `test` and `prod` exist. Accepted today, all three only while
+building the mobile app: `css-what`, `domutils` (they draw its icons) and `tar` (it unpacks Capacitor's templates; Capacitor 8.7 fixes it).

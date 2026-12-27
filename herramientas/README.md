@@ -16,7 +16,8 @@ notes; after that, run the script instead of redoing it.
 | `node venta/herramientas/measure-pages.mts`                       | Timing the sales site and weighing its images by hand, before/after     | `node venta/build.js`, Chrome            |
 | `node app/herramientas/measure-screens.mts`                       | Timing each screen of the app with a company of real size               | The database of `supabase/tests/load/`   |
 | `node herramientas/before-publishing.js`                          | Checking by hand what a test → prod publish carries and needs           | `git`; `gh` signed in for the CI check   |
-| `node herramientas/watch-service.js`                              | Opening the app and the website to see if they answer                   | Internet; GitHub runs it every 15 min    |
+| `node herramientas/watch-service.js`                              | Opening the app and the website to see if they answer                   | Internet; `vigilancia.yml` runs it       |
+| `node herramientas/check-packages.js`                             | Looking for npm packages with known vulnerabilities by hand             | Internet; CI runs it (`SECURITY.md` §9)  |
 | `bash supabase/tests/load/signup.sh`                              | Trying 100 sign-ups at once on a throwaway copy of the server           | PostgreSQL 16; see its folder's README   |
 | `node app/herramientas/verify-no-secrets.js --historial`          | Searching the whole git history for leaked keys by hand                 | `git`, a full clone                      |
 | `node herramientas/build-pages.js app\|venta`                     | Cloudflare Pages build shim (not a helper: Cloudflare runs it)          | —                                        |

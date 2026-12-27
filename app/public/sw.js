@@ -43,6 +43,7 @@ var ARCHIVOS = [
   "js/receipt.js",
   "js/10-app.js",
   "js/11-common.js",
+  "js/11-screen-error.js",
   "js/10-guide.js",
   "js/12-printing.js",
   "js/12-system-printing.js",

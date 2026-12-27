@@ -4,6 +4,8 @@
 #   Push to test and prod ... completo: the above plus every browser walkthrough, SQL and the native app.
 #                              If something fails on test, test doesn't go to prod until it's fixed.
 #   Every night and by hand . completo and, also, the visual reviews (informational: they don't block).
+#   In all of them .......... paquetes: npm packages with known vulnerabilities (herramientas/check-packages.js). It is a job of its own
+#                              because it can turn red without any change here: the news comes from outside.
 # What's in each group: app/tests/groups.js (node app/tests/run.js --grupo humo --lista). Map: docs/TESTING.md.
 name: Pruebas
 
@@ -120,6 +122,16 @@ jobs:
           node scripts/generate-resources.js --nativo
           node scripts/prepare-native.js
           node scripts/verify.js --www --nativo
+
+  paquetes:
+    name: Paquetes con fallas de seguridad conocidas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node herramientas/check-packages.js
 
   sql:
     name: Base de datos (PostgreSQL)

@@ -932,7 +932,7 @@ LP.ui = (function () {
       var errMsg = document.createElement("p");
       errMsg.className = "sub";
       errMsg.textContent = e && e.message ? String(e.message) : String(e || "");
-      errBox.append(errTitle, errMsg);
+      errBox.append(errTitle, errMsg, LP.errorPantalla.enlace(e));
       newOne.appendChild(errBox);
       if (window.console) console.error(e);
     }

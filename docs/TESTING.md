@@ -164,12 +164,12 @@ node tests/run.js --grupo sql                         # supabase/tests/sql.sh (n
 The walkthroughs that rebuild `out/` or `dist/` (`arma: true`) always run alone. Each test's logs stay outside the repository (a
 temporary folder, or `--artefactos DIR`).
 
-| Event                       | What runs                                                                                                                                                                   |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pull request                | `logica` (Node, types, format, local and publishing build, what is published) and the **humo** (smoke) browser group. SQL only if it touches `supabase/` or the sync client |
-| PR that touches tests or CI | Everything, like a push                                                                                                                                                     |
-| Push to `test` and `prod`   | `logica` with the native app, SQL and the **completo** (full) browser group                                                                                                 |
-| Every night and by hand     | The same as a push and, also, the **visual** group (does not block)                                                                                                         |
+| Event                       | What runs                                                                                                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pull request                | `paquetes` (known vulnerabilities), `logica` (Node, types, format, local and publishing build, what is published) and the **humo** (smoke) browser group. SQL only if it touches `supabase/` or the sync client |
+| PR that touches tests or CI | Everything, like a push                                                                                                                                                                                         |
+| Push to `test` and `prod`   | `paquetes`, `logica` with the native app, SQL and the **completo** (full) browser group                                                                                                                         |
+| Every night and by hand     | The same as a push and, also, the **visual** group (does not block)                                                                                                                                             |
 
 The npm dependencies are cached between runs (`actions/setup-node`, `cache: npm`). The browser is the runner's system Chrome, so
 there is no Playwright download to keep.

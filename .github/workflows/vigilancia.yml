@@ -1,6 +1,9 @@
 # Alert when Routero stops answering (herramientas/watch-service.js): opens an issue, GitHub emails it, and it closes by itself.
 # GitHub only runs schedules from the default branch (prod): on test this file does nothing until it is published.
 # It runs on a timer because an outage sends no event: nothing inside Routero can say that Routero is down.
+# GitHub starts a schedule when it has room: asked for every 15 minutes, it came every 2.5 to 7 hours (Dec 24 to 27 2026). So each run
+# also starts the next one, after the wait timer of the `vigilancia` environment (repository Settings → Environments; no machine is
+# busy meanwhile). The schedule starts the chain again if it ever stops.
 name: Vigilancia
 
 on:
@@ -12,6 +15,7 @@ permissions:
   contents: read
   issues: write
 
+# One chain at a time: while a run waits, a second one queues, and a newer one takes its place in the queue.
 concurrency:
   group: vigilancia
 
@@ -20,6 +24,8 @@ jobs:
     name: ¿Responde Routero?
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      fin: ${{ steps.fin.outputs.fin }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -28,3 +34,28 @@ jobs:
       - run: node herramientas/watch-service.js --aviso
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - id: fin
+        if: always()
+        run: echo "fin=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  siguiente:
+    name: La próxima, en 15 minutos
+    needs: mirar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: vigilancia
+    permissions:
+      actions: write
+    steps:
+      # Without the wait timer this would start runs one after another without a pause: then only the schedule is left.
+      - env:
+          FIN: ${{ needs.mirar.outputs.fin }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          esperado=$(( $(date +%s) - ${FIN:?} ))
+          if [ "$esperado" -lt 600 ]; then
+            echo "::warning::The vigilancia environment has no 15-minute wait timer (waited $esperado s). Steps: docs/DEPLOYMENT.md, §8."
+            exit 0
+          fi
+          gh workflow run vigilancia.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

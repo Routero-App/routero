@@ -70,6 +70,11 @@ export function validate(r: unknown, type: CollectionType): Entry {
     bilingue(readIt(s, "title"), slug + ".step.title");
     bilingue(readIt(s, "body"), slug + ".step.body");
   }
+  if (type === "solutions" && (!Array.isArray(r.slip) || !r.slip.length)) throw new Error("Falta el ejemplo: " + slug);
+  for (const s of Array.isArray(r.slip) ? r.slip : []) {
+    bilingue(readIt(s, "left"), slug + ".slip.left");
+    bilingue(readIt(s, "right"), slug + ".slip.right");
+  }
   // There are no private fields or form recipients in these public collections.
   const allowed = [
     "slug",
@@ -84,6 +89,7 @@ export function validate(r: unknown, type: CollectionType): Entry {
     "width",
     "height",
     "steps",
+    "slip",
     "publishAt",
     "expiresAt",
   ];

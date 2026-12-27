@@ -3,42 +3,64 @@
   "status": "published",
   "order": 25,
   "title": {
-    "en": "Wholesale supplies",
-    "es": "Suministros al por mayor"
+    "en": "Napkins, cups and paper goods",
+    "es": "Servilletas, vasos y papel"
   },
   "summary": {
-    "en": "Keep your catalog, customer pricing and stock together, from the first quote to the printed receipt.",
-    "es": "Reúne catálogo, precios por cliente e inventario, desde la cotización hasta el recibo impreso."
+    "en": "They want a price before they order. Send the quote with their prices, and turn it into a sale when they say yes.",
+    "es": "Quieren el precio antes de pedir. Manda la cotización con sus precios y conviértela en venta cuando digan que sí."
   },
   "seo": {
     "en": {
       "title": "Wholesale supplies | Routero",
-      "description": "Keep your catalog, customer pricing and stock together, from the first quote to the printed receipt."
+      "description": "They want a price before they order. Send the quote with their prices, and turn it into a sale when they say yes."
     },
     "es": {
       "title": "Suministros al por mayor | Routero",
-      "description": "Reúne catálogo, precios por cliente e inventario, desde la cotización hasta el recibo impreso."
+      "description": "Quieren el precio antes de pedir. Manda la cotización con sus precios y conviértela en venta cuando digan que sí."
     }
   },
+  "slip": [
+    {
+      "left": {
+        "en": "20 × Napkins, 100 pack",
+        "es": "20 × Servilletas, de 100"
+      },
+      "right": {
+        "en": "$224.80",
+        "es": "$224.80"
+      }
+    },
+    {
+      "left": {
+        "en": "Quote",
+        "es": "Cotización"
+      },
+      "right": {
+        "en": "not a sale yet",
+        "es": "todavía no es venta"
+      }
+    }
+  ],
   "steps": [
     {
       "title": {
-        "en": "Quote before the sale",
-        "es": "Cotiza antes de vender"
+        "en": "Quote first, sell later",
+        "es": "Primero cotiza, después vende"
       },
       "body": {
-        "en": "Prepare a quote when a customer is not ready to buy. Use the customer's product prices and minimum order settings.",
-        "es": "Prepara una cotización cuando el cliente todavía no vaya a comprar. Usa sus precios por producto y el pedido mínimo configurado."
+        "en": "A quote uses no ticket number and takes nothing out of stock. When the customer agrees, convert it into a sale without typing it again.",
+        "es": "Una cotización no usa número de ticket ni saca nada del inventario. Cuando el cliente acepta, conviértela en venta sin escribirla otra vez."
       }
     },
     {
       "title": {
-        "en": "Track what remains",
-        "es": "Controla lo que queda"
+        "en": "Know what is left on the shelf",
+        "es": "Sabe lo que queda en el estante"
       },
       "body": {
-        "en": "Receive merchandise and check available stock. Enable stock restrictions when your plan includes them.",
-        "es": "Recibe mercancía y revisa las existencias. Activa las restricciones de inventario si tu plan las incluye."
+        "en": "Receive merchandise and see how many cases remain of each product. If your plan includes it, Routero stops a sale of something you ran out of.",
+        "es": "Recibe mercancía y mira cuántas cajas quedan de cada producto. Si tu plan lo incluye, Routero no deja vender lo que se acabó."
       }
     }
   ]

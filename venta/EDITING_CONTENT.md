@@ -21,6 +21,8 @@ The website is generated from JSON records. You don't need to change the compone
 | Solutions     | `solutions/food-and-beverage.json`     | Solutions index and its own page                               |
 | Announcements | `announcements/editorial-example.json` | Resources, when a verified announcement is published           |
 
+Each solution carries a `slip`: two or three lines of an example ticket (`left` and `right`, in both languages) with invented data whose amounts match the screenshots. The Spanish texts speak to the reader as "tú".
+
 The home page features the `pay`, `del`, `pos` and `off` features, each under the question somebody asks (`ask.*` in `i18n/`). Other features still appear in Product. Slugs identify links: avoid changing a published one without a redirect reviewed by the technical team.
 
 ## Publishing, scheduling or withdrawing

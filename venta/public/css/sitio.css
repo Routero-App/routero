@@ -340,6 +340,12 @@ a:hover { color: var(--verde-oscuro); }
 .contenido-card h3 { font-size: 1.4rem; line-height: 1.2; }
 .contenido-card h3 a { color: var(--tinta); text-decoration-thickness: 1px; }
 .contenido-card p { margin-top: .8rem; color: var(--suave); }
+.talon { margin-top: 1.4rem; padding: .9rem 1rem 1rem; background: var(--menta); border-top: 2px dashed var(--tinta); border-bottom: 2px dashed var(--tinta); font-size: .95rem; }
+.talon__rotulo { color: var(--suave); font-size: .82rem; }
+.contenido-card .talon__rotulo { margin-top: 0; }
+.talon ul { padding: 0; margin: .35rem 0 0; list-style: none; }
+.talon li { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; }
+.talon b { text-align: right; font-weight: 650; }
 .contenido-card__accion { display: block; padding-top: 1.5rem; margin-top: auto; color: var(--verde); font-weight: 650; }
 .tarjetas-grid--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .preparacion { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: start; }

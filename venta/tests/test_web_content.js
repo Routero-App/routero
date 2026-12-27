@@ -38,6 +38,13 @@ for (const alter of [
   alter(r);
   assert.throws(() => validate(r, "features"));
 }
+const solution = JSON.parse(fs.readFileSync(path.join(origin, "solutions", "food-and-beverage.json"), "utf8"));
+assert.equal(validate(solution, "solutions").slip.length, 2);
+for (const alter of [(r) => delete r.slip, (r) => delete r.slip[0].right.es]) {
+  const r = copy(solution);
+  alter(r);
+  assert.throws(() => validate(r, "solutions"));
+}
 const demo = JSON.parse(fs.readFileSync(path.join(origin, "demos", "pos.json"), "utf8"));
 const noAlt = copy(demo);
 delete noAlt.alt.es;

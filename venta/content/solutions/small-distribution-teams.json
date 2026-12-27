@@ -3,32 +3,64 @@
   "status": "published",
   "order": 26,
   "title": {
-    "en": "Small distribution teams",
-    "es": "Equipos pequeños de distribución"
+    "en": "A few people and a truck",
+    "es": "Pocas personas y un camión"
   },
   "summary": {
-    "en": "Give sales, dispatch and drivers a shared workflow while each person sees the tools their work needs.",
-    "es": "Conecta ventas, despacho y choferes en un mismo proceso, con las herramientas que necesita cada persona."
+    "en": "Leo sells, Luis drives and Jacobo collects. All three look at the same ticket, and each one sees what the job needs.",
+    "es": "Leo vende, Luis maneja y Jacobo cobra. Los tres miran el mismo ticket y cada uno ve lo que necesita su trabajo."
   },
   "seo": {
     "en": {
       "title": "Small distribution teams | Routero",
-      "description": "Give sales, dispatch and drivers a shared workflow while each person sees the tools their work needs."
+      "description": "Leo sells, Luis drives and Jacobo collects. All three look at the same ticket, and each one sees what the job needs."
     },
     "es": {
       "title": "Equipos pequeños de distribución | Routero",
-      "description": "Conecta ventas, despacho y choferes en un mismo proceso, con las herramientas que necesita cada persona."
+      "description": "Leo vende, Luis maneja y Jacobo cobra. Los tres miran el mismo ticket y cada uno ve lo que necesita su trabajo."
     }
   },
+  "slip": [
+    {
+      "left": {
+        "en": "Leo, sales",
+        "es": "Leo, ventas"
+      },
+      "right": {
+        "en": "takes the order",
+        "es": "toma el pedido"
+      }
+    },
+    {
+      "left": {
+        "en": "Luis, driver",
+        "es": "Luis, chofer"
+      },
+      "right": {
+        "en": "delivers it",
+        "es": "lo entrega"
+      }
+    },
+    {
+      "left": {
+        "en": "Jacobo, dispatch",
+        "es": "Jacobo, despacho"
+      },
+      "right": {
+        "en": "collects the rest",
+        "es": "cobra el resto"
+      }
+    }
+  ],
   "steps": [
     {
       "title": {
-        "en": "Give everyone their own access",
-        "es": "Da acceso individual al equipo"
+        "en": "Each person with their own access",
+        "es": "Cada persona con su propio acceso"
       },
       "body": {
-        "en": "Start with owner, dispatch, sales and driver profiles. Review permissions before inviting the team.",
-        "es": "Parte de perfiles de dueño, despacho, ventas y chofer. Revisa los permisos antes de invitar al equipo."
+        "en": "Start from the owner, dispatch, sales and driver profiles. The driver's opens on the day's stops and doesn't show what products cost you. You can change what each profile sees.",
+        "es": "Parte de los perfiles de dueño, despacho, ventas y chofer. El del chofer abre en las paradas del día y no muestra lo que te cuestan los productos. Puedes cambiar lo que ve cada perfil."
       }
     },
     {

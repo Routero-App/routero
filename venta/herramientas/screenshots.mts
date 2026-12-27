@@ -10,7 +10,7 @@
     1. Builds the app in a temporary copy (buildNeutral of app/native-app/scripts/store_screenshots.mts: neutral seed, no company data).
     2. Opens it in Chrome with the simulated Supabase of the tests (e2e_login.mts; a real server is never touched and any other request
        is blocked and fails the run), signs in as an invented owner, creates "Routero Distributing" and loads the sample material with a
-       fixed seed, so the app shows what a signed-in customer sees (no "Local mode", no tour, no "Data saved on this device").
+       fixed seed and drawn product pictures (product-pictures.mts), so the app shows what a signed-in customer sees (no "Local mode", no tour, no "Data saved on this device").
        As in the store screenshots, the "Test" tags and the sample-data box are hidden; nothing else on the page is altered.
     3. Takes, in English and Spanish: point of sale with a 3-line ticket (desktop), deliveries and payments (desktop, cropped without the
        sidebar), and driver mode for tomorrow and the list of who owes (phone). Encodes WebP in Chrome itself (no image library, no Python).
@@ -24,6 +24,7 @@ import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
 import sharp, { type Sharp } from "sharp";
 import * as L from "../../app/tests/e2e_login.mts";
+import { drawPictures } from "./product-pictures.mts";
 import { buildNeutral } from "../../app/native-app/scripts/store_screenshots.mts";
 
 declare const LP: any; // page global of the app
@@ -114,8 +115,10 @@ async function enter(pg: Page, url: string, language: Lang): Promise<void> {
   await pg.fill("#lg-empresa", NAME);
   await pg.click("#lg-crear-ok");
   await pg.waitForSelector("body.listo");
-  const ok = await pg.evaluate(
-    ([n, en, businesses]) => {
+  // drawn before the sample loads: everything below happens in one step, so no reply from the server can land in the middle
+  const pictures = await drawPictures(pg);
+  const { ok, missing } = await pg.evaluate(
+    ([n, en, businesses, pictures]) => {
       const D = LP.datos;
       const translate = LP.t;
       LP.t = (key: string, ...rest: unknown[]) => (key === "ej.negocios" ? businesses : translate(key, ...rest));
@@ -131,11 +134,20 @@ async function enter(pg: Page, url: string, language: Lang): Promise<void> {
       LP.t = translate;
       const g = D.clientes().filter((x: any) => x.id === "CL-0000")[0];
       if (g && en) g.nombre = "Walk-in customer";
-      return ok;
+      const missing: string[] = [];
+      for (const p of D.productos()) {
+        p.foto = pictures[p.id] ?? "";
+        for (const v of p.variantes) {
+          v.foto = pictures[v.id] ?? "";
+          if (!LP.fotos.validar(v.foto || p.foto)) missing.push(`${p.nombre} (${v.id})`);
+        }
+      }
+      return { ok, missing };
     },
-    [NAME, language === "en", BUSINESSES] as const
+    [NAME, language === "en", BUSINESSES, pictures] as const
   );
   assert.ok(ok, "cargarDemo did not load the sample material");
+  assert.deepEqual(missing, [], "sample products without a drawing in product-pictures.mts");
   const lang = await pg.evaluate(() => document.documentElement.lang);
   assert.equal(lang, language, `the app opened in '${lang}', expected '${language}'`);
 }

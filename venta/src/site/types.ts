@@ -61,6 +61,12 @@ export interface Step {
   body: Bilingual;
 }
 
+/** One line of the example slip of a solution: what, and how much or who. */
+export interface SlipLine {
+  left: Bilingual;
+  right: Bilingual;
+}
+
 /** A published record of contenido/ (validated by collections.ts). */
 export interface Entry {
   slug: string;
@@ -75,6 +81,7 @@ export interface Entry {
   width?: number;
   height?: number;
   steps?: Step[];
+  slip?: SlipLine[];
   publishAt?: string;
   expiresAt?: string;
 }

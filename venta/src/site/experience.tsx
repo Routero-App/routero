@@ -5,7 +5,7 @@ import type { InputHTMLAttributes } from "react";
 import { usePage } from "./context.tsx";
 import { DemoImage, Phone, WhatsApp } from "./pieces.tsx";
 import { translate } from "./texts.ts";
-import type { Guide, Entry } from "./types.ts";
+import type { Guide, Entry, SlipLine } from "./types.ts";
 
 /** Picks the text of the page's language. */
 function usePair(): (en: string, es: string) => string {
@@ -36,6 +36,24 @@ function Titulo({ h, p }: { h: string; p: string }) {
   );
 }
 
+/** The example of a solution, as a torn piece of ticket. */
+function Slip({ lines }: { lines: SlipLine[] }) {
+  const { lang } = usePage().ayudas;
+  const par = usePair();
+  return (
+    <div className="talon">
+      <p className="talon__rotulo">{par("Example", "Ejemplo")}</p>
+      <ul>
+        {lines.map((l, i) => (
+          <li key={i}>
+            <span>{l.left[lang]}</span> <b>{l.right[lang]}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Tarjeta({ r, clave: key }: { r: Entry; clave: string }) {
   const { lang, ruta: route } = usePage().ayudas;
   const par = usePair();
@@ -45,8 +63,9 @@ function Tarjeta({ r, clave: key }: { r: Entry; clave: string }) {
         <a href={route(key)}>{r.title[lang]}</a>
       </h3>
       <p>{r.summary[lang]}</p>
+      {r.slip && <Slip lines={r.slip} />}
       <span className="contenido-card__accion" aria-hidden="true">
-        {par("Read more", "Leer más")}
+        {r.slip ? par("See how it works", "Mira cómo funciona") : par("Read the guide", "Lee la guía")}
       </span>
     </article>
   );
@@ -491,6 +510,7 @@ export function Detail({
               {par("All " + (guides ? "guides" : "solutions"), guides ? "Todas las guías" : "Todas las soluciones")}
             </a>
           </p>
+          {record.slip && <Slip lines={record.slip} />}
           {record.steps.map((s, i) => (
             <section key={i}>
               <h2>{s.title[lang]}</h2>

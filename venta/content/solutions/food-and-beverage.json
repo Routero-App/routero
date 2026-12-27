@@ -3,42 +3,74 @@
   "status": "published",
   "order": 24,
   "title": {
-    "en": "Food and beverage distribution",
-    "es": "Distribución de alimentos y bebidas"
+    "en": "Drinks, snacks and bakery",
+    "es": "Bebidas, botanas y panadería"
   },
   "summary": {
-    "en": "Keep sizes, flavors and cases clear while your team takes orders and collects balances on the route.",
-    "es": "Distingue tamaños, sabores y cajas mientras tu equipo toma pedidos y cobra saldos en la ruta."
+    "en": "Chocolate or butter? The ticket says which one, how many cases and the price for that customer.",
+    "es": "¿De chocolate o de mantequilla? El ticket dice cuál, cuántas cajas y el precio de ese cliente."
   },
   "seo": {
     "en": {
       "title": "Food and beverage distribution | Routero",
-      "description": "Keep sizes, flavors and cases clear while your team takes orders and collects balances on the route."
+      "description": "Chocolate or butter? The ticket says which one, how many cases and the price for that customer."
     },
     "es": {
       "title": "Distribución de alimentos y bebidas | Routero",
-      "description": "Distingue tamaños, sabores y cajas mientras tu equipo toma pedidos y cobra saldos en la ruta."
+      "description": "¿De chocolate o de mantequilla? El ticket dice cuál, cuántas cajas y el precio de ese cliente."
     }
   },
+  "slip": [
+    {
+      "left": {
+        "en": "8 × Croissants, chocolate",
+        "es": "8 × Cruasanes, chocolate"
+      },
+      "right": {
+        "en": "$169.92",
+        "es": "$169.92"
+      }
+    },
+    {
+      "left": {
+        "en": "8 × Croissants, butter",
+        "es": "8 × Cruasanes, mantequilla"
+      },
+      "right": {
+        "en": "$205.92",
+        "es": "$205.92"
+      }
+    }
+  ],
   "steps": [
     {
       "title": {
-        "en": "Sell the right variation",
-        "es": "Vende la presentación correcta"
+        "en": "Pick the right one",
+        "es": "Elige el correcto"
       },
       "body": {
-        "en": "Use product photos, sizes and flavors to find the right item. Apply the prices and taxes configured for each customer.",
-        "es": "Busca el artículo por foto, tamaño y sabor. Aplica los precios e impuestos configurados para cada cliente."
+        "en": "Find the product by photo, size or flavor. Routero charges the price and the taxes you set for that customer.",
+        "es": "Busca el producto por foto, tamaño o sabor. Routero cobra el precio y los impuestos que pusiste para ese cliente."
       }
     },
     {
       "title": {
-        "en": "Follow the delivery",
-        "es": "Sigue la entrega"
+        "en": "Deliver that same ticket",
+        "es": "Entrega ese mismo ticket"
       },
       "body": {
-        "en": "Assign stops by truck and zone. Record delivery, signature and payment from the driver's device.",
-        "es": "Asigna paradas por camión y zona. Registra la entrega, firma y pago desde el dispositivo del chofer."
+        "en": "The driver opens the stop with what was sold. At the door they mark it delivered, take the signature and record the payment.",
+        "es": "El chofer abre la parada con lo que se vendió. En la puerta la marca como entregada, toma la firma y registra el pago."
+      }
+    },
+    {
+      "title": {
+        "en": "When they don't pay all of it",
+        "es": "Cuando no pagan todo"
+      },
+      "body": {
+        "en": "The rest stays on the customer's balance with the days counted, in the list of who owes you.",
+        "es": "El resto queda en el saldo del cliente con los días contados, en la lista de quién te debe."
       }
     }
   ]

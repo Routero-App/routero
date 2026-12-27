@@ -416,9 +416,9 @@ The visual group passes again: 133 screens and dialogs at four sizes, and the re
 ## Large companies open faster (Dec 27 2026)
 
 On `test`, **not on `prod`**. Notion task 34. Two migrations, applied on no hosted project yet: `20261227160000` and `20261227160100`.
-**At the next publish both go in before the app** (the new app needs the first one; the app that is live today works with both, except
-that Inventory → Movements lacks the last 90 days until the page is reloaded). Until `routero-pruebas` has `20261227160000`, the preview
-of `test` shows wrong stock figures: the server still sends the movements apart and the new app takes them as already added up.
+**At the next publish both go in first, then the push** (steps and what an open old app does: [`DEPLOYMENT.md`](DEPLOYMENT.md) §7). Until
+`routero-pruebas` has `20261227160000`, the preview of `test` shows wrong stock figures: that server still sends the movements apart
+and the new app takes them as already added up.
 
 Same method as the fourth batch (real app in Chrome, local PostgreSQL, processor 4 times slower, 120 ms per request), old and new code on
 the same machine. The company has 20,000 sales, except the small one (2,000):

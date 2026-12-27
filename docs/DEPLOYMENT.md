@@ -153,6 +153,18 @@ It replaces the one-off checklist `LAUNCH_2026-12-18.md`. Only with Matías's ex
    https://app.routerodispatch.com with a real account.
 5. Record the publish in `docs/STATUS.md` ("Done") and in Notion.
 
+### The next publish: two migrations before the push
+
+`20261227160000` and `20261227160100` go on `routero-produccion` **before** `git push origin test:prod`, not after: with the new app on the
+old database the stock figures are wrong (recent movements are not added). Delete this section once they are published.
+
+Between the migrations and the new app, someone using the old one:
+
+- **Already inside:** nothing changes. Their stock, sales and updates stay right.
+- **Opens or reloads the company:** the stock is right. Inventory → Movements and the backup lack the movements of the last 90 days, and
+  a product with loaded stock and no sales can't be deleted, until they reload with the new app.
+- **In the middle of opening a large company at that very moment:** it can stop with an error; reloading fixes it.
+
 ### Measurement without third-party scripts
 
 The sales website carries no JavaScript (a product decision), so Cloudflare Web Analytics is not used (it injects a script). It is

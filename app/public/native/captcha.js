@@ -21,7 +21,7 @@
   var s = document.createElement("script");
   s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   s.onerror = function () {
-    say("error");
+    say("caido");
   };
   s.onload = function () {
     id = window.turnstile.render(document.getElementById("captcha"), {

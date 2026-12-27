@@ -108,6 +108,34 @@ export async function main(): Promise<void> {
       return route.fulfill({ contentType: "text/javascript", body: FAKE_TURNSTILE });
     });
 
+    // ---- 0) our page can't load: a clear message and a retry, in sign-in and in sign-up ----
+    let webDown = true;
+    await ctx.route(/^https:\/\/app\.routerodispatch\.com\/native\/captcha\?/, (route) =>
+      webDown ? route.abort("internetdisconnected") : route.fallback()
+    );
+    await pg.goto(APP_URL);
+    const retry = pg.locator("#lg-captcha-reintentar");
+    await expect(retry).toBeVisible();
+    await expect(pg.locator(".lg-captcha-caido")).toContainText("No cargó la comprobación");
+    assert.equal(await pg.locator(".lg-captcha-marco").count(), 0, "the browser's error page is not shown");
+    await pg.fill("#lg-correo", "dueno@x.com");
+    await pg.fill("#lg-clave", "clave-dueno");
+    await pg.click("#lg-entrar");
+    await expect(pg.locator("#lg-error")).toContainText("No cargó la comprobación");
+    await expect(pg.locator("#lg-entrar")).toBeEnabled();
+    await pg.click("#lg-crear");
+    await expect(pg.locator("#lg-crear-ok")).toBeVisible();
+    await expect(retry).toBeVisible();
+    webDown = false;
+    await retry.click();
+    await expect(pg.frameLocator(".lg-captcha-marco").locator("#captcha")).toHaveText(SITEKEY + " es");
+    await expect(pg.locator(".lg-captcha-marco")).toBeVisible();
+    assert.equal(await retry.count(), 0);
+    console.log(
+      "  ✓ the check can't load: message, the button is free again, and Try again loads it (sign-in and sign-up)"
+    );
+    turnstileFrom.length = 0;
+
     // ---- 1) sign-in ----
     await pg.goto(APP_URL);
     const frame = pg.frameLocator(".lg-captcha-marco");

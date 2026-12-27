@@ -702,6 +702,7 @@ LP.i18n.registrar("en", "English", {
   "login.1m": "Join the company",
   "login.1o": "Joining…",
   "login.reenviar": "Send the email again",
+  "login.captchaCaido": "The check that you are human didn't load. Check your internet connection and try again.",
   "login.captchaMarco": "Check that you are human",
   "login.captchaMarcar": 'Tick "Verify you are human" above to continue.',
   "login.reenviarEspera": "Send again in {s} s",

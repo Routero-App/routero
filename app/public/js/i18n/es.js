@@ -709,6 +709,8 @@ LP.i18n.registrar("es", "Español", {
   "login.1m": "Unirme a la empresa",
   "login.1o": "Uniéndome…",
   "login.reenviar": "Reenviar el correo",
+  "login.captchaCaido":
+    "No cargó la comprobación de que es una persona. Revise su conexión a internet e intente otra vez.",
   "login.captchaMarco": "Comprobar que es una persona",
   "login.captchaMarcar": 'Marca "Verifica que eres humano" arriba para continuar.',
   "login.reenviarEspera": "Reenviar en {s} s",

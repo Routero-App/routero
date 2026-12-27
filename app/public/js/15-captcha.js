@@ -15,6 +15,7 @@ LP.captcha = (function () {
     box = null, // the widget's container in the current screen
     widget = null, // id that turnstile.render returned
     current = "", // token not used yet
+    down = false, // the check could not load: requests fail at once until the person taps "Try again"
     waiting = [], // requests waiting for the token: [{ ok, mal }]
     notice = null; // "tick the box" note under the widget while a request waits for the person (tester, Dec 20)
 
@@ -26,33 +27,47 @@ LP.captcha = (function () {
     e.code = "captcha_failed";
     return e;
   }
+  function errorDown() {
+    var e = errorCaptcha();
+    e.sinCargar = true;
+    return e;
+  }
   /* Turnstile does not run in a page whose address is not http(s), and the iOS app lives at capacitor://localhost. The store apps
      (both, so there is one way) show it through our own page in a frame; this object has the same render/reset/remove as
-     window.turnstile. The page answers with messages: { routero: "captcha", tipo: "listo" | "token" | "vencido" | "error", token } */
+     window.turnstile. The page answers with messages: { routero: "captcha", tipo: "listo" | "token" | "vencido" | "error" | "caido",
+     token } */
   var FRAME_SITE = "https://app.routerodispatch.com",
     FRAME_PAGE = FRAME_SITE + "/native/captcha";
   var framed = {
     render: function (el, op) {
       var f = document.createElement("iframe"),
-        ready = false;
+        ready = false,
+        limit = null;
+      function giveUp(ms) {
+        clearTimeout(limit);
+        limit = setTimeout(function () {
+          if (!ready && f.isConnected) op.caido();
+        }, ms);
+      }
       function listen(ev) {
         if (ev.source !== f.contentWindow || ev.origin !== FRAME_SITE) return;
         var d = ev.data || {};
         if (d.routero !== "captcha") return;
         ready = true;
+        f.classList.add("lista");
         if (d.tipo === "token") op.callback(String(d.token || ""));
         else if (d.tipo === "vencido") op["expired-callback"]();
         else if (d.tipo === "error") op["error-callback"]();
+        else if (d.tipo === "caido") op.caido();
       }
       window.addEventListener("message", listen);
       f.className = "lg-captcha-marco";
       f.title = LP.t("login.captchaMarco");
       // a page that could not load fires "load" too (the browser's own error page), but never says "listo"
       f.addEventListener("load", function () {
-        setTimeout(function () {
-          if (!ready && f.isConnected) op["error-callback"]();
-        }, 2000);
+        giveUp(2000);
       });
+      giveUp(20000); // a phone with a bad signal may never fire "load"
       f.src =
         FRAME_PAGE + "?app=" + encodeURIComponent(LP.nativo.plataforma) + "&lang=" + encodeURIComponent(op.language);
       el.appendChild(f);
@@ -82,7 +97,7 @@ LP.captcha = (function () {
         s.onerror = function () {
           load = null; // a later screen may try again
           s.remove();
-          bad(errorCaptcha());
+          bad(errorDown());
         };
         document.head.appendChild(s);
       });
@@ -116,7 +131,31 @@ LP.captcha = (function () {
     box = null;
     widget = null;
     current = "";
+    down = false;
     release(null, errorCaptcha());
+  }
+  /** The check didn't load: a clear message and a way to retry, instead of the browser's error page. */
+  function showDown(div, anchor) {
+    if (box !== div) return;
+    if (widget !== null) widgets().remove(widget);
+    widget = null;
+    current = "";
+    down = true;
+    var p = document.createElement("p"),
+      b = document.createElement("button");
+    p.className = "lg-captcha-caido";
+    p.setAttribute("role", "alert");
+    p.textContent = LP.t("login.captchaCaido");
+    b.type = "button";
+    b.className = "btn";
+    b.id = "lg-captcha-reintentar";
+    b.textContent = LP.t("imp.p");
+    b.onclick = function () {
+      remove();
+      mount(anchor);
+    };
+    div.replaceChildren(p, b);
+    release(null, errorDown());
   }
   /** Puts the widget right before `ancla` (a button of the login screen). A screen that already has it keeps it. */
   function mount(anchor) {
@@ -144,10 +183,13 @@ LP.captcha = (function () {
             current = "";
             release(null, errorCaptcha());
           },
+          caido: function () {
+            showDown(div, anchor);
+          },
         });
       },
-      function (e) {
-        if (box === div) release(null, e);
+      function () {
+        showDown(div, anchor);
       }
     );
   }
@@ -155,6 +197,7 @@ LP.captcha = (function () {
   function token() {
     if (!active()) return Promise.resolve(null);
     if (!box || !box.isConnected) return Promise.reject(errorCaptcha());
+    if (down) return Promise.reject(errorDown());
     if (current) return Promise.resolve(current);
     return new Promise(function (ok, bad) {
       waiting.push({ ok: ok, mal: bad });

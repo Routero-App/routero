@@ -75,7 +75,7 @@ LP.login = (function () {
   function msgError(e) {
     var t = String((e && (e.message || e.error_description || e.msg)) || e || ""),
       c = String((e && (e.code || e.error_code)) || "");
-    if (LP.captcha.esError(e)) return LP.t("login.captcha");
+    if (LP.captcha.esError(e)) return LP.t(e.sinCargar ? "login.captchaCaido" : "login.captcha");
     if (/invalid login credentials/i.test(t) || c === "invalid_credentials") return LP.t("login.2");
     if (isUnconfirmed(e)) return LP.t("login.3");
     if (/already registered|already been registered|user_already_exists/i.test(t + c)) return LP.t("login.4");

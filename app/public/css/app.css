@@ -3947,6 +3947,13 @@ button.fila-lista {
   max-width: 100%;
   height: 65px;
   border: 0;
+  visibility: hidden; /* until our page answers: if it can't load, the phone's own error page would show here */
+}
+.lg-captcha-marco.lista {
+  visibility: visible;
+}
+.lg-captcha-caido {
+  margin: 0 0 8px;
 }
 .lg-captcha-aviso {
   margin: -4px 0 12px;

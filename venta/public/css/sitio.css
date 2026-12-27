@@ -176,7 +176,8 @@ a:hover { color: var(--verde-oscuro); }
 .preguntan > div { display: grid; gap: 0.5rem 3rem; padding: 1.6rem 0; border-top: 2px dashed #4faaa3; }
 .preguntan dt { font-size: clamp(1.45rem, 1.1rem + 1.3vw, 2rem); font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
 .preguntan dd { max-width: 38rem; color: #dcf5f0; }
-.preguntan strong { display: block; margin-bottom: 0.2rem; color: var(--acento); font-weight: 700; }
+.preguntan strong { display: block; margin-bottom: 0.35rem; color: var(--acento); font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.preguntan b { font-weight: 650; }
 .funciones__nota { padding-top: 1.4rem; border-top: 2px dashed #4faaa3; color: #dcf5f0; }
 @media (min-width: 52rem) { .preguntan > div { grid-template-columns: 1fr 1.25fr; } }
 
@@ -184,11 +185,11 @@ a:hover { color: var(--verde-oscuro); }
 .a-mano { font-family: var(--a-mano); font-weight: 600; }
 .papel { display: grid; gap: 2.5rem 3.5rem; align-items: center; }
 .papel > * { min-width: 0; }
-.nota-papel { max-width: 24rem; margin-top: 2rem; padding: 1.35rem 1.4rem 1.6rem 2.6rem; background: linear-gradient(90deg, transparent 1.8rem, #e79a9a 1.8rem, #e79a9a calc(1.8rem + 2px), transparent 0), repeating-linear-gradient(#fffbe8 0 2.3rem, #b9cde0 2.3rem calc(2.3rem + 1px)); color: #1b3d8f; font-size: clamp(1.15rem, 0.95rem + 0.9vw, 1.45rem); line-height: calc(2.3rem + 1px); box-shadow: 8px 10px 0 rgba(17, 43, 70, 0.14); transform: rotate(-2deg); }
+.nota-papel { max-width: 24rem; margin-top: 2rem; padding: 1.35rem 1.4rem 1.6rem 2.6rem; background: linear-gradient(90deg, transparent 1.8rem, #e79a9a 1.8rem, #e79a9a calc(1.8rem + 2px), transparent 0), repeating-linear-gradient(#fffbe8 0 2.3rem, #b9cde0 2.3rem calc(2.3rem + 1px)); color: #1b3d8f; font-size: 1.3rem; line-height: calc(2.3rem + 1px); box-shadow: 8px 10px 0 rgba(17, 43, 70, 0.14); transform: rotate(-2deg); }
 .nota-papel p:nth-child(2) { margin-left: 0.6rem; }
 .nota-papel p:nth-child(4) { font-size: 1.15em; }
 .nota-papel s { text-decoration-thickness: 3px; }
-@media (max-width: 39.99rem) { .captura--lista img { aspect-ratio: 1 / 1.2; } }
+@media (max-width: 39.99rem) { .captura--lista img, .captura--ancha img { aspect-ratio: 1 / 1.2; } .captura--pos img { aspect-ratio: 0.62; } }
 @media (min-width: 64rem) { .papel { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
 
 /* why Matias built it, in his words */

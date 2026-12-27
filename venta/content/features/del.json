@@ -8,7 +8,7 @@
   },
   "summary": {
     "en": "Plan each day by truck and zone, give drivers a route sheet and a driver mode, and capture the customer's signature at the door.",
-    "es": "Planifique cada día por camión y zona, dé a los choferes una hoja de ruta y un modo chofer, y capture la firma del cliente en la puerta."
+    "es": "Planifica cada día por camión y zona, dales a los choferes una hoja de ruta y un modo chofer, y captura la firma del cliente en la puerta."
   },
   "seo": {
     "en": {
@@ -17,7 +17,7 @@
     },
     "es": {
       "title": "Entregas con firma | Routero",
-      "description": "Planifique cada día por camión y zona, dé a los choferes una hoja de ruta y un modo chofer, y capture la firma del cliente en la puerta."
+      "description": "Planifica cada día por camión y zona, dales a los choferes una hoja de ruta y un modo chofer, y captura la firma del cliente en la puerta."
     }
   },
   "group": "delivery"

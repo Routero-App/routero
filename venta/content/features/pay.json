@@ -8,7 +8,7 @@
   },
   "summary": {
     "en": "Record cash, check or Zelle payments, accept partial payments and see every open balance.",
-    "es": "Registre pagos en efectivo, cheque o Zelle, acepte abonos y vea todos los saldos abiertos."
+    "es": "Registra pagos en efectivo, cheque o Zelle, acepta abonos y mira todos los saldos abiertos."
   },
   "seo": {
     "en": {
@@ -17,7 +17,7 @@
     },
     "es": {
       "title": "Pagos y cobros | Routero",
-      "description": "Registre pagos en efectivo, cheque o Zelle, acepte abonos y vea todos los saldos abiertos."
+      "description": "Registra pagos en efectivo, cheque o Zelle, acepta abonos y mira todos los saldos abiertos."
     }
   },
   "group": "delivery"

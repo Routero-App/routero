@@ -8,7 +8,7 @@
   },
   "summary": {
     "en": "Receive merchandise, follow stock by product and block sales when something is out of stock.",
-    "es": "Reciba mercancía, siga las existencias por producto y bloquee las ventas de lo que se agotó."
+    "es": "Recibe mercancía, sigue las existencias por producto y bloquea las ventas de lo que se agotó."
   },
   "seo": {
     "en": {
@@ -17,7 +17,7 @@
     },
     "es": {
       "title": "Inventario | Routero",
-      "description": "Reciba mercancía, siga las existencias por producto y bloquee las ventas de lo que se agotó."
+      "description": "Recibe mercancía, sigue las existencias por producto y bloquea las ventas de lo que se agotó."
     }
   },
   "group": "management"

@@ -8,7 +8,7 @@
   },
   "summary": {
     "en": "Switch the whole app between English and Spanish on each device.",
-    "es": "Cambie toda la app entre español e inglés en cada dispositivo."
+    "es": "Cambia toda la app entre español e inglés en cada dispositivo."
   },
   "seo": {
     "en": {
@@ -17,7 +17,7 @@
     },
     "es": {
       "title": "Español e inglés | Routero",
-      "description": "Cambie toda la app entre español e inglés en cada dispositivo."
+      "description": "Cambia toda la app entre español e inglés en cada dispositivo."
     }
   },
   "group": "management"

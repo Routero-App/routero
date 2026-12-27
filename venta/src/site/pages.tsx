@@ -109,8 +109,9 @@ export function Home() {
               <div key={r.slug}>
                 <dt>{t("ask." + r.slug)}</dt>
                 <dd>
-                  <strong>{r.title[lang]}</strong>
-                  <span>{r.summary[lang]}</span>
+                  <strong>{t("ans." + r.slug)}</strong>
+                  <b>{r.title[lang] + "."}</b>
+                  {" " + r.summary[lang]}
                 </dd>
               </div>
             ))}
@@ -128,9 +129,9 @@ export function Home() {
           </h2>
           <p className="intro">{t("shots.p")}</p>
           <div className="galeria">
-            <Screenshot slug="pos" clase="captura--pos" sizes="(min-width: 64rem) 52rem, 82vw" />
+            <Screenshot slug="pos" clase="captura--pos" phoneCrop sizes="(min-width: 64rem) 52rem, 82vw" />
             <Screenshot slug="driver" clase="captura--movil" sizes="17rem" />
-            <Screenshot slug="deliveries" clase="captura--ancha" sizes="(min-width: 64rem) 68rem, 82vw" />
+            <Screenshot slug="deliveries" clase="captura--ancha" phoneCrop sizes="(min-width: 64rem) 68rem, 82vw" />
           </div>
         </div>
       </section>

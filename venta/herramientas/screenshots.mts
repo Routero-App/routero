@@ -38,7 +38,7 @@ const NAME = "Routero Distributing";
 // Matias's rule (Dec 27 2026): invented data carries his name, Routero's or the team's first names. The same number of names as the
 // dictionary's "ej.negocios", because the sample material picks them by position.
 const BUSINESSES =
-  "Cookies & Co|Almojábanas Now|Jacobo's Café|Café Aroma|Bodega La Ceiba|Green Leaf Deli|Sunrise Diner|Dulce Vida Bakery|Matias Grocery|Blue Door Café|Corner Pantry|Luis's Deli|The Lunch Box|Tienda Mi Barrio|Fresh Stop Market|Panadería El Trigal|Coffee Lab|Snack Shack|Leo's Market|Tostadas Town|Mango Mini Mart|Pan de Casa";
+  "Cookies & Co|Almojábanas Now|Jacobo's Café|Café Aroma|Bodega La Ceiba|Green Leaf Deli|Sunrise Diner|Dulce Vida Bakery|Empanadas & More|Blue Door Café|Corner Pantry|Luis's Deli|The Lunch Box|Tienda Mi Barrio|Fresh Stop Market|Panadería El Trigal|Coffee Lab|Snack Shack|Leo's Market|Tostadas Town|Mango Mini Mart|Pan de Casa";
 const RECORTE = { x: 244, y: 0, width: 1036, height: 440 }; // without the sidebar: easier to read as a thumbnail
 const LISTA = { x: 244, y: 0, width: 1036, height: 672 }; // the list of who owes, with several customers in view
 const FORBIDDEN =
@@ -187,8 +187,9 @@ async function avif(png: Buffer, name: string): Promise<number> {
   return size;
 }
 
-/** The list of who owes as a phone shows it: the wide screenshot is too small to read there. Its proportions are the ones of .captura--lista in sitio.css. */
-async function listOnPhone(pg: Page, name: string): Promise<void> {
+/** The first card with a heading (who owes; a truck's stops) as a phone shows it: the wide screenshot is too small to read there. Its
+    proportions are the ones of .captura--lista and .captura--ancha in sitio.css. */
+async function cardOnPhone(pg: Page, name: string): Promise<void> {
   const list = pg.locator("#contenido .tarjeta").filter({ has: pg.locator(".tarjeta-cab") });
   await list.first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 90));
   const box = (await list.first().boundingBox())!;
@@ -297,7 +298,9 @@ async function run(url: string, nav: Browser, conv: Page): Promise<Hecha[]> {
         await go(pg, "entregas/chofer?fecha=" + tomorrow(), "#contenido > *");
         done.push(await save(pg, conv, "app-driver-" + language, language));
         await go(pg, "pagos", "#contenido > *");
-        await listOnPhone(pg, "app-payments-" + language);
+        await cardOnPhone(pg, "app-payments-" + language);
+        await go(pg, "entregas?fecha=" + tomorrow(), "#contenido > *");
+        await cardOnPhone(pg, "app-deliveries-" + language);
       }
       assert.deepEqual(fake.externas, [], "requests outside the simulated server");
       assert.deepEqual(errors, [], "page errors");

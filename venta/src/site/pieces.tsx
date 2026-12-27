@@ -166,7 +166,7 @@ export function PaperNote() {
       <div aria-hidden="true">
         <p>{t("paper.l1")}</p>
         <p>
-          <s>{t("paper.l2")}</s>
+          <WithNodes texto={t("paper.l2")} nodos={[["wrong", <s>1,000</s>]]} />
         </p>
         <p>{t("paper.l3")}</p>
         <p>{t("paper.l4")}</p>

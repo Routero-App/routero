@@ -4,11 +4,11 @@
   "order": 9,
   "title": {
     "en": "Your brand",
-    "es": "Su marca"
+    "es": "Tu marca"
   },
   "summary": {
     "en": "Your company name, logo, colors and receipt text show across the app and on printed receipts. Start from a template for your type of business.",
-    "es": "El nombre de su empresa, su logo, colores y el texto del recibo aparecen en toda la app y en los recibos impresos. Parta de una plantilla para su tipo de negocio."
+    "es": "El nombre de tu empresa, tu logo, colores y el texto del recibo aparecen en toda la app y en los recibos impresos. Parte de una plantilla para tu tipo de negocio."
   },
   "seo": {
     "en": {
@@ -16,8 +16,8 @@
       "description": "Your company name, logo, colors and receipt text show across the app and on printed receipts. Start from a template for your type of business."
     },
     "es": {
-      "title": "Su marca | Routero",
-      "description": "El nombre de su empresa, su logo, colores y el texto del recibo aparecen en toda la app y en los recibos impresos. Parta de una plantilla para su tipo de n"
+      "title": "Tu marca | Routero",
+      "description": "El nombre de tu empresa, tu logo, colores y el texto del recibo aparecen en toda la app y en los recibos impresos. Parte de una plantilla para tu tipo de"
     }
   },
   "group": "management"

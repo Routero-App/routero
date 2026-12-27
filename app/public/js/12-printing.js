@@ -42,7 +42,9 @@ LP.impresion = (function () {
       cs.impresion.metodo = "sistema";
       return cs;
     }
-    var c = cfgWithPaper(paper === "4" || paper === "3" ? paper : null);
+    var c = cfgWithPaper(
+      paper === "4" || paper === "3" ? paper : LP.systemPrinting ? LP.systemPrinting.rollo(D.config()) : null
+    );
     c.impresion.metodo = method;
     return c;
   }
@@ -304,7 +306,7 @@ LP.impresion = (function () {
   function preview(doc, op) {
     op = op || {};
     var system = deviceMethod() === "sistema";
-    var paper = system ? LP.systemPrinting.papel(D.config()) : String(D.config().impresion.papel || "3");
+    var paper = system ? LP.systemPrinting.papel(D.config()) : cfgDoc().impresion.papel;
     var x0 = prepare(doc, paper);
     // PassPRNT: 3″ / 4″ thermal paper. System printer: 58 mm / 80 mm rolls or US Letter.
     var papers = system
@@ -406,8 +408,8 @@ LP.impresion = (function () {
   }
 
   /* ---------------- Regreso desde Star PassPRNT ---------------- */
-  /** Called at startup: if the URL carries the result, shows it and cleans the address. */
-  function reviewReturn() {
+  /** Reads the result the URL carries and cleans the address. → { res, doc, papel } or null if there is no result. */
+  function takeReturn() {
     var res = null;
     try {
       res = LP.recibo.resultadoPassPRNT(location.href);
@@ -426,7 +428,7 @@ LP.impresion = (function () {
         var k = U.decodeURISeguro(rawK);
         if (U.claveSegura(k)) q[k] = U.decodeURISeguro(rawV.replace(/\+/g, " "));
       });
-    if (!res && !q.lp_doc) return;
+    if (!res && !q.lp_doc) return null;
     var base = location.href.split("#")[0].split("?")[0];
     var backToRaw = q.lp_volver || (location.hash || "#/inicio").replace(/^#/, "").split("&passprnt_")[0];
     var back = U.rutaHashSegura(backToRaw);
@@ -435,14 +437,21 @@ LP.impresion = (function () {
     } catch (e) {
       location.hash = back;
     }
-    if (!res) return;
+    return res && { res: res, doc: q.lp_doc ? docDeMarca(q.lp_doc) : null, papel: q.lp_papel };
+  }
+
+  /** Called at startup, already signed in: shows the result of the print. */
+  function reviewReturn() {
+    var r = takeReturn();
+    if (!r) return;
+    var res = r.res,
+      doc = r.doc;
     if (res.ok) {
       setTimeout(function () {
         ui.toast(LP.t("imp.o"));
       }, 300);
       return;
     }
-    var doc = q.lp_doc ? docDeMarca(q.lp_doc) : null;
     setTimeout(function () {
       var box = document.createElement("div");
       box.classList.add("aviso-caja", "peligro");
@@ -468,7 +477,7 @@ LP.impresion = (function () {
                   texto: LP.t("imp.p"),
                   clase: "btn-primario",
                   accion: function () {
-                    print(doc, q.lp_papel);
+                    print(doc, r.papel);
                   },
                 },
               ]
@@ -648,6 +657,7 @@ LP.impresion = (function () {
     preparar: prepare,
     imprimir: print,
     vistaPrevia: preview,
+    takeReturn: takeReturn,
     reviewReturn: reviewReturn,
     letterSheet: letterSheet,
     letterPath: letterPath,

@@ -99,6 +99,7 @@ function mundo(opts) {
       },
     },
     LP: {
+      impresion: { takeReturn: () => null },
       util: {},
       permisos: {
         poner: function (s) {

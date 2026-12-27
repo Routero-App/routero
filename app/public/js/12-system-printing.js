@@ -8,7 +8,8 @@
      (Printer.printWebView → UIPrintInteractionController on iOS / PrintManager on Android). If that call fails the
      plugin's printHtml() gets a standalone copy of the receipt. Without the plugin it falls back to window.print().
    Per-person preference "impresion" (LP.prefs: saved in Supabase for the signed-in person, so it follows them to any device;
-   in this tab's sessionStorage without a session): { metodo: "passprnt" | "sistema", papel: "58" | "80" | "carta" }
+   in this tab's sessionStorage without a session): { metodo: "passprnt" | "sistema", papel: "58" | "80" | "carta",
+   rollo: "3" | "4" }. papel is the system printer's paper; rollo, the inches of the Star printer's roll.
    With nothing saved, the method follows the old company setting (config.impresion.metodo: "navegador" means system
    printing), so the default is the current behaviour. See native-app/STORES.md ("System printing").
    ===================================================================== */
@@ -18,6 +19,7 @@ LP.systemPrinting = (function () {
   "use strict";
   var KEY = "impresion";
   var METHODS = ["passprnt", "sistema"];
+  var ROLLS = ["3", "4"];
   var ID_CONT = "lp-impresion-sistema",
     STYLE_ID = "lp-impresion-sistema-estilo",
     RECEIPT_ID = "lp-impresion-sistema-recibo";
@@ -34,6 +36,7 @@ LP.systemPrinting = (function () {
     return {
       metodo: METHODS.indexOf(g.metodo) >= 0 ? g.metodo : legacy,
       papel: LP.recibo.papelSistemaValido(g.papel),
+      rollo: ROLLS.indexOf(g.rollo) >= 0 ? g.rollo : cfg && cfg.impresion && cfg.impresion.papel === "4" ? "4" : "3",
       guardado: METHODS.indexOf(g.metodo) >= 0,
     };
   }
@@ -43,6 +46,9 @@ LP.systemPrinting = (function () {
   function paper(cfg) {
     return preferences(cfg).papel;
   }
+  function roll(cfg) {
+    return preferences(cfg).rollo;
+  }
 
   /** Saves the person's preference (LP.prefs). Returns what was stored. */
   function save(p) {
@@ -50,6 +56,7 @@ LP.systemPrinting = (function () {
     var g = Object.assign({}, readSaved());
     if (METHODS.indexOf(p.metodo) >= 0) g.metodo = p.metodo;
     if (p.papel !== undefined) g.papel = LP.recibo.papelSistemaValido(p.papel);
+    if (ROLLS.indexOf(p.rollo) >= 0) g.rollo = p.rollo;
     if (LP.prefs) LP.prefs.guardar(KEY, g).catch(function () {});
     return g;
   }
@@ -193,6 +200,7 @@ LP.systemPrinting = (function () {
     preferencias: preferences,
     metodo: method,
     papel: paper,
+    rollo: roll,
     guardar: save,
     nativePlugin: nativePlugin,
     imprimir: print,

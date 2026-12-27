@@ -531,6 +531,8 @@ LP.i18n.registrar("es", "Español", {
   "imp.n": "Navegador",
   "imp.o": "Impreso ✓",
   "imp.p": "Reintentar",
+  "imp.regreso": "Routero sigue abierto donde imprimió. Cierre esta página para volver.",
+  "imp.entrarAqui": "Iniciar sesión aquí",
   "imp.q": "· Impreso",
   "imp.r": "No se pudo abrir la impresión.",
   "imp.s": "Se abrió la ventana de impresión (hoja carta).",
@@ -2316,7 +2318,7 @@ LP.i18n.registrar("es", "Español", {
   /* system printing (js/12-system-printing.js) */
   "imps.metodo": "Impresora del sistema",
   "imps.opcion": "Impresora del sistema (AirPrint, impresión de Android o el navegador)",
-  "imps.soloEste": "Se guarda solo en este dispositivo.",
+  "imps.soloEste": "Se guarda para usted, en todos los dispositivos donde inicie sesión.",
   "imps.papelEtiqueta": "Papel de la impresora del sistema",
   "imps.papelAyuda": "Solo para la impresora del sistema. Star PassPRNT sigue con 3″ / 4″.",
   "imps.papel.58": "58 mm",

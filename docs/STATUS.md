@@ -464,6 +464,18 @@ because the empty canvas around them made the printed lines thinner than one the
 
 Kept on purpose: the two palettes, no JavaScript, no component library, the road, the receipt. Not automated: nothing new was turned on.
 
+## Receipt printer review (Dec 27 2026)
+
+Matias reported that his receipt printer (Star WSP-i350) worked in early November and no longer does. **Not confirmed fixed: nobody has
+printed on it since.** The oldest version of the code (Nov 16) and today's send Star PassPRNT the same request: same address and
+options; in the receipt only the wording changed. Two things around printing were broken and are fixed on `test` (`e2e_system_printing.mts`):
+
+- **After printing, the browser asked to sign in** and never said how it went. PassPRNT comes back in a new tab, and since Dec 3 the
+  session lives only in the tab that printed. Now that page says "Printed ✓" or the printer's error, and that Routero is still open.
+- **The 4″ roll was forgotten on reload** (since Dec 3 it was saved nowhere). It is now one of the person's printer preferences (`rollo`).
+
+The WSP-i350 is not in the list of printers that Star publishes for PassPRNT, and Woosim, its maker, has not answered the emails of Nov 23 and 27.
+
 ## Waiting for a signal (not done before it)
 
 | Prompt                    | Signal that triggers it                                                                                           |

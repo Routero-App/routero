@@ -734,7 +734,7 @@
     /* ---------------- Impresora ---------------- */
     impresora: function (el, cfg) {
       var im = cfg.impresion;
-      var pref = LP.systemPrinting.preferencias(cfg); // per-device (localStorage), not synced
+      var pref = LP.systemPrinting.preferencias(cfg);
       dom.fill(el, [
         header(LP.t("imp.f"), LP.t("cfg.r")),
         dom(
@@ -765,8 +765,12 @@
             dom(
               "div",
               { class: "segmentado", id: "ci-papel" },
-              dom("button", { type: "button", "data-p": "3", class: im.papel !== "4" ? "activo" : "" }, LP.t("cfg.v")),
-              dom("button", { type: "button", "data-p": "4", class: im.papel === "4" ? "activo" : "" }, LP.t("cfg.w"))
+              dom(
+                "button",
+                { type: "button", "data-p": "3", class: pref.rollo !== "4" ? "activo" : "" },
+                LP.t("cfg.v")
+              ),
+              dom("button", { type: "button", "data-p": "4", class: pref.rollo === "4" ? "activo" : "" }, LP.t("cfg.w"))
             )
           )
         ),
@@ -855,7 +859,7 @@
           dom("button", { type: "button", class: "btn btn-primario", "data-a": "guardar" }, LP.t("cli.1o"))
         ),
       ]);
-      var paper = im.papel || "3";
+      var paper = pref.rollo;
       ui.al(el, "click", "[data-p]", function (b) {
         paper = b.getAttribute("data-p");
         el.querySelectorAll("[data-p]").forEach(function (x) {
@@ -872,7 +876,6 @@
       function read() {
         var c = D.config(),
           i = c.impresion;
-        i.papel = paper;
         i.copias = +el.querySelector("#ci-copias").value;
         i.corte = el.querySelector("#ci-corte").value;
         i.mostrarFirma = el.querySelector("#ci-firma").checked;
@@ -893,7 +896,8 @@
         LP.systemPrinting.guardar({
           metodo: el.querySelector('input[name="ci-metodo"]:checked').value,
           papel: sysPaper,
-        }); // this device only
+          rollo: paper,
+        });
         return c;
       }
       ui.al(el, "click", "[data-a]", function (b) {

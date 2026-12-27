@@ -194,7 +194,7 @@ Open the customer and record a payment against their balance. Payment status alw
 
 ## Printing receipts
 
-Routero prints in two ways. Choose the print method in Settings → Printer; the choice is saved on each device.
+Routero prints in two ways. Choose the print method in Settings → Printer; the choice is saved for each person, on every device where they sign in.
 
 ![Receipt preview](images/manual/06-receipt.jpg)
 _Receipt preview of a sample sale._

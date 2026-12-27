@@ -446,6 +446,20 @@ LP.login = (function () {
       pCreate();
     };
   }
+  /** Star PassPRNT comes back in a new browser tab, which has no session (it lives in the tab that printed, still open). */
+  function pPrinted(res) {
+    redraw = function () {
+      pPrinted(res);
+    };
+    var el = screen(
+      res.ok ? LP.t("imp.o") : LP.t("imp.9"),
+      [h("p", { id: "lg-impreso", role: "status" }, [(res.ok ? "" : res.mensaje + " ") + LP.t("imp.regreso")])],
+      [footerButton("lg-entrar-aqui", LP.t("imp.entrarAqui"))]
+    );
+    el.querySelector("#lg-entrar-aqui").onclick = function () {
+      pEnter();
+    };
+  }
   function pForgot(email) {
     redraw = function () {
       pForgot(layer && layer.querySelector("#lg-correo") ? layer.querySelector("#lg-correo").value : email);
@@ -1459,7 +1473,12 @@ LP.login = (function () {
             });
           } else if (toWeb) location.replace(WEB_ROUTERO);
           else if (wantsCreate) pCreate();
-          else pEnter(failedLink ? LP.t("login.enlaceVencido") : undefined);
+          else {
+            // the store apps keep the session and come back to the same window
+            var printed = LP.nativo.activo ? null : LP.impresion.takeReturn();
+            if (printed) pPrinted(printed.res);
+            else pEnter(failedLink ? LP.t("login.enlaceVencido") : undefined);
+          }
         },
         function () {
           if (!recovering && bootReview === sessionReview) pEnter();

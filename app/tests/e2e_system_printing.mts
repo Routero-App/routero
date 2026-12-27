@@ -7,7 +7,8 @@
     3. Print: window.print (stubbed) is called with the receipt injected in the page: content, logo and 32 columns present;
        with print media only the receipt is shown, sized to the paper; afterprint removes it.  Letter: @page size letter.
     4. Native app (fake Capacitor + fake @capgo/capacitor-printer): Printer.printWebView is called instead of window.print.
-    5. Star PassPRNT is still the flow when chosen (3″ / 4″ preview, LP.recibo.imprimir with method passprnt).
+    5. Star PassPRNT is still the flow when chosen (3″ / 4″ preview, LP.recibo.imprimir with method passprnt), and its return,
+       which opens in a new tab without the session, shows the result instead of the sign-in form.
     0 CSP violations, 0 console errors, 0 requests to other servers. Screenshot: tests/screenshots/impresion-sistema.png
   Usage: node tests/e2e_system_printing.mts
 */
@@ -153,14 +154,15 @@ async function run(): Promise<void> {
       assert.ok(await pg.locator("#sec-impresora input[name=ci-metodo][value=passprnt]").isChecked());
       await pg.locator("#sec-impresora input[name=ci-metodo][value=sistema]").check();
       await pg.locator("#ci-papel-sis [data-ps='58']").click();
+      await pg.locator("#ci-papel [data-p='4']").click();
       await pg.locator("#sec-impresora button[data-a=guardar]").click();
       await pg.waitForTimeout(300);
       const pref = await pg.evaluate(() => LP.prefs.leer("impresion"));
-      assert.deepEqual(pref, { metodo: "sistema", papel: "58" });
+      assert.deepEqual(pref, { metodo: "sistema", papel: "58", rollo: "4" });
       const saved = fake.llamadas.filter((c) => c[1].endsWith("routero_guardar_preferencia")).at(-1)![2];
       assert.deepEqual(
         saved,
-        { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58" } },
+        { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58", rollo: "4" } },
         "sent to the server"
       );
       assert.equal(await pg.evaluate(() => localStorage.length), 0, "nothing in localStorage");
@@ -175,10 +177,11 @@ async function run(): Promise<void> {
       await pg.waitForSelector("#sec-impresora input[name=ci-metodo][value=sistema]");
       assert.ok(
         (await pg.locator("#sec-impresora input[name=ci-metodo][value=sistema]").isChecked()) &&
-          (await pg.locator("#ci-papel-sis [data-ps='58']").getAttribute("class"))!.includes("activo")
+          (await pg.locator("#ci-papel-sis [data-ps='58']").getAttribute("class"))!.includes("activo") &&
+          (await pg.locator("#ci-papel [data-p='4']").getAttribute("class"))!.includes("activo")
       );
       step(
-        "Settings → Printer: 'System printer' + 58 mm saved as the person's preference (server), company config untouched, kept after reload"
+        "Settings → Printer: 'System printer' + 58 mm + 4″ Star roll saved as the person's preference (server), company config untouched, kept after reload"
       );
 
       // ---- 2) sale with the company logo ----
@@ -437,12 +440,30 @@ async function run(): Promise<void> {
       await pg.waitForTimeout(300);
       const ps = await pg.evaluate(() => (window as any).__pass);
       assert.ok(
-        ps.length === 1 && ps[0].metodo === "passprnt" && ps[0].papel === "3" && ps[0].back.includes("lp_doc=venta"),
+        ps.length === 1 && ps[0].metodo === "passprnt" && ps[0].papel === "4" && ps[0].back.includes("lp_doc=venta"),
         JSON.stringify(ps)
       );
       assert.ok(!(await pg.evaluate(() => !!document.getElementById("lp-impresion-sistema"))));
       await pg.locator(".modal .modal-x").last().click();
       step("Star PassPRNT chosen again: 3″ / 4″ preview and the PassPRNT print path (no system print)");
+
+      // PassPRNT opens the return address in a new browser tab, and the session lives in the tab that printed
+      const back = await ctx.newPage();
+      listen(back);
+      await back.goto(ps[0].back + "&passprnt_code=0&passprnt_message=SUCCESS");
+      await back.waitForSelector("#lg-impreso, #lg-correo");
+      assert.equal(await back.locator("#lg-correo").count(), 0, "the return from PassPRNT must not ask to sign in");
+      assert.ok((await back.locator(".login-titulo").innerText()).includes("Printed"));
+      assert.ok(!back.url().includes("passprnt_code") && !back.url().includes("lp_doc"), back.url());
+      await back.goto(ps[0].back + "&passprnt_code=4&passprnt_message=ERROR");
+      await back.waitForSelector("#lg-impreso");
+      assert.ok((await back.locator("#lg-impreso").innerText()).includes("Could not connect to the printer"));
+      await back.click("#lg-entrar-aqui");
+      await back.waitForSelector("#lg-correo");
+      viol = viol.concat(await back.evaluate(() => (window as any).__csp.slice()));
+      await back.close();
+      assert.equal(await pg.locator("#lg-correo").count(), 0, "the tab that printed stays signed in");
+      step("Return from Star PassPRNT in a new tab: says how it went and to go back to the other tab, no sign-in form");
 
       viol = viol.concat(await pg.evaluate(() => (window as any).__csp.slice()));
       assert.ok(!viol.length, "CSP violations: " + JSON.stringify(viol.slice(0, 5)));

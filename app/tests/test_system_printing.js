@@ -232,7 +232,11 @@ check("text is escaped in the injected markup", function () {
 check("method preference: default = current behaviour (company setting), then the person's choice", function () {
   var x = load(),
     P = x.LP.systemPrinting;
-  igual(P.preferencias(conf()), { metodo: "passprnt", papel: "80", guardado: false }, "default PassPRNT, 80 mm");
+  igual(
+    P.preferencias(conf()),
+    { metodo: "passprnt", papel: "80", rollo: "3", guardado: false },
+    "default PassPRNT, 80 mm"
+  );
   igual(P.metodo(conf({ metodo: "navegador" })), "sistema", "old 'From the browser' setting = system printer");
   P.guardar({ metodo: "sistema", papel: "58" });
   igual(
@@ -240,12 +244,20 @@ check("method preference: default = current behaviour (company setting), then th
     { metodo: "sistema", papel: "58" },
     "stored as the preference (no session: this tab)"
   );
-  igual(P.preferencias(conf()), { metodo: "sistema", papel: "58", guardado: true });
+  igual(P.preferencias(conf()), { metodo: "sistema", papel: "58", rollo: "3", guardado: true });
+  P.guardar({ rollo: "4" });
+  igual(P.rollo(conf()), "4", "Star roll of 4 inches");
+  P.guardar({ rollo: "5" });
+  igual(P.rollo(conf()), "4", "an unknown roll is ignored");
   P.guardar({ metodo: "passprnt" });
   igual(P.metodo(conf({ metodo: "navegador" })), "passprnt", "the person's choice wins over the company setting");
   igual(P.papel(conf()), "58", "paper kept when only the method changes");
   P.guardar({ metodo: "bluetooth", papel: "a4" });
-  igual(JSON.parse(x.ls[PREF_KEY]), { metodo: "passprnt", papel: "80" }, "invalid values ignored / normalised");
+  igual(
+    JSON.parse(x.ls[PREF_KEY]),
+    { metodo: "passprnt", papel: "80", rollo: "4" },
+    "invalid values ignored / normalised"
+  );
 });
 
 check("method preference is per person: never part of the company config or the synced copy", function () {

@@ -419,8 +419,13 @@ whenever something is installed.
 3. ~~Delete the 6 old branches~~: on Dec 20 the API already shows only `prod` and `test`.
 4. **The claude.ai account's connectors and plugins**: turn off what the "Claude's configuration" table proposes.
 5. ~~OK for Claude's permissions in the repo~~: approved on Dec 20.
-6. Only him: legal review of the Dec 7 texts with a lawyer (`patches/2026-12-19-legales-pendientes/` in the project files) and
-   then `activar-legales.sql` in production; a DM to @agentdood; rebuild the native apps against production (Codemagic).
+6. **Next legal version: written, not active.** Legal review for New Jersey and Pennsylvania done on Dec 27 (it doesn't replace a
+   lawyer). The revised texts are in `app/legal/next/`; the texts in force stay in `app/legal/`, so sign-in doesn't change. His:
+   when to publish them. To activate, all in one publish: move the four files over the ones in `app/legal/` and delete `next/`; put
+   the new date in `version` and `fechaVigencia` of `app/legal/config.json`; run `node app/herramientas/sql-activate-legal.js`; update
+   the version named in `docs/OPERATOR_MANUAL.md` and `venta/README.md`; run `app/legal/activar-legales.sql` on each project at the
+   same moment as its app. Everyone accepts again; the Terms promise 30 days' notice of important changes.
+   Still only him: rebuild the native apps against production (Codemagic).
 
 7. ~~Migration `20261220000100` in production~~: Matías said "publica" on Dec 20; `prod` = `75bb039` and the migration applied on
    `routero-produccion` (35 permissions, 0 profiles with `config:borrar`).

@@ -20,6 +20,7 @@ app/tests/vendor/
 
 # --- Legal sources: the SHA-256 of their text is what users accept; not one byte may change
 app/legal/*.md
+app/legal/next/*.md
 
 # --- Build output and store screenshots
 app/out/

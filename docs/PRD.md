@@ -100,8 +100,8 @@ What the code leaves out on purpose:
   integration.
 - An online store or orders placed by the distributor's own customers: only the company's team uses it.
 - A chatbot or AI inside the app: it does not exist.
-- Google Sheets / Google Drive: removed (`20261205000600_routero_sin_pedidos_hoja.sql`). The legal texts in force (2026-12-03)
-  still name it; the corrected version is waiting for the legal review and its activation in Supabase.
+- Google Sheets / Google Drive: removed (`20261205000600_routero_sin_pedidos_hoja.sql`). The legal texts in force (2026-12-23)
+  still name it; the corrected version is in `app/legal/next/`, waiting for its activation (`STATUS.md`, "Waiting on Matías" 6).
 - Automatic route optimization or maps: a person sets the order of the stops.
 - Purchases inside the native apps.
 

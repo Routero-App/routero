@@ -293,7 +293,10 @@ The guide, the checklist and the calendar are in `app/native-app/STORES.md`; the
 - **Share a receipt as a picture, and short vibrations** (Apple rejects apps that are only a website).
 - **The phone apps keep people signed in** until they sign out. The website still forgets the session with the tab.
 - **Not tried:** a real phone (Android or iPhone), and compiling the iPhone app, which needs a Mac.
-- **Only Matías:** open Google Play (US$25), Apple Developer (US$99/year) and Codemagic; confirm the appId; 12 testers with Android phones.
+- **The stores are on hold** (Matías, Dec 26: the app without opening Google Play or Apple accounts). Android is a signed APK installed by
+  hand; on iPhone, the web app added to the Home Screen. The signing key is outside this repository, and every update needs the same one.
+  Google limits apps from unverified developers from January 2027, country by country.
+- **If the stores come back, only Matías:** Google Play (US$25), Apple Developer (US$99/year), Codemagic, 12 testers with Android phones.
 
 ## Load test with 1,000 people (Dec 24 and 25 2026)
 

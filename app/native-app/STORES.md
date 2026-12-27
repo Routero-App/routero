@@ -5,6 +5,9 @@ For the owner (Matías). Plain language. Guide written on Nov 21, 2026; status a
 > Paths in this guide (`legal/`, `js/`, `tests/`, `native-app/`, `iconos/`) are relative to `app/`; `codemagic.yaml` is at the
 > repository root. `js/`, `css/`, `iconos/` and the published `legal/` pages live in `app/public/`.
 
+> **On hold since Dec 26, 2026.** Matías wants the app without store accounts for now: a signed APK on Android and the Home Screen web app
+> on iPhone. This guide is for the day the stores come back.
+
 > **Where it stands**
 >
 > 1. **The Android app compiles** against production (checked on Dec 27 with the Android SDK, debug and release). The iOS project

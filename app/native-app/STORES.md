@@ -12,12 +12,11 @@ For the owner (Matías). Plain language. Guide written on Nov 21, 2026; status a
 >
 > 1. **The Android app compiles** against production (checked on Dec 27 with the Android SDK, debug and release). The iOS project
 >    generates without errors, but nobody has compiled it: that needs a Mac, so the first Codemagic build is the first test.
-> 2. **Sign-in inside the app** needs our page `/native/captcha` on `prod` (production requires the anti-robot check). Until that
->    publish, a build against production cannot sign anyone in.
+> 2. **Sign-in inside the app** needs our page `/native/captcha` (production requires the anti-robot check). It is on `prod` since Dec 26.
 > 3. **The accounts are what takes longest.** A new personal Google Play account must run a closed test with at least 12 testers for
 >    14 days in a row before asking for production; Google then usually takes up to 7 days.
 > 4. **The appId `app.routero` cannot be changed after the first upload** (section 3).
-> 5. **Nothing has been tried on a real phone yet.**
+> 5. **Matías tried the Android APK 1.0.1 on his phone** and it works. Nothing has been tried on an iPhone.
 
 ---
 
@@ -53,7 +52,7 @@ Who: **M** = Matías · **C** = Claude/Codex (technical). `[x]` done · `[ ]` mi
 14. [~] **C + M — Screenshots**: regenerated on Nov 23, in English, without test-data notices (done). Optional: take them from the app installed on a real phone.
 15. [ ] **M — Send iOS to review**; request Production on Google Play when the 14 days are done (section 10).
 16. [x] **C — Native improvements for 4.2** (sec. 7): share a receipt and vibration, Dec 27; the apps also keep people signed in until they sign out.
-17. [ ] **M — Publish `test` to `prod`** so `/native/captcha` exists; then **C + M** sign in from an installed build on Android and on an iPhone.
+17. [~] **Sign in from an installed build**: done on Android with APK 1.0.1 (Dec 26); still to do on an iPhone.
 
 **Technical leftovers seen during the review (not Matías's)**
 

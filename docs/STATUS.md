@@ -293,8 +293,10 @@ The guide, the checklist and the calendar are in `app/native-app/STORES.md`; the
 - **Share a receipt as a picture, and short vibrations** (Apple rejects apps that are only a website).
 - **The phone apps keep people signed in** until they sign out. The website still forgets the session with the tab.
 - **Published to `prod` as `1843a79`** on Matías's card ("Yes, publish once checks pass"); no migrations. He had tried the first APK two
-  minutes before: the check didn't load because its page wasn't live. The app now says so and offers a retry (on `test`, in APK 1.0.1).
-- **Not tried:** the real check inside the app on a phone, and compiling the iPhone app, which needs a Mac.
+  minutes before: the check didn't load because its page wasn't live. The app and the website now say so and offer a retry
+  (`prod` = `09a4fdf`, APK 1.0.1, his card "Yes, once checks pass").
+- **Tried on his Android phone** (Dec 26, "it looks like it's working now"); he didn't say which features. **Not tried:** compiling the
+  iPhone app, which needs a Mac.
 - **The stores are on hold** (Matías, Dec 26: the app without opening Google Play or Apple accounts). Android is a signed APK installed by
   hand; on iPhone, the web app added to the Home Screen. The signing key is outside this repository, and every update needs the same one.
   Google limits apps from unverified developers from January 2027, country by country.

@@ -59,7 +59,7 @@ function Cierre() {
     <section className="banda">
       <div className="envoltura banda__in">
         <div>
-          <h2>{par("Try your next route with Routero", "Prueba tu próxima ruta con Routero")}</h2>
+          <h2>{par("Run your next route on Routero", "Haz tu próxima ruta con Routero")}</h2>
           <p>
             {par(
               "7 days free. No card needed. Start with sample data if you prefer.",
@@ -227,17 +227,17 @@ export function Product() {
   const { lang } = hints;
   const par = usePair();
   const groups = [
-    ["sales", par("Sell with the right information", "Vende con la información correcta")],
-    ["delivery", par("Keep the route moving", "Mantén la ruta en marcha")],
-    ["management", par("Stay in control from the office", "Mantén el control desde la oficina")],
+    ["sales", par("With the customer in front of you", "Con el cliente delante")],
+    ["delivery", par("On the truck", "En el camión")],
+    ["management", par("Back at the office", "De vuelta en la oficina")],
   ] as const;
   return (
     <>
       <Titulo
-        h={par("One workflow. From order to payment.", "Un mismo proceso. Del pedido al cobro.")}
+        h={par("From the order to the last dollar", "Del pedido hasta el último dólar")}
         p={par(
-          "Your catalog, customers, deliveries and balances stay connected. Choose the modules your team needs.",
-          "Conecta catálogo, clientes, entregas y saldos. Elige los módulos que necesita tu equipo."
+          "The sale becomes the delivery, and what they didn't pay becomes their balance. You write it down once.",
+          "La venta se vuelve entrega, y lo que no pagaron queda en su saldo. Lo anotas una sola vez."
         )}
       />
       {groups.map(([g, h], i) => (
@@ -352,10 +352,10 @@ export function Solutions() {
   return (
     <>
       <Titulo
-        h={par("Built around the way distributors work", "Pensado para el trabajo de una distribuidora")}
+        h={par("For people who sell by the case and collect later", "Para quienes venden por caja y cobran después")}
         p={par(
-          "Start with a workflow that fits your products, customers and team. Your company keeps its own catalog, branding and access.",
-          "Parte de un proceso que encaje con tus productos, clientes y equipo. Tu empresa conserva su catálogo, marca y accesos."
+          "Drinks, food or paper goods, the truck comes back with the same question: who hasn't paid?",
+          "Bebidas, comida o papel: el camión vuelve con la misma pregunta. ¿Quién no ha pagado?"
         )}
       />
       <section className="seccion seccion--menta">

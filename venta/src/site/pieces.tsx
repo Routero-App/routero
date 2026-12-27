@@ -158,12 +158,29 @@ export function Receipt() {
   );
 }
 
+/** The handwritten note the list replaces: the same made-up customers as the collections screenshot beside it (herramientas/screenshots.mts). */
+export function PaperNote() {
+  const { t } = usePage().ayudas;
+  return (
+    <div className="nota-papel a-mano" role="img" aria-label={t("paper.label")}>
+      <div aria-hidden="true">
+        <p>{t("paper.l1")}</p>
+        <p>
+          <s>{t("paper.l2")}</s>
+        </p>
+        <p>{t("paper.l3")}</p>
+        <p>{t("paper.l4")}</p>
+      </div>
+    </div>
+  );
+}
+
 /** Width in pixels of the small AVIF of the wide screenshots: one phone screen (up to 3 pixels per point). herramientas/screenshots.mts makes it. */
 export const SMALL_WIDTH = 1080;
 
 /**
  * A screenshot's image: AVIF in two widths, and the WebP for browsers without AVIF. `sizes` is how wide the page shows it. `phoneCrop`: phones
- * get the file with only the part the hero shows there. `main`: the first image of the page, which is never deferred.
+ * get their own file: the part the hero shows there, or the list as a phone shows it. `main`: the first image of the page, which is never deferred.
  */
 export function DemoImage({
   demo,
@@ -205,14 +222,24 @@ export function DemoImage({
 }
 
 /** A screenshot of the demos collection (nothing when the record is not published). `slug` is the record's slug. */
-export function Screenshot({ slug, clase: className, sizes }: { slug: string; clase: string; sizes: string }) {
+export function Screenshot({
+  slug,
+  clase: className,
+  sizes,
+  phoneCrop,
+}: {
+  slug: string;
+  clase: string;
+  sizes: string;
+  phoneCrop?: boolean;
+}) {
   const { ctx, ayudas: hints } = usePage();
   const r = ctx.contenido.demos.find((d) => d.slug === slug);
   if (!r) return null;
   const { lang } = hints;
   return (
     <figure className={"captura " + className}>
-      <DemoImage demo={r} sizes={sizes} />
+      <DemoImage demo={r} sizes={sizes} phoneCrop={phoneCrop} />
       <figcaption>{r.title[lang]}</figcaption>
     </figure>
   );

@@ -440,6 +440,20 @@ the same machine. The company has 20,000 sales, except the small one (2,000):
   lower means those screens would wait or show less, so it is a product decision, not a fix.
 - **Not tested:** a real phone, Safari, the hosted server.
 
+## Sixth batch (Dec 27 2026, two ideas)
+
+| #   | Idea                                      | Verdict           | Reason in one line                                                                             |
+| --- | ----------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| 1   | Identity audit of the site and the videos | Applied on `test` | Protected traits in `DESIGN_SYSTEM.md` §3; the generic parts of the home page replaced         |
+| 2   | Handwritten video of two voices           | Script approved   | "I'll remember": outside the repository, like the other videos (project files, `sixth-batch/`) |
+
+What changed on the home page, in the order a visitor meets it: the fake browser window around the app screen is gone; the $69 offer moved
+from the second block to after the product is explained; the strip of four icons is gone; "Your first working day" (which described setup)
+became the story of ticket #1042; a handwritten note sits beside the real list of who owes; the four feature cards became four questions
+people ask; "Why I built Routero" is new, with the story Matias confirmed on Dec 26. Headings of Product, Pricing and Solutions rewritten.
+
+Kept on purpose: the two palettes, no JavaScript, no component library, the road, the receipt. Not automated: nothing new was turned on.
+
 ## Waiting for a signal (not done before it)
 
 | Prompt                    | Signal that triggers it                                                                                           |

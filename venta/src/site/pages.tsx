@@ -2,7 +2,7 @@
    (The pages of the collections, the demo and the forms are in experience.tsx.) Each component writes the content of <main>. */
 import { Fragment } from "react";
 import { usePage } from "./context.tsx";
-import { CtaBand, DemoImage, Screenshot, WithNodes, Email, Offer, Receipt } from "./pieces.tsx";
+import { CtaBand, DemoImage, Screenshot, WithNodes, Email, Offer, PaperNote, Receipt } from "./pieces.tsx";
 import { money, routeFor as rutaDe } from "./texts.ts";
 import type { Block, LegalKey, LegalDocument, PlanId, Inline } from "./types.ts";
 
@@ -23,12 +23,13 @@ const ORDEN_MODULOS = [
   "importar",
 ];
 
-const ICONOS_CAPACIDAD: Record<string, string> = { pos: "▦", del: "✓", pay: "$", off: "⇄" };
+/** The home page's features, in the order somebody asks about them. */
+const ASKED = ["pay", "del", "pos", "off"];
 
 export function Home() {
   const { ctx, ayudas: hints } = usePage();
   const { lang, t, urlProbar: tryUrl, ruta: route } = hints;
-  const feats = ctx.contenido.features.filter((r) => ["pos", "del", "pay", "off"].includes(r.slug));
+  const feats = ASKED.flatMap((slug) => ctx.contenido.features.filter((r) => r.slug === slug));
   const cover = ctx.contenido.demos.find((r) => r.slug === "pos");
   return (
     <>
@@ -52,15 +53,6 @@ export function Home() {
           <div className="heroe__visual">
             {cover && (
               <div className="producto">
-                <div className="producto__barra">
-                  <span className="producto__puntos" aria-hidden="true">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </span>
-                  <span>{"Routero / " + t("nav.features")}</span>{" "}
-                  <span className="producto__estado">{t("hero.offline")}</span>
-                </div>
                 <DemoImage
                   demo={cover}
                   className="producto__pantalla"
@@ -76,53 +68,54 @@ export function Home() {
           </div>
         </div>
       </section>
-      <Offer />
-      <div className="capacidades">
-        <ul className="envoltura capacidades__in">
-          {["pos", "del", "pay", "off"].map((k) => (
-            <li key={k}>
-              <span className="capacidad__icono" aria-hidden="true">
-                {ICONOS_CAPACIDAD[k]}
-              </span>
-              {t("feat." + k + ".h")}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <section className="seccion seccion--tras-recibo" id="como" aria-labelledby="como-h">
+      <section className="seccion" id="como" aria-labelledby="como-h">
         <div className="envoltura">
           <h2 id="como-h" className="titulo-seccion">
-            {t("how.h")}
+            {t("day.h")}
           </h2>
+          <p className="intro">{t("day.p")}</p>
           <ol className="pasos">
             {[1, 2, 3].map((n) => (
               <li key={n} className="paso">
                 <span className="paso__n" aria-hidden="true">
                   {n}
                 </span>
-                <h3>{t("how.s" + n + ".h")}</h3>
-                <p>{t("how.s" + n + ".p")}</p>
+                <h3>{t("day.s" + n + ".h")}</h3>
+                <p>{t("day.s" + n + ".p")}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
-      <section className="seccion seccion--menta" id="funciones" aria-labelledby="fun-h">
-        <div className="envoltura funciones">
-          <div className="funciones__intro">
-            <h2 id="fun-h" className="titulo-seccion">
-              {t("feat.h")}
+      <section className="seccion seccion--menta" aria-labelledby="papel-h">
+        <div className="envoltura papel">
+          <div>
+            <h2 id="papel-h" className="titulo-seccion">
+              {t("paper.h")}
             </h2>
-            <p>{t("feat.p")}</p>
+            <p className="intro">{t("paper.p")}</p>
+            <PaperNote />
           </div>
-          <dl className="lista-func">
+          <Screenshot slug="payments" clase="captura--lista" phoneCrop sizes="(min-width: 64rem) 40rem, 82vw" />
+        </div>
+      </section>
+      <section className="seccion" id="funciones" aria-labelledby="fun-h">
+        <div className="envoltura">
+          <h2 id="fun-h" className="titulo-seccion">
+            {t("feat.h")}
+          </h2>
+          <dl className="preguntan">
             {feats.map((r) => (
               <div key={r.slug}>
-                <dt>{r.title[lang]}</dt>
-                <dd>{r.summary[lang]}</dd>
+                <dt>{t("ask." + r.slug)}</dt>
+                <dd>
+                  <strong>{r.title[lang]}</strong>
+                  <span>{r.summary[lang]}</span>
+                </dd>
               </div>
             ))}
           </dl>
+          <p className="funciones__nota">{t("feat.p")}</p>
           <p className="funciones__mas">
             <a href={route("product")}>{t("nav.allFeatures")}</a>
           </p>
@@ -137,11 +130,26 @@ export function Home() {
           <div className="galeria">
             <Screenshot slug="pos" clase="captura--pos" sizes="(min-width: 64rem) 52rem, 82vw" />
             <Screenshot slug="driver" clase="captura--movil" sizes="17rem" />
-            <Screenshot slug="deliveries" clase="captura--med" sizes="(min-width: 40rem) 42vw, 82vw" />
-            <Screenshot slug="payments" clase="captura--med" sizes="(min-width: 40rem) 42vw, 82vw" />
+            <Screenshot slug="deliveries" clase="captura--ancha" sizes="(min-width: 64rem) 68rem, 82vw" />
           </div>
         </div>
       </section>
+      <section className="historia" aria-labelledby="historia-h">
+        <div className="envoltura historia__in">
+          <h2 id="historia-h" className="titulo-seccion">
+            {t("why.h")}
+          </h2>
+          <div className="historia__texto">
+            <p>{t("why.p1")}</p>
+            <p>{t("why.p2")}</p>
+            <p className="historia__firma">
+              <span className="a-mano">{t("why.name")}</span>
+              {t("why.place")}
+            </p>
+          </div>
+        </div>
+      </section>
+      <Offer />
       <CtaBand />
     </>
   );

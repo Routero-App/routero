@@ -3,8 +3,8 @@
   "status": "published",
   "order": 7,
   "title": {
-    "en": "Always in sync",
-    "es": "Siempre al día"
+    "en": "The office sees it too",
+    "es": "La oficina también lo ve"
   },
   "summary": {
     "en": "Everything is saved on the server the moment it happens, so every phone, tablet and the office see the same numbers. Offline mode is coming to the iPhone, iPad and Android apps.",
@@ -12,11 +12,11 @@
   },
   "seo": {
     "en": {
-      "title": "Always in sync | Routero",
+      "title": "The office sees it too | Routero",
       "description": "Everything is saved on the server the moment it happens, so every phone, tablet and the office see the same numbers."
     },
     "es": {
-      "title": "Siempre al día | Routero",
+      "title": "La oficina también lo ve | Routero",
       "description": "Todo se guarda en el servidor en el momento, así que cada teléfono, tableta y la oficina ven los mismos números."
     }
   },

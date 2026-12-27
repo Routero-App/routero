@@ -21,6 +21,9 @@ without a card; anyone can make a receipt without an account (`/?probar=1`). 0 p
 | Native      | Capacitor + Codemagic (`app/native-app/`), built but not published                                                          |
 | CI          | GitHub Actions `pruebas.yml`: Node, PostgreSQL, ~39 walkthroughs in Chrome. It's the gate (rule 2)                          |
 
+What makes the site and the videos look like Routero and nobody else, and must not be polished away:
+[`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §3, "Routero's own traits".
+
 Architecture and decisions that aren't reopened: [`ARCHITECTURE.md`](ARCHITECTURE.md) §13 (no third-party CDN or analytics,
 strict CSP, online only, money in cents, two branches).
 

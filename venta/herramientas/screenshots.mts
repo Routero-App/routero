@@ -9,11 +9,11 @@
   What it does
     1. Builds the app in a temporary copy (buildNeutral of app/native-app/scripts/store_screenshots.mts: neutral seed, no company data).
     2. Opens it in Chrome with the simulated Supabase of the tests (e2e_login.mts; a real server is never touched and any other request
-       is blocked and fails the run), signs in as an invented owner, creates "Sample Distributing" and loads the sample material with a
+       is blocked and fails the run), signs in as an invented owner, creates "Routero Distributing" and loads the sample material with a
        fixed seed, so the app shows what a signed-in customer sees (no "Local mode", no tour, no "Data saved on this device").
        As in the store screenshots, the "Test" tags and the sample-data box are hidden; nothing else on the page is altered.
     3. Takes, in English and Spanish: point of sale with a 3-line ticket (desktop), deliveries and payments (desktop, cropped without the
-       sidebar), and driver mode for tomorrow (phone). Encodes WebP in Chrome itself (no image library, no Python).
+       sidebar), and driver mode for tomorrow and the list of who owes (phone). Encodes WebP in Chrome itself (no image library, no Python).
     4. Fails loudly, with what it expected and what it found, when: the POS total is not the one the alt text of
        venta/content/demos/pos.json announces, a screen shows text that names a real company, Spanish text shows up in an English
        screenshot, the page throws, or anything tries to reach the network.
@@ -34,8 +34,13 @@ const i = process.argv.indexOf("--salida");
 const OUTPUT = i > 0 ? path.resolve(process.argv[i + 1]) : path.join(SALE, "public", "img");
 const WRITE_DEMOS = i < 0;
 const SEED = 20261123;
-const NAME = "Sample Distributing";
-const RECORTE = { x: 240, y: 0, width: 1040, height: 440 }; // without the sidebar: easier to read as a thumbnail
+const NAME = "Routero Distributing";
+// Matias's rule (Dec 27 2026): invented data carries his name, Routero's or the team's first names. The same number of names as the
+// dictionary's "ej.negocios", because the sample material picks them by position.
+const BUSINESSES =
+  "Cookies & Co|Almojábanas Now|Jacobo's Café|Café Aroma|Bodega La Ceiba|Green Leaf Deli|Sunrise Diner|Dulce Vida Bakery|Matias Grocery|Blue Door Café|Corner Pantry|Luis's Deli|The Lunch Box|Tienda Mi Barrio|Fresh Stop Market|Panadería El Trigal|Coffee Lab|Snack Shack|Leo's Market|Tostadas Town|Mango Mini Mart|Pan de Casa";
+const RECORTE = { x: 244, y: 0, width: 1036, height: 440 }; // without the sidebar: easier to read as a thumbnail
+const LISTA = { x: 244, y: 0, width: 1036, height: 672 }; // the list of who owes, with several customers in view
 const FORBIDDEN =
   /la popular|popular distribu|coca|pepsi|sprite|takis|goya|red bull|philly|phila\b|thepopular|267 ?304/i;
 // words that only appear when the English screen fell back to Spanish (checked on the English screenshots)
@@ -47,7 +52,7 @@ type Lang = "en" | "es";
 
 async function open(nav: Browser, language: Lang, mobile: boolean) {
   const fake = new L.FakeServer(
-    { "owner@example.com": { clave: "sample-pass-1234", nombre: "Alex Rivera" } },
+    { "owner@example.com": { clave: "sample-pass-1234", nombre: "Matias" } },
     { "owner@example.com": [] }
   );
   const ctx = await nav.newContext({
@@ -78,7 +83,21 @@ async function open(nav: Browser, language: Lang, mobile: boolean) {
     await route.abort();
   });
   await ctx.route(new RegExp("^https://" + L.escapeText(L.HOST) + "/"), (route, req) => fake.manejar(route, req));
-  await ctx.routeWebSocket(new RegExp("^wss://" + L.escapeText(L.HOST) + "/"), () => {});
+  // Realtime says yes to every message: without an answer the app's badge turns into "No live updates" after a few seconds.
+  await ctx.routeWebSocket(new RegExp("^wss://" + L.escapeText(L.HOST) + "/"), (ws) => {
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw));
+      const list = Array.isArray(m);
+      const [join, ref, topic, , sent] = list ? m : [m.join_ref, m.ref, m.topic, m.event, m.payload];
+      const changes = (sent?.config?.postgres_changes ?? []).map((c: object, id: number) => ({ id, ...c }));
+      const payload = { status: "ok", response: { postgres_changes: changes } };
+      ws.send(
+        JSON.stringify(
+          list ? [join, ref, topic, "phx_reply", payload] : { join_ref: join, ref, topic, event: "phx_reply", payload }
+        )
+      );
+    });
+  });
   const pg = await ctx.newPage();
   const errors: string[] = [];
   pg.on("pageerror", (e) => errors.push(String(e)));
@@ -96,8 +115,10 @@ async function enter(pg: Page, url: string, language: Lang): Promise<void> {
   await pg.click("#lg-crear-ok");
   await pg.waitForSelector("body.listo");
   const ok = await pg.evaluate(
-    ([n, en]) => {
+    ([n, en, businesses]) => {
       const D = LP.datos;
+      const translate = LP.t;
+      LP.t = (key: string, ...rest: unknown[]) => (key === "ej.negocios" ? businesses : translate(key, ...rest));
       const c = D.config(); // trucks first: the sample deliveries are assigned to the trucks that exist when it loads
       c.empresa = Object.assign({}, c.empresa, { nombre: n });
       c.marca = Object.assign({}, c.marca, { nombre: n, nombreCorto: n });
@@ -107,11 +128,12 @@ async function enter(pg: Page, url: string, language: Lang): Promise<void> {
       ];
       D.guardarConfig(c);
       const ok = D.cargarDemo();
+      LP.t = translate;
       const g = D.clientes().filter((x: any) => x.id === "CL-0000")[0];
       if (g && en) g.nombre = "Walk-in customer";
       return ok;
     },
-    [NAME, language === "en"] as const
+    [NAME, language === "en", BUSINESSES] as const
   );
   assert.ok(ok, "cargarDemo did not load the sample material");
   const lang = await pg.evaluate(() => document.documentElement.lang);
@@ -163,6 +185,20 @@ async function avif(png: Buffer, name: string): Promise<number> {
     await write(sharp(png).extract({ left: width - crop, top: 0, width: crop, height }), name + "-phone");
   }
   return size;
+}
+
+/** The list of who owes as a phone shows it: the wide screenshot is too small to read there. Its proportions are the ones of .captura--lista in sitio.css. */
+async function listOnPhone(pg: Page, name: string): Promise<void> {
+  const list = pg.locator("#contenido .tarjeta").filter({ has: pg.locator(".tarjeta-cab") });
+  await list.first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 90));
+  const box = (await list.first().boundingBox())!;
+  const png = await pg.screenshot({
+    type: "png",
+    clip: { x: box.x, y: box.y, width: box.width, height: box.width * 1.2 },
+  });
+  await sharp(png)
+    .avif({ quality: 65, effort: 4, chromaSubsampling: "4:4:4" })
+    .toFile(path.join(OUTPUT, name + "-phone.avif"));
 }
 
 type Hecha = { nombre: string; ancho: number; alto: number };
@@ -256,10 +292,12 @@ async function run(url: string, nav: Browser, conv: Page): Promise<Hecha[]> {
         await go(pg, "entregas", "#contenido > *");
         done.push(await save(pg, conv, "app-deliveries-" + language, language, RECORTE));
         await go(pg, "pagos", "#contenido > *");
-        done.push(await save(pg, conv, "app-payments-" + language, language, RECORTE));
+        done.push(await save(pg, conv, "app-payments-" + language, language, LISTA));
       } else {
         await go(pg, "entregas/chofer?fecha=" + tomorrow(), "#contenido > *");
         done.push(await save(pg, conv, "app-driver-" + language, language));
+        await go(pg, "pagos", "#contenido > *");
+        await listOnPhone(pg, "app-payments-" + language);
       }
       assert.deepEqual(fake.externas, [], "requests outside the simulated server");
       assert.deepEqual(errors, [], "page errors");

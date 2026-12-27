@@ -113,9 +113,61 @@ async function scenario(name, o) {
   } finally { auth.kill("SIGKILL"); rest.kill("SIGKILL"); sink.close(); await sleep(300); }
 }
 
+/* Who ends up owning an account. The same requests the app makes, against the real Auth server and the real rules of the database. */
+async function paths() {
+  psql("postgres", "drop database if exists tormenta"); psql("postgres", "create database tormenta template plantilla");
+  psql("postgres", "alter database tormenta set search_path = public, auth");
+  const sink = mailSink(0); await sink.open();
+  const auth = await start(E.AUTH_BIN, ["serve"], authEnv("tormenta", { authPool: 5 }), `http://127.0.0.1:${AUTH_PORT}/health`);
+  const A = `http://127.0.0.1:${AUTH_PORT}`, st = {};
+  const call = (method, path, body, token) => request(st, path, method, A + path, token ? { Authorization: "Bearer " + token } : {}, body);
+  const signUp = (email, password, data) => call("POST", "/signup", { email, password, data });
+  const signIn = (email, password) => call("POST", "/token?grant_type=password", { email, password });
+  const open = async (link) => { const v = await request(st, "link", "GET", link, {}); return (/access_token=([^&]+)/.exec(v.location || "") || [])[1] || null; };
+  const setPassword = (token, password, nombre) => call("PUT", "/user", { password, data: { nombre } }, token);
+  let failed = 0;
+  const check = (text, ok) => { console.log(`  ${ok ? "ok  " : "FAIL"} ${text}`); if (!ok) failed++; };
+  try {
+    console.log("\n1. A guest saves their work and proves the mailbox");
+    const g = "guest@example.com", random = "Aa1!" + crypto.randomUUID();
+    check("sign-up with only an email is accepted and gives no session", await signUp(g, random).then((r) => r.good && !r.data.access_token));
+    check("nobody can sign in before the link is opened", !(await signIn(g, random)).good);
+    const gl = await sink.link(g), gt = await open(gl);
+    check("the link opens a session to choose the password", !!gt);
+    check("the same link does not work a second time", !(await open(gl)));
+    check("the password of the form no longer works", !(await signIn(g, random)).good);
+    check("the chosen password is saved", (await setPassword(gt, "Guest-chose-this-1", "Guest")).good);
+    check("and signs in, in the tab where the work is waiting", (await signIn(g, "Guest-chose-this-1")).good);
+
+    console.log("\n2. A guest types the email of an account that already exists");
+    const before = psql("tormenta", `select encrypted_password || raw_user_meta_data::text from auth.users where email = '${g}'`), sent = sink.sent();
+    const again = await signUp(g, "Somebody-else-2", { nombre: "Somebody else" });
+    check("the answer carries no session and no account data", again.good && !again.data.access_token && !(again.data.identities || []).length);
+    check("no email is sent", sink.sent() === sent);
+    check("the account did not change", psql("tormenta", `select encrypted_password || raw_user_meta_data::text from auth.users where email = '${g}'`) === before);
+    check("the password typed by the guest does not sign in", !(await signIn(g, "Somebody-else-2")).good);
+    check("the owner's password still does", (await signIn(g, "Guest-chose-this-1")).good);
+
+    console.log("\n3. Somebody registered the address first, and then its owner claims it");
+    const o = "owner@example.com";
+    check("the stranger's sign-up is accepted, waiting for the mailbox", (await signUp(o, "Stranger-knows-3", { nombre: "Stranger" })).good);
+    check("the stranger can't sign in", !(await signIn(o, "Stranger-knows-3")).good);
+    const ol = await sink.link(o), ot = await open(ol);
+    check("the owner opens the link that reached their mailbox", !!ot);
+    check("the stranger's password died with the confirmation", !(await signIn(o, "Stranger-knows-3")).good);
+    check("the only open session is the owner's", psql("tormenta", `select count(*) from auth.sessions s join auth.users u on u.id = s.user_id where u.email = '${o}'`) === "1");
+    check("the owner chooses the password", (await setPassword(ot, "Owner-chose-this-4", "Owner")).good);
+    check("and the stranger's name is gone", psql("tormenta", `select raw_user_meta_data ->> 'nombre' from auth.users where email = '${o}'`) === "Owner");
+    check("the owner signs in", (await signIn(o, "Owner-chose-this-4")).good);
+    check("the stranger still can't", !(await signIn(o, "Stranger-knows-3")).good);
+  } finally { auth.kill("SIGKILL"); sink.close(); await sleep(300); }
+  if (failed) throw new Error(`${failed} checks failed`);
+}
+
 (async () => {
   const mode = process.argv[2], people = Number(E.PEOPLE || 100);
   if (mode === "migrate") return void execFileSync(E.AUTH_BIN, ["migrate"], { env: authEnv("plantilla", { authPool: 5 }), stdio: ["ignore", "ignore", "inherit"] });
+  if (mode === "paths") return void (await paths());
   if (mode === "one") return void (await scenario("One scenario", { people, mailMs: Number(E.MAIL_MS || 0), authPool: Number(E.AUTH_POOL || 10), mailPerHour: Number(E.MAIL_PER_HOUR || 0) }));
   await scenario("The server alone (instant email)", { people, mailMs: 0, authPool: 10 });
   await scenario("A provider that takes 0.3 s per email", { people, mailMs: 300, authPool: 10 });

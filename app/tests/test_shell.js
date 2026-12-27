@@ -89,6 +89,7 @@ var ORDEN = [
   "js/17-native.js",
   "js/15-password.js",
   "js/15-captcha.js",
+  "js/15-guest.js",
   "js/15-login.js",
   "js/16-profiles.js",
   "js/17-local-wipe.js",
@@ -137,12 +138,12 @@ var list = readList();
 var all = [list.PREFERENCES_SCRIPT, list.ACCESSIBILITY_SCRIPT, list.SPLASH_SCRIPT].concat(list.SCRIPTS);
 var page = readIndex();
 
-check("the shell list has the 54 expected scripts, in the expected order", function () {
+check("the shell list has the 55 expected scripts, in the expected order", function () {
   igual(list.PREFERENCES_SCRIPT, EN_CABECERA_PREFS, "first head script:");
   igual(list.ACCESSIBILITY_SCRIPT, EN_CABECERA, "head script:");
   igual(list.SPLASH_SCRIPT, TRAS_SPLASH, "script del splash:");
   igual(Array.from(list.SCRIPTS), ORDEN, "orden de carga:");
-  igual(all.length, 54);
+  igual(all.length, 55);
 });
 
 check("no script is repeated", function () {

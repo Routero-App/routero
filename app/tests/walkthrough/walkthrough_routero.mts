@@ -105,38 +105,25 @@ if (PHASE === "1") {
     return (await login()).slice(0, 300);
   });
   await R.paso(
-    "Create account — short password",
-    "Fill company, name, email and a 5-letter password; press Create",
+    "Create account — real",
+    "Type the email; press the button without and with the legal boxes",
     async () => {
-      await pg.fill("#lg-empresa", "Walkthrough Test");
-      await pg.fill("#lg-nombre", "Walkthrough Owner");
+      const i = network.length;
       await pg.fill("#lg-correo", EMAIL);
-      await pg.fill("#lg-clave", "abc12");
       await click("#lg-crear-ok");
       await pg.waitForTimeout(500);
       const withoutLegal = await message();
       const boxes = pg.locator("#login input[type=checkbox]");
-      const n = await boxes.count();
-      for (let k = 0; k < n; k++) await boxes.nth(k).check();
+      for (let k = 0; k < (await boxes.count()); k++) await boxes.nth(k).check();
       await click("#lg-crear-ok");
-      await pg.waitForTimeout(500);
+      await pg.waitForTimeout(4000);
+      await dump("tras crear");
       return (
-        "Without ticking Terms/Privacy: “" +
-        withoutLegal +
-        "” · with both ticked and a 5-letter password: “" +
-        (await message()) +
-        "”"
+        `Without ticking Terms/Privacy: “${withoutLegal}” · then: ${(await login()).slice(0, 300)} · requests: ` +
+        JSON.stringify(networkSince(i))
       );
     }
   );
-  await R.paso("Create account — real", "Same form with a proper password; press Create", async () => {
-    const i = network.length;
-    await pg.fill("#lg-clave", PASS);
-    await click("#lg-crear-ok");
-    await pg.waitForTimeout(4000);
-    await dump("tras crear");
-    return "Screen: " + (await login()).slice(0, 300) + " · requests: " + JSON.stringify(networkSince(i));
-  });
   await R.paso(
     "Sign in before confirming the email",
     "Go back, sign in with the new account before clicking the email link",

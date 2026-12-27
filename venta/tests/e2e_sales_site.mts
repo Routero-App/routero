@@ -4,7 +4,7 @@
     · no console errors or warnings, no page errors, 0 requests outside the site itself (no fonts, no analytics);
     · a single <h1>, correct <html lang>, title and description, canonical and hreflang alternates;
     · valid internal links (file and #id anchor exist), and the language switcher leads to the same page in the other language;
-    · CTAs: "Start free trial" (data-cta trial and buy) -> APP_URL/?crear=1 and "Sign in" -> APP_URL/?entrar=1; every other external link is only mailto:, tel: or wa.me to the support phone;
+    · CTAs: "Make my first receipt" (data-cta try) -> APP_URL/?probar=1, "Start free trial" (data-cta trial and buy) -> APP_URL/?crear=1 and "Sign in" -> APP_URL/?entrar=1; every other external link is only mailto:, tel: or wa.me to the support phone;
     · no "La Popular" nor real brands/data; no inline scripts, styles or handlers; strict CSP in _headers;
     · APP_URL/SITE_URL are configuration: changing them at build time changes CTAs and sitemap.
   Usage: node venta/tests/e2e_sales_site.mts [--capturas]   (--capturas saves home, pricing and mobile in venta/capturas-revision/)
@@ -247,6 +247,7 @@ async function main(): Promise<void> {
         if (a.cta === "trial" || a.cta === "buy") {
           assert.ok(h === APP + "/?" + CONFIG.CREAR_CUENTA_PARAM, JSON.stringify([route, a]));
         }
+        if (a.cta === "try") assert.ok(h === APP + "/?" + CONFIG.PROBAR_PARAM, JSON.stringify([route, a]));
         if (a.cta === "signin") assert.ok(h === APP + "/?" + CONFIG.ENTRAR_PARAM, JSON.stringify([route, a]));
         continue;
       }
@@ -281,14 +282,18 @@ async function main(): Promise<void> {
   // CTAs present where they must be
   await pg.goto(origin + "/");
   assert.ok(
-    (await pg.locator('a[data-cta="trial"]').count()) >= 3 && (await pg.locator('a[data-cta="signin"]').count()) >= 1
+    (await pg.locator('a[data-cta="try"]').count()) === 2 &&
+      (await pg.locator('a[data-cta="trial"]').count()) >= 1 &&
+      (await pg.locator('a[data-cta="signin"]').count()) >= 1
   );
   await pg.goto(origin + "/pricing/");
   assert.ok(
     (await pg.locator('a[data-cta="trial"]').count()) >= 4 && (await pg.locator('a[data-cta="buy"]').count()) === 1
   );
   assert.ok((await pg.locator('a[data-cta="buy"]').getAttribute("href")) === APP + "/?" + CONFIG.CREAR_CUENTA_PARAM);
-  step(`CTAs: Start free trial -> ${APP}/?${CONFIG.CREAR_CUENTA_PARAM} ; Sign in -> ${APP}/`);
+  step(
+    `CTAs: Make my first receipt -> ${APP}/?${CONFIG.PROBAR_PARAM} ; Start free trial -> ${APP}/?${CONFIG.CREAR_CUENTA_PARAM} ; Sign in -> ${APP}/`
+  );
 
   // Forms: native validation, independent consents and private draft.
   for (const prefix of ["", "/es"]) {
@@ -326,12 +331,12 @@ async function main(): Promise<void> {
     const pmob = await nav.newPage({ viewport: { width: 390, height: 844 } });
     await pmob.route("**/*", filter);
     await pmob.goto(origin + route);
-    const trial = pmob.locator('.heroe a[data-cta="trial"]');
-    const box = await trial.boundingBox();
+    const main = pmob.locator('.heroe a[data-cta="try"]');
+    const box = await main.boundingBox();
     assert.ok(box && box.y + box.height <= 844, JSON.stringify([route, "primary CTA below first screen", box]));
     await pmob.close();
   }
-  step("Mobile home: the free trial appears on the first screen (390 × 844)");
+  step("Mobile home: the main button appears on the first screen (390 × 844)");
 
   await pg.goto(origin + "/pricing/");
   // prices: they come from planes.json (final since 25 Nov 2026: no proposal notice)
@@ -548,7 +553,8 @@ async function main(): Promise<void> {
     execFileSync("node", [path.join(SALE, "build.js"), "--salida", tmp], { env, stdio: [...quiet] });
     const home = fs.readFileSync(path.join(tmp, "index.html"), "utf-8");
     assert.ok(
-      home.includes('href="https://app.ejemplo.test/?crear=1"') &&
+      home.includes('href="https://app.ejemplo.test/?probar=1" data-cta="try"') &&
+        home.includes('href="https://app.ejemplo.test/?crear=1"') &&
         home.includes('href="https://app.ejemplo.test/?entrar=1" data-cta="signin"') &&
         !home.includes("routero.netlify.app")
     );

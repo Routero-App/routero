@@ -66,6 +66,7 @@ var ARCHIVOS = [
   "js/routero-config.js",
   "js/15-password.js",
   "js/15-captcha.js",
+  "js/15-guest.js",
   "js/15-login.js",
   "js/17-native.js",
   "js/16-profiles.js",

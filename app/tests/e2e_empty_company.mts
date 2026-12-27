@@ -26,16 +26,12 @@ function sent(fake: L.FakeServer): L.Call[] {
 async function create_company(pg: Page, url: string, company: string, email: string): Promise<void> {
   await pg.goto(url);
   await pg.waitForSelector("#lg-crear");
-  await pg.click("#lg-crear");
-  await pg.waitForSelector("#lg-empresa");
   // regression: the screen's deferred initial focus must not steal focus from a field already being typed in
   await pg.focus("#lg-clave");
   await pg.waitForTimeout(120);
   assert.equal(await pg.evaluate(() => document.activeElement!.id), "lg-clave");
-  await pg.fill("#lg-empresa", company);
-  await pg.fill("#lg-correo", email);
-  await pg.fill("#lg-clave", "clave1234");
-  await pg.click("#lg-crear-ok");
+  await pg.click("#lg-crear");
+  await L.createAccount(pg, email, "clave1234", company);
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
 }

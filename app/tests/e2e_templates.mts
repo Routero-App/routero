@@ -20,10 +20,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const { ctx, pg, errores: errors } = await L.newSession(nav, fake, "window.LP_SIN_ASISTENTE=false;");
     await pg.goto(url);
     await pg.click("#lg-crear");
-    await pg.fill("#lg-empresa", "Empresa " + type);
-    await pg.fill("#lg-correo", type + "@x.com");
-    await pg.fill("#lg-clave", "clave1234");
-    await pg.click("#lg-crear-ok");
+    await L.createAccount(pg, type + "@x.com", "clave1234", "Empresa " + type);
     await pg.waitForSelector("#as-tipo-" + type);
     assert.equal(await pg.evaluate(() => LP.datos.productos().length), 0);
     await pg.click("#as-tipo-" + type);
@@ -82,14 +79,11 @@ async function skip(name: string, url: string, nav: Browser): Promise<void> {
   assert.ok((await pg.isVisible("#lg-crear")) && (await pg.isVisible(".login-pie #lg-crear")));
   await pg.screenshot({ path: path.join(L.CAP, name + "-login.png") });
   await pg.click("#lg-crear");
-  await pg.waitForSelector("#lg-empresa");
+  await pg.waitForSelector("#lg-crear-ok");
   await pg.click("#lg-volver");
   await pg.waitForSelector("#lg-entrar");
   await pg.click("#lg-crear");
-  await pg.fill("#lg-empresa", "Prueba Salto");
-  await pg.fill("#lg-correo", "salto@x.com");
-  await pg.fill("#lg-clave", "clave1234");
-  await pg.click("#lg-crear-ok");
+  await L.createAccount(pg, "salto@x.com", "clave1234", "Prueba Salto");
   await pg.waitForSelector("#as-omitir");
   assert.ok(await pg.isVisible("#as-nota-saltar"));
   await pg.screenshot({ path: path.join(L.CAP, name + "-asistente-saltar.png") });

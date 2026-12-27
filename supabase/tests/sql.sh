@@ -67,6 +67,8 @@ t test_chatgpt
 t test_claude
 t test_login
 echo "✓ v1 and login (restored): company isolation, per-profile permissions, invitations, brand, last-manager rules, anonymous and revoked access"
+t test_password_after_email
+echo "✓ password chosen after the mailbox is proven (20261227000100): one written before the confirmation stops working; confirmed accounts are untouched"
 t test_v2
 t test_driver_catalog
 echo "✓ v2 and catalogue/driver (restored): sales, payments, cancellations, routes, cambios_desde, numbering, idempotency, driver visibility with tombstones"

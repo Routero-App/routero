@@ -48,6 +48,33 @@ Every Stripe call pins API version `2026-11-18.endive` (`STRIPE_VERSION` in `sup
 
 "Manage billing" (Edge Function `portal-facturacion`) opens Stripe's billing portal: change card, invoices, cancel. It shows on **My plan** (where Stripe Checkout returns) and at the top of **Compare plans**, once the company has a Stripe customer (`facturacion` from `routero_mi_plan` / `routero_catalogo_planes`; migration `20261201000200`). Web only, never in the native apps.
 
+## Cancelling: the rule
+
+Leaving has to be as easy as signing up. This holds from the first charge on, whatever a tool, a template or a growth idea suggests. Tests: `app/tests/e2e_billing.mts`, `app/tests/test_stripe.js`.
+
+| Rule                                       | How it is met                                                                                                            | Check                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| Found without searching                    | **Cancel subscription** on My plan, beside Manage billing, same size and style                                           | `e2e_billing.mts`       |
+| Few steps                                  | One tap, then one Stripe page that confirms (`flow_data[type]=subscription_cancel`)                                      | `test_stripe.js`        |
+| Online, with no call, email or chat needed | Stripe's page does it alone                                                                                              | Try it with a test card |
+| No question before cancelling              | The app asks nothing. Stripe's reason survey, if switched on, is optional                                                | Dashboard, below        |
+| No guilt                                   | No "are you sure you want to lose…", no hidden or grey exit, no countdown                                                | Review by eye           |
+| Retention offers                           | None. If Matías ever wants one: a single honest offer, beside an equally visible button that cancels. Never a second one | Dashboard, below        |
+| Says what happens                          | Access until the end of the paid period, then read-only with export; My plan shows the end date                          | `e2e_billing.mts`       |
+| Pausing                                    | Not offered: there is no pause in the database                                                                           | —                       |
+
+**Before the first charge, in Stripe → Settings → Billing → Customer portal:** cancellation on, at the end of the period; **retention coupon off**; cancellation reasons off, or on and optional. Then cancel once with a test card, on a phone, and count: My plan → Cancel subscription → confirm.
+
+**Notices to send** (the strictest state rules we know of, California's, used as the floor everywhere):
+
+- The Distribution offer lasts 2 months, over 31 days, so it needs a notice 3 to 21 days before the full price starts, with the price and how to cancel. Stripe's "Send emails about expiring trials" covers the timing (7 days before); check that its text says how to cancel.
+- Yearly plans: a notice 15 to 45 days before each renewal. Stripe's upcoming-renewal email has a configurable number of days: set 30.
+- Every plan: a reminder once a year with the price, how often it is charged and how to cancel.
+- A price change: a notice 7 to 30 days before it applies.
+- Keep the proof of consent for 3 years, or 1 year after the subscription ends if that is longer (`crear-checkout` already records the acceptances).
+
+**What the law says, December 2026.** The federal "click-to-cancel" rule of 2024 is not in force: a court annulled it in July 2025, and in March 2026 the FTC only asked for comments on a new one ([Jones Day, May 2026](https://www.jonesday.com/de/insights/2026/05/ftc-revives-clicktocancel-rule-new-risks-for-subscription-businesses)). What does apply is ROSCA (clear terms, consent before charging, a simple way to stop) and the state automatic-renewal laws, with California's as the strict reference ([Cooley, June 2025](https://www.cooley.com/news/insight/2025/2025-06-04-california-automatic-renewal-law-amendments-take-effect-on-july-1-2025)). These laws are written for consumers and Routero sells to businesses; following them anyway costs little. This is not legal advice: a lawyer confirms it before billing is switched on.
+
 ## Turning it on (Matías)
 
 1. **Stripe account** at stripe.com as an individual (sole proprietor) with your SSN and bank account. Start in **test mode**.

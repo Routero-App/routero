@@ -34,14 +34,22 @@ async function run(url: string, nav: Browser): Promise<void> {
   const errors: string[] = [];
   const PHRASE = "perro azul feliz salta";
 
-  /* ---------- Create my company ---------- */
+  /** Up to "Choose your password" of a new account, on a project that doesn't ask to confirm the email. */
+  const toFirstPassword = async (pg: Page, email: string) => {
+    await pg.goto(url + "?crear=1");
+    await pg.waitForSelector("#lg-crear-ok");
+    await pg.fill("#lg-correo", email);
+    await pg.click("#lg-crear-ok");
+    await pg.waitForSelector("#lg-k1");
+  };
+
+  /* ---------- first password of a new account ---------- */
   {
     const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
     const { ctx, pg, errores: errs } = await newSession(nav, fake);
-    await pg.goto(url + "?crear=1");
-    await pg.waitForSelector("#lg-crear-ok");
-    const k = pg.locator("#lg-clave"),
-      b = pg.locator("#lg-crear-ok"),
+    await toFirstPassword(pg, "nueva@x.com");
+    const k = pg.locator("#lg-k1"),
+      b = pg.locator("#lg-guardar"),
       meter = pg.locator(".medidor-clave"),
       text = pg.locator(".medidor-texto"),
       level = pg.locator(".medidor-nivel"),
@@ -59,9 +67,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     await expect(b).toBeEnabled();
     step("Empty: four unlit bars, no level name, a tip in words, new-password autocomplete, button muted but enabled");
 
-    await pg.fill("#lg-empresa", "Distribuidora Sol");
     await pg.fill("#lg-nombre", "Dora");
-    await pg.fill("#lg-correo", "nueva@x.com");
     await k.fill("abc");
     await expect(meter).toHaveAttribute("data-motivo", "corta");
     await expect(meter).toHaveAttribute("data-lleno", "1");
@@ -71,7 +77,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     await expect(pg.locator("#lg-error")).toHaveText(await t(pg, "login.5"));
     await expect(meter).toHaveClass(/medidor-rechazo/);
     await expect(k).toHaveValue("abc");
-    assert.equal(fake.llamadas.filter((c) => c[1] === "/auth/v1/signup").length, 0);
+    assert.equal(fake.llamadas.filter((c) => c[1] === "/auth/v1/user").length, 0);
     step(
       "Short: says how many characters are missing; one red bar; a click makes the bars blink, explains, sends nothing, keeps 'abc'"
     );
@@ -165,12 +171,12 @@ async function run(url: string, nav: Browser): Promise<void> {
     step(`aria-live polite speaks after the pause (${announcements} update(s) for 30 keys), never on every key`);
 
     // show / hide, paste and a password manager's fill
-    await pg.click("[data-ver='lg-clave']");
+    await pg.click("[data-ver='lg-k1']");
     await expect(k).toHaveAttribute("type", "text");
-    await pg.click("[data-ver='lg-clave']");
+    await pg.click("[data-ver='lg-k1']");
     await expect(k).toHaveAttribute("type", "password");
     const pasted = await pg.evaluate(() => {
-      const i = document.querySelector<HTMLInputElement>("#lg-clave")!;
+      const i = document.querySelector<HTMLInputElement>("#lg-k1")!;
       const dt = new DataTransfer();
       dt.setData("text/plain", "x");
       const ev = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
@@ -184,7 +190,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     await expect(meter).toHaveAttribute("data-nivel", "4");
     // a manager that sets .value and fires input (as 1Password/Bitwarden do)
     await pg.evaluate(() => {
-      const i = document.querySelector<HTMLInputElement>("#lg-clave")!;
+      const i = document.querySelector<HTMLInputElement>("#lg-k1")!;
       i.value = "Wq8!tz3#Lm0$Rb6n";
       i.dispatchEvent(new Event("input", { bubbles: true }));
     });
@@ -193,7 +199,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     step("Show/hide works, paste is not blocked, a generated 16-character password (pasted or filled) is strong");
 
     // server refuses: weak_password because it is in a leak. Explained, nothing erased.
-    await pg.route(new RegExp("^https://" + escapeText(HOST) + "/auth/v1/signup"), (route) =>
+    await pg.route(new RegExp("^https://" + escapeText(HOST) + "/auth/v1/user"), (route) =>
       route.fulfill({
         status: 422,
         headers: { ...CORS, "content-type": "application/json" },
@@ -205,31 +211,42 @@ async function run(url: string, nav: Browser): Promise<void> {
       })
     );
     await k.fill(PHRASE);
-    await pg.click("#lg-crear-ok");
+    await pg.fill("#lg-k2", PHRASE);
+    await b.click();
     await expect(pg.locator("#lg-error")).toHaveText(await t(pg, "login.debilFiltrada"));
     await expect(k).toHaveValue(PHRASE);
-    await expect(pg.locator("#lg-correo")).toHaveValue("nueva@x.com");
-    await expect(pg.locator("#lg-empresa")).toHaveValue("Distribuidora Sol");
+    await expect(pg.locator("#lg-nombre")).toHaveValue("Dora");
     await expect(b).toHaveAttribute("aria-busy", "false");
     await expect(b).toBeEnabled();
     await expect(meter).toHaveClass(/medidor-rechazo/);
     step("Server says weak (leaked): the reason is explained, the password and the rest of the form stay as typed");
 
-    // success: busy → "✓ Account created" → the app
-    await pg.unroute(new RegExp("^https://" + escapeText(HOST) + "/auth/v1/signup"));
-    await pg.click("#lg-crear-ok");
+    // a reload in the middle comes back to this screen: the account has no password yet
+    await pg.goto(url);
+    await pg.waitForSelector("#lg-k1");
+    await expect(pg.locator(".login-titulo")).toHaveText(await t(pg, "login.claveTitulo"));
+    await pg.fill("#lg-nombre", "Dora");
+    await k.fill(PHRASE);
+    await pg.fill("#lg-k2", PHRASE);
+    step("A reload before choosing comes back to the same screen");
+
+    // success: busy → "✓ Password saved" → create the company
+    await pg.unroute(new RegExp("^https://" + escapeText(HOST) + "/auth/v1/user"));
+    await b.click();
     await expect(b).toHaveClass(/btn-hecho/);
-    await expect(b).toHaveText("✓ " + (await t(pg, "login.cuentaCreada")));
-    await pg.waitForSelector("#lg-crear-ok", { state: "detached", timeout: 15000 });
-    const high = fake.llamadas.filter((c) => c[1] === "/auth/v1/signup");
+    await expect(b).toHaveText("✓ " + (await t(pg, "login.claveGuardada")));
+    await pg.waitForSelector("#lg-empresa");
+    const high = fake.llamadas.filter((c) => c[1] === "/auth/v1/user" && c[2]);
     assert.equal(high.length, 1);
     assert.equal(high[0][2].password, PHRASE, "the server receives exactly what was typed");
-    assert.ok(fake.llamadas.some((c) => c[1].endsWith("routero_crear_empresa")));
-    step("Success: the button confirms with a check, then the app opens; the server got the password exactly as typed");
+    assert.equal(high[0][2].data.nombre, "Dora");
+    const form = fake.llamadas.filter((c) => c[1] === "/auth/v1/signup")[0][2].password;
+    assert.ok(form.length > 30 && form !== PHRASE, "the sign-up form sent a random password");
+    step("Success: the button confirms with a check, then create the company; the server got the password as typed");
 
     // the password never shows up in the console or in any other request
     assert.ok(!errs.some((e) => e.includes(PHRASE)));
-    const others = fake.llamadas.filter((c) => c[1] !== "/auth/v1/signup" && JSON.stringify(c).includes(PHRASE));
+    const others = fake.llamadas.filter((c) => c[1] !== "/auth/v1/user" && JSON.stringify(c).includes(PHRASE));
     assert.equal(others.length, 0, JSON.stringify(others.map((c) => c[1])));
     assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
     errors.push(...errs);
@@ -242,22 +259,25 @@ async function run(url: string, nav: Browser): Promise<void> {
     const { ctx, pg, errores: errs } = await newSession(nav, fake);
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
-    await pg.fill("#lg-empresa", "Teclado SA");
     await pg.focus("#lg-correo");
     await pg.keyboard.type("teclado@x.com");
+    await pg.keyboard.press("Enter");
+    await pg.waitForSelector("#lg-k1");
+    await pg.focus("#lg-nombre");
     await pg.keyboard.press("Tab");
-    assert.equal(await pg.evaluate(() => document.activeElement!.id), "lg-clave");
+    assert.equal(await pg.evaluate(() => document.activeElement!.id), "lg-k1");
     await pg.keyboard.type("lluvia sobre el techo de zinc");
     await pg.keyboard.press("Tab");
-    assert.equal(await pg.evaluate(() => document.activeElement!.getAttribute("data-ver")), "lg-clave");
+    assert.equal(await pg.evaluate(() => document.activeElement!.getAttribute("data-ver")), "lg-k1");
     const focus = await pg.evaluate(() => {
       const s = getComputedStyle(document.activeElement!);
       return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0;
     });
     assert.ok(focus, "visible focus on the show button");
-    await pg.focus("#lg-clave");
+    await pg.focus("#lg-k2");
+    await pg.keyboard.type("lluvia sobre el techo de zinc");
     await pg.keyboard.press("Enter");
-    await pg.waitForSelector("#lg-crear-ok", { state: "detached", timeout: 15000 });
+    await pg.waitForSelector("#lg-empresa");
     step("Keyboard only: Tab reaches the field and Show (visible focus), Enter creates the account");
     errors.push(...errs);
     await ctx.close();
@@ -300,12 +320,11 @@ async function run(url: string, nav: Browser): Promise<void> {
     const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
     const { ctx, pg, errores: errs } = await newSession(nav, fake);
     await pg.setViewportSize({ width: 360, height: 740 });
-    await pg.goto(url + "?crear=1");
-    await pg.waitForSelector("#lg-crear-ok");
-    const y = async () => (await pg.locator("#lg-crear-ok").boundingBox())!.y;
+    await toFirstPassword(pg, "telefono@x.com");
+    const y = async () => (await pg.locator("#lg-guardar").boundingBox())!.y;
     const base = await y();
     for (const v of ["a", "abcdefg", "clave1234", "11111111", "manzana1", "manzana roja", PHRASE, ""]) {
-      await pg.fill("#lg-clave", v);
+      await pg.fill("#lg-k1", v);
       await pg.waitForTimeout(320);
       assert.equal(await y(), base, `the button moved with "${v}"`);
     }
@@ -321,10 +340,9 @@ async function run(url: string, nav: Browser): Promise<void> {
     const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
     const { ctx, pg, errores: errs } = await newSession(nav, fake);
     if (mode === "sistema") await pg.emulateMedia({ reducedMotion: "reduce" });
-    await pg.goto(url + "?crear=1");
-    await pg.waitForSelector("#lg-crear-ok");
+    await toFirstPassword(pg, "calma@x.com");
     if (mode === "ajuste") await pg.evaluate(() => document.documentElement.setAttribute("data-a11y-movimiento", ""));
-    await pg.fill("#lg-clave", "manzana1");
+    await pg.fill("#lg-k1", "manzana1");
     await expect(pg.locator(".medidor-clave")).toHaveAttribute("data-lleno", "2");
     const r = await pg.evaluate(() => ({
       transicion: getComputedStyle(document.querySelector(".medidor-barra")!).transitionDuration,

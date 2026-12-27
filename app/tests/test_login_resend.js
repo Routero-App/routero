@@ -145,6 +145,7 @@ function mundo(opts) {
       ui: { ir: function () {}, toast: function () {} },
     },
   };
+  ctx.crypto = globalThis.crypto;
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx, opts.idioma);
@@ -152,6 +153,7 @@ function mundo(opts) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-password.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-captcha.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/17-native.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-guest.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login;
   m.ctx = ctx;
@@ -185,9 +187,7 @@ async function newCompanyWithoutSession(m, email) {
   await pause();
   m.nodo("#lg-crear").onclick();
   await pause();
-  m.nodo("#lg-empresa").value = "Mi Empresa SA";
   m.nodo("#lg-correo").value = email;
-  m.nodo("#lg-clave").value = "clave1234";
   m.nodo("#lg-crear-ok").onclick();
   await pause();
 }
@@ -254,10 +254,10 @@ async function main() {
   assert.equal(m.reenvios.length, 2);
   console.log("✓ The 60 s wait survives redrawing the screen and ends at 60 s");
 
-  /* nothing about the email is stored (only the pending company name that already existed) */
+  /* nothing about the email is stored */
   assert(!/correo\.com/i.test(m.todoLoGuardado()), m.todoLoGuardado());
-  assert.deepEqual(Array.from(m.guardado.keys()), ["routero:anon:empresa-pendiente"]);
-  console.log("✓ The email is not stored in the tab (only the pending company name, in sessionStorage)");
+  assert.deepEqual(Array.from(m.guardado.keys()), []);
+  console.log("✓ The email is not stored in the tab, and neither is anything else");
 
   /* 2) rapid taps: one request while the first is in flight */
   m = mundo();
@@ -295,7 +295,6 @@ async function main() {
     await newCompanyWithoutSession(m, "lleno@x.com");
     assert.equal(m.error(), m.t_("login.lleno"), String(refusal.status));
     assert.equal(m.nodo("#lg-correo").value, "lleno@x.com");
-    assert.equal(m.nodo("#lg-empresa").value, "Mi Empresa SA");
     assert(!m.hay("#lg-reenviar"), "nobody is sent to wait for an email that never left");
   }
   console.log("✓ Sign-up refused because the service is full: honest message, the form keeps its data");

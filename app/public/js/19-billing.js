@@ -429,9 +429,11 @@ LP.billingUI = (function () {
       a.el.querySelector("#fact-err")
     );
   }
-  /** Stripe billing portal from another screen (My plan). */
-  function openPortal(company, next, errEl) {
-    return goToStripe("portal-facturacion", { empresa_id: company }, "https://billing.stripe.com/", next, errEl);
+  /** Stripe billing portal from another screen (My plan). action "cancelar" opens the page that cancels the subscription directly. */
+  function openPortal(company, action, next, errEl) {
+    var body = { empresa_id: company };
+    if (action) body.accion = action;
+    return goToStripe("portal-facturacion", body, "https://billing.stripe.com/", next, errEl);
   }
   async function pay(a) {
     if (!same(a)) return;

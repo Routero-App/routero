@@ -61,6 +61,8 @@ export interface Helpers {
   /** The address of the app, with optional query (no "?") */
   urlApp: (extra?: string) => string;
   urlAlta: () => string;
+  /** The main button: the app without an account, on a new receipt with sample products (app/public/js/15-guest.js) */
+  urlProbar: () => string;
   /** "Sign in": the app with ENTRAR_PARAM, so the bare app address can send visitors without a session to this site */
   urlEntrar: () => string;
   urlCompra: () => string;
@@ -81,6 +83,7 @@ export function createHelpers(ctx: PageContext, lang: Lang): Helpers {
     ruta: (key) => routeFor(lang, key),
     urlApp,
     urlAlta: signupUrl,
+    urlProbar: () => urlApp(config.PROBAR_PARAM),
     urlEntrar: () => urlApp(config.ENTRAR_PARAM),
     urlCompra: () => (config.pagosHabilitados && config.BUY_URL ? config.BUY_URL : signupUrl()),
     urlBorrar: () => withoutSlash(config.APP_URL) + "/legal/eliminar-cuenta.html",

@@ -136,13 +136,7 @@ async function run(): Promise<void> {
       await pg.goto(url);
       await pg.waitForSelector("#lg-correo", { timeout: 15000 });
       await pg.click("#lg-crear");
-      await pg.waitForSelector("#lg-empresa");
-      await pg.fill("#lg-empresa", "Print Test Bakery");
-      await pg.fill("#lg-correo", "print@x.com");
-      await pg.fill("#lg-clave", "clave1234");
-      const checkboxes = pg.locator(".legal-casillas input[type=checkbox]"); // the sign-up now asks for both legal checkboxes (Terms, Privacy)
-      for (let i = 0; i < (await checkboxes.count()); i++) await checkboxes.nth(i).check();
-      await pg.click("#lg-crear-ok");
+      await L.createAccount(pg, "print@x.com", "clave1234", "Print Test Bakery");
       await pg.waitForSelector("body.listo");
       await pg.waitForSelector("#nav-lateral .nav-item");
       step("Published site with strict CSP: company created (fake Supabase)");

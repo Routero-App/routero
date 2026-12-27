@@ -2,6 +2,7 @@
 # Sign-up storm on a throwaway copy of the hosted stack: the real Supabase Auth server and the real PostgREST, on this machine.
 #   bash supabase/tests/load/signup.sh                       # everything: 100 people at once, four scenarios, ~2 min
 #   PEOPLE=100 MAIL_MS=1500 AUTH_POOL=10 MAIL_PER_HOUR=0 bash supabase/tests/load/signup.sh one
+#   bash supabase/tests/load/signup.sh paths                 # who ends up owning an account: the three ways an email can be claimed, ~20 s
 # Nothing leaves the machine: emails end in a local mail sink. It creates and deletes its own PostgreSQL cluster in $WORK.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."

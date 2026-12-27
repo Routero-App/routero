@@ -249,13 +249,7 @@ async function run(): Promise<void> {
 
       // ---- 2) create company (sign-up) ----
       await pg.click("#lg-crear");
-      await pg.waitForSelector("#lg-empresa");
-      await pg.fill("#lg-empresa", "Panadería CSP");
-      await pg.fill("#lg-correo", "csp@x.com");
-      await pg.fill("#lg-clave", "clave1234");
-      const checkboxes = pg.locator(".legal-casillas input[type=checkbox]"); // with the legal documents published, sign-up asks for both checkboxes
-      for (let i = 0; i < (await checkboxes.count()); i++) await checkboxes.nth(i).check();
-      await pg.click("#lg-crear-ok");
+      await L.createAccount(pg, "csp@x.com", "clave1234", "Panadería CSP");
       await pg.waitForSelector("body.listo");
       await pg.waitForSelector("#nav-lateral .nav-item");
       assert.ok(fake.llamadas.some((c) => c[1].endsWith("routero_crear_empresa")));

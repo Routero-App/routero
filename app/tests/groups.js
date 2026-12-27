@@ -83,6 +83,14 @@ module.exports = [
       "Leaving a field: amounts, phones and emails tidied up or refused there and then; everything tapped answers at once",
   },
   {
+    nombre: "sin-cuenta",
+    tipo: "navegador",
+    humo: true,
+    cmd: P + "e2e_guest.mts",
+    cubre:
+      "Trying Routero without an account and keeping the work: nothing sent, sign-up with a way back, the work moves only after signing in",
+  },
+  {
     nombre: "avisos",
     tipo: "navegador",
     humo: true,

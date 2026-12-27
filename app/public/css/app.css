@@ -4064,6 +4064,29 @@ button.fila-lista {
   border-radius: var(--r2);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
+/* Trying Routero without an account (js/15-guest.js): says what this is and offers to keep it, without covering the work */
+.barra-prueba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 14px 28px 0;
+  padding: 10px 14px;
+  background: var(--acento-suave);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+}
+.barra-prueba p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.barra-prueba-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .lg-invitacion-acciones {
   display: flex;
   flex-wrap: wrap;

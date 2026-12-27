@@ -152,15 +152,10 @@ async function enter(pg: Page, email = "dueno@x.com"): Promise<void> {
   await pg.click("#lg-entrar");
 }
 
-async function createForm(pg: Page, name = ""): Promise<void> {
+async function createForm(pg: Page): Promise<void> {
   await pg.click("#lg-crear");
   await pg.waitForSelector("#lg-crear-ok");
-  await pg.fill("#lg-empresa", "Empresa Legal");
-  if (name) {
-    await pg.fill("#lg-nombre", name);
-  }
   await pg.fill("#lg-correo", "alta@x.com");
-  await pg.fill("#lg-clave", "clave1234");
 }
 
 /** Python's dict.get(key, default). */
@@ -175,8 +170,7 @@ async function testDraftBlocks(nav: Browser, url: string): Promise<void> {
   // Draft documents even if legal/config.json is already published: a draft is never accepted.
   await pg.evaluate("window.LP.LEGALES.config.publicado=false");
   await createForm(pg);
-  assert.ok((await pg.locator("label[for=lg-nombre]").innerText()).toLowerCase().includes("opcional"));
-  assert.equal(await pg.locator("#lg-nombre").inputValue(), "");
+  assert.equal(await pg.locator("#login input:not([type=checkbox])").count(), 1, "sign-up asks for the email only");
   const boxes = pg.locator(".legal-casillas input[type=checkbox]");
   assert.ok(
     (await boxes.count()) === 2 &&
@@ -217,16 +211,23 @@ async function testSignupAndEvidenceRecord(nav: Browser, url: string): Promise<v
     assert.equal(await pg.locator(".legal-documento b").count(), 0);
     assert.ok(!(await pg.locator(".legal-documento").innerText()).includes("**"));
     await expect(pg.locator("[data-descargar-documento]")).toBeVisible();
-    assert.equal(await pg.locator("#lg-empresa").inputValue(), "Empresa Legal");
     assert.equal(await pg.locator("#lg-correo").inputValue(), "alta@x.com");
     await pg.click("[data-cerrar-documento]");
-    assert.equal(await pg.locator("#lg-empresa").inputValue(), "Empresa Legal");
+    assert.equal(await pg.locator("#lg-correo").inputValue(), "alta@x.com");
   }
   await boxes.nth(0).check();
   await pg.click("#lg-crear-ok");
   await expect(pg.locator(".legal-error")).toContainText("por separado");
   assert.ok(!fake.llamadas.some((c) => c[1] === "/auth/v1/signup"));
   await boxes.nth(1).check();
+  await pg.click("#lg-crear-ok");
+  await pg.waitForSelector("#lg-k1");
+  assert.ok((await pg.locator("label[for=lg-nombre]").innerText()).toLowerCase().includes("opcional"));
+  assert.equal(await pg.locator("#lg-nombre").inputValue(), "");
+  await pg.fill("#lg-k1", "clave1234");
+  await pg.fill("#lg-k2", "clave1234");
+  await pg.click("#lg-guardar");
+  await pg.fill("#lg-empresa", "Empresa Legal");
   await pg.click("#lg-crear-ok");
   await pg.waitForSelector("body.listo");
   assert.equal(await pg.locator("#lg-nombre").count(), 0);

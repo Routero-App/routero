@@ -156,7 +156,14 @@ LP.suscripciones = (function () {
           d.facturacion === true && !(LP.nativo && LP.nativo.activo)
             ? [
                 " ",
-                dom("button", { class: "btn", id: "plan-portal" }, LP.t("bill.manage")),
+                dom("button", { type: "button", class: "btn", id: "plan-portal" }, LP.t("bill.manage")),
+                d.estado !== "cancelada" && !d.cancela_en
+                  ? [
+                      " ",
+                      dom("button", { type: "button", class: "btn", id: "plan-cancel" }, LP.t("subs.cancel")),
+                      dom("p", { class: "sub" }, LP.t("subs.cancelNote")),
+                    ]
+                  : null,
                 dom("p", { role: "alert", class: "fact-err", id: "plan-portal-err" }),
               ]
             : null
@@ -168,8 +175,12 @@ LP.suscripciones = (function () {
       };
       var end = endNotice(d);
       if (end) el.querySelector(".ficha-datos").after(end);
-      var portal = el.querySelector("#plan-portal");
-      if (portal)
+      [
+        ["#plan-portal", null],
+        ["#plan-cancel", "cancelar"],
+      ].forEach(function (x) {
+        var portal = el.querySelector(x[0]);
+        if (!portal) return;
         portal.onclick = async function () {
           portal.disabled = true;
           portal.setAttribute("aria-busy", "true"); // opening Stripe takes a moment: the button shows it is working
@@ -177,6 +188,7 @@ LP.suscripciones = (function () {
             LP.billingUI &&
             (await LP.billingUI.openPortal(
               s().empresaId,
+              x[1],
               function () {
                 return vigente(el, actor);
               },
@@ -185,6 +197,7 @@ LP.suscripciones = (function () {
           if (!ok) portal.removeAttribute("aria-busy"); // on success the browser is already on its way to Stripe
           if (!ok && vigente(el, actor)) portal.disabled = false;
         };
+      });
       if (/[?&]pago=listo\b/.test(location.hash) && LP.ui && LP.ui.toast) {
         // return from Stripe Checkout: the webhook activates the plan
         LP.ui.toast(LP.t("bill.paid"), { ms: 8000 });

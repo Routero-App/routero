@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext } from "playwright";
 import { expect } from "@playwright/test";
 import { indexPath } from "./helper_page.mts";
-import { FakeServer, newSession, APP_ROOT, type NewContext } from "./e2e_login.mts";
+import { FakeServer, createAccount, newSession, APP_ROOT, type NewContext } from "./e2e_login.mts";
 
 async function run(url: string, nav: Browser): Promise<void> {
   let n = 0;
@@ -46,7 +46,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     const { ctx, pg, errores: errs } = await open("?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
     await expect(pg.locator(".login-pie #lg-volver")).toBeVisible();
-    assert.ok((await pg.locator("#lg-empresa").count()) === 1 && (await pg.locator("#lg-entrar").count()) === 0);
+    assert.ok((await pg.locator("#lg-correo").count()) === 1 && (await pg.locator("#lg-entrar").count()) === 0);
     assert.equal(await pg.evaluate(() => location.search), "");
     await pg.reload();
     await pg.waitForSelector("#lg-correo");
@@ -56,7 +56,7 @@ async function run(url: string, nav: Browser): Promise<void> {
       "on reload (without the parameter) it goes back to Sign in"
     );
     step(
-      "?crear=1: opens Create account directly (company field, «I already have an account» at the foot) and the parameter is removed from the address"
+      "?crear=1: opens Create account directly (only the email, «I already have an account» at the foot) and the parameter is removed from the address"
     );
     errors.push(...errs);
     await ctx.close();
@@ -116,11 +116,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     const created = () => f2.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa"));
     const { ctx, pg, errores: errs } = await newSession(nav, f2, "window.LP_IDIOMA_INICIAL = 'en';");
     await pg.goto(url + "?crear=1");
-    await pg.waitForSelector("#lg-crear-ok");
-    await pg.fill("#lg-empresa", "Mi Empresa SA");
-    await pg.fill("#lg-correo", "nueva@x.com");
-    await pg.fill("#lg-clave", "clave1234");
-    await pg.click("#lg-crear-ok");
+    await createAccount(pg, "nueva@x.com", "clave1234", "Mi Empresa SA");
     const dialog = pg.locator('[role="dialog"]');
     await expect(dialog).toContainText("No free trial available");
     await expect(dialog).toContainText(text);
@@ -157,11 +153,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     f3.sinPrueba = "cuenta";
     const { ctx, pg, errores: errs } = await newSession(nav, f3, "window.LP_IDIOMA_INICIAL = 'en';");
     await pg.goto(url + "?crear=1");
-    await pg.waitForSelector("#lg-crear-ok");
-    await pg.fill("#lg-empresa", "Otra SA");
-    await pg.fill("#lg-correo", "otra@x.com");
-    await pg.fill("#lg-clave", "clave1234");
-    await pg.click("#lg-crear-ok");
+    await createAccount(pg, "otra@x.com", "clave1234", "Otra SA");
     await pg.locator('[role="dialog"]').getByRole("button", { name: "Create anyway" }).click();
     await pg.waitForSelector("body.listo");
     assert.equal(f3.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length, 1);
@@ -172,11 +164,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     const f4 = new FakeServer({}, {});
     const { ctx: ctx4, pg: pg4, errores: errs4 } = await newSession(nav, f4, "window.LP_IDIOMA_INICIAL = 'en';");
     await pg4.goto(url + "?crear=1");
-    await pg4.waitForSelector("#lg-crear-ok");
-    await pg4.fill("#lg-empresa", "Con Prueba SA");
-    await pg4.fill("#lg-correo", "conprueba@x.com");
-    await pg4.fill("#lg-clave", "clave1234");
-    await pg4.click("#lg-crear-ok");
+    await createAccount(pg4, "conprueba@x.com", "clave1234", "Con Prueba SA");
     await pg4.waitForSelector("body.listo");
     assert.equal(await pg4.locator('[role="dialog"]').count(), 0);
     step("With a trial available no dialog appears");

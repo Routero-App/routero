@@ -419,6 +419,17 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     assert.deepEqual(fake.fn_calls.at(-1)![1], { empresa_id: "e-1" });
     assert.equal(fake.fn_calls.length, n + 2);
     assert.ok(!fake.externas.length, JSON.stringify(fake.externas));
+    // Cancel subscription: one tap from My plan to Stripe's cancellation page, with the same look as its neighbour and no question in between
+    await pg.goto(url);
+    await pg.waitForSelector("body.listo");
+    await pg.evaluate(() => {
+      location.hash = "#/plan";
+    });
+    const cancel = pg.locator("#plan-cancel");
+    await expect(cancel).toHaveText(lang === "en" ? "Cancel subscription" : "Cancelar suscripción");
+    assert.equal(await cancel.getAttribute("class"), await pg.locator("#plan-portal").getAttribute("class"));
+    await navigatesTo(pg, "https://billing.stripe.com/**", () => cancel.click());
+    assert.deepEqual(fake.fn_calls.at(-1)![1], { empresa_id: "e-1", accion: "cancelar" });
     // Cancelled in Stripe's portal: My plan says until when the company keeps access (UTC date, in the app's language)
     fake.cancela_en = "2027-01-15T12:00:00+00:00";
     await pg.goto(url);
@@ -429,6 +440,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     await expect(pg.locator("#plan-ends")).toContainText(lang === "en" ? "January 15, 2027" : "15 de enero de 2027");
     await expect(pg.locator("#plan-ends")).toContainText(lang === "en" ? "won't renew" : "no se renovará");
     assert.equal(await pg.locator("#plan-ends").getAttribute("role"), "status");
+    assert.equal(await pg.locator("#plan-cancel").count(), 0, "already cancelled: nothing left to cancel");
     await expect(pg.locator("#plan-portal")).toBeVisible();
     fake.estado = "cancelada";
     await pg.click("#plan-refresh");

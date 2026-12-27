@@ -1074,7 +1074,8 @@ LP.datos = (function () {
   }
   /**
    * Is this a sample sale? Yes if the customer is sample or it carries any sample product. A sample sale never leaves the
-   * device (no operations, no server number). Sample products are only sold to the "General public" or to sample customers.
+   * device (no operations, no server number). Sample products are only sold to the "General public" or to sample customers; someone
+   * trying Routero without an account may also sell them to a customer of their own, because none of it is a real sale (js/15-guest.js).
    */
   function saleIsDemo(b) {
     var c = customer(b.clienteId),
@@ -1082,7 +1083,8 @@ LP.datos = (function () {
         var x = variant(l.varianteId);
         return x && x.producto.demo;
       });
-    if (demoLine && c && !c.demo && c.id !== "CL-0000") throw new Error(LP.t("alm.l"));
+    if (demoLine && c && !c.demo && c.id !== "CL-0000" && !(LP.invitado && LP.invitado.activo()))
+      throw new Error(LP.t("alm.l"));
     return !!(demoLine || (c && c.demo));
   }
   function nextDemoTicket() {

@@ -531,6 +531,23 @@ export async function menu(pg: Page): Promise<(string | null)[]> {
   return pg.evaluate(() => [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent));
 }
 
+/** From the open "Create account" form to the company form, on a project that doesn't ask to confirm the email: email and legal boxes,
+ *  then the password. With a company name it also creates the company. */
+export async function createAccount(pg: Page, email: string, password: string, company?: string): Promise<void> {
+  await pg.waitForSelector("#lg-crear-ok");
+  await pg.fill("#lg-correo", email);
+  const boxes = pg.locator("#login .legal-casillas input[type=checkbox]");
+  for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check();
+  await pg.click("#lg-crear-ok");
+  await pg.waitForSelector("#lg-k1");
+  await pg.fill("#lg-k1", password);
+  await pg.fill("#lg-k2", password);
+  await pg.click("#lg-guardar");
+  await pg.waitForSelector("#lg-empresa");
+  if (company === undefined) return;
+  await pg.fill("#lg-empresa", company);
+  await pg.click("#lg-crear-ok");
+}
 export async function signIn(pg: Page, url: string, email: string, key: string): Promise<void> {
   await pg.goto(url);
   await pg.waitForSelector("#lg-correo");
@@ -680,7 +697,6 @@ export async function captcha(url: string, nav: Browser, step: (t: string) => vo
   await pg.waitForSelector("#lg-crear-ok");
   await pg.waitForSelector(".lg-captcha .turnstile-falso");
   await pg.fill("#lg-correo", "nueva@x.com");
-  await pg.fill("#lg-clave", "clave1234");
   await pg.click("#lg-crear-ok");
   await expect(pg.locator("#lg-error")).toHaveText(
     "No pudimos comprobar que la solicitud viene de una persona. Espere un momento e intente otra vez."
@@ -743,9 +759,7 @@ export async function resendEmail(
       await pg.waitForSelector("#lg-crear");
       await pg.click("#lg-crear");
       await pg.waitForSelector("#lg-crear-ok");
-      await pg.fill("#lg-empresa", "Empresa Nueva");
       await pg.fill("#lg-correo", "Pendiente@X.com");
-      await pg.fill("#lg-clave", "clave1234");
       await pg.click("#lg-crear-ok");
       await pg.waitForSelector("#lg-reenviar");
       assert.equal(await pg.evaluate(() => document.getElementById("lg-reenviar")!.tagName), "BUTTON");
@@ -801,6 +815,7 @@ export async function resendEmail(
     }
     {
       // b) sign-in before confirming: offers it for the typed address
+      fake.usuarios["pendiente@x.com"].clave = "clave1234"; // an account from when the sign-up form still asked for the password
       const { ctx, pg, errores: errs } = await newSession(nav, fake, start);
       await pg.goto(url);
       await pg.waitForSelector("#lg-correo");
@@ -830,9 +845,7 @@ export async function resendEmail(
       await pg.waitForSelector("#lg-crear");
       await pg.click("#lg-crear");
       await pg.waitForSelector("#lg-crear-ok");
-      await pg.fill("#lg-empresa", "Empresa Limite");
       await pg.fill("#lg-correo", "Invitado@X.com");
-      await pg.fill("#lg-clave", "clave1234");
       await pg.click("#lg-crear-ok");
       await pg.waitForSelector("#lg-reenviar");
       await pg.click("#lg-reenviar");
@@ -1489,18 +1502,14 @@ export async function run(name: string, url: string, nav: Browser): Promise<void
       allErrors.push(...errors);
       await ctx.close();
     }
-    // e) "Create account" with the company name blank: only the user is created and the card waits on the no-company screen
+    // e) "Create account" of someone who was invited: only the user is created and the card waits on the no-company screen
     {
       fakeInv.invitar("recien@x.com", "e-r", "Empresa Recien", "p-despacho", "Despacho");
       const { ctx, pg, errores: errors } = await newSession(nav, fakeInv);
       await pg.goto(url);
       await pg.waitForSelector("#lg-crear");
       await pg.click("#lg-crear");
-      await pg.waitForSelector("#lg-crear-ok");
-      await expect(pg.locator("#login")).toContainText("Déjelo en blanco si alguien lo invitó");
-      await pg.fill("#lg-correo", "recien@x.com");
-      await pg.fill("#lg-clave", "clave1234");
-      await pg.click("#lg-crear-ok");
+      await createAccount(pg, "recien@x.com", "clave1234");
       await pg.waitForSelector(".lg-invitacion-tarjeta");
       assert.equal(
         fakeInv.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length,
@@ -1514,7 +1523,7 @@ export async function run(name: string, url: string, nav: Browser): Promise<void
       assert.equal(await pg.evaluate(() => LP.login.sesion().empresaId), "e-r");
       assert.equal(fakeInv.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length, 0);
       step(
-        "Create an account with the company left blank: only the user is created, the invitation card appears, it is accepted without creating a company or using the trial"
+        "Create an account after being invited: only the user is created, the invitation card appears, it is accepted without creating a company or using the trial"
       );
       allErrors.push(...errors);
       await ctx.close();

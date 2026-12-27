@@ -660,6 +660,31 @@ function check(n, f) {
     assert.strictEqual(st.llamadas[0].op.headers["stripe-version"], S.STRIPE_VERSION);
     assert.strictEqual(st.llamadas[0].params.get("customer"), "cus_A");
     assert.strictEqual(st.llamadas[0].params.get("return_url"), APP + "/#/plan");
+    assert.strictEqual(st.llamadas[0].params.get("flow_data[type]"), null, "the whole portal");
+    var ask = async function (data, body) {
+      var stripe = fakeStripe({ url: "https://billing.stripe.com/p/session/y" });
+      var res = await S.createPersonHandler({
+        tipo: "portal",
+        usuario: fakeSb({ routero_portal_datos: { data: data, error: null } }).usuario,
+        stripeClave: "sk",
+        fetcher: stripe,
+        appUrl: APP,
+      })(req("POST", Object.assign({ empresa_id: COMPANY }, body), { authorization: "Bearer j" }));
+      return { status: res.status, llamadas: stripe.llamadas };
+    };
+    var c = await ask({ cliente: "cus_A", suscripcion: "sub_A" }, { accion: "cancelar" });
+    assert.strictEqual(c.status, 200);
+    assert.strictEqual(c.llamadas[0].params.get("flow_data[type]"), "subscription_cancel", "straight to cancelling");
+    assert.strictEqual(c.llamadas[0].params.get("flow_data[subscription_cancel][subscription]"), "sub_A");
+    c = await ask({ cliente: "cus_A", suscripcion: null }, { accion: "cancelar" });
+    assert.ok(c.status === 409 && c.llamadas.length === 0, "nothing to cancel");
+    c = await ask({ cliente: "cus_A", suscripcion: "sub_A" }, { accion: "otra" });
+    assert.ok(c.status === 400 && c.llamadas.length === 0, "no other action");
+    c = await ask({ cliente: "cus_A", suscripcion: "sub_A" }, { accion: "cancelar", suscripcion: "sub_B" });
+    assert.ok(
+      c.status === 400 && c.llamadas.length === 0,
+      "the subscription comes from the server, never from the browser"
+    );
     var sin = await S.createPersonHandler({
       tipo: "portal",
       usuario: fakeSb({

@@ -27,7 +27,7 @@ const ICONOS_CAPACIDAD: Record<string, string> = { pos: "▦", del: "✓", pay: 
 
 export function Home() {
   const { ctx, ayudas: hints } = usePage();
-  const { lang, t, urlAlta: signupUrl, ruta: route } = hints;
+  const { lang, t, urlProbar: tryUrl, ruta: route } = hints;
   const feats = ctx.contenido.features.filter((r) => ["pos", "del", "pay", "off"].includes(r.slug));
   const cover = ctx.contenido.demos.find((r) => r.slug === "pos");
   return (
@@ -40,7 +40,7 @@ export function Home() {
             </h1>
             <p className="heroe__sub">{t("hero.sub")}</p>
             <div className="acciones">
-              <a className="boton boton--grande" href={signupUrl()} data-cta="trial">
+              <a className="boton boton--grande" href={tryUrl()} data-cta="try">
                 {t("hero.cta")}
               </a>
               <a className="boton boton--grande boton--fantasma" href={route("demo")}>

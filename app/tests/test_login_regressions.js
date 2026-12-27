@@ -133,6 +133,7 @@ function mundo(opts) {
       ui: { ir: function () {}, toast: function () {} },
     },
   };
+  ctx.crypto = globalThis.crypto;
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx);
@@ -140,6 +141,7 @@ function mundo(opts) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-password.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-captcha.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/17-native.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-guest.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login;
   m.ctx = ctx;
@@ -342,31 +344,26 @@ async function main() {
   assert(!m.capa().querySelector("#lg-unir") && !m.capa().querySelector("#lg-codigo"), "no code field");
   console.log("✓ No company: queries routero_invitaciones_pendientes without arguments and there is no code field");
 
-  /* "Create account" with the company name blank (someone invited the person): only the user is created, nothing is saved or created */
+  /* "Create account" asks for the email only: the user is created with a password nobody sees, and no company */
   m = mundo();
   m.sesion = null;
   m.L.iniciar();
   await pause();
   m.boton("#lg-crear").onclick();
   await pause();
-  m.boton("#lg-empresa").value = "";
+  assert(!m.capa().querySelector("#lg-empresa") && !m.capa().querySelector("#lg-clave"), "only the email");
   m.boton("#lg-correo").value = "invitado@x.com";
-  m.boton("#lg-clave").value = "clave1234";
   m.boton("#lg-crear-ok").onclick();
   await pause();
-  assert.equal(m.registro.email, "invitado@x.com", "signed up without asking for a company name");
+  assert.equal(m.registro.email, "invitado@x.com", "signed up with the email alone");
+  assert(m.registro.password.length > 30, "a random password that the person never sees");
   assert(
     !m.rpc.some(function (r) {
       return r[0] === "routero_crear_empresa";
     })
   );
-  assert(
-    ![...m.guardado.keys()].some(function (k) {
-      return /empresa-pendiente/.test(k);
-    }),
-    "an empty company name is not saved"
-  );
-  console.log("✓ Create account with a blank company: only the user is created (no company, no free trial)");
+  assert.deepEqual([...m.guardado.keys()], [], "nothing is written on the device");
+  console.log("✓ Create account: only the user is created (no company, no free trial)");
 
   /* An expired or already used email link (tester, Dec 10: #error=access_denied&error_code=otp_expired…): sign-in says so, offers a
      new link, and the error leaves the address */
@@ -394,9 +391,7 @@ async function main() {
   await pause();
   m.boton("#lg-crear").onclick();
   await pause();
-  m.boton("#lg-empresa").value = "Mi Empresa SA";
   m.boton("#lg-correo").value = "nuevo@x.com";
-  m.boton("#lg-clave").value = "clave1234";
   m.boton("#lg-crear-ok").onclick();
   await pause();
   assert.equal(m.registro.options.emailRedirectTo, "https://prueba.invalid/app");

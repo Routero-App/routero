@@ -233,6 +233,7 @@ function text(t) {
     vm.runInContext(fs.readFileSync(path.join(JS, "15-password.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-captcha.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "17-native.js"), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(JS, "15-guest.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-login.js"), "utf8"), ctx);
     m.ctx = ctx;
     ctx.dom = DOM.dom(ctx.document);

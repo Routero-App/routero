@@ -57,6 +57,7 @@ node venta/tests/e2e_sales_site.mts [--capturas]   # test in Chrome (Playwright 
 
 ## Buttons and links to the app
 
+- **Make my first receipt** (home page: hero and closing band) -> `APP_URL/?probar=1`: the app on a new receipt with sample products and no account (`app/public/js/15-guest.js`, test: `app/tests/e2e_guest.mts`).
 - **Start free trial**, on every page -> `APP_URL/?crear=1`. The app (`app/public/js/15-login.js`) opens the **Create account** tab directly, removes the parameter from the address and respects sessions already started (test: `app/tests/e2e_login_create.mts`). It also accepts `#crear`.
 - **Sign in** -> `APP_URL/`. **Delete account** (footer) -> `APP_URL/legal/eliminar-cuenta.html`.
 - The button under "Ready to buy?" also says **Start free trial** and leads to sign-up, because billing is off; the text beside it explains how a plan is invoiced after the trial. See `PAYMENTS.md`.

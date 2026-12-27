@@ -31,7 +31,7 @@ export function WhatsApp() {
 }
 
 export function CtaBand() {
-  const { t, urlAlta: signupUrl, ruta: route } = usePage().ayudas;
+  const { t, urlProbar: tryUrl, ruta: route } = usePage().ayudas;
   return (
     <section className="banda" aria-labelledby="banda-h">
       <div className="envoltura banda__in">
@@ -40,7 +40,7 @@ export function CtaBand() {
           <p>{t("cta.p")}</p>
         </div>
         <div className="acciones">
-          <a className="boton" href={signupUrl()} data-cta="trial">
+          <a className="boton" href={tryUrl()} data-cta="try">
             {t("hero.cta")}
           </a>
           <a className="boton boton--claro" href={route("pricing")}>

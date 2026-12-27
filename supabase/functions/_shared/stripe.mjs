@@ -463,7 +463,7 @@ function errorRpc(e) {
 function uuid(v) {
   return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 }
-const CLAVES_PORTAL = new Set(["empresa_id"]);
+const CLAVES_PORTAL = new Set(["empresa_id", "accion"]);
 const CLAVES_CHECKOUT = new Set(["empresa_id", "plan_id", "ciclo", "asistencia", "consentimiento", "oferta"]);
 const CLAVES_CONSENTIMIENTO = new Set(["terminos", "privacidad", "recurrente"]);
 
@@ -506,17 +506,22 @@ export function createPersonHandler(op) {
     const sb = user(jwt);
     try {
       if (type === "portal") {
-        if (!soloClavesPermitidas(b, CLAVES_PORTAL)) return respond({ error: "Invalid request" }, 400);
+        if (!soloClavesPermitidas(b, CLAVES_PORTAL) || (b.accion !== undefined && b.accion !== "cancelar"))
+          return respond({ error: "Invalid request" }, 400);
         const r = await sb.rpc("routero_portal_datos", { p_empresa: b.empresa_id });
         if (r.error) {
           const e = errorRpc(r.error);
           if (e) return respond({ error: e.error }, e.status);
           throw r.error;
         }
-        const s = await callStripe(fetcher, stripeKey, "billing_portal/sessions", {
-          customer: r.data.cliente,
-          return_url: appUrl + "/#/plan",
-        });
+        const session = { customer: r.data.cliente, return_url: appUrl + "/#/plan" };
+        if (b.accion === "cancelar") {
+          // Straight to the page that cancels, without the rest of the portal in between (venta/PAYMENTS.md, "Cancelling")
+          if (!r.data.suscripcion) return respond({ error: "There is no subscription to cancel" }, 409);
+          session["flow_data[type]"] = "subscription_cancel";
+          session["flow_data[subscription_cancel][subscription]"] = r.data.suscripcion;
+        }
+        const s = await callStripe(fetcher, stripeKey, "billing_portal/sessions", session);
         return respond({ url: s.url });
       }
       if (!soloClavesPermitidas(b, CLAVES_CHECKOUT)) return respond({ error: "Invalid request" }, 400);

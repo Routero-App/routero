@@ -3,6 +3,7 @@ create schema auth;
 create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz default now());
 alter table auth.users add column raw_user_meta_data jsonb default '{}';
 alter table auth.users add column created_at timestamptz default now();  -- real Supabase column (herramientas/trial-summary.sql reads it)
+alter table auth.users add column encrypted_password text;  -- real Supabase column (migration 20261227000100 erases it on confirmation)
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim.sub', true),''), (nullif(current_setting('request.jwt.claims', true),'')::jsonb->>'sub'))::uuid $$;
 grant usage on schema auth to authenticated, anon;

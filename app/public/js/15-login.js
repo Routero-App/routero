@@ -56,6 +56,7 @@ LP.login = (function () {
   function reauthenticate() {
     sessionReview++;
     recovering = false;
+    tab().quitar("elegir-clave");
     authSession = null;
     session = null;
     memberships = [];
@@ -117,6 +118,11 @@ LP.login = (function () {
     document.body.appendChild(layer);
     return layer;
   }
+  function unmount() {
+    LP.captcha.quitar();
+    if (layer) layer.remove();
+    layer = null;
+  }
   /* Language selector on the entry screen (before signing in): changes this device's language and redraws the screen. */
   var redraw = null;
   function languageSelector() {
@@ -164,8 +170,8 @@ LP.login = (function () {
       // The checkboxes are asked for ONCE: when the account is created (sign-up). On sign-in, if the person
       // hasn't accepted the current version yet (never, or because a new one was published), LP.legal.beforeSession shows a window once.
       var contexts = {};
-      [["login.v", "registro"]].forEach(function (c) {
-        contexts[LP.t(c[0])] = c[1];
+      ["login.crearTitulo", "login.crearInvitado"].forEach(function (k) {
+        contexts[LP.t(k)] = "registro";
       });
       var context = contexts[title];
       if (context) {
@@ -399,7 +405,7 @@ LP.login = (function () {
         h("button", { type: "button", class: "lg-enlace", id: "lg-olvide" }, [LP.t("login.u")]),
         h("div", { id: "lg-reenvio-caja" }),
       ],
-      [footerButton("lg-crear", LP.t("login.irCrear"))]
+      [footerButton("lg-crear", LP.t("login.irCrear"))].concat(LP.invitado.activo() ? [keepTrying()] : [])
     );
     bindCommon(el);
     if (message) error(message);
@@ -491,22 +497,33 @@ LP.login = (function () {
         });
     };
   }
-  function pNewPassword() {
+  /** The person proved the mailbox is theirs (email link) and now chooses the password: a new one after "Forgot my password", or the
+   *  first one of a new account. Until it is saved nothing else opens, not even after a reload (the tab remembers it).
+   *  The first password is asked here and not on the sign-up form because anyone can type someone else's email there: a password
+   *  written before the mailbox is proven could belong to another person, and the server throws it away (migration 20261227000100). */
+  function pNewPassword(first) {
     redraw = function () {
-      pNewPassword();
+      pNewPassword(first);
     };
-    if (LP.legal) LP.legal.abandon();
+    if (LP.legal && !first) LP.legal.abandon();
     recovering = true;
-    var el = screen(LP.t("login.17"), [
-      field("lg-k1", LP.t("login.18"), "password", "", { nueva: true, foco: true }),
+    tab().guardar("elegir-clave", first ? "primera" : "nueva");
+    var body = [
+      field("lg-k1", LP.t(first ? "login.1e" : "login.18"), "password", "", { nueva: true, foco: true }),
       field("lg-k2", LP.t("login.19"), "password", "", { nueva: true }),
       sendButton("lg-guardar", LP.t("login.1a")),
-    ]);
+    ];
+    if (first)
+      body.unshift(
+        h("p", { class: "sub mb" }, [LP.t("login.claveNota")]),
+        field("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 })
+      );
+    var el = screen(LP.t(first ? "login.claveTitulo" : "login.17"), body);
     bindCommon(el);
     var meter = LP.clave.medidor(el.querySelector("#lg-k1"), {
       boton: el.querySelector("#lg-guardar"),
       contexto: function () {
-        return [authSession && authSession.user && authSession.user.email];
+        return [authSession && authSession.user && authSession.user.email, value("lg-nombre")];
       },
     });
     el.querySelector("#lg-guardar").onclick = function () {
@@ -521,10 +538,12 @@ LP.login = (function () {
       error("");
       busy(b, true, LP.t("login.guardando"));
       customer.auth
-        .updateUser({ password: a })
+        // the name too: whatever was written with this email before the mailbox was proven is replaced
+        .updateUser(first ? { password: a, data: { nombre: value("lg-nombre") } } : { password: a })
         .then(function (r) {
           if (r.error) throw r.error;
           recovering = false;
+          tab().quitar("elegir-clave");
           return success(b, "login.claveGuardada").then(function () {
             return customer.auth.getSession();
           });
@@ -540,20 +559,21 @@ LP.login = (function () {
         });
     };
   }
-  /** Registro (correo nuevo). Devuelve Promise<session|null>. */
+  /** Sign-up with an email address. Supabase Auth insists on a password, so it gets a random one that nobody sees and that stops working
+   *  the moment the mailbox is confirmed; the person chooses theirs right after (pNewPassword). Promise<session|null>. */
   function confirmationUrl() {
     return (LP.nativo && LP.nativo.backUrl("auth")) || location.origin + location.pathname;
   }
-  function register(email, key, name) {
+  function register(email) {
     return LP.captcha
       .withToken(function (extra) {
         return customer.auth.signUp({
           email: email,
-          password: key,
+          password: "Aa1!" + crypto.randomUUID(),
           options: Object.assign(
             {
               emailRedirectTo: confirmationUrl(),
-              data: Object.assign({ nombre: name }, LP.legal ? LP.legal.recordMetadata() : {}),
+              data: LP.legal ? LP.legal.recordMetadata() : {},
             },
             extra
           ),
@@ -704,7 +724,7 @@ LP.login = (function () {
       ].concat(resendNodes())
     );
     layer.querySelector("#lg-volver").onclick = function () {
-      pEnter();
+      pEnter(undefined, email);
     };
     bindResend(
       function () {
@@ -714,94 +734,58 @@ LP.login = (function () {
       newOne !== false
     );
   }
+  /** Create account: only the email and the two acceptances. The password and the name come after the mailbox is proven, and the company
+   *  after that (or the invitation, for someone who was invited). */
   function pCreate() {
     redraw = function () {
       pCreate();
     };
     if (LP.legal) LP.legal.abandon();
+    var guest = LP.invitado.activo();
     var el = screen(
-      LP.t("login.v"),
+      LP.t(guest ? "login.crearInvitado" : "login.crearTitulo"),
       [
-        h("p", { class: "sub" }, [LP.t("login.crearNota")]),
-        field("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }),
-        field("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }),
-        field("lg-correo", LP.t("login.s"), "email", "", { auto: "username" }),
-        field("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }),
-        sendButton("lg-crear-ok", LP.t("login.v")),
+        h("p", { class: "sub" }, [LP.t(guest ? "login.crearInvitadoNota" : "login.crearNota")]),
+        field("lg-correo", LP.t("login.s"), "email", "", { auto: "username", foco: true }),
+        sendButton("lg-crear-ok", LP.t("login.crearBoton")),
       ],
-      [footerButton("lg-volver", LP.t("login.irEntrar"))]
+      [footerButton("lg-volver", LP.t("login.irEntrar"))].concat(guest ? [keepTrying()] : [])
     );
     bindCommon(el);
-    // the company is optional: someone who was invited leaves it blank and accepts the invitation after entering
-    el.querySelector("#lg-empresa").parentNode.appendChild(node("p", "sub", LP.t("login.crearOpcional")));
-    var meter = LP.clave.medidor(el.querySelector("#lg-clave"), {
-      boton: el.querySelector("#lg-crear-ok"),
-      contexto: function () {
-        return [value("lg-correo"), value("lg-nombre"), value("lg-empresa")];
-      },
-    });
     LP.captcha.mount(el.querySelector("#lg-crear-ok"));
     el.querySelector("#lg-volver").onclick = function () {
       pEnter();
     };
     el.querySelector("#lg-crear-ok").onclick = function () {
-      var co = value("lg-empresa"),
-        name = value("lg-nombre"),
-        c = value("lg-correo").toLowerCase(),
-        k = el.querySelector("#lg-clave").value;
+      var c = value("lg-correo").toLowerCase();
       if (!valid(c)) return refuse("lg-correo", "login.x");
-      if (k.length < LP.clave.MINIMUM) {
-        meter.rechazar();
-        return error(LP.t("login.5"));
-      }
       var b = el.querySelector("#lg-crear-ok");
       error("");
       busy(b, true, LP.t("login.1f"));
-      register(c, k, name)
+      register(c)
         .then(function (ses) {
-          if (!ses) {
-            if (co) tab().guardar("empresa-pendiente", co);
-            return pRevise(c, "login.1h");
-          }
+          if (!ses) return pRevise(c, LP.invitado.activo() ? "login.reviseInvitado" : "login.1h");
+          // a project that doesn't ask to confirm the email gives the session at once
           authSession = ses;
-          return (
-            LP.legal ? LP.legal.beforeSession(customer, ses.user.id, ses.user.email) : Promise.resolve(true)
-          ).then(function (yes) {
-            if (!yes) return exit();
-            // No company name: the person was invited. Only the user exists; the no-company screen shows the invitation cards.
-            if (!co)
-              return success(b, "login.cuentaCreada").then(function () {
-                return withSession(ses);
-              });
-            // The account already exists: whatever happens next, the person keeps the session and lands on "create a company".
-            return confirmWithoutTest().then(
-              function (next) {
-                if (!next) {
-                  tab().guardar("empresa-pendiente", co);
-                  return pNoCompany();
-                }
-                return customer.rpc("routero_crear_empresa", { p_nombre: co }).then(function (r) {
-                  if (r.error) throw r.error;
-                  return success(b, "login.cuentaCreada").then(function () {
-                    return withSession(ses);
-                  });
-                });
-              },
-              function (e) {
-                tab().guardar("empresa-pendiente", co);
-                pNoCompany();
-                error(msgError(e));
-              }
-            );
-          });
+          pNewPassword(true);
         })
         .catch(function (e) {
-          b.classList.remove("btn-hecho");
           error(msgError(e));
-          passwordRejection(meter, e);
-          busy(b, false, LP.t("login.v"));
+          busy(b, false, LP.t("login.crearBoton"));
         });
     };
+  }
+  /** Someone trying Routero without an account can always go back to what they were doing. */
+  function keepTrying() {
+    var b = footerButton("lg-seguir", LP.t("prueba.seguir"));
+    b.onclick = function () {
+      if (LP.legal) LP.legal.abandon();
+      unmount();
+      setTimeout(function () {
+        document.getElementById("prueba-guardar").focus(); // once js/18-accessibility.js has given the app behind back to the keyboard
+      }, 0);
+    };
+    return b;
   }
   /* ---------- invitations by email ----------
      The person types no code: the server lists the open invitations addressed to their session's confirmed email
@@ -915,7 +899,6 @@ LP.login = (function () {
     redraw = function () {
       pNoCompany();
     };
-    var pending = String(tab().leer("empresa-pendiente") || "");
     var el = screen(
       LP.t("login.1q"),
       [
@@ -926,8 +909,8 @@ LP.login = (function () {
             " " +
             LP.t("login.1s"),
         ]),
-        field("lg-empresa", LP.t("login.1t"), "text", pending, { max: 120 }),
-        sendButton("lg-crear-ok", LP.t("login.v"), false),
+        field("lg-empresa", LP.t("login.1t"), "text", LP.invitado.empresa(), { max: 120, foco: true }),
+        sendButton("lg-crear-ok", LP.t("login.v")),
       ],
       [footerButton("lg-salir", LP.t("leg.i"))]
     );
@@ -954,7 +937,6 @@ LP.login = (function () {
           if (!authSession || authSession.user.id !== actor) throw new Error(LP.t("sy.f"));
           return action().then(function (done) {
             if (done === false) return busy(b, false, t); // "Not now": same form, name kept
-            tab().quitar("empresa-pendiente");
             return withSession(authSession);
           });
         })
@@ -1076,6 +1058,7 @@ LP.login = (function () {
   }
   function choose(m) {
     if (recovering || !authSession) return;
+    LP.invitado.empacar(); // what was made without an account is set apart before the store becomes this company's
     var user = authSession.user,
       actor = authSession;
     var own = (session = {
@@ -1115,13 +1098,20 @@ LP.login = (function () {
       .then(function () {
         if (authSession !== actor || session !== own) return; // while it was loading, someone signed out or changed company
         if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.finishWizard();
-        LP.captcha.quitar();
-        if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
-        layer = null;
+        unmount();
         if (onReady) {
           var f = onReady;
           onReady = null;
           f();
+        } else if (LP.invitado.traeAlgo()) {
+          // the app was already drawn for the trial: the menu gains the account's buttons and the screen leaves the sample company
+          LP.marca.aplicar();
+          onShow();
+          LP.ui.refrescar();
+          LP.invitado.llevar().then(function () {
+            LP.ui.ir(LP.permisos.inicio()); // after the question it may ask: changing screen closes the dialogs
+            LP.asistente.iniciar();
+          });
         } else if (LP.ui) {
           LP.marca.aplicar();
           LP.ui.ir(LP.permisos.inicio());
@@ -1347,13 +1337,17 @@ LP.login = (function () {
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
     if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();
     if (LP.marca && LP.marca.neutro) LP.marca.neutro(); // before entering it isn't known which company it is: "Routero"
-    recovering = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
+    // Email links that prove the mailbox: a sign-up confirmation chooses the first password, a reset the new one (also after a reload)
+    var firstPassword = /(?:^#|[&?])type=signup(?:&|$)/.test(location.hash) || tab().leer("elegir-clave") === "primera";
+    recovering =
+      firstPassword || /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash) || tab().leer("elegir-clave") === "nueva";
     /* An email link (password reset, sign-up confirmation) that expired or was already used comes back as
        #error=access_denied&error_code=otp_expired&error_description=…: sign-in says so and offers a new link, and the error leaves the
        address (it is not a screen of the app). Before, the sign-in screen showed with no word about the link (tester, Dec 10). */
     var failedLink = /(?:^#|[&?])error_code=[A-Za-z0-9_]+/.test(location.hash);
     if (failedLink) {
       recovering = false;
+      tab().quitar("elegir-clave");
       try {
         history.replaceState(null, "", location.pathname + location.search);
       } catch (e) {
@@ -1419,7 +1413,7 @@ LP.login = (function () {
         /* nada */
       }
     }
-    if (recovering) pNewPassword();
+    if (recovering) pNewPassword(firstPassword);
     return new Promise(function (ready) {
       onReady = ready;
       customer.auth.onAuthStateChange(function (ev) {
@@ -1438,9 +1432,24 @@ LP.login = (function () {
       var bootReview = sessionReview;
       customer.auth.getSession().then(
         function (r) {
-          if (recovering || bootReview !== sessionReview) return;
+          if (bootReview !== sessionReview) return;
+          if (recovering) {
+            if (r.data && r.data.session) authSession = r.data.session;
+            else {
+              // choosing a password needs the session the link gave: without it (it expired) the person asks for a new link
+              recovering = false;
+              tab().quitar("elegir-clave");
+              pEnter(LP.t("login.enlaceVencido"));
+            }
+            return;
+          }
           if (r.data && r.data.session) withSession(r.data.session);
-          else if (toWeb) location.replace(WEB_ROUTERO);
+          else if (LP.invitado.quiere()) {
+            LP.invitado.empezar().then(function () {
+              onReady = null;
+              ready();
+            });
+          } else if (toWeb) location.replace(WEB_ROUTERO);
           else if (wantsCreate) pCreate();
           else pEnter(failedLink ? LP.t("login.enlaceVencido") : undefined);
         },
@@ -1471,6 +1480,7 @@ LP.login = (function () {
     return svg;
   }
   function onShow() {
+    LP.invitado.alMostrar();
     if (!active || !session) return;
     var footer = document.getElementById("barra-pie") || document.getElementById("barra");
     if (footer && !document.getElementById("btn-salir")) {
@@ -1786,7 +1796,12 @@ LP.login = (function () {
   }
 
   return {
-    activo: active,
+    /** Is there sign-in here? Not while someone tries Routero without an account: the app then works as without a server. */
+    get activo() {
+      return active && !LP.invitado.activo();
+    },
+    /** "Save my work" of someone without an account: sign-up opens over what they were doing. */
+    guardarPrueba: pCreate,
     iniciar: start,
     onShow: onShow,
     salir: exit,

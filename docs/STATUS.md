@@ -523,7 +523,7 @@ whenever something is installed.
 6. **Legal version 2026-12-26**: replaces 2026-12-23. Texts revised on Dec 26 after a review for New Jersey and Pennsylvania (it
    doesn't replace a lawyer). Matías chose "Now, all accounts are ours" on Dec 26, so without the 30 days' notice the Terms promise
    for important changes. `app/legal/activar-legales.sql` runs on `routero-produccion` at the same moment as the publish, and
-   everyone accepts again. `routero-pruebas` needs the same file, or the app of `test` refuses to sign in.
+   everyone accepts again. The same file was loaded on `routero-pruebas` on Dec 27.
    Still only him: rebuild the native apps against production (Codemagic).
 
 7. ~~Migration `20261220000100` in production~~: Matías said "publica" on Dec 20; `prod` = `75bb039` and the migration applied on

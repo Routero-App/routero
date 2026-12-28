@@ -154,6 +154,25 @@ check("the printer's answers: out of paper, cover open, printed, silent", functi
   });
   assert.equal(r({ sent: true, before: -1, after: -1 }).confirmado, false, "silence is never 'printed'");
 });
+check("an ordinary ESC/POS printer: its normal answers are not taken for an open cover", function () {
+  var r = D.readAnswer,
+    stop = Array.from(D.job(D.toBits(picture()), "escpos", 1).stop);
+  // Epson's DLE EOT 4: 0x12 fine, 0x1e paper near its end, 0x72 and 0x7e no paper
+  [0x12, 0x1e].forEach(function (fine) {
+    assert.ok(stop.indexOf(fine) < 0, "prints");
+    [0x00, 0x03].forEach(function (after) {
+      assert.equal(r({ sent: true, before: fine, after: after }).confirmado, true);
+    });
+    assert.match(r({ sent: true, before: fine, after: 0x0c }).error, /out of paper/, "it ran out halfway");
+    assert.equal(r({ sent: true, before: fine, after: -1 }).confirmado, false);
+  });
+  [0x72, 0x7e].forEach(function (none) {
+    assert.ok(stop.indexOf(none) >= 0, "does not print");
+    assert.match(r({ sent: false, before: none, after: -1 }).error, /out of paper/);
+  });
+  // and the Woosim and Star ones stop, or not, exactly as their bits 0 and 1 say
+  for (var b = 0x30; b < 0x40; b++) assert.equal(stop.indexOf(b) >= 0, (b & 3) !== 0, "0x" + b.toString(16));
+});
 check("only the Android app offers it", function () {
   var p = { print: function () {} };
   assert.equal(load().directPrinting.disponible(), false, "browser");

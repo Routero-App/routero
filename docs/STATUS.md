@@ -485,7 +485,8 @@ WSP-i350 is not in the list of printers Star publishes for PassPRNT, and Woosim,
 Matias wants receipts to print from Routero itself. Done for the **Android app**, on `test`: Settings → Printer → "Straight from Routero"
 (`js/12-direct-printing.js`, `native-app/assets/android/ReceiptPrinterPlugin.java`; details in `app/native-app/STORES.md` §2). It uses the
 commands Woosim and Star publish, so it doesn't wait for Woosim's answer. **Nobody has printed with it yet**; to try: ESC/POS (automatic)
-first, then StarPRNT. On iPad it waits for the Apple Developer account, on hold; the iPad keeps Star PassPRNT.
+first, then StarPRNT. Matias doesn't have the printer now, so the test has no date. Since 1.0.5 it also understands ordinary ESC/POS
+printers (Epson's answers). On iPad it waits for the Apple Developer account, on hold; the iPad keeps Star PassPRNT.
 
 ## Waiting for a signal (not done before it)
 

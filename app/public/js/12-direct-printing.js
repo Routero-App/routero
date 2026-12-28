@@ -8,6 +8,8 @@
    - ESC/POS ("auto" too): ESC * 33, in both makers' manuals. GS v 0, the usual one elsewhere, is in neither.
      https://woosimsystems.com/wp-content/uploads/2021/06/Command-manual_Ver2.7-1.pdf
      https://www.starasia.com/Download/Manual/mobile_pm_en.pdf
+     Ordinary ESC/POS printers take the same commands, but answer about their state in their own way (isEpson).
+     https://download4.epson.biz/sec_pubs/pos/reference_en/escpos/dle_eot.html
    - StarPRNT: ESC GS S. https://starmicronics.com/support/Mannualfolder/StarPRNT_cm_en.pdf
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
@@ -22,7 +24,7 @@ LP.directPrinting = (function () {
     STAR_ROWS = 255,
     DARK = 160, // a grey darker than this is ink: thin letters keep their edges
     PAPER_OUT = 1,
-    COVER_OPEN = 2; // bits of the ESC v answer
+    COVER_OPEN = 2; // bits of the Woosim and Star answers
   var busy = false;
 
   function plugin() {
@@ -82,6 +84,31 @@ LP.directPrinting = (function () {
     return out;
   }
 
+  /**
+   * DLE EOT EOT is a question of Woosim and Star, but its bytes are also Epson's DLE EOT 4 (paper sensor), whose answer always
+   * has the bit that would mean "cover open" here. Epson's has bits 0 and 7 off, 1 and 4 on, and 5 and 6 equal (both on:
+   * no paper); in Woosim's, 5 is always on and 6 is not used.
+   */
+  function isEpson(before) {
+    return before >= 0 && (before & 0x93) === 0x12 && ((before >> 5) & 1) === ((before >> 6) & 1);
+  }
+  /** What stops the printing, from the answer to the first question: a text key, or null. */
+  function problemBefore(before) {
+    if (before < 0) return null;
+    if (isEpson(before)) return before & 0x60 ? "dir.papel" : null;
+    return before & COVER_OPEN ? "dir.tapa" : before & PAPER_OUT ? "dir.papel" : null;
+  }
+  /** The same, from the answer to ESC v. Epson's carries only the paper: bits 2 and 3. */
+  function problemAfter(before, after) {
+    if (isEpson(before)) return after >= 0 && after & 0x0c ? "dir.papel" : null;
+    return problemBefore(after);
+  }
+  function stopAnswers() {
+    var stop = [];
+    for (var b = 0; b < 256; b++) if (problemBefore(b)) stop.push(b);
+    return stop;
+  }
+
   /** The whole job for the plugin. bits = toBits(); language = "auto" | "escpos" | "starprnt". */
   function job(bits, language, copies) {
     var star = language === "starprnt";
@@ -94,7 +121,7 @@ LP.directPrinting = (function () {
       // DLE EOT EOT answers at once; ESC v waits its turn behind the receipt, so its answer means that the receipt was read
       ask: star ? [] : [0x10, 0x04, 0x04],
       askWaitMs: star ? 0 : 1500,
-      stopMask: star ? 0 : PAPER_OUT | COVER_OPEN,
+      stop: star ? [] : stopAnswers(),
       data: all,
       confirm: star ? [] : [ESC, 0x76],
       confirmWaitMs: printMs,
@@ -109,9 +136,8 @@ LP.directPrinting = (function () {
 
   /** The plugin's answer → { ok, confirmado, error }. */
   function readAnswer(r) {
-    var state = r.sent ? r.after : r.before;
-    if (state >= 0 && state & COVER_OPEN) return { ok: false, confirmado: false, error: LP.t("dir.tapa") };
-    if (state >= 0 && state & PAPER_OUT) return { ok: false, confirmado: false, error: LP.t("dir.papel") };
+    var problem = r.sent ? problemAfter(r.before, r.after) : problemBefore(r.before);
+    if (problem) return { ok: false, confirmado: false, error: LP.t(problem) };
     return { ok: true, confirmado: r.after >= 0, error: null };
   }
 
@@ -158,7 +184,7 @@ LP.directPrinting = (function () {
           address: op.direccion,
           ask: base64(j.ask),
           askWaitMs: j.askWaitMs,
-          stopMask: j.stopMask,
+          stop: base64(j.stop),
           data: base64(j.data),
           confirm: base64(j.confirm),
           confirmWaitMs: j.confirmWaitMs,

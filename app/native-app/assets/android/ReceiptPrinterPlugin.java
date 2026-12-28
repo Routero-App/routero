@@ -115,7 +115,7 @@ public class ReceiptPrinterPlugin extends Plugin {
     }
 
     /**
-     * address; ask + askWaitMs: question sent first; stopMask: if the first byte of its answer has any of these bits, nothing is
+     * address; ask + askWaitMs: question sent first; stop: if the first byte of its answer is one of these, nothing is
      * printed; data; confirm + confirmWaitMs: question sent after the data.
      * Resolves { sent, before, after }: the first byte of each answer, or -1 without one.
      */
@@ -143,7 +143,7 @@ public class ReceiptPrinterPlugin extends Plugin {
             OutputStream out = socket.getOutputStream();
 
             int before = question(out, answers, ask, call.getInt("askWaitMs", 0));
-            boolean send = before < 0 || (before & call.getInt("stopMask", 0)) == 0;
+            boolean send = before < 0 || !contains(bytes(call, "stop"), before);
             int after = -1;
             if (send) {
                 for (int i = 0; i < data.length; i += CHUNK) out.write(data, i, Math.min(CHUNK, data.length - i));
@@ -167,6 +167,11 @@ public class ReceiptPrinterPlugin extends Plugin {
 
     private static byte[] bytes(PluginCall call, String name) {
         return Base64.decode(call.getString(name, ""), Base64.DEFAULT);
+    }
+
+    private static boolean contains(byte[] list, int value) {
+        for (byte b : list) if ((b & 0xff) == value) return true;
+        return false;
     }
 
     private static int question(OutputStream out, LinkedBlockingQueue<Integer> answers, byte[] q, int waitMs)

@@ -126,7 +126,11 @@ function tables(conn) {
   );
 }
 
-/** One JSON line per fact. The settings make the text of a row the same on any server. */
+/**
+ * One JSON line per fact. The settings make the text of a row the same on any server. Two things only some PostgreSQL versions list
+ * are left out, so that versions can be compared: the MAINTAIN permission (17: vacuum and the like) and NOT NULL as a constraint (18;
+ * every column's NOT NULL is compared anyway).
+ */
 function factsSql(tabs) {
   const rows = tabs.map(
     (t) => `select json_build_object('kind','rows','name',${literal(t.schema + "." + t.name)},'value',
@@ -136,13 +140,18 @@ function factsSql(tabs) {
   const ours = `(${list(OUR_SCHEMAS)})`;
   const acl = (column, type, owner) =>
     `(select string_agg(x, ' ' order by x) from (select (case when a.grantee = 0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end)
-       ||':'||a.privilege_type||a.is_grantable as x from aclexplode(coalesce(${column}, acldefault(${type}, ${owner}))) a) s)`;
+       ||':'||a.privilege_type||a.is_grantable as x from aclexplode(coalesce(${column}, acldefault(${type}, ${owner}))) a where a.privilege_type<>'MAINTAIN') s)`;
   return `set timezone to 'UTC'; set datestyle to 'ISO, MDY'; set intervalstyle to 'postgres'; set extra_float_digits to 1;
     set bytea_output to 'hex'; set search_path to '';
     ${rows.join("\n")}
     select json_build_object('kind','table','name',n.nspname||'.'||c.relname,'value',
       c.relkind::text||' rls='||c.relrowsecurity||' '||pg_get_userbyid(c.relowner)||' '||${acl("c.relacl", "case when c.relkind='S' then 's' else 'r' end::\"char\"", "c.relowner")})
       from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ${ours} and c.relkind in ('r','p','v','m','S');
+    select json_build_object('kind','column','name',c.oid::regclass::text||'.'||a.attname,'value',
+      concat_ws(' ',format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity::text,a.attgenerated::text,pg_get_expr(d.adbin,d.adrelid)))
+      from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace
+      left join pg_attrdef d on d.adrelid=c.oid and d.adnum=a.attnum
+      where n.nspname in ${ours} and c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped;
     select json_build_object('kind','function','name',p.oid::regprocedure::text,'value',
       md5(pg_get_functiondef(p.oid))||' '||pg_get_userbyid(p.proowner)||' '||${acl("p.proacl", "'f'", "p.proowner")})
       from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ${ours} and p.prokind in ('f','p');
@@ -151,7 +160,7 @@ function factsSql(tabs) {
     select json_build_object('kind','trigger','name',t.tgrelid::regclass::text||'.'||t.tgname,'value',md5(pg_get_triggerdef(t.oid))||t.tgenabled::text)
       from pg_trigger t join pg_proc p on p.oid=t.tgfoid join pg_namespace n on n.oid=p.pronamespace where not t.tgisinternal and n.nspname in ${ours};
     select json_build_object('kind','constraint','name',k.conrelid::regclass::text||'.'||k.conname,'value',pg_get_constraintdef(k.oid)||k.convalidated)
-      from pg_constraint k join pg_namespace n on n.oid=k.connamespace where n.nspname in ${ours} and k.conrelid<>0;
+      from pg_constraint k join pg_namespace n on n.oid=k.connamespace where n.nspname in ${ours} and k.conrelid<>0 and k.contype<>'n';
     select json_build_object('kind','index','name',schemaname||'.'||indexname,'value',indexdef) from pg_catalog.pg_indexes where schemaname in ${ours};
     select json_build_object('kind','sequence','name',schemaname||'.'||sequencename,'value',coalesce(last_value::text,'unused'))
       from pg_catalog.pg_sequences where schemaname in ${ours};

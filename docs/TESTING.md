@@ -110,7 +110,8 @@ At the end it also runs `app/tests/test_trial_summary_pg.js`: the weekly free-tr
 against the real schema, with exact totals, read-only and clear failures.
 
 And `app/tests/test_backup_pg.js`: the backup of the live database (`herramientas/backup.js`) taken from a Supabase-like database with
-photos, proven with `--try`, restored into an empty one, and refused where it must be.
+photos, proven with `--try`, restored into an empty one, and refused where it must be. Its PostgreSQL programs must have the server's major
+version (`ROUTERO_PG_BIN` picks the folder); CI uses 17, like production.
 
 These tests are the ones that protect Supabase's access rules. They are not removed.
 

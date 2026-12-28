@@ -18,6 +18,8 @@ jobs:
   backup:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      ROUTERO_PG_BIN: /usr/lib/postgresql/17/bin # GitHub's machine may also have a newer one, which would be picked first
     steps:
       # A fixed commit: a later change to the public repository can't touch the secrets until somebody reads it and moves this line.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

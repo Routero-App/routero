@@ -140,7 +140,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17 # production's major version
         env:
           POSTGRES_PASSWORD: pruebas
         ports: ["5432:5432"]
@@ -152,9 +152,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # The backup test starts its own server and restores between databases: its programs must match the server's version. Same steps
+      # as herramientas/backup-daily.yml, so they are tried here too.
+      - name: PostgreSQL 17
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-17 postgresql-17
       - name: Migraciones del piloto y esquema Routero v1 y v2 (y cliente de sincronización por entidad)
         env:
           PGTZ: UTC
+          ROUTERO_PG_BIN: /usr/lib/postgresql/17/bin
           PGURL: postgres://postgres:pruebas@localhost:5432
         run: bash supabase/tests/sql.sh
 

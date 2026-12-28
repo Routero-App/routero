@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 27 2026, faster opening of large companies (section "Large companies open faster" below), on `test`. Before that, the same day, package check, screen-error notice and outage alert (last row of "Done"). Before that, the same day, fifth batch (nine ideas, section "Fifth batch" below). Before that, Dec 26 (night): everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 28 2026, backups of the live database (section "Backups" below), on `test`. Before that, Dec 27, faster opening of large companies (section "Large companies open faster" below), on `test`. Before that, the same day, package check, screen-error notice and outage alert (last row of "Done"). Before that, the same day, fifth batch (nine ideas, section "Fifth batch" below). Before that, Dec 26 (night): everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -488,6 +488,21 @@ commands Woosim and Star publish, so it doesn't wait for Woosim's answer. **Nobo
 first, then StarPRNT. Matias doesn't have the printer now, so the test has no date. Since 1.0.5 it also understands ordinary ESC/POS
 printers (Epson's answers). On iPad it waits for the Apple Developer account, on hold; the iPad keeps Star PassPRNT.
 
+## Backups (Dec 28 2026)
+
+`routero-produccion` is on Supabase's Free plan, which keeps **no backups**; the operator manual said it did. Matias said yes to a
+backup script and to fixing the manual. Done on `test`: `herramientas/backup.js` (one encrypted file with the database, the accounts and
+the photos), `herramientas/restore-backup.js` (`--try` proves a file on a throwaway PostgreSQL, `--into-project` puts it into a new,
+empty Supabase project), the workflow for the daily run (`herramientas/backup-daily.yml`) and the manual's "Backups" section.
+
+- Found by trying the restore, not by reading: a dump doesn't say that a new Supabase project gives everyone rights on every new table
+  (a plain restore would have left them open), nor that `routero_senal` is on Realtime (the app would have stopped updating live).
+  The script handles both and compares permissions after each restore.
+- **Not done:** no backup of the live database exists yet. It needs the private repository and three secrets ("Waiting on Matías", 19).
+- Not tested: a run against the real Supabase (it can't be reached from Claude's machine) and a restore into a real new project.
+  What could be checked there read-only was: the `postgres` role can read every table the dump takes, and Supabase lets it do the four
+  special things a restore needs.
+
 ## Waiting for a signal (not done before it)
 
 | Prompt                    | Signal that triggers it                                                                                           |
@@ -661,6 +676,9 @@ whenever something is installed.
 18. **Third batch, his choices (T4, T5):** (a) Instagram: name, bio and highlights, and which drafts to record; (b) save or change the
     voice skill; (c) run the audit of old rules on his PC. Before sending the app to Apple: two or three native features, the demo
     account and an IPv6 test on a real iPhone (`app/native-app/STORES.md` §11).
+
+19. **Daily backup:** OK to create the private repository `routero-backups` in his GitHub account, and three secrets that only he can
+    type there (table in `OPERATOR_MANUAL.md`, "Backups"). Until then there is no copy of the live data.
 
 ## Discarded and why
 

@@ -103,11 +103,14 @@ The tests use hooks that the runtime recognizes: `window.LP_SIN_SW`, `LP_SIN_SPL
 
 `sql.sh` creates and drops two databases, each one with every migration in order: Routero's 48 `test_*.sql` files one after
 another (isolation between companies, permissions, sales, payments, legal, profiles, customization, billing, account deletion and
-three security rounds) and a real concurrency test with parallel sessions. At the end it runs the four Node tests against
+three security rounds) and a real concurrency test with parallel sessions. At the end it runs the five Node tests against
 PostgreSQL. Details: [`../supabase/tests/README.md`](../supabase/tests/README.md).
 
 At the end it also runs `app/tests/test_trial_summary_pg.js`: the weekly free-trial summary (`herramientas/trial-summary.sql`)
 against the real schema, with exact totals, read-only and clear failures.
+
+And `app/tests/test_backup_pg.js`: the backup of the live database (`herramientas/backup.js`) taken from a Supabase-like database with
+photos, proven with `--try`, restored into an empty one, and refused where it must be.
 
 These tests are the ones that protect Supabase's access rules. They are not removed.
 

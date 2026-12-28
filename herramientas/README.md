@@ -4,23 +4,25 @@ Scripts for the jobs that repeat, so nobody (person or agent) does them by hand 
 if a job will happen more than twice and its steps don't change, it gets a script here or next to the code it serves, with these
 notes; after that, run the script instead of redoing it.
 
-| Script                                                            | What it replaces                                                        | Needs                                    |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
-| `node herramientas/verify.js`                                     | Typing the 9 local checks of AGENTS.md one by one and reading each log  | `npm ci` in `app/` and `venta/`          |
-| `bash herramientas/verify-fast.sh`                                | Waiting for the steps of `verify.js` one after another                  | same                                     |
-| `bash herramientas/prepare-clone.sh FOLDER`                       | Switching to `test`, setting the commit author and two `npm ci` by hand | `git`, Node 22                           |
-| `node app/herramientas/look.mts --go '#/pos'`                     | Opening a screen by hand per role, language and size to look at it      | `npm ci` in `app/`, Chrome               |
-| `node herramientas/trial-summary.js`                              | Hand-written SQL every week to count signups, trials and first sales    | `psql` + a read-only URL, or a JSON file |
-| `node venta/herramientas/screenshots.mts`                         | Retaking the 8 app screenshots of the sales site by hand (EN/ES)        | `npm ci` in `app/` and `venta/`, Chrome  |
-| `node app/native-app/scripts/store_screenshots.mts` (from `app/`) | The 30 App Store / Play screenshots (see `app/native-app/STORES.md`)    | same                                     |
-| `node venta/herramientas/measure-pages.mts`                       | Timing the sales site and weighing its images by hand, before/after     | `node venta/build.js`, Chrome            |
-| `node app/herramientas/measure-screens.mts`                       | Timing each screen of the app with a company of real size               | The database of `supabase/tests/load/`   |
-| `node herramientas/before-publishing.js`                          | Checking by hand what a test → prod publish carries and needs           | `git`; `gh` signed in for the CI check   |
-| `node herramientas/watch-service.js`                              | Opening the app and the website to see if they answer                   | Internet; `vigilancia.yml` runs it       |
-| `node herramientas/check-packages.js`                             | Looking for npm packages with known vulnerabilities by hand             | Internet; CI runs it (`SECURITY.md` §9)  |
-| `bash supabase/tests/load/signup.sh`                              | Trying 100 sign-ups at once on a throwaway copy of the server           | PostgreSQL 16; see its folder's README   |
-| `node app/herramientas/verify-no-secrets.js --historial`          | Searching the whole git history for leaked keys by hand                 | `git`, a full clone                      |
-| `node herramientas/build-pages.js app\|venta`                     | Cloudflare Pages build shim (not a helper: Cloudflare runs it)          | —                                        |
+| Script                                                            | What it replaces                                                                        | Needs                                    |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `node herramientas/verify.js`                                     | Typing the 9 local checks of AGENTS.md one by one and reading each log                  | `npm ci` in `app/` and `venta/`          |
+| `bash herramientas/verify-fast.sh`                                | Waiting for the steps of `verify.js` one after another                                  | same                                     |
+| `bash herramientas/prepare-clone.sh FOLDER`                       | Switching to `test`, setting the commit author and two `npm ci` by hand                 | `git`, Node 22                           |
+| `node app/herramientas/look.mts --go '#/pos'`                     | Opening a screen by hand per role, language and size to look at it                      | `npm ci` in `app/`, Chrome               |
+| `node herramientas/trial-summary.js`                              | Hand-written SQL every week to count signups, trials and first sales                    | `psql` + a read-only URL, or a JSON file |
+| `node venta/herramientas/screenshots.mts`                         | Retaking the 8 app screenshots of the sales site by hand (EN/ES)                        | `npm ci` in `app/` and `venta/`, Chrome  |
+| `node app/native-app/scripts/store_screenshots.mts` (from `app/`) | The 30 App Store / Play screenshots (see `app/native-app/STORES.md`)                    | same                                     |
+| `node venta/herramientas/measure-pages.mts`                       | Timing the sales site and weighing its images by hand, before/after                     | `node venta/build.js`, Chrome            |
+| `node app/herramientas/measure-screens.mts`                       | Timing each screen of the app with a company of real size                               | The database of `supabase/tests/load/`   |
+| `node herramientas/before-publishing.js`                          | Checking by hand what a test → prod publish carries and needs                           | `git`; `gh` signed in for the CI check   |
+| `node herramientas/watch-service.js`                              | Opening the app and the website to see if they answer                                   | Internet; `vigilancia.yml` runs it       |
+| `node herramientas/backup.js FOLDER`                              | Copying the live database and its photos by hand (Supabase's free plan keeps no backup) | PostgreSQL 17, `gpg`; 4 variables        |
+| `node herramientas/restore-backup.js FILE --try`                  | Trusting a backup nobody has opened                                                     | PostgreSQL 17, `gpg`; not root           |
+| `node herramientas/check-packages.js`                             | Looking for npm packages with known vulnerabilities by hand                             | Internet; CI runs it (`SECURITY.md` §9)  |
+| `bash supabase/tests/load/signup.sh`                              | Trying 100 sign-ups at once on a throwaway copy of the server                           | PostgreSQL 16; see its folder's README   |
+| `node app/herramientas/verify-no-secrets.js --historial`          | Searching the whole git history for leaked keys by hand                                 | `git`, a full clone                      |
+| `node herramientas/build-pages.js app\|venta`                     | Cloudflare Pages build shim (not a helper: Cloudflare runs it)                          | —                                        |
 
 ## `verify.js` — every local check before pushing to `test`
 
@@ -105,3 +107,14 @@ Fetches `origin/prod` and `origin/test` (`--sin-fetch` to skip) and prints the c
 fast-forward, the GitHub checks on the tip of `test` (with `gh api`), and the hand steps this publish needs (new migrations for
 `routero-produccion`, Edge Functions, legal texts, `config.json` switches, build/headers, native app). Exit 1 if it is not a
 fast-forward or CI is not green or cannot be read. It never pushes. Steps around it: `docs/DEPLOYMENT.md` §7.
+
+## `backup.js` and `restore-backup.js` — the live database, copied and put back
+
+`backup.js` only reads, prints counts and never rows, and writes one encrypted file. `restore-backup.js FILE --try` proves it on a
+PostgreSQL that it starts and deletes itself; `--into-project` puts it into a new, empty Supabase project and refuses any other. The
+variables are at the top of each file. They run every day from a private repository (`backup-daily.yml` is its workflow); how to set
+it up and restore: `docs/OPERATOR_MANUAL.md`, "Backups". Never save a backup in this repository or in its GitHub Actions: both are
+public. Test: `app/tests/test_backup_pg.js`.
+
+Common errors: `schemas nobody has decided about` → a new schema appeared; decide in `backup-lib.js` if it is ours. `pg_dump failed`
+with a version mismatch → the server is newer than the installed PostgreSQL. `gpg failed … Bad session key` → wrong passphrase.

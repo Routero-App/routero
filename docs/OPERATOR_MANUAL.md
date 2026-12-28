@@ -200,7 +200,32 @@ Reply to every email within 2 business days, and to refund requests within 10.
 
 **Backups**
 
-Supabase keeps automatic database backups. Before any risky migration, take a manual backup or export first. Deleted companies leave backups within 30 days of deletion.
+Supabase does **not** back up our database: production is on its Free plan, which has no backups (this manual said otherwise until Dec 28, 2026). Our own backup is `herramientas/backup.js`.
+
+> **Not running yet (Dec 28, 2026).** The scripts are ready and tested on a throwaway database. The daily run starts once Matias has the private repository and its three secrets, below. Until then there is no copy of the live data.
+
+_What it does._ Every day, `routero-backups` (a **private** GitHub repository of Matias, never this public one) saves one encrypted file with the whole database, the accounts with their passwords (hashed), and the photos, signatures and logos. The same run restores the file on a throwaway database and compares every table, function and permission; if anything fails, the run turns red and GitHub emails Matias. Each file is deleted after 30 days, because the Privacy Policy promises that deleted data leaves the backups within that time: don't keep copies for longer.
+
+_Not in it:_ open sessions (people sign in again), Vault secrets, Edge Function secrets, and the Auth settings and email templates.
+
+_Setting it up (once)._ Copy `herramientas/backup-daily.yml` to `.github/workflows/backup.yml` in the private repository, with a reviewed commit in `ref`. Then, there, Settings → Secrets and variables → Actions → New repository secret:
+
+| Secret                       | Where it comes from                                                                                                                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ROUTERO_BACKUP_DB_URL`      | Supabase → `routero-produccion` → Connect → Session pooler, with the database password in place of `[YOUR-PASSWORD]`. Password lost: Database → Settings → Reset database password (the app doesn't use it) |
+| `ROUTERO_BACKUP_STORAGE_KEY` | Supabase → `routero-produccion` → Settings → API keys → a new secret key, called `backup`                                                                                                                   |
+| `ROUTERO_BACKUP_PASSPHRASE`  | A long phrase Matias makes up (16 characters or more) and saves in his password manager. **Without it no backup can ever be opened**, and GitHub never shows it again                                       |
+
+_Backing up right now_ (before a risky migration): in `routero-backups`, Actions → Backup → Run workflow, and wait for the green check.
+
+_Restoring._ Always into a **new, empty** Supabase project; the script refuses one that has data, so it can't overwrite anything.
+
+1. Create the project (same region, PostgreSQL 17) and turn on the `pg_cron` and `pg_net` extensions. If production still answers, stop people from using it first: what they save after the backup is not in it.
+2. Download the file: `routero-backups` → Actions → the last green run → Artifacts, and unzip it.
+3. On a computer with Node 22, `gpg` and PostgreSQL 17, set the four variables named at the top of `herramientas/restore-backup.js` and run `node herramientas/restore-backup.js FILE --into-project`. The database goes in whole or not at all.
+4. By hand, with what the script prints at the end: the daily deletion job, the two Vault secrets (`app/public/js/DELETE_ACCOUNT.md`), the Edge Functions and their secrets, and the Auth settings (addresses, SMTP, captcha, email templates).
+5. Delete again every company and account deleted after the date of the backup: they come back with it.
+6. Point the app at the new project (`ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` in Cloudflare Pages and Codemagic) and publish.
 
 **When something breaks**
 
@@ -231,7 +256,7 @@ Remember: the web app is online only (nothing is kept on the device), so during 
 
 - [ ] Reconcile Stripe payouts with paying companies in Routero admin
 - [ ] Check extra-person counts and warn owners before charging for them
-- [ ] Confirm a recent database backup exists and could be restored
+- [ ] In `routero-backups`, check that the last daily run is green (it proves that day's file restores) and that you still have the passphrase
 - [ ] Update dependencies and re-run the full test suite
 - [ ] Review who has access to GitHub, Supabase, Cloudflare, Stripe and the operator panel
 

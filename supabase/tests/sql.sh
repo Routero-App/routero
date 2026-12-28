@@ -203,3 +203,6 @@ node "$DIR_APP/test_compact_sync_pg.js"
 
 echo "== Weekly trial summary (herramientas/trial-summary.sql): totals and rows from real company creation, read-only, fails loudly"
 node "$DIR_APP/test_trial_summary_pg.js"
+
+echo "== Backup (herramientas/backup.js, restore-backup.js): a Supabase-like database with photos, backed up, proven and restored"
+node "$DIR_APP/test_backup_pg.js"

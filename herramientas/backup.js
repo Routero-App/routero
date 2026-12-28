@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 /* Full backup of a Routero database (rows, tables, functions, permissions, accounts) and its Storage files, in ONE encrypted file.
-     node herramientas/backup.js FOLDER      writes FOLDER/routero-YYYY-MM-DDTHH-MM-SSZ.tar.gpg
+     node herramientas/backup.js FOLDER      writes FOLDER/routero-YYYY-MM-DDTHH-MM-SSZ.backup
 
    Environment (all secret except the second; never in the repository):
      ROUTERO_BACKUP_DB_URL        Supabase → Connect → Session pooler, with the database password in it
@@ -51,24 +51,16 @@ function survey(conn) {
 }
 
 /** The dump and the facts read one same snapshot: a sale made meanwhile is in both or in neither. */
-function dump(conn, dir, s, tabs) {
+async function dump(conn, dir, s, tabs) {
   const skipped = s.platform.filter((t) => !L.PLATFORM_DATA.includes(t));
   const args = ["-Fc", "--file=" + path.join(dir, "database.dump")]
     .concat([...L.OUR_SCHEMAS, ...L.PLATFORM_SCHEMAS].map((n) => "--schema=" + n))
     .concat(skipped.map((t) => "--exclude-table-data=" + t));
-  const quoted = [L.bin("pg_dump"), ...args].map((a) => "'" + a.replace(/'/g, "'\\''") + "'").join(" ");
-  const out = L.psql(
+  const out = await L.sameInstant(
     conn,
-    `begin isolation level repeatable read read only;
-     select pg_export_snapshot() as snapshot \\gset
-     \\setenv ROUTERO_SNAPSHOT :snapshot
-     \\! ${quoted} --snapshot="$ROUTERO_SNAPSHOT"
-     \\if :SHELL_ERROR
-       do $$ begin raise exception 'pg_dump failed (its message is above)'; end $$;
-     \\endif
-     ${L.factsSql(tabs)}
-     select json_build_object('kind','file','bucket',bucket_id,'name',name,'type',metadata->>'mimetype') from storage.objects order by bucket_id, name;
-     rollback;`
+    (snapshot) => L.run(L.bin("pg_dump"), [...args, "--snapshot=" + snapshot], { env: L.pgEnv(conn) }),
+    `${L.factsSql(tabs)}
+     select json_build_object('kind','file','bucket',bucket_id,'name',name,'type',metadata->>'mimetype') from storage.objects order by bucket_id, name;`
   );
   const lines = L.jsonLines(out);
   return { facts: lines.filter((l) => l.kind !== "file"), files: lines.filter((l) => l.kind === "file") };
@@ -97,7 +89,7 @@ L.main(async () => {
     L.fail("ROUTERO_BACKUP_PASSPHRASE needs 16 characters or more, in one line");
   L.sameProject(conn, supabaseUrl);
   const taken = new Date().toISOString();
-  const out = path.resolve(folder, "routero-" + taken.slice(0, 19).replace(/:/g, "-") + "Z.tar.gpg");
+  const out = path.resolve(folder, "routero-" + taken.slice(0, 19).replace(/:/g, "-") + "Z.backup");
   fs.mkdirSync(folder, { recursive: true });
 
   await L.withTempDir(async (work) => {
@@ -105,7 +97,7 @@ L.main(async () => {
     fs.mkdirSync(dir);
     const s = survey(conn),
       tabs = L.tables(conn),
-      { facts, files } = dump(conn, dir, s, tabs);
+      { facts, files } = await dump(conn, dir, s, tabs);
     await download(files, dir, supabaseUrl, key);
     const manifest = {
       format: L.FORMAT,
@@ -117,7 +109,7 @@ L.main(async () => {
     };
     Object.assign(manifest, { cron: s.cron, tables: tabs, facts, files });
     fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest));
-    L.pack(dir, out, passphrase, work);
+    await L.pack(work, out, passphrase);
     const rows = facts.filter((f) => f.kind === "rows").reduce((n, f) => n + Number(f.value.split(" ")[0]), 0);
     console.log("✓ " + out);
     console.log(

@@ -493,12 +493,13 @@ printers (Epson's answers). On iPad it waits for the Apple Developer account, on
 `routero-produccion` is on Supabase's Free plan, which keeps **no backups**; the operator manual said it did. Matias said yes to a
 backup script and to fixing the manual. Done on `test`: `herramientas/backup.js` (one encrypted file with the database, the accounts and
 the photos), `herramientas/restore-backup.js` (`--try` proves a file on a throwaway PostgreSQL, `--into-project` puts it into a new,
-empty Supabase project), the workflow for the daily run (`herramientas/backup-daily.yml`) and the manual's "Backups" section.
+empty Supabase project), the daily run on Matias's Windows PC (`backup-daily.js`, `backup-windows.ps1`; he chose his PC over a private
+GitHub repository on Dec 28) and the manual's "Backups" section.
 
 - Found by trying the restore, not by reading: a dump doesn't say that a new Supabase project gives everyone rights on every new table
   (a plain restore would have left them open), nor that `routero_senal` is on Realtime (the app would have stopped updating live).
   The script handles both and compares permissions after each restore.
-- **Not done:** no backup of the live database exists yet. It needs the private repository and three secrets ("Waiting on Matías", 19).
+- **Not done:** no backup of the live database exists yet. He has to open the setup once ("Waiting on Matías", 19).
 - Not tested: a run against the real Supabase (it can't be reached from Claude's machine) and a restore into a real new project.
   What could be checked there read-only was: the `postgres` role can read every table the dump takes, and Supabase lets it do the four
   special things a restore needs.
@@ -677,8 +678,8 @@ whenever something is installed.
     voice skill; (c) run the audit of old rules on his PC. Before sending the app to Apple: two or three native features, the demo
     account and an IPv6 test on a real iPhone (`app/native-app/STORES.md` §11).
 
-19. **Daily backup:** OK to create the private repository `routero-backups` in his GitHub account, and three secrets that only he can
-    type there (table in `OPERATOR_MANUAL.md`, "Backups"). Until then there is no copy of the live data.
+19. **Daily backup:** open `Set up Routero backup.cmd` on his PC (in Downloads) and paste the connection string, the database password and
+    a new secret key (`OPERATOR_MANUAL.md`, "Backups"). Until then there is no copy of the live data.
 
 ## Discarded and why
 

@@ -17,8 +17,8 @@ notes; after that, run the script instead of redoing it.
 | `node app/herramientas/measure-screens.mts`                       | Timing each screen of the app with a company of real size                               | The database of `supabase/tests/load/`   |
 | `node herramientas/before-publishing.js`                          | Checking by hand what a test → prod publish carries and needs                           | `git`; `gh` signed in for the CI check   |
 | `node herramientas/watch-service.js`                              | Opening the app and the website to see if they answer                                   | Internet; `vigilancia.yml` runs it       |
-| `node herramientas/backup.js FOLDER`                              | Copying the live database and its photos by hand (Supabase's free plan keeps no backup) | PostgreSQL 17, `gpg`; 4 variables        |
-| `node herramientas/restore-backup.js FILE --try`                  | Trusting a backup nobody has opened                                                     | PostgreSQL 17, `gpg`; not root           |
+| `node herramientas/backup.js FOLDER`                              | Copying the live database and its photos by hand (Supabase's free plan keeps no backup) | PostgreSQL 17 or newer; 4 variables      |
+| `node herramientas/restore-backup.js FILE --try`                  | Trusting a backup nobody has opened                                                     | PostgreSQL 17 or newer; not root         |
 | `node herramientas/check-packages.js`                             | Looking for npm packages with known vulnerabilities by hand                             | Internet; CI runs it (`SECURITY.md` §9)  |
 | `bash supabase/tests/load/signup.sh`                              | Trying 100 sign-ups at once on a throwaway copy of the server                           | PostgreSQL 16; see its folder's README   |
 | `node app/herramientas/verify-no-secrets.js --historial`          | Searching the whole git history for leaked keys by hand                                 | `git`, a full clone                      |
@@ -108,13 +108,19 @@ fast-forward, the GitHub checks on the tip of `test` (with `gh api`), and the ha
 `routero-produccion`, Edge Functions, legal texts, `config.json` switches, build/headers, native app). Exit 1 if it is not a
 fast-forward or CI is not green or cannot be read. It never pushes. Steps around it: `docs/DEPLOYMENT.md` §7.
 
-## `backup.js` and `restore-backup.js` — the live database, copied and put back
+## `backup.js`, `restore-backup.js` and the daily run — the live database, copied and put back
 
 `backup.js` only reads, prints counts and never rows, and writes one encrypted file. `restore-backup.js FILE --try` proves it on a
 PostgreSQL that it starts and deletes itself; `--into-project` puts it into a new, empty Supabase project and refuses any other. The
-variables are at the top of each file. They run every day from a private repository (`backup-daily.yml` is its workflow); how to set
-it up and restore: `docs/OPERATOR_MANUAL.md`, "Backups". Never save a backup in this repository or in its GitHub Actions: both are
-public. Test: `app/tests/test_backup_pg.js`.
+variables are at the top of each file. How to set it up and restore: `docs/OPERATOR_MANUAL.md`, "Backups".
+
+`backup-daily.js FOLDER` does both and deletes files older than 30 days. On Matias's PC `backup-windows.ps1` runs it every day; the
+setup is `Set up Routero backup.cmd`, `backup-windows.ps1`, `backup-daily.js`, `backup.js`, `backup-lib.js` and `restore-backup.js`
+in one folder, and it installs its own copy: after changing any of them, the setup must be opened again there.
+
+Never save a backup in this repository or in its GitHub Actions: both are public. Test: `app/tests/test_backup_pg.js` (CI runs it on
+Linux and on Windows).
 
 Common errors: `schemas nobody has decided about` → a new schema appeared; decide in `backup-lib.js` if it is ours. `pg_dump failed`
-with a version mismatch → the server is newer than the installed PostgreSQL. `gpg failed … Bad session key` → wrong passphrase.
+with a version mismatch → the server is newer than the installed PostgreSQL. `Storage answered 401` or `403` → the secret key was
+deleted in Supabase.

@@ -152,8 +152,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      # The backup test starts its own server and restores between databases: its programs must match the server's version. Same steps
-      # as herramientas/backup-daily.yml, so they are tried here too.
+      # The backup test starts its own server and restores between databases: its programs must match the server's version.
       - name: PostgreSQL 17
         run: |
           sudo apt-get update -q
@@ -166,6 +165,27 @@ jobs:
           ROUTERO_PG_BIN: /usr/lib/postgresql/17/bin
           PGURL: postgres://postgres:pruebas@localhost:5432
         run: bash supabase/tests/sql.sh
+
+  # The daily backup runs on Matias's Windows PC (herramientas/backup-windows.ps1): this is the only place where that is tried.
+  respaldo-windows:
+    name: Copia de seguridad en Windows
+    needs: alcance
+    if: needs.alcance.outputs.sql == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: PostgreSQL de la máquina
+        run: |
+          Get-ChildItem "$env:ProgramFiles\PostgreSQL" | Select-Object Name
+          Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service
+      - name: Copia, prueba de restauración y tarea diaria
+        env:
+          PGURL: postgres://postgres:root@localhost:5432 # the image's own throwaway server and password
+        run: node app/tests/test_backup_pg.js
 
   navegador:
     name: Recorridos en Chrome

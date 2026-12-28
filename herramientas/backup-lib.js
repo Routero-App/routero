@@ -2,9 +2,11 @@
 /* Shared by backup.js and restore-backup.js: PostgreSQL's own programs, the encrypted file, and the "facts" (row counts, content
    hashes, permissions) written at backup time and read again after a restore to prove that both databases say the same. */
 const cp = require("node:child_process"),
+  crypto = require("node:crypto"),
   fs = require("node:fs"),
   os = require("node:os"),
-  path = require("node:path");
+  path = require("node:path"),
+  { pipeline } = require("node:stream/promises");
 
 const OUR_SCHEMAS = ["public", "routero_private", "supabase_migrations"];
 // Supabase creates and migrates these two schemas itself, so only these tables' rows are ours. Sessions and one-time codes are left
@@ -42,15 +44,15 @@ function env(name) {
   return process.env[name] || fail(name + " is not set (see herramientas/README.md)");
 }
 
-/** Debian and Ubuntu keep initdb and pg_ctl out of PATH, and their psql wrapper may pick an older version. */
+/** Neither Debian nor the Windows installer puts all of PostgreSQL's programs in PATH; both keep one folder per version. */
 function bin(name) {
-  const base = "/usr/lib/postgresql";
-  if (!process.env.ROUTERO_PG_BIN && fs.existsSync(base)) {
-    const versions = fs.readdirSync(base).sort((a, b) => Number(b) - Number(a));
-    const dir = versions.map((v) => path.join(base, v, "bin")).find((d) => fs.existsSync(path.join(d, name)));
-    if (dir) return path.join(dir, name);
-  }
-  return process.env.ROUTERO_PG_BIN ? path.join(process.env.ROUTERO_PG_BIN, name) : name;
+  if (process.env.ROUTERO_PG_BIN) return path.join(process.env.ROUTERO_PG_BIN, name);
+  const windows = process.platform === "win32",
+    base = windows ? path.join(process.env.ProgramFiles, "PostgreSQL") : "/usr/lib/postgresql",
+    file = windows ? name + ".exe" : name;
+  const versions = fs.existsSync(base) ? fs.readdirSync(base).sort((a, b) => Number(b) - Number(a)) : [];
+  const dir = versions.map((v) => path.join(base, v, "bin")).find((d) => fs.existsSync(path.join(d, file)));
+  return dir ? path.join(dir, file) : name;
 }
 
 function run(cmd, args, opts) {
@@ -71,6 +73,7 @@ function connection(url) {
   if (!/^postgres(ql)?:$/.test(u.protocol)) fail("the database URL must start with postgresql://");
   if (/YOUR-PASSWORD/i.test(decodeURIComponent(u.password)))
     fail("the database URL still says [YOUR-PASSWORD]: put the real one there");
+  if (u.port === "6543") fail("that is the Transaction pooler: a backup needs the Session pooler (port 5432)");
   const local = ["localhost", "127.0.0.1"].includes(u.hostname);
   return {
     PGHOST: u.hostname,
@@ -102,9 +105,44 @@ function psql(conn, sql, args) {
 
 function jsonLines(text) {
   return text
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => l.trim())
     .map((l) => JSON.parse(l));
+}
+
+/**
+ * Runs `work(snapshot)` while a read-only transaction keeps that snapshot open, then `sql` inside the same transaction. Whatever
+ * `work` reads with the snapshot and what `sql` returns are the same instant of the database.
+ */
+async function sameInstant(conn, work, sql) {
+  const p = cp.spawn(bin("psql"), ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1"], { env: pgEnv(conn) });
+  let out = "",
+    err = "",
+    announce;
+  const snapshot = new Promise((resolve) => (announce = resolve));
+  const ended = new Promise((resolve, reject) => {
+    p.on("error", (e) => reject(new Error("could not run psql: " + e.message)));
+    p.on("close", (code) =>
+      code === 0 ? resolve() : reject(new Error("psql failed (exit " + code + "):\n" + err.trim()))
+    );
+  });
+  p.stdin.on("error", () => {}); // psql gone: `ended` has the reason
+  p.stderr.on("data", (d) => (err += d));
+  p.stdout.setEncoding("utf8").on("data", (d) => {
+    out += d;
+    if (out.includes("\n")) announce(out.split(/\r?\n/)[0]);
+  });
+  p.stdin.write("begin isolation level repeatable read read only;\nselect pg_export_snapshot();\n");
+  try {
+    await work(await Promise.race([snapshot, ended.then(() => fail("psql closed before the backup started"))]));
+  } catch (e) {
+    p.kill();
+    await ended.catch(() => {});
+    throw e;
+  }
+  p.stdin.end(sql + "\nrollback;\n");
+  await ended;
+  return out.slice(out.indexOf("\n") + 1);
 }
 
 const ident = (s) => '"' + s.replace(/"/g, '""') + '"';
@@ -181,33 +219,62 @@ function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "routero-backup-")); // mkdtemp makes it readable only by this user
   return Promise.resolve()
     .then(() => fn(dir))
-    .finally(() => fs.rmSync(dir, { recursive: true, force: true }));
+    .finally(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
 }
 
-function gpg(args, passphrase, home) {
-  fs.mkdirSync(home, { mode: 0o700, recursive: true });
-  run(
-    "gpg",
-    ["--homedir", home, "--batch", "--quiet", "--pinentry-mode", "loopback", "--passphrase-fd", "0", ...args],
-    {
-      input: passphrase + "\n",
-    }
-  );
+/* The encrypted file: MAGIC, 16 bytes of salt, 12 of nonce, the compressed tar with AES-256-GCM, 16 of tag. The tag proves, before anything is
+   used, that the passphrase is right and that no byte changed. */
+const MAGIC = Buffer.from("ROUTERO-BACKUP-1"),
+  HEADER = MAGIC.length + 16 + 12,
+  TAG = 16;
+
+function fileKey(passphrase, salt) {
+  return crypto.scryptSync(passphrase, salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 2 ** 28 });
 }
 
-function pack(dir, out, passphrase, work) {
-  const tar = path.join(work, "backup.tar");
-  run("tar", ["-C", dir, "-cf", tar, "."]);
-  const strong = ["--cipher-algo", "AES256", "--s2k-digest-algo", "SHA512", "--s2k-count", "65011712"];
-  gpg([...strong, "--output", out, "--symmetric", tar], passphrase, path.join(work, "gpg"));
+async function pack(work, out, passphrase) {
+  // Relative names: Git's tar for Windows takes "C:" for the name of another computer.
+  run("tar", ["-czf", "backup.tar.gz", "-C", "backup", "."], { cwd: work });
+  const salt = crypto.randomBytes(16),
+    nonce = crypto.randomBytes(12),
+    cipher = crypto.createCipheriv("aes-256-gcm", fileKey(passphrase, salt), nonce),
+    unfinished = out + ".unfinished";
+  try {
+    fs.writeFileSync(unfinished, Buffer.concat([MAGIC, salt, nonce]), { mode: 0o600 });
+    await pipeline(
+      fs.createReadStream(path.join(work, "backup.tar.gz")),
+      cipher,
+      fs.createWriteStream(unfinished, { flags: "a" })
+    );
+    fs.appendFileSync(unfinished, cipher.getAuthTag());
+    fs.renameSync(unfinished, out);
+  } finally {
+    fs.rmSync(unfinished, { force: true });
+  }
 }
 
-function unpack(file, dir, passphrase, work) {
-  const tar = path.join(work, "backup.tar");
-  gpg(["--output", tar, "--decrypt", file], passphrase, path.join(work, "gpg"));
-  fs.mkdirSync(dir);
-  run("tar", ["-C", dir, "-xf", tar]);
-  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+/** Leaves the backup's files in work/backup and returns its manifest. */
+async function unpack(file, passphrase, work) {
+  const size = fs.statSync(file).size,
+    header = Buffer.alloc(HEADER),
+    tag = Buffer.alloc(TAG),
+    fd = fs.openSync(file, "r");
+  fs.readSync(fd, header, 0, HEADER, 0);
+  fs.readSync(fd, tag, 0, TAG, Math.max(0, size - TAG));
+  fs.closeSync(fd);
+  if (size < HEADER + TAG || !header.subarray(0, MAGIC.length).equals(MAGIC)) fail(file + " is not a Routero backup");
+  const salt = header.subarray(MAGIC.length, MAGIC.length + 16),
+    decipher = crypto.createDecipheriv("aes-256-gcm", fileKey(passphrase, salt), header.subarray(MAGIC.length + 16));
+  decipher.setAuthTag(tag);
+  try {
+    const body = fs.createReadStream(file, { start: HEADER, end: size - TAG - 1 });
+    await pipeline(body, decipher, fs.createWriteStream(path.join(work, "backup.tar.gz")));
+  } catch {
+    fail("wrong passphrase, or the file is damaged");
+  }
+  fs.mkdirSync(path.join(work, "backup"));
+  run("tar", ["-xzf", "backup.tar.gz", "-C", "backup"], { cwd: work });
+  const manifest = JSON.parse(fs.readFileSync(path.join(work, "backup", "manifest.json"), "utf8"));
   if (manifest.format !== FORMAT) fail("this backup has format " + manifest.format + "; these scripts read " + FORMAT);
   return manifest;
 }
@@ -233,6 +300,7 @@ module.exports = {
   sameProject,
   pgEnv,
   psql,
+  sameInstant,
   jsonLines,
   literal,
   list,

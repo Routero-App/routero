@@ -4,7 +4,8 @@
    Without PGURL it is skipped (supabase/tests/sql.sh runs it). NEVER point PGURL at a real Supabase: it creates and drops databases.
    A database that looks like a Supabase project (its roles, open default permissions, sign-in and Storage tables with generated
    columns) gets the full Routero schema, a company and two photos. It is backed up, proven with --try, and restored with
-   --into-project into a second, empty one. It also checks what must be refused.
+   --into-project into a second, empty one. It also checks what must be refused, and the daily run; on Windows, where the daily run
+   lives, that goes through backup-windows.ps1, with the secrets kept and the task scheduled as on Matias's PC.
    ===================================================================== */
 "use strict";
 const PGURL = process.env.PGURL;
@@ -33,7 +34,7 @@ const url = (db) => PGURL.replace(/\/$/, "") + "/" + db;
 const lib = require(path.join(ROOT, "herramientas", "backup-lib.js"));
 
 function psql(db, sql) {
-  const r = cp.spawnSync("psql", ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", url(db)], {
+  const r = cp.spawnSync(lib.bin("psql"), ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", url(db)], {
     input: sql,
     encoding: "utf8",
   });
@@ -46,7 +47,7 @@ function ok(cond, msg) {
 }
 
 /** PostgreSQL refuses to start as root, and local sandboxes often are root. */
-const asUser = process.getuid() === 0 ? { uid: 65534, gid: 65534 } : {};
+const asUser = process.getuid && process.getuid() === 0 ? { uid: 65534, gid: 65534 } : {};
 function tool(script, args, env, opts) {
   return new Promise((resolve) => {
     const p = cp.spawn(process.execPath, [path.join(ROOT, "herramientas", script), ...args], {
@@ -138,6 +139,69 @@ function storage() {
   );
 }
 
+/** The daily run in a folder that already has an old backup and a recent one. */
+async function daily(env) {
+  const folder = path.join(WORK, "Routero backup"),
+    kept = path.join(folder, "backups"),
+    name = (days) =>
+      "routero-" + new Date(Date.now() - days * 864e5).toISOString().slice(0, 19).replace(/:/g, "-") + "Z.backup";
+  fs.mkdirSync(kept, { recursive: true });
+  for (const n of [name(31), name(29), "my notes.txt"]) fs.writeFileSync(path.join(kept, n), "x");
+  if (asUser.uid) cp.spawnSync("chown", ["-R", asUser.uid + ":" + asUser.gid, folder]);
+  const run =
+    process.platform === "win32" ? (e) => windowsDaily(folder, e) : (e) => tool("backup-daily.js", [folder], e, asUser);
+
+  const good = await run(env);
+  ok(good.code === 0 && /restores: \d{3,} checks equal/.test(good.out), "the daily run makes a backup and proves it");
+  const left = fs.readdirSync(kept);
+  ok(
+    left.length === 3 && !left.includes(name(31)) && left.includes("my notes.txt"),
+    "it deletes backups older than 30 days and nothing else"
+  );
+  ok(/^.*\nOK\n/.test(fs.readFileSync(path.join(folder, "last-run.txt"), "utf8")), "last-run.txt says OK");
+  const bad = await run({ ...env, ROUTERO_BACKUP_STORAGE_KEY: "an old key" });
+  const said = fs.readFileSync(path.join(folder, "last-run.txt"), "utf8");
+  ok(bad.code === 1 && /FAILED\n.*Storage answered 401/s.test(said), "a daily run that fails says so, with the reason");
+}
+
+function windowsDaily(folder, env) {
+  const script = path.join(ROOT, "herramientas", "backup-windows.ps1"),
+    test = path.join(WORK, "daily.ps1"),
+    q = (s) => "'" + s.replace(/'/g, "''") + "'";
+  const [shown, password] = [
+    env.ROUTERO_BACKUP_DB_URL.replace(/:[^:@/]+@/, ":[YOUR-PASSWORD]@"),
+    new URL(PGURL).password,
+  ];
+  fs.writeFileSync(
+    test,
+    `. ${q(script)} -FunctionsOnly -Folder ${q(folder)}
+     Test-Tools
+     foreach ($f in $Scripts) { Copy-Item (Join-Path ${q(path.dirname(script))} $f) $Folder -Force }
+     $passphrase = New-Passphrase
+     if ($passphrase -notmatch '^([a-z2-9]{6}-){3}[a-z2-9]{6}$') { throw "odd passphrase: $passphrase" }
+     if ((Join-Connection 'a:[YOUR-PASSWORD]@b' 'p@ss/1') -ne 'a:p%40ss%2F1@b') { throw 'the password is not encoded' }
+     Save-Secrets (Join-Connection ${q(shown)} ${q(password)}) ${q(env.ROUTERO_BACKUP_STORAGE_KEY)} $passphrase
+     if ((Get-Content (Join-Path $Folder 'secrets.xml') -Raw).Contains($passphrase)) { throw 'the passphrase is in clear' }
+     $TaskName = 'Routero backup test'
+     Register-Daily
+     $task = Get-ScheduledTask -TaskName $TaskName
+     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+     if (-not $task.Settings.StartWhenAvailable) { throw 'a missed day is not made up for' }
+     exit (Invoke-Daily ${q(env.ROUTERO_BACKUP_SUPABASE_URL)})
+`
+  );
+  return new Promise((resolve) => {
+    const p = cp.spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", test]);
+    let out = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (out += d));
+    p.on("close", (code) => {
+      if (/throw|Exception/.test(out)) console.log(out);
+      resolve({ code, out: out.replace(/\r/g, "") });
+    });
+  });
+}
+
 async function main() {
   for (const r of ["anon", "authenticated", "service_role", ...OWNERS.map((o) => o[1])])
     psql("postgres", `do $$ begin create role ${r}; exception when duplicate_object then null; end $$;`);
@@ -154,7 +218,8 @@ async function main() {
     const made = await tool("backup.js", [WORK], env);
     ok(made.code === 0, "the backup runs: " + made.out.trim().split("\n").pop().trim());
     ok(!made.out.includes(MARK) && !made.out.includes("matias@"), "its output has counts, no names or emails");
-    const file = path.join(WORK, fs.readdirSync(WORK)[0]);
+    const file = path.join(WORK, fs.readdirSync(WORK)[0]),
+      files = () => fs.readdirSync(WORK).filter((n) => /^routero-/.test(n));
     const bytes = fs.readFileSync(file);
     ok(!bytes.includes(MARK) && !bytes.includes("PGDMP"), "the file is encrypted");
     fs.chmodSync(WORK, 0o755);
@@ -172,7 +237,10 @@ async function main() {
       { ROUTERO_BACKUP_PASSPHRASE: "not the right passphrase" },
       asUser
     );
-    ok(wrong.code === 1 && /gpg failed/.test(wrong.out), "another passphrase does not open it");
+    ok(
+      wrong.code === 1 && /wrong passphrase, or the file is damaged/.test(wrong.out),
+      "another passphrase does not open it"
+    );
 
     const into = {
       ROUTERO_RESTORE_DB_URL: url(TARGET),
@@ -217,6 +285,8 @@ async function main() {
     assert.deepEqual(lib.difference(before, facts()), ["rows public.empresas", "table public.ventas"]);
     ok(true, "the comparison sees one changed row and one extra permission");
 
+    await daily(env);
+
     psql(SOURCE, "create schema something_new;");
     const unknown = await tool("backup.js", [WORK], env);
     ok(
@@ -229,7 +299,7 @@ async function main() {
     );
     const lost = await tool("backup.js", [WORK], env);
     ok(lost.code === 1 && /Storage answered 404/.test(lost.out), "a photo that can't be read stops the backup");
-    ok(fs.readdirSync(WORK).length === 1, "a stopped backup leaves no file behind");
+    ok(files().length === 1, "a stopped backup leaves no file behind");
   } finally {
     api.server.close();
   }

@@ -202,27 +202,31 @@ Reply to every email within 2 business days, and to refund requests within 10.
 
 Supabase does **not** back up our database: production is on its Free plan, which has no backups (this manual said otherwise until Dec 28, 2026). Our own backup is `herramientas/backup.js`.
 
-> **Not running yet (Dec 28, 2026).** The scripts are ready and tested on a throwaway database. The daily run starts once Matias has the private repository and its three secrets, below. Until then there is no copy of the live data.
+> **Not running yet (Dec 28, 2026).** It starts when Matias opens the setup on his PC, below. Until then there is no copy of the live data.
 
-_What it does._ Every day, `routero-backups` (a **private** GitHub repository of Matias, never this public one) saves one encrypted file with the whole database, the accounts with their passwords (hashed), and the photos, signatures and logos. The same run restores the file on a throwaway database and compares every table, function and permission; if anything fails, the run turns red and GitHub emails Matias. Each file is deleted after 30 days, because the Privacy Policy promises that deleted data leaves the backups within that time: don't keep copies for longer.
+_What it does._ Every day at 1 PM, or as soon as the PC is on, Matias's Windows PC saves one encrypted file with the whole database, the accounts with their passwords (hashed), and the photos, signatures and logos, in `C:\Users\<user>\Routero backup\backups` (Matias, Dec 28: his PC, not a private GitHub repository). Then it restores the file on a throwaway database and compares every table, function and permission. If anything fails, a window says so. `last-run.txt`, in the same folder, says how the last run went. On days when the PC stays off there is no copy.
+
+_Thirty days, no more._ Each file is deleted after 30 days, because the Privacy Policy promises that deleted data leaves the backups within that time. Don't keep copies for longer, and don't move the folder into Dropbox or OneDrive: they keep deleted files for a while.
 
 _Not in it:_ open sessions (people sign in again), Vault secrets, Edge Function secrets, and the Auth settings and email templates.
 
-_Setting it up (once)._ Copy `herramientas/backup-daily.yml` to `.github/workflows/backup.yml` in the private repository, with a reviewed commit in `ref`. Then, there, Settings → Secrets and variables → Actions → New repository secret:
+_Setting it up_ (once, or again if a password or key changes). The PC needs Node 20 or newer and PostgreSQL 17 or newer. Put the files that `herramientas/README.md` lists in one folder and double-click `Set up Routero backup.cmd`. It asks for:
 
-| Secret                       | Where it comes from                                                                                                                                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ROUTERO_BACKUP_DB_URL`      | Supabase → `routero-produccion` → Connect → Session pooler, with the database password in place of `[YOUR-PASSWORD]`. Password lost: Database → Settings → Reset database password (the app doesn't use it) |
-| `ROUTERO_BACKUP_STORAGE_KEY` | Supabase → `routero-produccion` → Settings → API keys → a new secret key, called `backup`                                                                                                                   |
-| `ROUTERO_BACKUP_PASSPHRASE`  | A long phrase Matias makes up (16 characters or more) and saves in his password manager. **Without it no backup can ever be opened**, and GitHub never shows it again                                       |
+| What              | Where it comes from                                                                                                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connection string | Supabase → `routero-produccion` → Connect → Session pooler, as it is                                                                                                                            |
+| Database password | Matias's. If it is lost: Database → Settings → Reset database password (the app doesn't use it)                                                                                                 |
+| A secret key      | Supabase → `routero-produccion` → Settings → API keys → a new secret key called `backup`. It opens everything on the server: if the PC is lost, delete it there and reset the database password |
 
-_Backing up right now_ (before a risky migration): in `routero-backups`, Actions → Backup → Run workflow, and wait for the green check.
+It then makes the first backup and shows a **passphrase**: save it in the password manager. Windows keeps a copy that only that user on that PC can read; without the passphrase, no backup opens anywhere else.
+
+_Backing up right now_ (before a risky migration): Windows Task Scheduler → `Routero backup` → Run, and look at `last-run.txt`.
 
 _Restoring._ Always into a **new, empty** Supabase project; the script refuses one that has data, so it can't overwrite anything.
 
 1. Create the project (same region, PostgreSQL 17) and turn on the `pg_cron` and `pg_net` extensions. If production still answers, stop people from using it first: what they save after the backup is not in it.
-2. Download the file: `routero-backups` → Actions → the last green run → Artifacts, and unzip it.
-3. On a computer with Node 22, `gpg` and PostgreSQL 17, set the four variables named at the top of `herramientas/restore-backup.js` and run `node herramientas/restore-backup.js FILE --into-project`. The database goes in whole or not at all.
+2. Take the newest file in `backups` and the passphrase.
+3. On that PC, or any computer with Node 20 and PostgreSQL 17 or newer, set the four variables named at the top of `herramientas/restore-backup.js` and run `node herramientas/restore-backup.js FILE --into-project`. The database goes in whole or not at all.
 4. By hand, with what the script prints at the end: the daily deletion job, the two Vault secrets (`app/public/js/DELETE_ACCOUNT.md`), the Edge Functions and their secrets, and the Auth settings (addresses, SMTP, captcha, email templates).
 5. Delete again every company and account deleted after the date of the backup: they come back with it.
 6. Point the app at the new project (`ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` in Cloudflare Pages and Codemagic) and publish.
@@ -256,7 +260,7 @@ Remember: the web app is online only (nothing is kept on the device), so during 
 
 - [ ] Reconcile Stripe payouts with paying companies in Routero admin
 - [ ] Check extra-person counts and warn owners before charging for them
-- [ ] In `routero-backups`, check that the last daily run is green (it proves that day's file restores) and that you still have the passphrase
+- [ ] On Matias's PC, check that `Routero backup\last-run.txt` says OK with a recent date (it proves that day's file restores) and that the passphrase is still in the password manager
 - [ ] Update dependencies and re-run the full test suite
 - [ ] Review who has access to GitHub, Supabase, Cloudflare, Stripe and the operator panel
 

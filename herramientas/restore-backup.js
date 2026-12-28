@@ -3,7 +3,7 @@
 /* Opens a file made by backup.js and puts it back. ROUTERO_BACKUP_PASSPHRASE is always needed.
 
      node herramientas/restore-backup.js FILE --try
-        Proves the file: starts its own empty PostgreSQL in a temporary folder (no network), restores there, compares every table,
+        Proves the file: starts its own empty PostgreSQL in a temporary folder, restores there, compares every table,
         function and permission with what the backup saw, and deletes it all. It takes no address, so it can't reach a real project.
 
      node herramientas/restore-backup.js FILE --into-project
@@ -13,6 +13,7 @@
         Steps before and after: docs/OPERATOR_MANUAL.md, "Backups". */
 const crypto = require("node:crypto"),
   fs = require("node:fs"),
+  net = require("node:net"),
   path = require("node:path");
 const L = require("./backup-lib.js");
 
@@ -24,7 +25,7 @@ function parseEntry(line) {
 
 function entries(dumpFile) {
   const lines = L.run(L.bin("pg_restore"), ["--list", dumpFile])
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => l && !l.startsWith(";"));
   return lines.map((l) => parseEntry(l) || L.fail("could not read this entry of the dump: " + l));
 }
@@ -55,7 +56,7 @@ function refuseIfUsed(conn) {
      union all select 'accounts' where exists (select 1 from auth.users)
      union all select 'Storage buckets' where exists (select 1 from storage.buckets);`
   ).trim();
-  if (used) L.fail("the target is not empty, nothing was changed. It has: " + used.split("\n").join(", "));
+  if (used) L.fail("the target is not empty, nothing was changed. It has: " + used.split(/\r?\n/).join(", "));
 }
 
 function restoreDatabase(conn, dir, manifest, all, work) {
@@ -80,7 +81,7 @@ function restoreDatabase(conn, dir, manifest, all, work) {
   const live = manifest.facts.filter((f) => f.kind === "realtime").map((f) => f.name.split(" "));
   fs.writeFileSync(after, live.map(([pub, table]) => `alter publication ${pub} add table only ${table};\n`).join(""));
   const files = [before, sqlFile, after].map((f) => "--file=" + f);
-  L.psql(conn, "", ["--single-transaction", "--output=/dev/null", ...files]);
+  L.psql(conn, "", ["--single-transaction", ...files]);
   const different = L.difference(manifest.facts, L.jsonLines(L.psql(conn, L.factsSql(manifest.tables))));
   if (different.length)
     L.fail(different.length + " things differ from the backup:\n  " + different.slice(0, 40).join("\n  "));
@@ -92,27 +93,42 @@ function readFile(dir, f, i) {
   return body;
 }
 
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer().on("error", reject);
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => resolve(String(port)));
+    });
+  });
+}
+
 /** A throwaway server that looks like a new Supabase project: its roles, its default permissions and its own two schemas. */
-function throwaway(dir, manifest, all, work, use) {
+async function throwaway(dir, manifest, all, work, use) {
   const data = path.join(work, "pg"),
+    pwfile = path.join(work, "pg.password"),
+    password = crypto.randomBytes(24).toString("hex"),
+    port = await freePort(),
     admin = {
-      PGHOST: work,
-      PGPORT: "5432",
+      PGHOST: "127.0.0.1",
+      PGPORT: port,
       PGUSER: "supabase_admin",
-      PGPASSWORD: "",
+      PGPASSWORD: password,
       PGDATABASE: "postgres",
       PGSSLMODE: "disable",
     };
-  L.run(L.bin("initdb"), ["-D", data, "-U", "supabase_admin", "-A", "trust", "-E", "UTF8", "--locale=C", "--no-sync"]);
-  const options = `-c listen_addresses='' -c unix_socket_directories='${work}' -c port=5432 -c fsync=off`;
-  L.run(L.bin("pg_ctl"), ["-D", data, "-w", "-l", path.join(work, "pg.log"), "-o", options, "start"], {
-    stdio: "ignore",
-  });
+  fs.writeFileSync(pwfile, password, { mode: 0o600 });
+  const auth = ["-A", "scram-sha-256", "--pwfile=" + pwfile];
+  L.run(L.bin("initdb"), ["-D", data, "-U", "supabase_admin", ...auth, "-E", "UTF8", "--locale=C", "--no-sync"]);
+  // Only this computer can connect, and only with the password made for this run.
+  const settings = ["listen_addresses = '127.0.0.1'", "unix_socket_directories = ''", "port = " + port, "fsync = off"];
+  fs.appendFileSync(path.join(data, "postgresql.conf"), "\n" + settings.join("\n") + "\n");
+  L.run(L.bin("pg_ctl"), ["-D", data, "-w", "-l", path.join(work, "pg.log"), "start"], { stdio: "ignore" });
   try {
     const roles = manifest.roles.filter((r) => r.name !== "supabase_admin" && r.name !== "postgres");
     L.psql(
       admin,
-      `create role postgres login createrole createdb bypassrls;
+      `create role postgres login password '${password}' createrole createdb bypassrls;
        ${roles.map((r) => `create role "${r.name}" ${r.bypassrls ? "bypassrls" : ""};`).join("\n")}
        ${roles.map((r) => `grant "${r.name}" to postgres;`).join("\n")}
        grant set on parameter session_replication_role to postgres;
@@ -159,10 +175,10 @@ L.main(async () => {
     L.fail("PostgreSQL does not start as root: use another user");
   await L.withTempDir(async (work) => {
     const dir = path.join(work, "backup"),
-      manifest = L.unpack(path.resolve(file), dir, passphrase, work),
+      manifest = await L.unpack(path.resolve(file), passphrase, work),
       all = entries(path.join(dir, "database.dump"));
     if (mode === "--try") {
-      throwaway(dir, manifest, all, work, (conn) => restoreDatabase(conn, dir, manifest, all, work));
+      await throwaway(dir, manifest, all, work, (conn) => restoreDatabase(conn, dir, manifest, all, work));
       manifest.files.forEach((f, i) => readFile(dir, f, i));
       console.log(
         `✓ the backup of ${manifest.taken} restores: ${manifest.facts.length} checks equal, ${manifest.files.length} files intact`

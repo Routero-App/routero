@@ -145,10 +145,7 @@ async function throwaway(dir, manifest, all, work, use) {
         (L.PLATFORM_SCHEMAS.includes(e.schema) || /^(SCHEMA )?(auth|storage)$/.test(e.name)) &&
         !["TABLE DATA", "SEQUENCE SET", "DEFAULT ACL"].includes(e.type)
     );
-    L.psql(admin, "", [
-      "--output=/dev/null",
-      "--file=" + toSql(path.join(dir, "database.dump"), platform, work, "platform"),
-    ]);
+    L.psql(admin, "", ["--file=" + toSql(path.join(dir, "database.dump"), platform, work, "platform")]);
     use(Object.assign({}, admin, { PGUSER: "postgres" }));
   } finally {
     L.run(L.bin("pg_ctl"), ["-D", data, "-w", "-m", "immediate", "stop"], { stdio: "ignore" });

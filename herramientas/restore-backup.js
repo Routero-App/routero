@@ -148,7 +148,7 @@ async function throwaway(dir, manifest, all, work, use) {
     L.psql(admin, "", ["--file=" + toSql(path.join(dir, "database.dump"), platform, work, "platform")]);
     use(Object.assign({}, admin, { PGUSER: "postgres" }));
   } finally {
-    L.run(L.bin("pg_ctl"), ["-D", data, "-w", "-m", "immediate", "stop"], { stdio: "ignore" });
+    L.run(L.bin("pg_ctl"), ["-D", data, "-w", "-m", "fast", "stop"], { stdio: "ignore" });
   }
 }
 

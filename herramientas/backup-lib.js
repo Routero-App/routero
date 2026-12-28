@@ -217,9 +217,12 @@ function difference(before, after) {
 
 function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "routero-backup-")); // mkdtemp makes it readable only by this user
-  return Promise.resolve()
-    .then(() => fn(dir))
-    .finally(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  return (
+    Promise.resolve()
+      .then(() => fn(dir))
+      // The promise version: only it honours the retries, and Windows keeps a stopped server's folder busy for a moment.
+      .finally(() => fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }))
+  );
 }
 
 /* The encrypted file: MAGIC, 16 bytes of salt, 12 of nonce, the compressed tar with AES-256-GCM, 16 of tag. The tag proves, before anything is

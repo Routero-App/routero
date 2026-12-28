@@ -191,7 +191,9 @@ function windowsDaily(folder, env) {
 `
   );
   return new Promise((resolve) => {
-    const p = cp.spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", test]);
+    // PowerShell 7, which starts this on GitHub, leaves a module path that breaks Windows PowerShell. Matias's double-click has none.
+    const { PSModulePath: _, ...clean } = process.env;
+    const p = cp.spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", test], { env: clean });
     let out = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));

@@ -480,6 +480,13 @@ iPad is on 27.0.2, older than 27.2 (Oct 26), so it did not change after Nov 14. 
 a printer language (`lenguaje`: automatic, StarPRNT, ESC/POS), sent to PassPRNT as `settings`. It is a trial, not a known fix. The
 WSP-i350 is not in the list of printers Star publishes for PassPRNT, and Woosim, its maker, has not answered the emails of Nov 23 and 27.
 
+## Direct Bluetooth printing (Dec 27 2026)
+
+Matias wants receipts to print from Routero itself. Done for the **Android app**, on `test`: Settings → Printer → "Straight from Routero"
+(`js/12-direct-printing.js`, `native-app/assets/android/ReceiptPrinterPlugin.java`; details in `app/native-app/STORES.md` §2). It uses the
+commands Woosim and Star publish, so it doesn't wait for Woosim's answer. **Nobody has printed with it yet**; to try: ESC/POS (automatic)
+first, then StarPRNT. On iPad it waits for the Apple Developer account, on hold; the iPad keeps Star PassPRNT.
+
 ## Waiting for a signal (not done before it)
 
 | Prompt                    | Signal that triggers it                                                                                           |

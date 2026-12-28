@@ -44,7 +44,7 @@ delivery are the second step (Distribution). Between two similar jobs, the one t
 3. **Team.** The owner invites by email with a profile; the invitation is accepted with the confirmed email
    (`20261205000800_routero_invitacion_por_correo.sql`). Editable profiles with permissions from the catalog (`06-permissions.js`).
 4. **Sale.** Point of sale (`21-pos.js`): customer → presentations → quantities → price (list, special per customer or changed with
-   permission) → confirm → ticket number from the server → thermal receipt (`receipt.js`, Star PassPRNT or the system printer).
+   permission) → confirm → ticket number from the server → thermal receipt (`receipt.js`, Star PassPRNT, the system printer or, in the Android app, straight to the Bluetooth printer).
    Quotes, editing and voiding with a reason (`22-sales.js`).
 5. **Delivery.** Dispatch builds the day's route per truck and driver, with ordered stops (`26-deliveries.js`); the driver sees
    their route, marks it delivered or an issue, takes a photo and gets a signature (`11-common.js` `firma()`).

@@ -8,9 +8,10 @@
      (Printer.printWebView → UIPrintInteractionController on iOS / PrintManager on Android). If that call fails the
      plugin's printHtml() gets a standalone copy of the receipt. Without the plugin it falls back to window.print().
    Per-person preference "impresion" (LP.prefs: saved in Supabase for the signed-in person, so it follows them to any device;
-   in this tab's sessionStorage without a session): { metodo: "passprnt" | "sistema", papel: "58" | "80" | "carta",
-   rollo: "3" | "4", lenguaje: "auto" | "starprnt" | "escpos" }. papel is the system printer's paper; rollo, the inches of the
-   Star printer's roll; lenguaje, the command language Star PassPRNT is told to use ("auto": PassPRNT decides).
+   in this tab's sessionStorage without a session): { metodo: "passprnt" | "sistema" | "directa", papel: "58" | "80" | "carta",
+   rollo: "3" | "4", lenguaje: "auto" | "starprnt" | "escpos", directa: { direccion, nombre } }. papel is the system printer's paper; rollo, the inches of the
+   Star printer's roll; lenguaje, the command language ("auto": PassPRNT decides); directa, the Bluetooth printer chosen for
+   js/12-direct-printing.js. "directa" only counts on a device that can do it: elsewhere the same person prints with PassPRNT.
    With nothing saved, the method follows the old company setting (config.impresion.metodo: "navegador" means system
    printing), so the default is the current behaviour. See native-app/STORES.md ("System printing").
    ===================================================================== */
@@ -19,7 +20,7 @@ var LP = (window.LP = window.LP || {});
 LP.systemPrinting = (function () {
   "use strict";
   var KEY = "impresion";
-  var METHODS = ["passprnt", "sistema"];
+  var METHODS = ["passprnt", "sistema", "directa"];
   var ROLLS = ["3", "4"];
   var LANGUAGES = ["auto", "starprnt", "escpos"];
   var ID_CONT = "lp-impresion-sistema",
@@ -35,8 +36,9 @@ LP.systemPrinting = (function () {
   function preferences(cfg) {
     var g = readSaved();
     var legacy = cfg && cfg.impresion && cfg.impresion.metodo === "navegador" ? "sistema" : "passprnt";
+    var chosen = METHODS.indexOf(g.metodo) >= 0 ? g.metodo : legacy;
     return {
-      metodo: METHODS.indexOf(g.metodo) >= 0 ? g.metodo : legacy,
+      metodo: chosen === "directa" && !LP.directPrinting.disponible() ? "passprnt" : chosen,
       papel: LP.recibo.papelSistemaValido(g.papel),
       rollo: ROLLS.indexOf(g.rollo) >= 0 ? g.rollo : cfg && cfg.impresion && cfg.impresion.papel === "4" ? "4" : "3",
       lenguaje: LANGUAGES.indexOf(g.lenguaje) >= 0 ? g.lenguaje : "auto",
@@ -56,6 +58,16 @@ LP.systemPrinting = (function () {
     return preferences(cfg).lenguaje;
   }
 
+  /** The Bluetooth printer chosen for direct printing: { direccion, nombre }, empty when none. */
+  function directPrinter() {
+    var d = readSaved().directa || {};
+    return { direccion: String(d.direccion || ""), nombre: String(d.nombre || "") };
+  }
+  /** Direct printing was chosen on another device and this one can't do it. */
+  function directElsewhere() {
+    return readSaved().metodo === "directa" && !LP.directPrinting.disponible();
+  }
+
   /** Saves the person's preference (LP.prefs). Returns what was stored. */
   function save(p) {
     p = p || {};
@@ -64,6 +76,7 @@ LP.systemPrinting = (function () {
     if (p.papel !== undefined) g.papel = LP.recibo.papelSistemaValido(p.papel);
     if (ROLLS.indexOf(p.rollo) >= 0) g.rollo = p.rollo;
     if (LANGUAGES.indexOf(p.lenguaje) >= 0) g.lenguaje = p.lenguaje;
+    if (p.directa) g.directa = { direccion: p.directa.direccion, nombre: p.directa.nombre };
     if (LP.prefs) LP.prefs.guardar(KEY, g).catch(function () {});
     return g;
   }
@@ -209,6 +222,8 @@ LP.systemPrinting = (function () {
     papel: paper,
     rollo: roll,
     lenguaje: language,
+    impresoraDirecta: directPrinter,
+    directaEnOtro: directElsewhere,
     guardar: save,
     nativePlugin: nativePlugin,
     imprimir: print,

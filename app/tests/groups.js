@@ -194,7 +194,7 @@ module.exports = [
     nombre: "nativa",
     tipo: "navegador",
     cmd: P + "e2e_native.mts",
-    cubre: "Store apps (fake Capacitor): CAPTCHA in our website's frame, share a receipt, vibration",
+    cubre: "Store apps (fake Capacitor): CAPTCHA in our website's frame, share a receipt, vibration, direct printing",
   },
   {
     nombre: "plantillas",

@@ -212,6 +212,8 @@ For system printing, pick the paper size: 58 mm, 80 mm or Letter. The company lo
 2. Install Star PassPRNT from the App Store or Google Play.
 3. In Routero, choose Star PassPRNT as the print method and print a test receipt.
 
+**On an Android phone with the Routero app** you can print without Star PassPRNT. Pair the printer in the phone's Bluetooth settings, then in Settings → Printer choose **Straight from Routero, by Bluetooth**, pick your printer and print a test. It works with the Woosim WSP-i350 and the Star SM-T printers. If nothing prints, change the printer language in Advanced options.
+
 Most portable Bluetooth receipt printers do not support AirPrint, so they will not show up under System printer. Keep those on Star PassPRNT.
 
 **If the printer connects but nothing prints:** in **Settings → Printer → Advanced options**, set **Printer language** to StarPRNT and tap **Print test**. If no paper comes out, try ESC/POS. The test page says which one it used. If neither prints, set it back to Automatic.

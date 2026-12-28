@@ -23,7 +23,7 @@ LP.impresion = (function () {
     if (paper) c.impresion.papel = String(paper);
     return c;
   }
-  /** Print method of this device: "passprnt" | "sistema" (js/12-system-printing.js). */
+  /** Print method of this device: "passprnt" | "sistema" | "directa" (js/12-system-printing.js). */
   function deviceMethod() {
     return LP.systemPrinting
       ? LP.systemPrinting.metodo(D.config())
@@ -226,6 +226,10 @@ LP.impresion = (function () {
       systemPrint(x);
       return;
     }
+    if (method === "directa") {
+      directPrint(x);
+      return;
+    }
     // Inside an iframe with no access to the top window, Star PassPRNT can't open
     // (and the attempt leaves the frame blocked in some browsers): the browser is offered instead.
     if (method === "passprnt" && inIsolatedFrame()) {
@@ -266,6 +270,24 @@ LP.impresion = (function () {
           tipo: "info",
         });
     });
+  }
+
+  /** Straight to the Bluetooth printer (js/12-direct-printing.js). */
+  function directPrint(x) {
+    ui.toast(LP.t("dir.enviando"), { tipo: "info", grupo: "impresion" });
+    LP.directPrinting
+      .imprimir(x.lineas, {
+        puntos: pointsOf(x.cfg),
+        cols: colsOf(x.cfg),
+        copias: x.cfg.impresion.copias || 1,
+        lenguaje: x.cfg.impresion.lenguaje,
+        direccion: LP.systemPrinting.impresoraDirecta().direccion,
+      })
+      .then(function (r) {
+        if (!r.ok) ui.toast(r.error, { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
+        else if (r.confirmado) ui.toast(LP.t("imp.o"), { grupo: "impresion" });
+        else ui.toast(LP.t("dir.sinRespuesta"), { tipo: "aviso", ms: 9000, grupo: "impresion" });
+      });
   }
 
   /** Is it running inside an iframe whose top window can't be touched? */
@@ -397,7 +419,9 @@ LP.impresion = (function () {
           ? "Star PassPRNT"
           : x.cfg.impresion.metodo === "sistema"
             ? LP.t("imps.metodo")
-            : LP.t("imp.n"));
+            : x.cfg.impresion.metodo === "directa"
+              ? LP.t("dir.metodo")
+              : LP.t("imp.n"));
       cont.setAttribute("data-cols", cols);
     }
     ui.al(m.el, "click", "[data-papel]", function (b) {

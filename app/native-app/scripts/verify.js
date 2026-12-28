@@ -173,10 +173,16 @@ function verificar(op) {
       const settings = rel("android/capacitor.settings.gradle");
       if (fs.existsSync(settings) && !fs.readFileSync(settings, "utf8").includes(":capgo-capacitor-printer"))
         bad("android/capacitor.settings.gradle: the printer plugin is not linked (npx cap sync android)");
-      if (/BLUETOOTH_(CONNECT|SCAN)|android\.permission\.BLUETOOTH\b/.test(t))
-        bad(
-          "AndroidManifest: Bluetooth permissions are declared but the app does not use Bluetooth (STORES.md, sec. 7)"
-        );
+      if (!t.includes('"android.permission.BLUETOOTH_CONNECT"'))
+        bad("AndroidManifest: missing BLUETOOTH_CONNECT, direct printing needs it (node scripts/prepare-native.js)");
+      if (/BLUETOOTH_SCAN|ACCESS_(FINE|COARSE)_LOCATION/.test(t))
+        bad("AndroidManifest: the app never searches for devices: no BLUETOOTH_SCAN or location (STORES.md, sec. 7)");
+      const src = rel("android/app/src/main/java", ...id.appId.split("."));
+      if (
+        !fs.existsSync(path.join(src, "ReceiptPrinterPlugin.java")) ||
+        !fs.readFileSync(path.join(src, "MainActivity.java"), "utf8").includes("registerPlugin(ReceiptPrinterPlugin")
+      )
+        bad("android: the receipt printer plugin is not in the app (node scripts/prepare-native.js)");
       const vg = path.join(APP, "android", "variables.gradle");
       if (fs.existsSync(vg)) {
         const v = fs.readFileSync(vg, "utf8");
@@ -206,7 +212,7 @@ function verificar(op) {
       });
       if (!t.includes("<string>" + id.appId + "</string>")) bad("Info.plist: el esquema de URL no es " + id.appId);
       if (/NSBluetooth(Always|Peripheral)UsageDescription/.test(t))
-        bad("Info.plist: Bluetooth usage text is declared but the app does not use Bluetooth (STORES.md, sec. 7)");
+        bad("Info.plist: Bluetooth usage text is declared but the iOS app does not use Bluetooth (STORES.md, sec. 7)");
       const project = fs.readFileSync(rel("ios/App/App.xcodeproj/project.pbxproj"), "utf8");
       if (
         !fs.existsSync(rel("ios/App/App/PrivacyInfo.xcprivacy")) ||

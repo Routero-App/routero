@@ -27,6 +27,7 @@ export const SCRIPTS: readonly string[] = [
   "js/10-guide.js",
   "js/12-printing.js",
   "js/12-system-printing.js",
+  "js/12-direct-printing.js",
   "js/13-list.js",
   "js/20-home.js",
   "js/21-pos.js",

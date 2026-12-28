@@ -6,9 +6,11 @@
     1) sign-in with CAPTCHA: Turnstile runs in our website's page inside a frame, never in the app itself; each request carries a new
        token; a page that isn't the app gets no token
     2) the two vibrations; "Share" sends the receipt as a PNG to the phone's share sheet
-    3) closing and opening the app keeps the person signed in; signing out erases the session and the shared receipt, even offline
+    3) Settings → Printer: choose the paired Bluetooth printer; the test page reaches it as the same dots as the preview's picture,
+       and each answer of the printer shows its message (the printer is fake)
+    4) closing and opening the app keeps the person signed in; signing out erases the session and the shared receipt, even offline
 
-  NOT covered: the real iPhone (capacitor://localhost) and the real Turnstile.   Usage: node tests/e2e_native.mts
+  NOT covered: the real iPhone (capacitor://localhost), the real Turnstile and a real printer.   Usage: node tests/e2e_native.mts
 */
 import path from "node:path";
 import fs from "node:fs";
@@ -22,6 +24,7 @@ import { fileOf, typeOf } from "./helper_server.mts";
 
 declare const LP: any; // page global of the app
 
+const CAP = path.join(APP, "tests", "screenshots");
 const SITEKEY = "1x00000000000000000000AA"; // Cloudflare's public test key
 const APP_URL = "https://localhost/";
 const WEB = "https://app.routerodispatch.com";
@@ -38,6 +41,11 @@ if (location.origin === "https://localhost") window.Capacitor = {
                notification: function (o) { __fono.push(["notification", o.type]); return Promise.resolve(); } },
     Filesystem: { rmdir: function (o) { __fono.push(["rmdir", o.path]); return Promise.reject(new Error("Folder does not exist")); },
                   writeFile: function (o) { __fono.push(["writeFile", o]); return Promise.resolve({ uri: "file:///cache/" + o.path }); } },
+    ReceiptPrinter: {
+      list: function () { return window.__sinPermiso ? Promise.reject({ code: "PERMISSION" }) : Promise.resolve({ printers: [
+        { name: "Car", address: "AA:AA:AA:AA:AA:AA", printer: false }, { name: "WSP-i350", address: "00:11:22:33:44:55", printer: true } ] }); },
+      print: function (o) { __fono.push(["print", o]); return Promise.resolve(window.__respuesta); },
+      openSettings: function () { __fono.push(["bluetooth"]); return Promise.resolve(); } },
     Share: { share: function (o) { __fono.push(["share", o]); return Promise.reject(new Error("Share canceled")); } },
   },
 };`;
@@ -220,7 +228,60 @@ export async function main(): Promise<void> {
     ]);
     console.log("  ✓ vibration: a light one for a tap, the success one for something saved");
 
-    // ---- 3) stay signed in ----
+    // ---- 3) straight to the Bluetooth printer ----
+    await pg.keyboard.press("Escape");
+    await pg.evaluate(() => {
+      (window as any).__sinPermiso = true;
+      location.hash = "#/config/impresora";
+    });
+    const direct = pg.locator("#sec-impresora input[name=ci-metodo][value=directa]");
+    await expect(pg.locator("#ci-directa")).toBeHidden();
+    await direct.check();
+    await expect(pg.locator("#ci-directa-aviso")).toContainText("permiso");
+    await pg.evaluate(() => ((window as any).__sinPermiso = false));
+    await pg.click('[data-a="bt-lista"]');
+    await expect(pg.locator("#ci-directa-cual option")).toHaveText(["Elija una impresora…", "WSP-i350", "Car"]);
+    await pg.click('#sec-impresora [data-a="prueba"]');
+    await expect(pg.locator("#toasts")).toContainText("Primero elija su impresora");
+    await pg.selectOption("#ci-directa-cual", { label: "WSP-i350" });
+    await pg.locator("#sec-impresora").screenshot({ path: path.join(CAP, "impresora-directa.png") });
+    await pg.click('#sec-impresora [data-a="prueba"]');
+    await expect(pg.locator("#vp-info")).toContainText("Routero (Bluetooth)");
+    const answers: [object, string][] = [
+      [{ sent: true, before: 0x30, after: 0x30 }, "Impreso"],
+      [{ sent: true, before: -1, after: -1 }, "no lo confirmó"],
+      [{ sent: false, before: 0x31, after: -1 }, "no tiene papel"],
+    ];
+    for (const [answer, message] of answers) {
+      await pg.evaluate((a) => ((window as any).__respuesta = a), answer);
+      await pg.click("#vp-imprimir");
+      await expect(pg.locator("#toasts")).toContainText(message);
+    }
+    const job = await pg.evaluate(() => (window as any).__fono.find((x: any) => x[0] === "print")[1]);
+    assert.equal(job.address, "00:11:22:33:44:55");
+    const bytes = Buffer.from(job.data, "base64");
+    const rows = await pg.evaluate(async () => {
+      const x = LP.impresion.preparar({ tipo: "prueba" });
+      return (await LP.recibo.aLienzo(x.lineas, { puntos: 576, cols: x.cfg.impresion.columnas["3"] })).height;
+    });
+    const feeds = Math.ceil(rows / 24);
+    let bands = 0;
+    for (let i = 5; i < bytes.length - 3;) {
+      if (bytes[i] === 0x0a) {
+        i++;
+        continue;
+      }
+      assert.deepEqual([...bytes.subarray(i, i + 5)], [0x1b, 0x2a, 33, 576 & 255, 576 >> 8]);
+      i += 5 + 576 * 3;
+      bands++;
+    }
+    assert.ok(bands > 10 && bands <= feeds, bands + " bands with ink of " + feeds);
+    if (process.env.ROUTERO_GUARDAR_TRABAJO) fs.writeFileSync(process.env.ROUTERO_GUARDAR_TRABAJO, bytes);
+    console.log(
+      "  ✓ direct printing: permission, choosing the printer, the test page as dots, and the printer's answers"
+    );
+
+    // ---- 4) stay signed in ----
     const erased = (p: typeof pg) => p.evaluate(() => (window as any).__fono.some((x: any) => x[0] === "rmdir"));
     const kept = await pg.evaluate(() => Object.keys(localStorage));
     assert.deepEqual(kept, ["routero-auth"], "only the session is saved on the phone");

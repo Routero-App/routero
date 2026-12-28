@@ -524,7 +524,7 @@ LP.i18n.registrar("es", "Español", {
   "imp.compartir": "Compartir",
   "imp.compartirError": "No se pudo compartir el recibo.",
   "imp.i": "Papel",
-  "imp.lenguaje": "Lenguaje de la impresora (Star PassPRNT)",
+  "imp.lenguaje": "Lenguaje de la impresora",
   "imp.lenguaje.auto": "Automático",
   "imp.lenguaje.starprnt": "StarPRNT",
   "imp.lenguaje.escpos": "ESC/POS",
@@ -2810,4 +2810,30 @@ LP.i18n.registrar("es", "Español", {
   "imx.filasMax": "El archivo CSV tiene demasiadas filas (máximo {n}).",
   "imx.colsMax": "El archivo CSV tiene demasiadas columnas (máximo {n}).",
   "cfg.respaldoMax": "El archivo de respaldo es demasiado grande (máximo {mb} MB).",
+  "dir.metodo": "Routero (Bluetooth)",
+  "dir.opcion": "Directo desde Routero, por Bluetooth (sin otra app)",
+  "dir.enOtro":
+    "En su teléfono Android usted imprime directo desde Routero. Este dispositivo no puede, así que usa Star PassPRNT.",
+  "dir.cual": "Impresora Bluetooth",
+  "dir.elija": "Elija una impresora…",
+  "dir.ayuda": "Solo aparecen las impresoras ya vinculadas con este teléfono. Para la Woosim WSP-i350 y las Star SM-T.",
+  "dir.ninguna":
+    "No hay impresoras vinculadas. Encienda la impresora, toque Ajustes de Bluetooth para vincularla y luego toque Actualizar.",
+  "dir.ajustes": "Ajustes de Bluetooth",
+  "dir.actualizar": "Actualizar",
+  "dir.elegir": "Primero elija su impresora en Ajustes → Impresora.",
+  "dir.enviando": "Imprimiendo…",
+  "dir.ocupada": "Todavía se está imprimiendo un recibo. Espere un momento.",
+  "dir.sinRespuesta":
+    "Enviado, pero la impresora no lo confirmó. Si no salió papel, cambie el lenguaje de la impresora en Ajustes → Impresora → Opciones avanzadas.",
+  "dir.papel": "La impresora no tiene papel.",
+  "dir.tapa": "La tapa de la impresora está abierta.",
+  "dir.apagado": "El Bluetooth de este teléfono está apagado. Enciéndalo e intente de nuevo.",
+  "dir.permiso":
+    "Routero necesita el permiso de dispositivos cercanos para usar la impresora. Actívelo en los ajustes del teléfono, en Aplicaciones → Routero.",
+  "dir.noEsta":
+    "Esa impresora ya no está vinculada con este teléfono. Vincúlela de nuevo y elíjala en Ajustes → Impresora.",
+  "dir.noConecta":
+    "No se pudo conectar con la impresora. Revise que esté encendida, cerca y sin conectar a otro dispositivo.",
+  "dir.cortado": "Se perdió la conexión con la impresora. Revise el papel antes de imprimir de nuevo.",
 });

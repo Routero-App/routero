@@ -69,6 +69,7 @@ var ORDEN = [
   "js/10-guide.js",
   "js/12-printing.js",
   "js/12-system-printing.js",
+  "js/12-direct-printing.js",
   "js/13-list.js",
   "js/20-home.js",
   "js/21-pos.js",
@@ -139,12 +140,12 @@ var list = readList();
 var all = [list.PREFERENCES_SCRIPT, list.ACCESSIBILITY_SCRIPT, list.SPLASH_SCRIPT].concat(list.SCRIPTS);
 var page = readIndex();
 
-check("the shell list has the 56 expected scripts, in the expected order", function () {
+check("the shell list has the 57 expected scripts, in the expected order", function () {
   igual(list.PREFERENCES_SCRIPT, EN_CABECERA_PREFS, "first head script:");
   igual(list.ACCESSIBILITY_SCRIPT, EN_CABECERA, "head script:");
   igual(list.SPLASH_SCRIPT, TRAS_SPLASH, "script del splash:");
   igual(Array.from(list.SCRIPTS), ORDEN, "orden de carga:");
-  igual(all.length, 56);
+  igual(all.length, 57);
 });
 
 check("no script is repeated", function () {

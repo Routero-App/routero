@@ -7,9 +7,9 @@
             release signing from the Codemagic variables (CM_KEYSTORE_PATH…), versionCode/versionName.
    iOS:     <appId>:// URL scheme, LSApplicationQueriesSchemes (starpassprnt), camera and photo permission texts,
             ITSAppUsesNonExemptEncryption=false, privacy manifest (assets/ios/PrivacyInfo.xcprivacy), version and build number.
-   Bluetooth: NO permission and no NSBluetoothAlwaysUsageDescription are declared, on purpose. The app doesn't talk to the printer: it opens the
-            Star PassPRNT app (starpassprnt:// scheme) and that app handles Bluetooth. If a Bluetooth plugin of our own is ever added,
-            NSBluetoothAlwaysUsageDescription (iOS) and BLUETOOTH_CONNECT/BLUETOOTH_SCAN with neverForLocation (Android 12+) must be added.
+   Bluetooth: Android prints receipts itself (assets/android/ReceiptPrinterPlugin.java, copied and registered here). It only connects to
+            printers already paired in the phone's settings, so it declares BLUETOOTH_CONNECT and never BLUETOOTH_SCAN or location.
+            iOS declares nothing: there Star PassPRNT (starpassprnt:// scheme) handles Bluetooth.
    Optional variables: ROUTERO_VERSION_NAME (defaults to package.json's) and ROUTERO_BUILD_NUMBER (defaults to 1). */
 "use strict";
 const fs = require("node:fs");
@@ -78,11 +78,36 @@ function android() {
         '            <action android:name="android.intent.action.VIEW" />\n' +
         '            <data android:scheme="starpassprnt" />\n' +
         "        </intent>\n" +
-        "    </queries>\n",
+        "    </queries>\n" +
+        read("assets/android/bluetooth-permissions.xml"),
       man
     );
     t = t.replace('android:allowBackup="true"', 'android:allowBackup="false"');
     write(man, t);
+  }
+
+  const src = "android/app/src/main/java/" + identity.appId.replace(/\./g, "/") + "/";
+  write(
+    src + "ReceiptPrinterPlugin.java",
+    read("assets/android/ReceiptPrinterPlugin.java").replace("__APP_ID__", identity.appId)
+  );
+  const activity = read(src + "MainActivity.java");
+  if (!activity.includes("ReceiptPrinterPlugin")) {
+    const EMPTY = "public class MainActivity extends BridgeActivity {}";
+    if (!activity.includes(EMPTY)) fails(src + "MainActivity.java: cambió la plantilla de Capacitor");
+    write(
+      src + "MainActivity.java",
+      activity.replace(
+        EMPTY,
+        "public class MainActivity extends BridgeActivity {\n" +
+          "    @Override\n" +
+          "    public void onCreate(android.os.Bundle savedInstanceState) {\n" +
+          "        registerPlugin(ReceiptPrinterPlugin.class);\n" +
+          "        super.onCreate(savedInstanceState);\n" +
+          "    }\n" +
+          "}"
+      )
+    );
   }
 
   let g = read(grd);

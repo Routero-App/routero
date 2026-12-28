@@ -735,6 +735,7 @@
     impresora: function (el, cfg) {
       var im = cfg.impresion;
       var pref = LP.systemPrinting.preferencias(cfg);
+      var direct = LP.directPrinting.disponible();
       dom.fill(el, [
         header(LP.t("imp.f"), LP.t("cfg.r")),
         dom(
@@ -747,7 +748,12 @@
             dom(
               "label",
               { class: "casilla" },
-              dom("input", { type: "radio", name: "ci-metodo", value: "passprnt", checked: pref.metodo !== "sistema" }),
+              dom("input", {
+                type: "radio",
+                name: "ci-metodo",
+                value: "passprnt",
+                checked: pref.metodo === "passprnt",
+              }),
               " " + LP.t("cfg.t")
             ),
             dom(
@@ -756,6 +762,19 @@
               dom("input", { type: "radio", name: "ci-metodo", value: "sistema", checked: pref.metodo === "sistema" }),
               " " + LP.t("imps.opcion")
             ),
+            direct &&
+              dom(
+                "label",
+                { class: "casilla" },
+                dom("input", {
+                  type: "radio",
+                  name: "ci-metodo",
+                  value: "directa",
+                  checked: pref.metodo === "directa",
+                }),
+                " " + LP.t("dir.opcion")
+              ),
+            LP.systemPrinting.directaEnOtro() && dom("span", { class: "sub" }, LP.t("dir.enOtro")),
             dom("span", { class: "sub" }, LP.t("imps.soloEste"))
           ),
           dom(
@@ -774,6 +793,20 @@
             )
           )
         ),
+        direct &&
+          dom(
+            "div",
+            { class: "campo mt" + (pref.metodo === "directa" ? "" : " oculto"), id: "ci-directa" },
+            dom("label", { for: "ci-directa-cual" }, LP.t("dir.cual")),
+            dom("select", { id: "ci-directa-cual" }),
+            dom("span", { class: "sub", id: "ci-directa-aviso", role: "status" }, LP.t("dir.ayuda")),
+            dom(
+              "div",
+              { class: "grupo-botones mt-s" },
+              dom("button", { type: "button", class: "btn", "data-a": "bt-ajustes" }, LP.t("dir.ajustes")),
+              dom("button", { type: "button", class: "btn", "data-a": "bt-lista" }, LP.t("dir.actualizar"))
+            )
+          ),
         dom(
           "div",
           { class: "campo mt" },
@@ -889,6 +922,45 @@
           x.classList.toggle("activo", x === b);
         });
       });
+      /** Fills the list of paired printers; the saved one stays in it even when the phone doesn't answer. */
+      function listPrinters() {
+        var select = el.querySelector("#ci-directa-cual"),
+          notice = el.querySelector("#ci-directa-aviso");
+        var saved = LP.systemPrinting.impresoraDirecta(),
+          current = select.value || saved.direccion;
+        function show(list) {
+          var options = list.map(function (p) {
+            return { v: p.address, t: p.name };
+          });
+          if (
+            saved.direccion &&
+            !list.some(function (p) {
+              return p.address === saved.direccion;
+            })
+          )
+            options.unshift({ v: saved.direccion, t: saved.nombre });
+          dom.fill(select, ui.opciones([{ v: "", t: LP.t("dir.elija") }].concat(options), current));
+        }
+        show([]);
+        LP.directPrinting.impresoras().then(
+          function (list) {
+            show(list);
+            notice.textContent = LP.t(list.length ? "dir.ayuda" : "dir.ninguna");
+          },
+          function (e) {
+            notice.textContent = e.message;
+          }
+        );
+      }
+      if (direct) {
+        el.querySelectorAll("[name=ci-metodo]").forEach(function (r) {
+          r.addEventListener("change", function () {
+            el.querySelector("#ci-directa").classList.toggle("oculto", r.value !== "directa");
+            if (r.value === "directa") listPrinters();
+          });
+        });
+        if (pref.metodo === "directa") listPrinters();
+      }
       function read() {
         var c = D.config(),
           i = c.impresion;
@@ -907,10 +979,21 @@
           ui.toast(LP.t("cfg.1b"), { tipo: "aviso" });
           return null;
         }
+        var method = el.querySelector('input[name="ci-metodo"]:checked').value,
+          printer = el.querySelector("#ci-directa-cual");
+        if (method === "directa" && !printer.value) {
+          ui.toast(LP.t("dir.elegir"), { tipo: "aviso" });
+          return null;
+        }
         i.columnas = { 3: c3, 4: c4 };
         i.puntos = { 3: p3, 4: p4 };
         LP.systemPrinting.guardar({
-          metodo: el.querySelector('input[name="ci-metodo"]:checked').value,
+          // saving here must not undo the direct printing chosen on the person's Android phone
+          metodo: LP.systemPrinting.directaEnOtro() && method === "passprnt" ? undefined : method,
+          directa:
+            method === "directa"
+              ? { direccion: printer.value, nombre: printer.options[printer.selectedIndex].text }
+              : undefined,
           papel: sysPaper,
           rollo: paper,
           lenguaje: el.querySelector("#ci-lenguaje").value,
@@ -929,6 +1012,8 @@
             LP.impresion.vistaPrevia({ tipo: "prueba" }, { titulo: LP.t("imp.8") });
           }
         } else if (a === "guia") passPRNTGuide();
+        else if (a === "bt-ajustes") LP.directPrinting.abrirAjustes();
+        else if (a === "bt-lista") listPrinters();
       });
     },
 

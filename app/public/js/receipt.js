@@ -111,7 +111,7 @@
   /**
    * config.impresion. papel: "3" or "4" (inches; any other value counts as "3"). puntos and columnas go per paper ("3", "4").
    * lenguaje: a key of PRINTER_LANGUAGES (otherwise PassPRNT decides).
-   * metodo: "passprnt", "navegador" or "sistema". papelSistema ("58", "80", "carta") is only set by configSistema().
+   * metodo: "passprnt", "navegador", "sistema" or "directa" (js/12-direct-printing.js). papelSistema ("58", "80", "carta") is only set by configSistema().
    * @typedef {{
    *   metodo?: string,
    *   papel?: Texto,
@@ -278,7 +278,7 @@
   /**
    * Options of html(), altoPx(), vistaPrevia() and ajustarAncho(); opcionesHtml() normalizes them. puntos: 120–2000
    * (otherwise 576). cols: minimum 8 (otherwise 42, or 60 with 800 dots or more). papelMm: roll width. id: only
-   * ajustarAncho().
+   * ajustarAncho(). tramado: only aLienzo().
    * @typedef {{
    *   puntos?: Numero,
    *   cols?: Numero,
@@ -286,7 +286,8 @@
    *   papelMm?: Numero,
    *   titulo?: string,
    *   sinScript?: boolean,
-   *   id?: string
+   *   id?: string,
+   *   tramado?: boolean
    * }} OpcionesHtml
    */
   /**
@@ -1463,12 +1464,19 @@
     add(
       par(
         LP.t("rec.u"),
-        method === "sistema" ? LP.t("imps.metodo") : method === "navegador" ? LP.t("imp.n") : "Star PassPRNT",
+        method === "sistema"
+          ? LP.t("imps.metodo")
+          : method === "navegador"
+            ? LP.t("imp.n")
+            : method === "directa"
+              ? LP.t("dir.metodo")
+              : "Star PassPRNT",
         cols
       )
     );
     var language = (cfg.impresion && cfg.impresion.lenguaje) || "auto";
-    if (method === "passprnt") add(par(LP.t("rec.lenguaje"), LP.t("imp.lenguaje." + language), cols));
+    if (method === "passprnt" || method === "directa")
+      add(par(LP.t("rec.lenguaje"), LP.t("imp.lenguaje." + language), cols));
     add(E(1));
     add(T(LP.t("rec.1e")));
     add(T(tens));
@@ -1921,7 +1929,37 @@
   }
 
   /**
-   * The receipt drawn on a canvas, to share it as a picture. Same rows and measures as the preview.
+   * Turns the greys and colors of a picture into black dots (Floyd-Steinberg): a light logo would vanish on thermal paper.
+   * @param {CanvasRenderingContext2D} cx
+   * @param {number} x
+   * @param {number} y
+   * @param {number} w
+   * @param {number} h
+   */
+  function dither(cx, x, y, w, h) {
+    var image = cx.getImageData(x, y, w, h),
+      px = image.data,
+      grey = new Float32Array(w * h);
+    for (var i = 0; i < grey.length; i++) grey[i] = px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114;
+    for (var r = 0; r < h; r++)
+      for (var c = 0; c < w; c++) {
+        var k = r * w + c,
+          dot = grey[k] < 128 ? 0 : 255,
+          rest = (grey[k] - dot) / 16;
+        px[k * 4] = px[k * 4 + 1] = px[k * 4 + 2] = dot;
+        if (c + 1 < w) grey[k + 1] += rest * 7;
+        if (r + 1 < h) {
+          if (c > 0) grey[k + w - 1] += rest * 3;
+          grey[k + w] += rest * 5;
+          if (c + 1 < w) grey[k + w + 1] += rest;
+        }
+      }
+    cx.putImageData(image, x, y);
+  }
+
+  /**
+   * The receipt drawn on a canvas, to share it as a picture or send it to the printer (tramado: pictures in black dots only).
+   * Same rows and measures as the preview.
    * @param {Lineas} lineas
    * @param {OpcionesHtml|null} [options]
    * @returns {Promise<HTMLCanvasElement>}
@@ -1968,6 +2006,7 @@
             var w = im.naturalWidth * scale,
               hi = im.naturalHeight * scale;
             cx.drawImage(im, (m.puntos - w) / 2, y + (r.altoPx - hi) / 2, w, hi);
+            if (options && options.tramado) dither(cx, 0, Math.floor(y), m.puntos, Math.ceil(r.altoPx));
           }
           y += r.altoPx;
           return;

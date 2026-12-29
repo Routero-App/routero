@@ -56,6 +56,7 @@ This file is the **single source of rules** for people and agents. `CLAUDE.md` o
 | [`docs/DATABASE.md`](docs/DATABASE.md)           | Tables, relations, sensitive fields, access rules, client/server mismatches           |
 | [`docs/SECURITY.md`](docs/SECURITY.md)           | Sign-in, roles and permissions, where secrets live (by name), rules, known gaps       |
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Tokens, shared UI pieces, accessibility, design debt                                  |
+| [`docs/BRAND.md`](docs/BRAND.md)                 | Logo, color roles, type and voice for the site, the app, the posts and the videos     |
 | [`docs/CODE_STYLE.md`](docs/CODE_STYLE.md)       | Conventions: format, language, module shape, errors, migrations, commits              |
 | [`docs/TESTING.md`](docs/TESTING.md)             | Testing: suites, how to run them, the flows that must never break                     |
 | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)   | Day-to-day setup and workflow                                                         |

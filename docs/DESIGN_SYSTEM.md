@@ -3,6 +3,7 @@
 What the interface really uses, taken from the styles. There are **two separate systems**: the app (`app/public/css/`) and the
 sales website (`venta/public/css/sitio.css`). They share only the fonts and the icons in `app/public/iconos/`. The Dec 17
 micro-interactions are in section 6.
+Logo, color roles, type and voice for every place, videos included: [`BRAND.md`](BRAND.md).
 
 CSS tokens, classes and ids are still Spanish (`--acento`, `.btn-primario`, `.pestanas`…): the runtime builds class names
 dynamically and the tests select by them, so they were kept when the code was translated to English (see

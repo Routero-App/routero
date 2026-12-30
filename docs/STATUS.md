@@ -475,8 +475,8 @@ chose, by card: one palette, the cleaned-up logo, the word on wheels and the hal
 | 2   | Angles and music               | Proposed in skill | The handwritten style and its videos already existed (sixth batch); framing, music and license rules did not |
 | 3   | Engine chosen by kind of piece | Measured          | Same 3 s scene in five engines; table below                                                                  |
 | 4   | Limits of vertical video       | Proposed in skill | The skill still had the wrong safe area: the fifth batch's correction was never saved                        |
-| 5   | Animated logo                  | Chosen            | The two o's of the name are wheels. In production, outside the repository                                    |
-| 6   | Visual metaphor                | Chosen            | The half-paid wheel. In production, outside the repository                                                   |
+| 5   | Animated logo                  | Done              | The two o's of the name are wheels. The files are outside the repository                                     |
+| 6   | Visual metaphor                | Done              | The half-paid wheel. The files are outside the repository                                                    |
 
 Engines, one scene of 3 s (90 frames, 1080x1920, 4 cores), rendered again after changing one name and one time in a shared file:
 Remotion 9 s, canvas in a browser 3 s, Three.js 8 s, Python 11 s, Blender about 32 s per frame (some 48 minutes, estimated from two frames).

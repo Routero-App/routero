@@ -466,23 +466,25 @@ Kept on purpose: the two palettes, no JavaScript, no component library, the road
 
 ## Seventh batch (Dec 29 2026, six ideas in a chain)
 
-Order: identity, video rules, concepts, and animation only after Matias chooses. Identity rules: [`BRAND.md`](BRAND.md). No screen, style or
-image in the code has changed.
+Order: identity, video rules, concepts, and animation only after Matias chooses. Identity rules: [`BRAND.md`](BRAND.md). On Dec 29 he
+chose, by card: one palette, the cleaned-up logo, the word on wheels and the half-paid wheel. Palette and logo are on `test`, not on `prod`.
 
 | #   | Idea                           | Verdict           | Reason in one line                                                                                           |
 | --- | ------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| 1   | Identity as a system           | Proposed          | The website's palette is not the one of the app, the logo, the posts and the videos                          |
+| 1   | Identity as a system           | Done on `test`    | Website, icons, sign-in, start-up screen and store graphics share one palette and one logo                   |
 | 2   | Angles and music               | Proposed in skill | The handwritten style and its videos already existed (sixth batch); framing, music and license rules did not |
 | 3   | Engine chosen by kind of piece | Measured          | Same 3 s scene in five engines; table below                                                                  |
 | 4   | Limits of vertical video       | Proposed in skill | The skill still had the wrong safe area: the fifth batch's correction was never saved                        |
-| 5   | Animated logo                  | Five concepts     | Recommended: the two o's of the name are wheels. Not animated                                                |
-| 6   | Visual metaphor                | Three concepts    | Recommended: the half-paid wheel. Not animated                                                               |
+| 5   | Animated logo                  | Chosen            | The two o's of the name are wheels. In production, outside the repository                                    |
+| 6   | Visual metaphor                | Chosen            | The half-paid wheel. In production, outside the repository                                                   |
 
 Engines, one scene of 3 s (90 frames, 1080x1920, 4 cores), rendered again after changing one name and one time in a shared file:
 Remotion 9 s, canvas in a browser 3 s, Three.js 8 s, Python 11 s, Blender about 32 s per frame (some 48 minutes, estimated from two frames).
 
-**Waiting on Matias:** one palette or two; the cleaned-up logo; the logo concept; the metaphor. After a yes: apply `BRAND.md` to `test`
-(contradictions table), then animate.
+**Good to know:** the installed app and its icon change only with the next APK, and phones that saved Routero to the home screen may keep the
+old icon until it is added again. Checked: 41 pages at 1280 and 390 px, no text under the contrast minimum and nothing wider than the screen.
+
+**Waiting on Matias:** his word to publish to `prod`.
 
 ## Receipt printer review (Dec 27 2026)
 

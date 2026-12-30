@@ -15,25 +15,23 @@ const APP = path.join(__dirname, "..");
 const SVG = path.join(APP, "..", "public", "iconos", "routero.svg");
 const OUT = path.join(APP, "assets");
 const font = fs.readFileSync(SVG, "utf8");
-const LIGHT_BACKGROUND = "#F7FCF9",
-  DARK_BACKGROUND = "#12263F"; // light: middle tone of the logo gradient · dark: the manifest's theme_color
+const LIGHT_BACKGROUND = "#FFFFFF",
+  DARK_BACKGROUND = "#12263F"; // light: the logo tile · dark: the manifest's theme_color
 
-const square = (s) => s.replace('rx="140"', 'rx="0"');
+const square = (s) => s.replace('rx="150"', 'rx="0"');
 // Only the drawing (without the background), shrunk toward the center so it fits the safe zone of the Android adaptive icon (66 %)
 function soloArte(s, scale) {
   const withoutBackground = s.replace(/<rect id="r-bg"[^>]*\/>/, "");
   return withoutBackground
     .replace(
-      '<g id="r-arte" transform="translate(-10,0)">',
-      '<g transform="translate(360 360) scale(' +
-        scale +
-        ') translate(-360 -360)"><g id="r-arte" transform="translate(-10,0)">'
+      '<g id="r-arte" ',
+      '<g transform="translate(360 360) scale(' + scale + ') translate(-360 -360)"><g id="r-arte" '
     )
     .replace("<!--/ARTE-->", "</g><!--/ARTE-->");
 }
 const backgroundOnly = (s) =>
   s
-    .replace(/<rect id="r-bg"[^>]*\/>/, '<rect width="720" height="720" fill="url(#r-fondo)"/>')
+    .replace(/<rect id="r-bg"[^>]*\/>/, '<rect width="720" height="720" fill="#ffffff"/>')
     .replace(/<!--ARTE-->[\s\S]*<!--\/ARTE-->/, "");
 
 async function svgAPng(svg, side, output, options) {
@@ -55,7 +53,7 @@ async function splash(logoSvg, background, output) {
     throw new Error("public/iconos/routero.svg no longer has the ARTE / r-bg marks this script uses");
   fs.mkdirSync(OUT, { recursive: true });
   await svgAPng(square(font), 1024, "icon-only.png", { sinTransparencia: true }); // iOS: square, no transparency
-  await svgAPng(soloArte(square(font), 0.66), 1024, "icon-foreground.png"); // Android adaptable: primer plano
+  await svgAPng(soloArte(square(font), 0.846), 1024, "icon-foreground.png"); // Android adaptable: primer plano
   await svgAPng(backgroundOnly(font), 1024, "icon-background.png", { sinTransparencia: true }); // Android adaptable: fondo
   await splash(font, LIGHT_BACKGROUND, "splash.png");
   await splash(font, DARK_BACKGROUND, "splash-dark.png");

@@ -150,7 +150,7 @@ LP.login = (function () {
     LP.captcha.quitar(); // each screen mounts its own widget (montar) after it is drawn
     var box = h("div", { class: "login-caja", role: "main" }, [
       h("div", { class: "login-marca" }, [
-        h("img", { src: "iconos/routero.svg", alt: "", width: "36", height: "36" }),
+        h("img", { src: "iconos/routero-small.svg", alt: "", width: "36", height: "36" }),
         "ROUTERO",
       ]),
       languageSelector(),

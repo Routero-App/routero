@@ -6,11 +6,6 @@
       "cuenta": 2,
       "motivo": "Inserts the Content-Security-Policy <meta> into the BUILT page for the native app (build-output processing); one string is an error message naming tags."
     },
-    "app/native-app/scripts/generate-play.js": {
-      "tipo": "excepcion",
-      "cuenta": 1,
-      "motivo": "SVG (XML, not HTML) for a Google Play store graphic."
-    },
     "app/native-app/scripts/generate-resources.js": {
       "tipo": "excepcion",
       "cuenta": 6,

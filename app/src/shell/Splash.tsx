@@ -1,6 +1,6 @@
 /* Pure React/TSX splash markup & CSS and loading screen for Routero shell. */
 export const SPLASH_STYLE: string = `
-    #splash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 5000; background: #f6fcfb;
+    #splash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 5000; background: #ffffff;
       display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center;
       -webkit-justify-content: center; justify-content: center; pointer-events: none;
       transition: opacity .3s ease; -webkit-transition: opacity .3s ease; }
@@ -15,7 +15,7 @@ export const SPLASH_STYLE: string = `
     .sp-b2 { -webkit-animation: sp-b .6s cubic-bezier(.2,.9,.3,1.15) .07s both; animation: sp-b .6s cubic-bezier(.2,.9,.3,1.15) .07s both; }
     .sp-c { -webkit-animation: sp-c .7s ease-out .55s both; animation: sp-c .7s ease-out .55s both; }
     .sp-nombre { margin: 18px 0 0; font: 800 30px/1 "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      letter-spacing: -0.02em; color: #0F1E33; -webkit-animation: sp-texto .5s ease-out .8s both; animation: sp-texto .5s ease-out .8s both; }
+      letter-spacing: -0.04em; color: #12263F; -webkit-animation: sp-texto .5s ease-out .8s both; animation: sp-texto .5s ease-out .8s both; }
     @-webkit-keyframes sp-a { 0% { -webkit-transform: translate(-300px,-300px) rotate(-25deg); opacity: 0; } 100% { -webkit-transform: none; opacity: 1; } }
     @keyframes sp-a { 0% { transform: translate(-300px,-300px) rotate(-25deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
     @-webkit-keyframes sp-b { 0% { -webkit-transform: translate(300px,-300px) rotate(25deg); opacity: 0; } 100% { -webkit-transform: none; opacity: 1; } }
@@ -46,51 +46,27 @@ export function SplashScreen() {
   return (
     <div id="splash" role="presentation">
       <svg className="sp-logo" viewBox="10 0 720 720" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="sp-v1" gradientUnits="userSpaceOnUse" x1="40" y1="20" x2="260" y2="366">
-            <stop offset="0" stopColor="#34b2b3" />
-            <stop offset="1" stopColor="#239aa2" />
-          </linearGradient>
-          <linearGradient id="sp-v2" gradientUnits="userSpaceOnUse" x1="40" y1="366" x2="250" y2="700">
-            <stop offset="0" stopColor="#228692" />
-            <stop offset="1" stopColor="#16616a" />
-          </linearGradient>
-          <linearGradient id="sp-n1" gradientUnits="userSpaceOnUse" x1="372" y1="20" x2="600" y2="430">
-            <stop offset="0" stopColor="#f6a24b" />
-            <stop offset="1" stopColor="#ee8434" />
-          </linearGradient>
-          <linearGradient id="sp-n2" gradientUnits="userSpaceOnUse" x1="350" y1="440" x2="650" y2="700">
-            <stop offset="0" stopColor="#f28a3c" />
-            <stop offset="1" stopColor="#e97530" />
-          </linearGradient>
-        </defs>
         <g className="sp-p sp-b">
-          <g stroke="#f6fcfb" strokeWidth="22" strokeLinejoin="round" fill="#f6fcfb">
+          <g stroke="#ffffff" strokeWidth="22" strokeLinejoin="round" fill="#ffffff">
             <path d="M372,20 L485,20 A205,205 0 0 1 485,430 L372,430 Z" />
           </g>
-          <g fill="url(#sp-n1)">
+          <g fill="#F39A45">
             <path d="M372,20 L485,20 A205,205 0 0 1 485,430 L372,430 Z" />
           </g>
-          <g stroke="#f08a36" strokeWidth="6" strokeLinejoin="round" fill="#fff">
+          <g stroke="#F39A45" strokeWidth="7" strokeLinejoin="round" fill="#fff">
             <path d="M488,150 L555,182 L555,258 L488,222 Z" />
             <path d="M555,182 L622,150 L622,222 L555,258 Z" />
             <path d="M488,150 L555,118 L622,150 L555,182 Z" />
           </g>
-          <path
-            d="M526,134 L590,166 M538,128 L538,148 M586,168 L586,146 M505,196 L526,206 M505,210 L526,220"
-            stroke="#f08a36"
-            strokeWidth="6"
-            strokeLinecap="round"
-            fill="none"
-          />
+          <path d="M521,134 L588,166" stroke="#F39A45" strokeWidth="7" strokeLinecap="round" fill="none" />
         </g>
         <g className="sp-p sp-a">
-          <g stroke="#f6fcfb" strokeWidth="22" strokeLinejoin="round" fill="#f6fcfb">
+          <g stroke="#ffffff" strokeWidth="22" strokeLinejoin="round" fill="#ffffff">
             <path d="M40,82 Q40,20 102,20 L350,20 L350,366 L40,366 Z" />
             <path d="M340,96 C366,100 366,112 384,112 L384,146 C366,146 366,158 340,162 Z" />
             <circle cx="408" cy="129" r="47" />
           </g>
-          <g fill="url(#sp-v1)">
+          <g fill="#2BA5A9">
             <path d="M40,82 Q40,20 102,20 L350,20 L350,366 L40,366 Z" />
             <path d="M340,96 C366,100 366,112 384,112 L384,146 C366,146 366,158 340,162 Z" />
             <circle cx="408" cy="129" r="47" />
@@ -102,44 +78,36 @@ export function SplashScreen() {
           <path
             d="M139,112 Q146,90 172,92 Q196,92 202,112"
             fill="none"
-            stroke="#2aa4a8"
-            strokeWidth="6"
-            strokeLinecap="round"
-          />
-          <path
-            d="M150,181 L170,200 L190,181"
-            fill="none"
-            stroke="#2aa4a8"
-            strokeWidth="5"
-            strokeLinejoin="round"
+            stroke="#2BA5A9"
+            strokeWidth="7"
             strokeLinecap="round"
           />
         </g>
         <g className="sp-p sp-d">
-          <g stroke="#f6fcfb" strokeWidth="22" strokeLinejoin="round" fill="#f6fcfb">
+          <g stroke="#ffffff" strokeWidth="22" strokeLinejoin="round" fill="#ffffff">
             <path d="M40,366 L350,366 L350,700 L102,700 Q40,700 40,638 Z" />
             <path d="M128,380 C150,376 144,352 146,336 L174,336 C176,352 170,376 192,380 Z" />
             <circle cx="160" cy="322" r="42" />
           </g>
-          <g fill="url(#sp-v2)">
+          <g fill="#17707B">
             <path d="M40,366 L350,366 L350,700 L102,700 Q40,700 40,638 Z" />
             <path d="M128,380 C150,376 144,352 146,336 L174,336 C176,352 170,376 192,380 Z" />
             <circle cx="160" cy="322" r="42" />
           </g>
           <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="160" cy="572" r="58" strokeWidth="14" />
-            <path d="M102,566 Q130,556 150,566 M218,566 Q190,556 170,566" strokeWidth="15" />
+            <circle cx="160" cy="572" r="58" strokeWidth="15" />
+            <path d="M102,566 Q130,556 150,566 M218,566 Q190,556 170,566" strokeWidth="16" />
             <path d="M160,576 L160,626" strokeWidth="16" />
           </g>
           <circle cx="160" cy="574" r="17" fill="#fff" />
         </g>
         <g className="sp-p sp-e">
-          <g stroke="#f6fcfb" strokeWidth="22" strokeLinejoin="round" fill="#f6fcfb">
+          <g stroke="#ffffff" strokeWidth="22" strokeLinejoin="round" fill="#ffffff">
             <path d="M350,440 L566,440 L700,626 Q714,656 700,676 Q688,700 662,700 L380,700 Q350,700 350,670 Z" />
             <path d="M364,524 C346,528 350,540 332,540 L332,572 C350,572 346,584 364,588 Z" />
             <circle cx="326" cy="556" r="44" />
           </g>
-          <g fill="url(#sp-n2)">
+          <g fill="#F0761E">
             <path d="M350,440 L566,440 L700,626 Q714,656 700,676 Q688,700 662,700 L380,700 Q350,700 350,670 Z" />
             <path d="M364,524 C346,528 350,540 332,540 L332,572 C350,572 346,584 364,588 Z" />
             <circle cx="326" cy="556" r="44" />
@@ -147,30 +115,30 @@ export function SplashScreen() {
           <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
             <path
               d="M559,566 C556,540 500,538 500,568 C500,598 560,590 560,626 C560,658 504,656 500,630"
-              strokeWidth="15"
+              strokeWidth="16"
             />
-            <path d="M530,536 L530,664" strokeWidth="12" />
+            <path d="M530,536 L530,664" strokeWidth="13" />
           </g>
         </g>
         <g className="sp-p sp-b2">
-          <g stroke="#f6fcfb" strokeWidth="22" strokeLinejoin="round" fill="#f6fcfb">
+          <g stroke="#ffffff" strokeWidth="22" strokeLinejoin="round" fill="#ffffff">
             <path d="M462,420 C486,424 480,440 480,450 L512,450 C512,440 506,424 530,420 Z" />
             <circle cx="496" cy="476" r="34" />
           </g>
-          <g fill="url(#sp-n1)">
+          <g fill="#F39A45">
             <path d="M462,420 C486,424 480,440 480,450 L512,450 C512,440 506,424 530,420 Z" />
             <circle cx="496" cy="476" r="34" />
           </g>
         </g>
         <g className="sp-p sp-c">
-          <g stroke="#f6fcfb" strokeWidth="22" strokeLinejoin="round" fill="#f6fcfb">
+          <g stroke="#ffffff" strokeWidth="22" strokeLinejoin="round" fill="#ffffff">
             <rect x="275" y="280" width="190" height="160" rx="38" />
           </g>
-          <g fill="#f7fdfc">
+          <g fill="#ffffff">
             <rect x="275" y="280" width="190" height="160" rx="38" />
           </g>
           <path
-            fill="#1b6d78"
+            fill="#17707B"
             fillRule="evenodd"
             d="M331,314 H378 C402,314 417,329 417,349 C417,365 408,376 393,380 L419,406 H388 L366,383 H354 V406 H331 Z M354,334 V363 H375 C386,363 392,358 392,348.5 C392,339 386,334 375,334 Z"
           />

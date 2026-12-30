@@ -3,16 +3,19 @@
 The identity every place inherits: website, app, icon, profile picture, posts and videos. Written in the seventh batch (Dec 29 2026).
 Interface tokens and components are in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); this file wins on logo, color roles, type and voice.
 
-**State:** sections marked _proposed_ wait for Matias (`STATUS.md`, "Seventh batch"). Until he answers, the code keeps what it has. The visual
-version is a page outside the repository, linked in the project memory; the logo files and the script that draws them are in the project
-files, `seventh-batch/logo/`.
+**State:** approved by Matias on Dec 29 2026 (one palette, cleaned-up logo) and applied. The visual version is a page outside the repository,
+linked in the project memory; the logo's other variants and the script that draws them are in the project files, `seventh-batch/logo/`.
 
 ## Logo
 
 An R made of four pieces of the job: the customer, the box, the wheel, the money. The pieces are never replaced or reordered.
 
-_Proposed, same pieces:_ flat colors instead of gradients; the drawing inside its tile (today it sticks out past the rounded corners, visible
-on dark); a small cut without the drawings for under 48 px; one color for receipts and stamps; the wheel piece one step lighter on dark.
+Flat colors, no gradients, and the whole drawing inside its white tile. Two files in `app/public/iconos/`: `routero.svg` is the master for
+every icon (`app/herramientas/generate-icons.py`, `app/native-app/scripts/`), and `routero-small.svg` is the cut without drawings for under
+48 px (website header and footer, sign-in, browser tab). On navy without the tile, the wheel piece goes one step lighter, `#208A95`.
+
+**The word on wheels** (chosen Dec 29 2026): in videos the two o's of "Routero" are wheels. It belongs to moving pieces and their endings; the
+website, the app and the icons keep the plain word.
 
 - Clear space: a quarter of the mark's height on every side. Horizontal logo under 280 px wide: use the small cut, down to 96 px. Mark: 16 px.
 - The name is "Routero" in Bricolage Grotesque 800, tracking -0.04em. Never in capitals, never in another typeface.
@@ -32,8 +35,9 @@ on dark); a small cut without the drawings for under 48 px; one color for receip
 | Carton            | `#F39A45`             | Only the box piece of the logo and drawn boxes                                    |
 | Paid / Overdue    | `#15803D` / `#B91C1C` | States only, always with a word beside them                                       |
 
-The app, the posts and most videos already use navy and orange. _Proposed:_ the website changes its blue, lime and turquoise for these. If he
-says no, the website keeps its palette and this table covers everything else.
+The website, the app, the posts and the videos share this table. Orange fills a whole section once per page at most, with navy text ("Why I
+built Routero"). Buttons that repeat on every page, like the one in the website's header, are outlined in navy so the orange stays for the
+one that matters.
 
 ## Type
 
@@ -52,11 +56,9 @@ Like someone who has stood at the counter, talking to the owner of a small distr
 
 ## Contradictions still in the code (Dec 29 2026)
 
-| Where                                             | What                                                                 |
-| ------------------------------------------------- | -------------------------------------------------------------------- |
-| `venta/public/css/sitio.css`                      | A different palette from the app, the logo, the posts and the videos |
-| `app/public/iconos/routero.svg` and its PNGs      | The drawing sticks out of the tile; unreadable at 16 px              |
-| `app/src/shell/Splash.tsx`                        | "Routero" with other tracking; "ROUTERO" in capitals while it loads  |
-| `app/native-app/assets/play/feature-1024x500.png` | The name in another typeface; the line leaves out collections        |
-| `site.tagline` in `venta/i18n/`                   | Leaves out collections, the number one problem (`PRD.md` §3)         |
-| `app/public/manifest.webmanifest`                 | "Routero · Ventas" and `lang: es`, with English as the default       |
+| Where                                    | What                                                           |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| `app/src/shell/Splash.tsx`, `99-boot.js` | "ROUTERO" in capitals while it loads                           |
+| Posts and videos made before Dec 29 2026 | They carry the previous drawing of the logo                    |
+| `site.tagline` in `venta/i18n/`          | Leaves out collections, the number one problem (`PRD.md` §3)   |
+| `app/public/manifest.webmanifest`        | "Routero · Ventas" and `lang: es`, with English as the default |

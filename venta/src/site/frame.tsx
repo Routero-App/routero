@@ -34,9 +34,9 @@ function Head({ pagina: page }: { pagina: PageDef }) {
       <meta property="og:image:height" content="630" />
       <meta property="og:image:alt" content={t("site.tagline")} />
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="theme-color" content="#174cdb" />
+      <meta name="theme-color" content="#12263F" />
       <meta name="referrer" content="no-referrer" />
-      <link rel="icon" href="/img/routero.svg" type="image/svg+xml" />
+      <link rel="icon" href="/img/routero-small.svg" type="image/svg+xml" />
       <link rel="icon" href="/favicon.ico" sizes="48x48" />
       <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
       <link
@@ -65,7 +65,7 @@ function Header() {
     <header className="cabecera">
       <div className="cabecera__in">
         <a className="marca" href={hints.ruta("home")} aria-label={t("nav.home")}>
-          <img src="/img/routero.svg" alt="" width={36} height={36} />
+          <img src="/img/routero-small.svg" alt="" width={36} height={36} />
           <span className="marca__texto">Routero</span>
         </a>
         <nav className="menu" aria-label={t("nav.label")}>
@@ -112,7 +112,7 @@ function Footer() {
       <div className="pie__in">
         <div className="pie__marca">
           <a className="marca marca--pie" href={r("home")}>
-            <img src="/img/routero.svg" alt="" width={32} height={32} />
+            <img src="/img/routero-small.svg" alt="" width={32} height={32} />
             <span className="marca__texto">Routero</span>
           </a>
           <p>{t("site.tagline")}</p>

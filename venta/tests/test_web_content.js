@@ -64,7 +64,7 @@ try {
     path.join(site, "node_modules"),
     process.platform === "win32" ? "junction" : "dir"
   ); // Next.js, shared with the real venta/
-  for (const f of ["routero.svg", "icono-180.png"])
+  for (const f of ["routero-small.svg", "icono-180.png"])
     fs.copyFileSync(path.join(app, "public", "iconos", f), path.join(tmp, "app", "public", "iconos", f));
   const dir = path.join(site, "content"),
     announcements = path.join(dir, "announcements");

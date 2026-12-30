@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" width="720" height="720">
+  <title>Routero</title>
+  <!-- The cut for under 48 px: same four pieces, no drawings, wider gaps, two knobs less. Everything larger uses routero.svg. -->
+  <rect width="720" height="720" rx="150" fill="#ffffff"/>
+  <g transform="translate(41.8,50.4) scale(0.86)" stroke-linejoin="round">
+    <path d="M372,20 L485,20 A205,205 0 0 1 485,430 L372,430 Z" fill="#F39A45"/>
+    <g fill="#ffffff" stroke="#ffffff" stroke-width="40">
+      <path d="M40,82 Q40,20 102,20 L350,20 L350,366 L40,366 Z"/>
+    </g>
+    <path d="M40,82 Q40,20 102,20 L350,20 L350,366 L40,366 Z" fill="#2BA5A9"/>
+    <g fill="#ffffff" stroke="#ffffff" stroke-width="40">
+      <path d="M40,366 L350,366 L350,700 L102,700 Q40,700 40,638 Z"/>
+      <path d="M128,380 C150,376 144,352 146,336 L174,336 C176,352 170,376 192,380 Z"/>
+      <circle cx="160" cy="322" r="42"/>
+    </g>
+    <g fill="#17707B">
+      <path d="M40,366 L350,366 L350,700 L102,700 Q40,700 40,638 Z"/>
+      <path d="M128,380 C150,376 144,352 146,336 L174,336 C176,352 170,376 192,380 Z"/>
+      <circle cx="160" cy="322" r="42"/>
+    </g>
+    <g fill="#ffffff" stroke="#ffffff" stroke-width="40">
+      <path d="M350,440 L566,440 L700,626 Q714,656 700,676 Q688,700 662,700 L380,700 Q350,700 350,670 Z"/>
+      <path d="M364,524 C346,528 350,540 332,540 L332,572 C350,572 346,584 364,588 Z"/>
+      <circle cx="326" cy="556" r="44"/>
+    </g>
+    <g fill="#F0761E">
+      <path d="M350,440 L566,440 L700,626 Q714,656 700,676 Q688,700 662,700 L380,700 Q350,700 350,670 Z"/>
+      <path d="M364,524 C346,528 350,540 332,540 L332,572 C350,572 346,584 364,588 Z"/>
+      <circle cx="326" cy="556" r="44"/>
+    </g>
+    <rect x="310" y="130" width="200" height="180" rx="86" fill="#ffffff"/>
+  </g>
+</svg>

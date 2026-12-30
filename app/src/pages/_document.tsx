@@ -34,7 +34,7 @@ export default function AppDocument() {
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Routero" />
         <link rel="manifest" href="manifest.webmanifest" />
-        <link rel="icon" type="image/png" href="iconos/icono-192.png" />
+        <link rel="icon" type="image/png" href="iconos/icono-32.png" />
         <link rel="apple-touch-icon" href="iconos/icono-180.png" />
         {/* LP.prefs first (this tab's sessionStorage + the person's preferences), then accessibility: saved settings apply before painting */}
         <script src={PREFERENCES_SCRIPT}></script>

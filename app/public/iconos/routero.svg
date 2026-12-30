@@ -1,21 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" width="720" height="720">
   <title>Routero</title>
   <defs>
-    <linearGradient id="r-fondo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e3fbfb"/><stop offset="0.55" stop-color="#f7fcf9"/><stop offset="1" stop-color="#fff6ea"/>
-    </linearGradient>
-    <linearGradient id="r-verde" gradientUnits="userSpaceOnUse" x1="40" y1="20" x2="260" y2="366">
-      <stop offset="0" stop-color="#34b2b3"/><stop offset="1" stop-color="#239aa2"/>
-    </linearGradient>
-    <linearGradient id="r-verde2" gradientUnits="userSpaceOnUse" x1="40" y1="366" x2="250" y2="700">
-      <stop offset="0" stop-color="#228692"/><stop offset="1" stop-color="#16616a"/>
-    </linearGradient>
-    <linearGradient id="r-naranja" gradientUnits="userSpaceOnUse" x1="372" y1="20" x2="600" y2="430">
-      <stop offset="0" stop-color="#f6a24b"/><stop offset="1" stop-color="#ee8434"/>
-    </linearGradient>
-    <linearGradient id="r-naranja2" gradientUnits="userSpaceOnUse" x1="350" y1="440" x2="650" y2="700">
-      <stop offset="0" stop-color="#f28a3c"/><stop offset="1" stop-color="#e97530"/>
-    </linearGradient>
     <!-- Formas de las piezas (cada una se dibuja dos veces: primero el borde claro que "corta" a las vecinas, luego el relleno) -->
     <g id="f-a">
       <path d="M40,82 Q40,20 102,20 L350,20 L350,366 L40,366 Z"/>
@@ -44,59 +29,57 @@
     </g>
   </defs>
 
-  <rect id="r-bg" width="720" height="720" rx="140" fill="url(#r-fondo)"/>
+  <rect id="r-bg" width="720" height="720" rx="150" fill="#ffffff"/>
   <!--ARTE-->
-  <g id="r-arte" transform="translate(-10,0)">
+  <g id="r-arte" transform="translate(71.4,79.2) scale(0.78)">
     <!-- B: arco superior derecho (naranja) -->
-    <use href="#f-b" fill="url(#r-naranja)"/>
+    <use href="#f-b" fill="#F39A45"/>
     <!-- A: arriba izquierda (verde azulado) -->
-    <use href="#f-a" fill="#f6fcfb" stroke="#f6fcfb" stroke-width="22" stroke-linejoin="round"/>
-    <use href="#f-a" fill="url(#r-verde)"/>
+    <use href="#f-a" fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+    <use href="#f-a" fill="#2BA5A9"/>
     <!-- D: abajo izquierda (verde azulado oscuro) -->
-    <use href="#f-d" fill="#f6fcfb" stroke="#f6fcfb" stroke-width="22" stroke-linejoin="round"/>
-    <use href="#f-d" fill="url(#r-verde2)"/>
+    <use href="#f-d" fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+    <use href="#f-d" fill="#17707B"/>
     <!-- E: pata de la R (naranja) -->
-    <use href="#f-e" fill="#f6fcfb" stroke="#f6fcfb" stroke-width="22" stroke-linejoin="round"/>
-    <use href="#f-e" fill="url(#r-naranja2)"/>
+    <use href="#f-e" fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+    <use href="#f-e" fill="#F0761E"/>
     <!-- B (bis): su espiga baja y encaja en la pata -->
-    <use href="#f-b2" fill="#f6fcfb" stroke="#f6fcfb" stroke-width="22" stroke-linejoin="round"/>
-    <use href="#f-b2" fill="url(#r-naranja)"/>
+    <use href="#f-b2" fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+    <use href="#f-b2" fill="#F39A45"/>
     <!-- C: pieza central blanca -->
-    <use href="#f-c" fill="#f6fcfb" stroke="#f6fcfb" stroke-width="22" stroke-linejoin="round"/>
-    <use href="#f-c" fill="#f7fdfc"/>
+    <use href="#f-c" fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+    <use href="#f-c" fill="#ffffff"/>
 
     <!-- R central (verde azulado oscuro) -->
-    <path id="r-letra" fill="#1b6d78" fill-rule="evenodd" d="M331,314 H378 C402,314 417,329 417,349 C417,365 408,376 393,380 L419,406 H388 L366,383 H354 V406 H331 Z M354,334 V363 H375 C386,363 392,358 392,348.5 C392,339 386,334 375,334 Z"/>
+    <path id="r-letra" fill="#17707B" fill-rule="evenodd" d="M331,314 H378 C402,314 417,329 417,349 C417,365 408,376 393,380 L419,406 H388 L366,383 H354 V406 H331 Z M354,334 V363 H375 C386,363 392,358 392,348.5 C392,339 386,334 375,334 Z"/>
 
     <!-- Persona (arriba izquierda) -->
     <g fill="#ffffff">
       <path d="M100,224 Q101,186 138,176 L170,196 L202,176 Q238,186 240,224 Z"/>
       <ellipse cx="170" cy="120" rx="35" ry="42"/>
     </g>
-    <path d="M139,112 Q146,90 172,92 Q196,92 202,112" fill="none" stroke="#2aa4a8" stroke-width="6" stroke-linecap="round"/>
-    <path d="M150,181 L170,200 L190,181" fill="none" stroke="#2aa4a8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M139,112 Q146,90 172,92 Q196,92 202,112" fill="none" stroke="#2BA5A9" stroke-width="7" stroke-linecap="round"/>
 
     <!-- Caja (arriba derecha) -->
-    <g stroke="#f08a36" stroke-width="6" stroke-linejoin="round" fill="#ffffff">
+    <g stroke="#F39A45" stroke-width="7" stroke-linejoin="round" fill="#ffffff">
       <path d="M488,150 L555,182 L555,258 L488,222 Z"/>
       <path d="M555,182 L622,150 L622,222 L555,258 Z"/>
       <path d="M488,150 L555,118 L622,150 L555,182 Z"/>
     </g>
-    <path d="M526,134 L590,166 M538,128 L538,148 M586,168 L586,146" stroke="#f08a36" stroke-width="7" stroke-linecap="round" fill="none"/>
-    <path d="M505,196 L526,206 M505,210 L526,220" stroke="#f08a36" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M521,134 L588,166" stroke="#F39A45" stroke-width="7" stroke-linecap="round" fill="none"/>
 
     <!-- Volante (abajo izquierda) -->
     <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="160" cy="572" r="58" stroke-width="14"/>
-      <path d="M102,566 Q130,556 150,566 M218,566 Q190,556 170,566" stroke-width="15"/>
+      <circle cx="160" cy="572" r="58" stroke-width="15"/>
+      <path d="M102,566 Q130,556 150,566 M218,566 Q190,556 170,566" stroke-width="16"/>
       <path d="M160,576 L160,626" stroke-width="16"/>
     </g>
     <circle cx="160" cy="574" r="17" fill="#ffffff"/>
 
     <!-- Signo de dólar (abajo derecha) -->
     <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M559,566 C556,540 500,538 500,568 C500,598 560,590 560,626 C560,658 504,656 500,630" stroke-width="15"/>
-      <path d="M530,536 L530,664" stroke-width="12"/>
+      <path d="M559,566 C556,540 500,538 500,568 C500,598 560,590 560,626 C560,658 504,656 500,630" stroke-width="16"/>
+      <path d="M530,536 L530,664" stroke-width="13"/>
     </g>
   </g>
   <!--/ARTE-->

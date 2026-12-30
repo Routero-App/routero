@@ -48,7 +48,7 @@ const copy = (de, a) => {
 
 /* ---- preview: shared icons (ignored by git) + next dev ---- */
 if (process.argv.includes("--dev")) {
-  copy(path.join(root, "public", "iconos", "routero.svg"), path.join(here, "public", "img", "routero.svg"));
+  copy(path.join(root, "public", "iconos", "routero-small.svg"), path.join(here, "public", "img", "routero-small.svg"));
   copy(path.join(root, "public", "iconos", "icono-180.png"), path.join(here, "public", "img", "apple-touch-icon.png"));
   copy(path.join(here, "public", "img", "favicon.ico"), path.join(here, "public", "favicon.ico"));
   process.exit(
@@ -154,9 +154,9 @@ write("css/sitio.css", cssMin);
 write(g.cssArchivo, cssMin);
 for (const folder of ["fonts", "img"])
   for (const f of fs.readdirSync(path.join(here, "public", folder)))
-    if (folder === "fonts" ? /\.(woff2|txt)$/.test(f) : f !== "routero.svg" && f !== "apple-touch-icon.png")
+    if (folder === "fonts" ? /\.(woff2|txt)$/.test(f) : f !== "routero-small.svg" && f !== "apple-touch-icon.png")
       copy(path.join(here, "public", folder, f), path.join(output, folder, f));
-copy(path.join(root, "public", "iconos", "routero.svg"), path.join(output, "img", "routero.svg"));
+copy(path.join(root, "public", "iconos", "routero-small.svg"), path.join(output, "img", "routero-small.svg"));
 copy(path.join(root, "public", "iconos", "icono-180.png"), path.join(output, "img", "apple-touch-icon.png"));
 copy(path.join(here, "public", "img", "favicon.ico"), path.join(output, "favicon.ico"));
 

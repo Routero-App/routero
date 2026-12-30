@@ -27,7 +27,7 @@ venta/capturas-revision/
 # Next.js build folders of the sales site (venta/build.js runs `next build`); icons copied by `npm run dev`
 venta/.next/
 venta/out/
-venta/public/img/routero.svg
+venta/public/img/routero-small.svg
 venta/public/img/apple-touch-icon.png
 venta/public/favicon.ico
 venta/AGENTS.md

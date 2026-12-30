@@ -83,8 +83,8 @@ There are no React components in the browser: the "components" are **CSS classes
 
 ## 3. Sales website (`venta/public/css/sitio.css`)
 
-Its own palette, more marketing-like: `--tinta #112b46`, blue `#174cdb` (the variable is called `--verde`), lime accent `#c9f36b`,
-turquoise `#19b8aa`, `--menta #e7f6f4`. Main font Bricolage Grotesque; mono Routero Mono (the same as the app). Maximum width
+The brand's palette ([`BRAND.md`](BRAND.md)): `--tinta #12263f` (leads), `--tinta-honda #0b1a2e` (footer), `--enlace #17707b` (links and the
+teal section), `--acento #f0761e` (navy text on it, never white), `--turquesa #2ba5a9`, `--menta #e6f3f4`. Main font Bricolage Grotesque; mono Routero Mono (the same as the app). Maximum width
 `71rem`. No JavaScript: every visual state is CSS.
 
 App screenshots go through `DemoImage` (`venta/src/site/pieces.tsx`): AVIF in two widths with the WebP behind, reserved size, the
@@ -106,7 +106,7 @@ Matias. Improve how it is made; never smooth it into what any other product coul
 | "Why I built Routero", in the first person and signed                              | Home, `why.*`; the reel                   | His confirmed story. Don't add to it: anything new is asked first                 |
 | Matias answers, by name and in the first person                                    | Get started, Demo, Contact                | He replies himself (his choice, Dec 27 2026). Change it the day someone else does |
 | Saying what it doesn't do yet (offline)                                            | FAQ, home, Instagram                      | An honest limit is part of the voice                                              |
-| Blue, lime and turquoise in flat blocks; dashed ticket lines; hard offset shadows  | `sitio.css`                               | No gradients, glass or glow                                                       |
+| Navy, teal and orange in flat blocks; dashed ticket lines; hard offset shadows     | `sitio.css`                               | No gradients, glass or glow                                                       |
 | The logo made of four pieces of the job                                            | Logo, end of the videos                   | Each piece is a part of the work                                                  |
 
 **Handwriting** (`.a-mano`, Shantell Sans 600, OFL, 20 KB subset) is only for what a person wrote: the note and the signature. In the

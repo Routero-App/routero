@@ -60,7 +60,7 @@ app/
   js/99-boot.js           Boot: loads data → checks the return from PassPRNT → draws → registers the service worker
   sw.js                   Service worker (offline mode when published on a host)
   manifest.webmanifest    Name, colors and icons for "Add to Home Screen"
-  iconos/                 icono-180.png (iPad), icono-192.png, icono-512.png
+  iconos/                 routero-small.svg and icono-32.png (under 48 px), icono-180.png (iPad), icono-192.png, icono-512.png
   build.js                Bundler: generates dist/ (see §6)
   dist/index.html         (generated) the whole app in ONE file
   dist/sitio/             (generated) the multi-file version ready to upload to a host

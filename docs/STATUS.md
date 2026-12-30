@@ -496,7 +496,7 @@ route sheet, the load list or the printer's test page. A company can't turn it o
 
 Matias reported that his receipt printer (Star WSP-i350) worked in early November and no longer does. **Not confirmed fixed: nobody has
 printed on it since.** The log says it printed on Nov 14, with app 1.2.0. The oldest code we keep (1.2.1, Nov 16) and today's send Star PassPRNT the same request: same address and
-options; in the receipt only the wording changed. Two things around printing were broken and are fixed on `test` (`e2e_system_printing.mts`):
+options; in the receipt only the wording changed. Two things around printing were broken and are fixed, live since Dec 27 (`e2e_system_printing.mts`):
 
 - **After printing, the browser asked to sign in** and never said how it went. PassPRNT comes back in a new tab, and since Dec 3 the
   session lives only in the tab that printed. Now that page says "Printed ✓" or the printer's error, and that Routero is still open.
@@ -505,12 +505,12 @@ options; in the receipt only the wording changed. Two things around printing wer
 So no change of ours is known to stop the paper. Also ruled out: the width (the printer and Routero both use 576 dots) and an empty
 picture (the receipt, drawn in Chrome from the exact PassPRNT address, has its text). An iPadOS update looks unlikely: Matias believes the
 iPad is on 27.0.2, older than 27.2 (Oct 26), so it did not change after Nov 14. **To try:** Settings → Printer → Advanced options now has
-a printer language (`lenguaje`: automatic, StarPRNT, ESC/POS), sent to PassPRNT as `settings`. It is a trial, not a known fix. The
+a printer language (`lenguaje`: automatic, StarPRNT, ESC/POS), sent to PassPRNT as `settings`, live since Dec 29. It is a trial, not a known fix. The
 WSP-i350 is not in the list of printers Star publishes for PassPRNT, and Woosim, its maker, has not answered the emails of Nov 23 and 27.
 
 ## Direct Bluetooth printing (Dec 27 2026)
 
-Matias wants receipts to print from Routero itself. Done for the **Android app**, on `test`: Settings → Printer → "Straight from Routero"
+Matias wants receipts to print from Routero itself. Done for the **Android app**, on `prod` since Dec 29: Settings → Printer → "Straight from Routero"
 (`js/12-direct-printing.js`, `native-app/assets/android/ReceiptPrinterPlugin.java`; details in `app/native-app/STORES.md` §2). It uses the
 commands Woosim and Star publish, so it doesn't wait for Woosim's answer. **Nobody has printed with it yet**; to try: ESC/POS (automatic)
 first, then StarPRNT. Matias doesn't have the printer now, so the test has no date. Since 1.0.5 it also understands ordinary ESC/POS
@@ -604,6 +604,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-26 | —       | Published `e89cf43` to `prod` on Matías's choice "Now, all accounts are ours": legal version 2026-12-26, loaded on `routero-produccion` when the deploy finished (file checked by SHA-256, the four fingerprints match, the live pages show it)                                                                                                                                          |
 | 2026-12-27 | —       | Open points of T1 and T2: vulnerable packages checked in CI (`check-packages.js`; `cross-spawn`, `minimatch` and `tar` updated in the mobile app's build tools), a notice with an email to support when the app's code fails (`e2e_screen_error.mts`), the outage alert chains its own runs (waits for one setting). Failed sign-ins: not possible for free, reasons in `SECURITY.md` §6 |
 | 2026-12-27 | —       | Published `c545395` to `prod` on Matías's choice "Publish it all" (6 PM, New Jersey): the work of Dec 27, migrations `20261227160000` and `20261227160100` applied on `routero-produccion` just before the push, legal version 2026-12-27 loaded when the deploy finished. Android 1.0.3 (build 4) built from the same commit: 1.0.2 can't sign in with the new legal version            | CI green on `c545395`; both Cloudflare Pages deploys "success"; the two functions identical to the repo's (hashes), the four legal fingerprints match; the live app serves that code. Not tested: a real sign-in, a real printer, an iPhone or iPad, the new APK on a phone |
+| 2026-12-29 | —       | Published `1f5e418` to `prod` on Matías's "subelo a prod" (9:18 PM, New Jersey): the printer work only (printer language for PassPRNT, direct Bluetooth printing for the Android app). No migrations, functions or legal texts. The later commits on `test` stayed out. Not tested: a real printer, a real sign-in after the publish                                                     |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 

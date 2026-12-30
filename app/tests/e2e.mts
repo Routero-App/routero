@@ -317,7 +317,7 @@ class Test {
     await this.botonModal("Confirmar firma");
     await pg.waitForSelector(".modal #vp-papel");
     assert.ok(await this.ev((id: string) => !!LP.datos.venta(id).firma, sale["id"]), "firma guardada");
-    await expect(pg.locator("#vp-papel img")).toHaveCount(1);
+    await expect(pg.locator("#vp-papel img")).toHaveCount(2); // the signature and the Routero logo that closes the receipt
     await this.captura("11-recibo-con-firma");
     this.paso("Signature captured and visible on the receipt");
     await this.botonModal("Cerrar");

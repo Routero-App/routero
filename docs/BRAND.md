@@ -18,6 +18,7 @@ every icon (`app/herramientas/generate-icons.py`, `app/native-app/scripts/`), an
 website, the app and the icons keep the plain word.
 
 - Clear space: a quarter of the mark's height on every side. Horizontal logo under 280 px wide: use the small cut, down to 96 px. Mark: 16 px.
+- Receipts: one-color small logo, 5 mm tall, under the footer text of sale and payment receipts (`ROUTERO_MARK` in `app/public/js/receipt.js`).
 - The name is "Routero" in Bricolage Grotesque 800, tracking -0.04em. Never in capitals, never in another typeface.
 - No stretch, tilt, shadow, glow or changed piece color.
 

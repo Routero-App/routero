@@ -58,7 +58,7 @@
    * @typedef {{ tipo: "espacio", n: number }} LineaEspacio
    */
   /**
-   * Signature or logo (dataURL). The "[logo]" label marks the logo; without it, aTexto() writes "[firma]".
+   * Signature or logo (dataURL). aTexto() writes the label in its place; without one, "[firma]".
    * @typedef {{ tipo: "imagen", src: string, altoPx: number, etiqueta?: string }} LineaImagen
    */
   /**
@@ -423,6 +423,17 @@
     columnasPorDefecto: { 3: 42, 4: 60 },
   };
 
+  // One-color small logo, already in black and white at the size it prints (8 dots per mm): a grey or scaled picture gets ragged on
+  // thermal paper. Drawn from the small cut in docs/BRAND.md with wider gaps between the pieces, so the paper doesn't close them.
+  var ROUTERO_MARK =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANAAAAAoAQAAAACnHkmtAAABs0lEQVR42nWUQW7bMBRE36eEmgsj4g2qI+QAga0g" +
+    "F+kRih6g/kH3PYNvEsbooksfQUuvAnpVxaDJLijFRmtxRXI+hsOZT0pmbphneXSzaFflm8MAaYYQyPMQ+i71DOThrOPGr2toRQ9sb3Fm/TxAM+" +
+    "r6caVQSsFw86wuAPECejhxAKrsm6EZqsS6X/f3NKFKi9fIxoyVNSf2Zbo/QxfZmg/qYWL0aObAwTRpPDMQC6R46Im1+4Z3AP3oZYa+VB/XaLH4" +
+    "YfRSehL+IRl0U3T4J4C76s24AOwwLTtaiDC5WFv4rpLN75ctHUdrQRUgAlEFassX9B3uP25hQQA10AtQ+YmPo714aLjK65KigZdIyav713l5tg" +
+    "AB/P+hRGhCWfZAk8OFFbCDjkhxOYPh09SHWi5dc+4o4i0ZqCMoYc95H+MeVAWWsBmaWPmVBNyKpYS7KutKzJQS7IBWMNkB3c5MLWpSO0oScNCC" +
+    "oR6FOWpLh6K04FgaKp1ctaXxOzqwOFgozdAkyWySDOu+CZKqnNjUnGBYBBJ/LG8LnwM/JSKZS7NhwYHA1yv77e2npxluv3OZ/xz+Ap7jwnnB+s" +
+    "skAAAAAElFTkSuQmCC";
+
   /* ------------------------------------------------------------------
      3. UTILIDADES
      ------------------------------------------------------------------ */
@@ -725,6 +736,11 @@
    */
   function E(n) {
     return { tipo: "espacio", n: n === undefined ? 1 : n };
+  }
+
+  /** @returns {Array<Linea>} the Routero logo that closes what the customer takes home (sale, quote and payment receipt) */
+  function routeroMark() {
+    return [E(1), { tipo: "imagen", src: ROUTERO_MARK, altoPx: 40, etiqueta: "[Routero]" }];
   }
 
   /**
@@ -1185,6 +1201,7 @@
     // 15–16. Pies centrados
     if (co.pie1) add(T(co.pie1, "cen"));
     if (co.pie2) add(T(co.pie2, "cen"));
+    add(routeroMark());
     // 17. Three blank rows (so the cut doesn't eat the footer)
     add(E(3));
     return L;
@@ -1283,6 +1300,7 @@
     add(T(TEXTS.recibidoPor + (payment.vendedor ? ": " + payment.vendedor : ""), "cen"));
     add(E(1));
     if (co.pie2) add(T(co.pie2, "cen"));
+    add(routeroMark());
     add(E(3));
     return L;
   }
@@ -1534,7 +1552,7 @@
           out.push({
             tipo: "imagen",
             src: l.src,
-            etiqueta: l.etiqueta === "[logo]" ? "[logo]" : "[firma]",
+            etiqueta: l.etiqueta || "[firma]",
             altoPx: Math.max(10, Math.floor(num(l.altoPx, SETTINGS.altoFirmaPx))),
           });
         }

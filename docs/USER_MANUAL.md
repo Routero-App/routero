@@ -71,7 +71,7 @@ Only people with the **Configure company** permission (the owner, by default) ca
 
 **Brand**
 
-In Settings, set your company name, logo, colors and light or dark mode. Choose whether the logo prints on receipts and what text goes at the bottom of each receipt.
+In Settings, set your company name, logo, colors and light or dark mode. Choose whether the logo prints on receipts and what text goes at the bottom of each receipt. A small Routero logo closes every sale and payment receipt.
 
 **Vocabulary**
 

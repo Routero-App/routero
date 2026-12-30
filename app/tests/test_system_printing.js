@@ -218,7 +218,8 @@ check("copies: N receipts separated by page breaks; logo only when the company o
   igual((r.pag.html.match(/class="salto"/g) || []).length, 2);
   var sin = conf();
   sin.marca.logoEnRecibo = false;
-  cierto(receipt("80", sin).pag.html.indexOf("<img") < 0, "no logo when logoEnRecibo is off");
+  cierto(r.pag.html.indexOf(LOGO) > 0, "the company's logo when logoEnRecibo is on");
+  cierto(receipt("80", sin).pag.html.indexOf(LOGO) < 0, "no company logo when logoEnRecibo is off");
 });
 
 check("text is escaped in the injected markup", function () {

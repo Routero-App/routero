@@ -486,6 +486,12 @@ old icon until it is added again. Checked: 41 pages at 1280 and 390 px, no text 
 
 **Waiting on Matias:** his word to publish to `prod`.
 
+## Routero logo on the receipt (Dec 29 2026)
+
+Matias asked for something subtle that says Routero on the receipt and chose, from four samples, the small one-color logo (5 mm) under the
+footer text. On `test`: sales, quotes and payment receipts, in the preview, printed by any method and shared as a picture. Not on the
+route sheet, the load list or the printer's test page. A company can't turn it off. **Not tried on a real printer.**
+
 ## Receipt printer review (Dec 27 2026)
 
 Matias reported that his receipt printer (Star WSP-i350) worked in early November and no longer does. **Not confirmed fixed: nobody has

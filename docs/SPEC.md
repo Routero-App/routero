@@ -123,8 +123,8 @@ Monoespaciado, blanco y negro. Ancho en columnas según papel: **3″ = 42 colum
 7. `Pagos:` (suma), `Saldo:`, `Total de articulos:` (suma de cajas);
 8. `Pagos:` desglose (fecha, método, referencia, monto) si hay; con efectivo de más: `Recibido:` y `Cambio:`;
 9. Si saldo = 0 → sello `PAGADO` centrado en video inverso. Cotización → encabezado `COTIZACION - NO ES UNA FACTURA`, sin bloque de pagos. Anulada → `*** ANULADO ***`;
-10. Firma: imagen de la firma de la venta; si no hay, la de la entrega; si tampoco, espacio, regla, centrado `Firma del cliente`; 15. centrado pie1; 16. centrado pie2; 17. tres renglones en blanco.
-    **Recibo de pago**: aviso corto + teléfono; `RECIBO DE PAGO` (doble ancho, centrado); `Recibo #:`, `Fecha:`, `Vendedor:`; cliente; `Monto recibido:` (negrita doble alto), `Metodo:`, `Referencia:`; tabla "Aplicado a" (ticket, monto); `Saldo anterior:`, `Saldo actual:`; línea de firma `Recibido por`; pie2.
+10. Firma: imagen de la firma de la venta; si no hay, la de la entrega; si tampoco, espacio, regla, centrado `Firma del cliente`; 15. centrado pie1; 16. centrado pie2, y debajo el logo pequeño de Routero (5 mm, fijo); 17. tres renglones en blanco.
+    **Recibo de pago**: aviso corto + teléfono; `RECIBO DE PAGO` (doble ancho, centrado); `Recibo #:`, `Fecha:`, `Vendedor:`; cliente; `Monto recibido:` (negrita doble alto), `Metodo:`, `Referencia:`; tabla "Aplicado a" (ticket, monto); `Saldo anterior:`, `Saldo actual:`; línea de firma `Recibido por`; pie2 y el logo pequeño de Routero.
     **Hoja de ruta** y **lista de carga**: mismo sistema de líneas.
     Ningún renglón puede pasar del ancho (probar con nombres largos, montos de 6 cifras, 42 y 60 columnas). Sin acentos problemáticos no hace falta: se imprime como imagen, UTF-8 completo permitido.
 

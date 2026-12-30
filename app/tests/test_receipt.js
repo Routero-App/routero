@@ -463,7 +463,7 @@ check("delivery signature: takes the blank space, never the sale's own signature
     var L = R.lineasVenta(sale(Object.assign({ entrega: delivery }, extra)), { config: config || CONFIG, pagos: [] });
     return {
       images: L.filter(function (l) {
-        return l.tipo === "imagen";
+        return l.tipo === "imagen" && l.etiqueta !== "[Routero]";
       }).map(function (l) {
         return l.src;
       }),
@@ -491,6 +491,37 @@ check("delivery signature: takes the blank space, never the sale's own signature
   var noSpace = Object.assign({}, CONFIG, { personalizacion: { recibo: { firma: false } } });
   igual(receipt({}, {}, noSpace).images.length, 0, "signature space turned off");
 });
+
+check(
+  "Routero mark: once, last, on what the customer takes home; never on the route sheet or the test page",
+  function () {
+    /** @param {Array<any>} L */
+    function mark(L) {
+      return textOf(L, 42).trimEnd().split("[Routero]");
+    }
+    var quote = sale({ tipo: "cotizacion" });
+    [
+      R.lineasVenta(sale(), { config: CONFIG, pagos: [] }),
+      R.lineasVenta(quote, { config: CONFIG, pagos: [] }),
+      R.lineasPago(samplePayment(), { config: CONFIG }),
+    ].forEach(function (L) {
+      var around = mark(L);
+      igual(around.length, 2, "exactly one mark");
+      igual(around[1], "", "nothing after it");
+    });
+    igual(mark(R.lineasRuta(sampleRoute(), { config: CONFIG })).length, 1);
+    igual(mark(R.lineasPrueba({ config: CONFIG })).length, 1);
+
+    // The printer has no greys and does not scale: the picture must be 1 bit deep and as tall as the space it gets.
+    var line = R.lineasVenta(sale(), { config: CONFIG, pagos: [] }).filter(function (/** @type {any} */ l) {
+      return l.etiqueta === "[Routero]";
+    })[0];
+    var png = Buffer.from(line.src.split(",")[1], "base64");
+    igual(png.readUInt32BE(20), line.altoPx, "height");
+    igual(png[24], 1, "bits per dot");
+    cierto(png.readUInt32BE(16) <= 384 * 0.9, "fits 58 mm paper");
+  }
+);
 
 /* ---------------- Otros documentos ---------------- */
 function samplePayment() {

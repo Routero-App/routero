@@ -65,6 +65,10 @@ function element(label) {
     removeAttribute: function (k) {
       delete this.attrs[k];
     },
+    toggleAttribute: function (k, yes) {
+      if (yes) this.attrs[k] = "";
+      else delete this.attrs[k];
+    },
     get children() {
       return this.childNodes.filter(function (n) {
         return n.nodeType === 1;

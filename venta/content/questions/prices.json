@@ -1,0 +1,28 @@
+{
+  "slug": "prices",
+  "status": "published",
+  "order": 106,
+  "group": "route",
+  "title": {
+    "en": "Can each store have its own price?",
+    "es": "¿Cada tienda puede tener su propio precio?"
+  },
+  "answer": {
+    "en": "Yes. Save a store's price once and it comes up by itself when you sell to that store.",
+    "es": "Sí. Guarda una vez el precio de una tienda y aparece solo cuando le vendes a ella."
+  },
+  "summary": {
+    "en": "The office and every rep on the route work with the same prices. You decide who is allowed to change one.",
+    "es": "La oficina y todos los vendedores en la ruta trabajan con los mismos precios. Tú decides quién puede cambiar uno."
+  },
+  "seo": {
+    "en": {
+      "title": "Can each store have its own price? | Routero",
+      "description": "Yes. Save a store's price once and it comes up by itself when you sell to that store."
+    },
+    "es": {
+      "title": "¿Cada tienda puede tener su propio precio? | Routero",
+      "description": "Sí. Guarda una vez el precio de una tienda y aparece solo cuando le vendes a ella."
+    }
+  }
+}

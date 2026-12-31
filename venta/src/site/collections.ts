@@ -54,6 +54,10 @@ export function validate(r: unknown, type: CollectionType): Entry {
     throw new Error("La caducidad debe ser posterior: " + slug);
   if (type === "features" && !["sales", "delivery", "management"].includes(String(r.group)))
     throw new Error("Grupo inválido: " + slug);
+  if (type === "questions" && (r.group !== undefined || r.answer !== undefined)) {
+    if (!["money", "route", "start"].includes(String(r.group))) throw new Error("Grupo inválido: " + slug);
+    bilingue(r.answer, slug + ".answer");
+  }
   if (type === "demos") {
     bilingue(r.alt, slug + ".alt");
     for (const l of idiomas) {
@@ -84,6 +88,7 @@ export function validate(r: unknown, type: CollectionType): Entry {
     "summary",
     "seo",
     "group",
+    "answer",
     "image",
     "alt",
     "width",

@@ -912,7 +912,7 @@ export async function run(name: string, url: string, nav: Browser): Promise<void
     assert.ok(title.startsWith("Routero") && !title.toLowerCase().includes("popular"), title);
     const body = await pg.evaluate(() => document.body.innerText.toLowerCase());
     assert.ok(!body.includes("popular"), "the sign-in screen shows the saved brand");
-    assert.equal(await pg.evaluate(() => document.querySelector(".cargando-logo")!.textContent), "ROUTERO");
+    assert.equal(await pg.evaluate(() => document.querySelector(".cargando-logo")!.textContent), "Routero");
     assert.equal(await pg.evaluate(() => document.documentElement.style.getPropertyValue("--barra")), "");
     step("Before signing in (Routero mode) the screen and the title say Routero");
     await ctx.close();

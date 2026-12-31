@@ -107,6 +107,7 @@ Matias. Improve how it is made; never smooth it into what any other product coul
 | Matias answers, by name and in the first person                                    | Get started, Demo, Contact                | He replies himself (his choice, Dec 27 2026). Change it the day someone else does |
 | Saying what it doesn't do yet (offline)                                            | FAQ, home, Instagram                      | An honest limit is part of the voice                                              |
 | Navy, teal and orange in flat blocks; dashed ticket lines; hard offset shadows     | `sitio.css`                               | No gradients, glass or glow                                                       |
+| The truck door that rolls up, and the box that looks away from the password        | App: start-up, sign-in, first read        | He chose it on Dec 31 2026: the app opens like the back of a truck                |
 | The logo made of four pieces of the job                                            | Logo, end of the videos                   | Each piece is a part of the work                                                  |
 
 **Handwriting** (`.a-mano`, Shantell Sans 600, OFL, 20 KB subset) is only for what a person wrote: the note and the signature. In the
@@ -186,6 +187,11 @@ delays an action or shows progress that doesn't exist, and with reduced motion n
 
 A button is disabled only while its action is running. When something is missing it stays active: pressing it says what is missing,
 marks the field and moves the focus there (`campo-error` with `role="alert"`, or `aria-invalid` + `aria-describedby`).
+
+**The truck door** (`app/public/js/00-splash.js`, `LP.door`): it is down from the first paint and rolls up in 0.4 s on the event that says there
+is something to use, with no minimum time. Taps and typing go through it while it moves. It comes down again only over a company's
+first read, says what is being read, and turns around if the data arrives early. With reduced motion it is gone at once and doesn't come down
+again. The box on the sign-in card (`.lg-caja`) is CSS only and hidden from screen readers. Tests: `test_splash.js`, `e2e_splash.mts`.
 
 **Sales page (`venta/public/css/sitio.css`), CSS only, no script.** The hero receipt prints once; the road between the three steps
 fills in with the scroll; screenshots grow slightly as they enter; the hero screenshot drifts on wide screens. Scroll effects sit under

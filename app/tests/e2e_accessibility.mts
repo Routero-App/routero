@@ -6,7 +6,7 @@
  *   1. axe-core (tests/vendor/axe.min.js, npm copy: needs no internet) on login, home, point of sale, catalog,
  *      a dialog, the accessibility screen and Settings, in normal and high-contrast mode: 0 serious or critical violations.
  *   2. With text at 150 % there is no horizontal scroll at 390 px (phone) or 1024 px (iPad), on every screen.
- *   3. "Reduce motion" (switch or device preference) removes the splash animation and the transitions.
+ *   3. "Reduce motion" (switch or device preference) removes the door's movement and the transitions.
  *   4. Large buttons: every visible control measures at least 48 x 48 px.
  *   5. States with a symbol and colors for color blindness.
  *   6. Dialogs: focus stays inside, Tab wraps around, Escape closes and focus returns to where it was.
@@ -200,11 +200,7 @@ const MEASURE = () => {
   return bad.slice(0, 12);
 };
 
-const ANIM = () => [
-  getComputedStyle(document.querySelector(".sp-logo")!).animationName,
-  getComputedStyle(document.querySelector(".sp-c")!).animationName,
-  getComputedStyle(document.querySelector(".sp-nombre")!).animationName,
-];
+const DOOR = () => getComputedStyle(document.querySelector("#splash")!).transitionProperty;
 
 const SYMBOL = () =>
   [
@@ -471,10 +467,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const { ctx, pg } = await page(undefined, null, INIT_MOVEMENT);
     await pg.goto(url, { waitUntil: "commit" });
     await pg.waitForSelector("#splash", { state: "attached" });
-    assert.ok(
-      (await pg.evaluate(ANIM)).every((a) => a !== "none"),
-      "by default the splash does animate"
-    );
+    assert.equal(await pg.evaluate(DOOR), "transform", "by default the door rolls up");
     await ctx.close();
   }
   {
@@ -483,11 +476,11 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.goto(url, { waitUntil: "commit" });
     await pg.waitForSelector("#splash", { state: "attached" });
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-a11y-movimiento")), "1");
-    assert.deepEqual(await pg.evaluate(ANIM), ["none", "none", "none"], JSON.stringify(await pg.evaluate(ANIM)));
+    assert.equal(await pg.evaluate(DOOR), "none");
     await pg.waitForSelector("#splash", { state: "detached", timeout: 5000 });
     assert.ok((Date.now() - t0) / 1000 < 1.4, "with reduced motion the splash leaves quickly");
     await pg.waitForSelector("body.listo");
-    step("'Reduce motion' switch: the splash doesn't animate (animation: none) and leaves in under 1.4 s");
+    step("'Reduce motion' switch: the door is gone at once instead of rolling up, in under 1.4 s");
     const movement = await pg.evaluate(() => {
       const d: string[] = [];
       for (const s of [".btn", ".barra", ".nav-item", ".toast"]) {
@@ -508,7 +501,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     ({ ctx, pg } = await page(undefined, null, INIT_MOVEMENT, { reducedMotion: "reduce" }));
     await pg.goto(url, { waitUntil: "commit" });
     await pg.waitForSelector("#splash", { state: "attached" });
-    assert.deepEqual(await pg.evaluate(ANIM), ["none", "none", "none"]);
+    assert.equal(await pg.evaluate(DOOR), "none");
     await pg.waitForSelector("body.listo");
     assert.equal(await pg.evaluate(() => LP.a11y.movimientoReducido()), true);
     assert.equal(await pg.evaluate(() => LP.a11y.actual().movimiento), false);

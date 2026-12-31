@@ -59,7 +59,6 @@ Like someone who has stood at the counter, talking to the owner of a small distr
 
 | Where                                    | What                                                           |
 | ---------------------------------------- | -------------------------------------------------------------- |
-| `app/src/shell/Splash.tsx`, `99-boot.js` | "ROUTERO" in capitals while it loads                           |
 | Posts and videos made before Dec 29 2026 | They carry the previous drawing of the logo                    |
 | `site.tagline` in `venta/i18n/`          | Leaves out collections, the number one problem (`PRD.md` §3)   |
 | `app/public/manifest.webmanifest`        | "Routero · Ventas" and `lang: es`, with English as the default |

@@ -1,4 +1,5 @@
-/* tests/test_splash.js — The start-up screen decides by DOM events and two single deadlines: no interval timer (Node, fake DOM and clock). */
+/* tests/test_splash.js — The truck door over the start-up decides by DOM events and one deadline: no interval timer, no minimum
+   wait (Node, fake DOM and clock). */
 "use strict";
 var fs = require("fs"),
   path = require("path"),
@@ -10,15 +11,59 @@ function mundo() {
   var now = 1000,
     timers = [],
     observers = [];
-  var splash = {
-    className: "splash",
-    parentNode: {
-      removeChild: function () {
-        splash.parentNode = null;
+  var onPage = [],
+    reduced = false;
+  function door() {
+    var line = { textContent: "" },
+      classes = {};
+    var d = {
+      parentNode: {
+        removeChild: function () {
+          d.parentNode = null;
+          onPage = onPage.filter(function (x) {
+            return x !== d;
+          });
+        },
       },
+      classList: {
+        add: function (c) {
+          classes[c] = true;
+        },
+        remove: function (c) {
+          delete classes[c];
+        },
+      },
+      up: function () {
+        return !!classes["sp-fuera"];
+      },
+      line: line,
+      querySelector: function () {
+        return line;
+      },
+      cloneNode: function () {
+        var other = door();
+        other.parentNode = null;
+        return other;
+      },
+    };
+    return d;
+  }
+  var first = door();
+  onPage.push(first);
+  var body = {
+    className: "",
+    appendChild: function (d) {
+      d.parentNode = {
+        removeChild: function () {
+          d.parentNode = null;
+          onPage = onPage.filter(function (x) {
+            return x !== d;
+          });
+        },
+      };
+      onPage.push(d);
     },
   };
-  var body = { className: "" };
   var login = null;
   var ctx = {
     setInterval: function () {
@@ -53,7 +98,7 @@ function mundo() {
     },
     addEventListener: function () {},
     matchMedia: function () {
-      return { matches: false };
+      return { matches: reduced };
     },
     document: {
       documentElement: {
@@ -63,7 +108,7 @@ function mundo() {
       },
       body: body,
       getElementById: function (id) {
-        return id === "splash" ? splash : id === "login" ? login : null;
+        return id === "splash" ? onPage[0] || null : id === "login" ? login : null;
       },
     },
   };
@@ -71,7 +116,14 @@ function mundo() {
   vm.createContext(ctx);
   vm.runInContext(CODIGO, ctx);
   return {
-    splash: splash,
+    LP: ctx.LP,
+    first: first,
+    onPage: function () {
+      return onPage;
+    },
+    reduce: function () {
+      reduced = true;
+    },
     body: body,
     observadores: observers,
     avanzar: function (ms) {
@@ -96,11 +148,15 @@ function mundo() {
         if (o.activo) o.f();
       });
     },
-    ponerLogin: function () {
-      login = {};
+    ponerLogin: function (loading) {
+      login = {
+        hasAttribute: function () {
+          return !!loading;
+        },
+      };
     },
     fuera: function () {
-      return /sp-fuera/.test(splash.className);
+      return first.up();
     },
   };
 }
@@ -112,46 +168,80 @@ function check(n, f) {
   console.log("✓ " + n);
 }
 
+check("it rolls up on the very event that says the app is ready, with no minimum wait", function () {
+  var m = mundo();
+  assert.ok(!m.fuera(), "closed at start-up");
+  m.body.className = "listo";
+  m.mutar();
+  assert.ok(m.fuera(), "no wait");
+  assert.ok(!m.observadores[0].activo, "observer disconnected");
+  m.avanzar(450);
+  assert.equal(m.onPage().length, 0, "removed once it is up");
+});
+
 check(
-  "it stays for the minimum time even when the app is ready earlier, then leaves on the next DOM event or deadline",
+  "a login that is only loading keeps it down; a login with something to do, or a start-up error, opens it",
   function () {
     var m = mundo();
-    m.body.className = "listo";
+    m.ponerLogin(true);
     m.mutar();
-    assert.ok(!m.fuera(), "ready before the minimum: it stays");
-    m.avanzar(1500);
-    assert.ok(m.fuera(), "the minimum deadline ends it");
-    assert.ok(!m.observadores[0].activo, "observer disconnected");
+    m.avanzar(700);
+    assert.ok(!m.fuera());
+    m.ponerLogin(false);
+    m.mutar();
+    assert.ok(m.fuera());
+    var e = mundo();
+    e.body.className = "error-arranque";
+    e.mutar();
+    assert.ok(e.fuera());
   }
 );
 
-check("a body class change after the minimum ends it at once (no polling delay)", function () {
+check(
+  "with nothing drawn it leaves after 6 s; over a login that is still reading it stays until there is an answer",
+  function () {
+    var r = mundo();
+    r.ponerLogin(true);
+    r.avanzar(9000);
+    assert.ok(!r.fuera());
+    r.ponerLogin(false);
+    r.mutar();
+    assert.ok(r.fuera());
+    var m = mundo();
+    m.avanzar(5999);
+    assert.ok(!m.fuera());
+    m.avanzar(2);
+    assert.ok(m.fuera());
+  }
+);
+
+check("after sign-in it comes down again, says what is being read and opens", function () {
   var m = mundo();
-  m.avanzar(2000);
-  assert.ok(!m.fuera());
-  m.body.className = "listo";
-  m.mutar();
-  assert.ok(m.fuera());
+  m.LP.door.open();
+  m.LP.door.close();
+  assert.equal(m.onPage().length, 1, "the one on its way up is replaced, never two");
+  var second = m.onPage()[0];
+  assert.ok(second !== m.first && !second.up());
+  m.LP.door.close();
+  assert.equal(m.onPage()[0], second, "closing a closed door does nothing");
+  m.LP.door.say("400 customers");
+  assert.equal(second.line.textContent, "400 customers");
+  m.avanzar(460);
+  assert.equal(m.onPage()[0], second, "the first one's removal does not take the second away");
+  m.LP.door.open();
+  assert.ok(second.up());
+  m.avanzar(450);
+  assert.equal(m.onPage().length, 0);
 });
 
-check("the login appearing in the DOM ends it; a start-up error ends it before the minimum", function () {
+check("with reduced motion it does not come down again", function () {
   var m = mundo();
-  m.avanzar(1600);
-  m.ponerLogin();
-  m.mutar();
-  assert.ok(m.fuera());
-  var e = mundo();
-  e.body.className = "error-arranque";
-  e.mutar();
-  assert.ok(e.fuera());
-});
-
-check("it never stays past 6 s", function () {
-  var m = mundo();
-  m.avanzar(5999);
-  assert.ok(!m.fuera());
-  m.avanzar(2);
-  assert.ok(m.fuera());
+  m.LP.door.open();
+  m.avanzar(450);
+  m.reduce();
+  m.LP.door.close();
+  assert.equal(m.onPage().length, 0);
+  m.LP.door.say("x"); // with no door there is nobody to say it to
 });
 
 console.log("\n" + ok + " ✓");

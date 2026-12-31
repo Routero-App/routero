@@ -327,6 +327,16 @@ export function Faq() {
   const { ctx, ayudas: hints } = usePage();
   const { config, lang, t, ruta: route } = hints;
   const link = (key: string) => <a href={route(key)}>{t("legal." + key + ".title")}</a>;
+  const { questions } = ctx.contenido;
+  const plan = (id: string) => ctx.planes.planes.find((p) => p.id === id)!;
+  const [small, full] = [plan("esencial"), plan("distribucion")];
+  const figures: Array<[string, string]> = [
+    ["{small}", money(small.mensual_centavos)],
+    ["{people}", String(small.usuarios)],
+    ["{full}", money(full.mensual_centavos)],
+    ["{more}", String(full.usuarios)],
+  ];
+  const written = (text: string) => figures.reduce((s, [mark, value]) => s.replace(mark, value), text);
   return (
     <>
       <section className="seccion seccion--cabecera">
@@ -335,23 +345,46 @@ export function Faq() {
           <p className="intro">
             <WithNodes texto={t("faq.p")} nodos={[["support", <Email />]]} />
           </p>
+          {(["money", "route", "start"] as const).map((group) => (
+            <section key={group} aria-labelledby={"faq-" + group}>
+              <h2 id={"faq-" + group} className="preguntas__grupo">
+                {t("faq." + group)}
+              </h2>
+              <dl className="preguntan preguntan--clara">
+                {questions
+                  .filter((r) => r.group === group)
+                  .map((r) => (
+                    <div key={r.slug} id={r.slug}>
+                      <dt>{r.title[lang]}</dt>
+                      <dd>
+                        <strong>{written(r.answer![lang])}</strong>
+                        {written(r.summary[lang])}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            </section>
+          ))}
+          <h2 className="preguntas__grupo">{t("faq.more")}</h2>
           <div className="preguntas">
-            {ctx.contenido.questions.map((r) => (
-              <details key={r.slug} className="pregunta">
-                <summary>{r.title[lang]}</summary>
-                <p>
-                  {/* With online payments on, the payment answer comes from the dictionary (faq.pay.online); off, from the content record. */}
-                  <WithNodes
-                    texto={r.slug === "pay" && config.pagosHabilitados ? t("faq.pay.online") : r.summary[lang]}
-                    nodos={[
-                      ["privacy", link("privacy")],
-                      ["cookies", link("cookies")],
-                      ["refunds", link("refunds")],
-                    ]}
-                  />
-                </p>
-              </details>
-            ))}
+            {questions
+              .filter((r) => !r.group)
+              .map((r) => (
+                <details key={r.slug} className="pregunta">
+                  <summary>{r.title[lang]}</summary>
+                  <p>
+                    {/* With online payments on, the payment answer comes from the dictionary (faq.pay.online); off, from the content record. */}
+                    <WithNodes
+                      texto={r.slug === "pay" && config.pagosHabilitados ? t("faq.pay.online") : r.summary[lang]}
+                      nodos={[
+                        ["privacy", link("privacy")],
+                        ["cookies", link("cookies")],
+                        ["refunds", link("refunds")],
+                      ]}
+                    />
+                  </p>
+                </details>
+              ))}
           </div>
         </div>
       </section>

@@ -47,7 +47,7 @@ delivery are the second step (Distribution). Between two similar jobs, the one t
    permission) → confirm → ticket number from the server → thermal receipt (`receipt.js`, Star PassPRNT, the system printer or, in the Android app, straight to the Bluetooth printer).
    Quotes, editing and voiding with a reason (`22-sales.js`).
 5. **Delivery.** Dispatch builds the day's route per truck and driver, with ordered stops (`26-deliveries.js`); the driver sees
-   their route, marks it delivered or an issue, takes a photo and gets a signature (`11-common.js` `firma()`).
+   their route, marks it delivered or an issue and gets a signature (`11-common.js` `firma()`).
 6. **Collection.** Partial or full payments per sale, with their own receipt and voiding (`27-payments.js`); balance per customer
    (`23-customers.js`). There is no customer credit: a payment cannot exceed what the tickets owe
    (Matias, 2026-12-21), and voiding a sale voids its payments, which the voided ticket still lists. A payment's receipt shows

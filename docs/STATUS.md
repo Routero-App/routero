@@ -7,7 +7,7 @@ what is left waiting). Only one session changing code at a time; everything to `
 Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
 tasks: the triage below decides what goes in.
 
-Last update: Dec 28 2026, backups of the live database (section "Backups" below), on `test`. Before that, Dec 27, faster opening of large companies (section "Large companies open faster" below), on `test`. Before that, the same day, package check, screen-error notice and outage alert (last row of "Done"). Before that, the same day, fifth batch (nine ideas, section "Fifth batch" below). Before that, Dec 26 (night): everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
+Last update: Dec 31 2026, eighth batch (eleven ideas, section "Eighth batch" below), on `test`. Before that, Dec 28, backups of the live database (section "Backups" below), on `test`. Before that, Dec 27, faster opening of large companies (section "Large companies open faster" below), on `test`. Before that, the same day, package check, screen-error notice and outage alert (last row of "Done"). Before that, the same day, fifth batch (nine ideas, section "Fifth batch" below). Before that, Dec 26 (night): everything that could move without Matías (section "Night of Dec 26" below), published to `prod`. Before that, the same day: Leo's four reports (section "Leo's reports" below), published to `prod`. Before that, Dec 25: three fixes from the 1,000-people load test, published to `prod` (section "Load test" below). Before that, Dec 23: fourth batch (four ideas, section "Fourth batch" below): done and published to `prod`. Before that, the same day:
 third batch (thirteen ideas, section "Third batch" below), sessions T1 to T5 done. Before that, on Dec 21, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
 ([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
 in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
@@ -214,7 +214,7 @@ then interface (2 and 4). The code rename to English was checked first: finished
 | --- | -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Lighter images       | Done, sales site        | The site sent the same large WebP to every screen; the app's photos are already small and kept in memory                  |
 | 2   | External consistency | Done, three small fixes | The point of sale had three clashes; dates, phones, number pad order, Escape and button order were already the usual ones |
-| 3   | Five speed fixes     | Two applied of five     | Measured first: the slowness was in the app's own repeated work and in the number of trips, not in the database           |
+| 3   | Five speed fixes     | The five were there     | Measured below; a page that jumped was fixed, and one experiment was reverted because it didn't improve                   |
 | 4   | Animation library    | Install none            | What exists is CSS and the browser's own animations; the site ships no JavaScript                                         |
 
 **Idea 3, measured.** The real app in Chrome against a local PostgreSQL with invented companies (`supabase/tests/load`), processor 4
@@ -486,6 +486,53 @@ old icon until it is added again. Checked: 41 pages at 1280 and 390 px, no text 
 
 **Waiting on Matias:** his word to publish to `prod`.
 
+## Eighth batch (Dec 31 2026, eleven ideas)
+
+Source: "Routero octavo lote.md" (Matias). On `test`, not on `prod`. He chose the signature moment on a card: the truck door.
+
+| #   | Idea                          | Verdict                  | Reason in one line                                                                                          |
+| --- | ----------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| 1   | First screen and first moment | Done on `test`           | The start-up is a truck's roll-up door; it opens the moment there is something to use                       |
+| 2   | Ten web effects               | Discarded, all ten       | The site has no JavaScript and most need a mouse; the receipt and the road already do that job              |
+| 3   | Five speed fixes              | The five were there      | Measured below; a page that jumped was fixed, and one experiment was reverted because it didn't improve     |
+| 4   | Fast Anything (Rust)          | Discarded with a profile | No hot function in our code: the wait is network, database and drawing                                      |
+| 5   | Four team repositories        | Nothing installed        | They overlap `AGENTS.md`, this file and our own skills. One habit kept: questions with a recommended answer |
+| 6   | Five skills                   | Nothing installed        | Frontend Design, HyperFrames and Agent Browser repeat what we have; Find Skills installs without asking     |
+| 7   | Five marketing plugins        | Nothing installed        | Claude Ads when there are ads; Sellbird needs a mailbox and sends email; the others don't fit               |
+| 8   | Skill from YouTube            | Proposed, waits for him  | One subject is missing: how a founder gets the first customers. One talk is enough, not a channel           |
+| 9   | Google's AI answers           | Done on `test`           | Eight questions in three groups on `/faq/`, open, answered in the first sentence                            |
+| 10  | Mobile app stack and costs    | Table below              | Almost everything exists; nothing to pay until the stores                                                   |
+| 11  | Bigfoot in ten styles         | Not a task               | General knowledge                                                                                           |
+
+**The truck door** (`js/00-splash.js`, `src/shell/Splash.tsx`; rules in `DESIGN_SYSTEM.md` §6). Sign-in uncovered, one phone
+size, local copy of the publishing build, simulated Supabase:
+
+| Phone                                 | Before | After              |
+| ------------------------------------- | ------ | ------------------ |
+| Fast: form ready at about 0.2 s       | 2.0 s  | 0.6 s              |
+| Slow (4x slower CPU, 1.6 Mbps): 2.9 s | 3.3 s  | 3.3 s, form at 2.9 |
+
+**Speed.** (a) Home page on a slow phone: the page moved while scrolling (layout shift 0.098) because the driver screenshot had no width
+until it loaded; now 0.000. (b) Compression (Brotli on the site), files kept a year, static pages, changes shown before the server answers
+and imports in batches of 500 were already there. (c) A company with 20,000 sales, slow computer: 9.6 s to the first screen, 20
+pages of reading, no function of ours above 120 ms. (d) Asking for the next page early was tried and **reverted**: 9.0 and 9.2 s with it, 8.6 s without it, in runs one after the other.
+
+**Mobile stack**, prices seen on Dec 31 2026:
+
+| Gap                     | Option        | Cost                                                                   | Recommendation                                                                |
+| ----------------------- | ------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| App in the stores       | Apple, Google | Apple US$99 a year (search result, page not opened), Google US$25 once | On hold, his decision of Dec 26                                               |
+| Crash reports           | Sentry        | Free for 1 user and 5,000 errors a month; Team US$29 a month           | Not yet: the screen-error notice exists. It needs a change in the legal texts |
+| Usage numbers           | PostHog       | Free to 1 million events a month                                       | Not yet: the site promises no analytics                                       |
+| Payments inside the app | RevenueCat    | Free to US$2,500 a month, then 1 %                                     | Not needed: plans are bought on the website                                   |
+
+**Google's AI answers:** Google's guide (updated Dec 2 2026) asks for no special file or markup, so none was added. Review once a month in
+Search Console, first at the end of January 2027 (item 10 of "Waiting on Matías").
+
+**Not checked:** a real phone, Safari, and compression of `app.routerodispatch.com` (this environment can't reach it).
+
+**Waiting on Matias:** his word to publish; yes or no to the first-customers skill.
+
 ## Routero logo on the receipt (Dec 29 2026)
 
 Matias asked for something subtle that says Routero on the receipt and chose, from four samples, the small one-color logo (5 mm) under the
@@ -722,3 +769,6 @@ whenever something is installed.
   on the site (no JS on purpose, and mobile is the limit), 20 of the 23 micro-interactions (reason for each in "Second batch").
 - Batch 4: animation libraries (nothing they would do that CSS doesn't already), indexes and cache (the measurement shows no need).
 - P20 in its full form: agreement, brief, monthly report and package menu are freelance pieces, not a subscription's.
+- Batch 8: the ten web effects, Fast Anything, gstack, pstack, mattpocock/skills, the LLM Wiki pattern, Frontend Design, HyperFrames, Agent
+  Browser, Find Skills, Sellbird, LinkedIn Skills, GEO SEO and youtube-to-agent (it downloads videos, rule 7 of "How to work here").
+  Reasons in "Eighth batch".

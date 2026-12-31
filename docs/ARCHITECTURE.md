@@ -26,7 +26,7 @@ application: React runs when the site is built and never reaches the browser.
 - `src/pages/_document.tsx` writes the whole page: the `<head>`, the boot screen, the empty containers (`#splash`, `#cargando`,
   `#app`, `#capa-modales`, `#toasts`) and one `<script src>` tag for each runtime file.
 - `src/shell/scripts.ts` is the list of those files **in load order**. `src/shell/AppShell.tsx` (sidebar, header, bottom bar) and
-  `src/shell/Splash.tsx` (boot screen) hold the skeleton's markup.
+  `src/shell/Splash.tsx` (boot screen, the truck door that `js/00-splash.js` opens and the login closes) hold the skeleton's markup.
 - `src/pages/index.tsx` is the `/` route. It draws nothing and declares `unstable_runtimeJS: false`: the exported page carries
   neither the React runtime nor any Next script.
 - `src/pages/_app.tsx` only sets the `viewport` tag.

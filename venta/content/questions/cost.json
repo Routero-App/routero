@@ -1,0 +1,28 @@
+{
+  "slug": "cost",
+  "status": "published",
+  "order": 107,
+  "group": "start",
+  "title": {
+    "en": "What does it cost for a small team?",
+    "es": "¿Cuánto cuesta para un equipo pequeño?"
+  },
+  "answer": {
+    "en": "From {small} a month for {people} people.",
+    "es": "Desde {small} al mes para {people} personas."
+  },
+  "summary": {
+    "en": "With deliveries, zones and trucks it is {full} a month for up to {more} people. The first 7 days are free and you do not enter a card.",
+    "es": "Con entregas, zonas y camiones son {full} al mes para hasta {more} personas. Los primeros 7 días son gratis y no pones tarjeta."
+  },
+  "seo": {
+    "en": {
+      "title": "What does it cost for a small team? | Routero",
+      "description": "The price for a small team, the free trial and what each plan includes."
+    },
+    "es": {
+      "title": "¿Cuánto cuesta para un equipo pequeño? | Routero",
+      "description": "El precio para un equipo pequeño, la prueba gratis y lo que incluye cada plan."
+    }
+  }
+}

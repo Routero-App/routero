@@ -122,6 +122,7 @@ LP.login = (function () {
     LP.captcha.quitar();
     if (layer) layer.remove();
     layer = null;
+    LP.door.open();
   }
   /* Language selector on the entry screen (before signing in): changes this device's language and redraws the screen. */
   var redraw = null;
@@ -144,16 +145,18 @@ LP.login = (function () {
         if (r) r();
       };
   }
-  /** Draws a login screen from DOM nodes: cuerpo goes before the error line, pie (buttons) in a .login-pie row after it. */
-  function screen(title, body, footer) {
+  /** Draws a login screen from DOM nodes: cuerpo goes before the error line, pie (buttons) in a .login-pie row after it.
+   *  loading: nothing to do on this screen yet, so the truck door may cover it. Its language list and links are left
+   *  out, because the keyboard would reach them behind the door. */
+  function screen(title, body, footer, loading) {
     if (layer && layer._legalCaptura) layer.removeEventListener("click", layer._legalCaptura, true);
     LP.captcha.quitar(); // each screen mounts its own widget (montar) after it is drawn
     var box = h("div", { class: "login-caja", role: "main" }, [
       h("div", { class: "login-marca" }, [
         h("img", { src: "iconos/routero-small.svg", alt: "", width: "36", height: "36" }),
-        "ROUTERO",
+        "Routero",
       ]),
-      languageSelector(),
+      loading ? "" : languageSelector(),
       h("h1", { class: "login-titulo" }, [title]),
     ]);
     (body || []).forEach(function (n) {
@@ -161,11 +164,14 @@ LP.login = (function () {
     });
     box.appendChild(h("div", { id: "lg-error", class: "login-error", role: "alert", "aria-live": "assertive" }));
     if (footer && footer.length) box.appendChild(h("div", { class: "login-pie" }, footer));
-    if (LP.legal)
+    if (LP.legal && !loading)
       LP.legal.enlaces().forEach(function (n) {
         box.appendChild(n);
       });
+    box.appendChild(guardBox());
     mount().replaceChildren(box);
+    layer.toggleAttribute("data-abriendo", !!loading);
+    if (!loading) LP.door.open();
     if (LP.legal && layer.querySelector("input")) {
       // The checkboxes are asked for ONCE: when the account is created (sign-up). On sign-in, if the person
       // hasn't accepted the current version yet (never, or because a new one was published), LP.legal.beforeSession shows a window once.
@@ -219,7 +225,18 @@ LP.login = (function () {
     };
     LP.syncEntidad.alLeerPagina(function (entity, rows) {
       line.textContent = LP.t(KIND[entity] || "login.lee.resto", { n: rows.toLocaleString(LP.i18n.idioma()) });
+      LP.door.say(line.textContent);
     });
+  }
+  /** The box on top of the card. It looks away while a password is being typed (css: .lg-caja). */
+  function guardBox() {
+    return h("div", { class: "lg-caja", "aria-hidden": "true" }, [
+      h("span", { class: "lg-solapa" }),
+      h("span", { class: "lg-solapa" }),
+      h("span", { class: "lg-cinta" }),
+      h("span", { class: "lg-ojo" }),
+      h("span", { class: "lg-ojo" }),
+    ]);
   }
   /** Shimmering preview of the app (sidebar strip + three cards) shown while the company's first read runs.
    *  Decorative only: the text under it is what assistive technology reads. */
@@ -1015,7 +1032,7 @@ LP.login = (function () {
     }
     authSession = ses;
     pendingOnes = [];
-    screen(LP.t("login.1w"), [h("p", { class: "sub" }, [LP.t("login.1y")])]);
+    screen(LP.t("login.1w"), [h("p", { class: "sub" }, [LP.t("login.1y")])], null, true);
     return (LP.legal ? LP.legal.beforeSession(customer, ses.user.id, ses.user.email) : Promise.resolve(true))
       .then(function (yes) {
         if (!current()) return null;
@@ -1093,7 +1110,9 @@ LP.login = (function () {
     removeNotice();
     var line = node("p", "sub", LP.t("login.cargando"));
     line.setAttribute("role", "status");
-    screen(LP.t("login.1w"), [loadingSkeleton(), line]);
+    screen(LP.t("login.1w"), [loadingSkeleton(), line], null, true);
+    LP.door.close();
+    LP.door.say(line.textContent);
     followFirstRead(line);
     // The in-memory copy belongs to THIS company and starts empty: before showing anything everything is fetched from the server
     // (the person's preferences and the company's data). Without a server there's no entering: Routero only works online.

@@ -231,6 +231,7 @@ function text(t) {
     require("./helper_i18n").preparar(ctx, "en");
     vm.runInContext(fs.readFileSync(path.join(JS, "02-preferences.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-password.js"), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(JS, "00-splash.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-captcha.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "17-native.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-guest.js"), "utf8"), ctx);

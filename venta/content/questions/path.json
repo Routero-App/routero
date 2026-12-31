@@ -1,0 +1,28 @@
+{
+  "slug": "path",
+  "status": "published",
+  "order": 105,
+  "group": "route",
+  "title": {
+    "en": "Does Routero find the best route for my trucks?",
+    "es": "¿Routero calcula la mejor ruta para mis camiones?"
+  },
+  "answer": {
+    "en": "No. You choose the order of the stops, truck by truck and day by day.",
+    "es": "No. Tú eliges el orden de las paradas, camión por camión y día por día."
+  },
+  "summary": {
+    "en": "Each driver opens the app and sees their own route in that order. Routero does not calculate the shortest way or follow trucks on a map.",
+    "es": "Cada chofer abre la app y ve su propia ruta en ese orden. Routero no calcula el camino más corto ni sigue los camiones en un mapa."
+  },
+  "seo": {
+    "en": {
+      "title": "Does Routero find the best route for my trucks? | Routero",
+      "description": "No. You choose the order of the stops, truck by truck and day by day."
+    },
+    "es": {
+      "title": "¿Routero calcula la mejor ruta para mis camiones? | Routero",
+      "description": "No. Tú eliges el orden de las paradas, camión por camión y día por día."
+    }
+  }
+}

@@ -140,6 +140,7 @@ function mundo(opts) {
   require("./helper_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-preferences.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-password.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/00-splash.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-captcha.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/17-native.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-guest.js"), "utf8"), ctx);

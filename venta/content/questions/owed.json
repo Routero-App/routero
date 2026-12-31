@@ -1,0 +1,28 @@
+{
+  "slug": "owed",
+  "status": "published",
+  "order": 101,
+  "group": "money",
+  "title": {
+    "en": "How do I keep track of which stores owe me money?",
+    "es": "¿Cómo llevo la cuenta de qué tiendas me deben?"
+  },
+  "answer": {
+    "en": "Put every sale and every payment on the store's own account, not in a notebook or a spreadsheet.",
+    "es": "Anota cada venta y cada pago en la cuenta de la tienda, no en un cuaderno ni en una hoja de cálculo."
+  },
+  "summary": {
+    "en": "In Routero each sale is a ticket and each payment goes against its tickets. The collections list shows what every store owes and who is current, late or overdue.",
+    "es": "En Routero cada venta es un ticket y cada pago se aplica a sus tickets. La lista de cobros muestra cuánto debe cada tienda y quién está al día, atrasado o vencido."
+  },
+  "seo": {
+    "en": {
+      "title": "How do I keep track of which stores owe me money? | Routero",
+      "description": "Put every sale and every payment on the store's own account, not in a notebook or a spreadsheet."
+    },
+    "es": {
+      "title": "¿Cómo llevo la cuenta de qué tiendas me deben? | Routero",
+      "description": "Anota cada venta y cada pago en la cuenta de la tienda, no en un cuaderno ni en una hoja de cálculo."
+    }
+  }
+}

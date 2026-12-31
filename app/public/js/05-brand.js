@@ -153,7 +153,7 @@ LP.marca = (function () {
     if (mt) mt.setAttribute("content", short);
     document.title = short + " " + LP.t("marca.6");
     var cl = document.querySelector(".cargando-logo");
-    if (cl) cl.textContent = short.toUpperCase();
+    if (cl) cl.textContent = short;
     var mn = document.querySelector(".marca-nombre");
     if (mn) mn.textContent = short.toUpperCase();
     var ms = document.querySelector(".marca-sub");

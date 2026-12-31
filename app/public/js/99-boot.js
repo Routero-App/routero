@@ -46,7 +46,7 @@ LP.VERSION = "1.4.0-perfiles";
           loading.textContent = "";
           var logo = document.createElement("div");
           logo.className = "cargando-logo";
-          logo.textContent = "ROUTERO";
+          logo.textContent = "Routero";
           var msg = document.createElement("p");
           msg.textContent = LP.t("arr.4") + " " + String((e && e.message) || "");
           loading.append(logo, msg, LP.errorPantalla.enlace(e));

@@ -1,0 +1,28 @@
+{
+  "slug": "books",
+  "status": "published",
+  "order": 103,
+  "group": "money",
+  "title": {
+    "en": "Do I still need QuickBooks?",
+    "es": "¿Sigo necesitando QuickBooks?"
+  },
+  "answer": {
+    "en": "For your accounting, yes. Routero is not an accounting program and does not connect to QuickBooks.",
+    "es": "Para tu contabilidad, sí. Routero no es un programa de contabilidad y no se conecta con QuickBooks."
+  },
+  "summary": {
+    "en": "Routero covers what happens before the books: the order, the delivery, the receipt and the balance. You can export your reports as CSV files and send them to whoever does your accounting.",
+    "es": "Routero cubre lo que pasa antes de la contabilidad: el pedido, la entrega, el recibo y el saldo. Puedes exportar tus reportes en archivos CSV y enviarlos a quien lleva tu contabilidad."
+  },
+  "seo": {
+    "en": {
+      "title": "Do I still need QuickBooks? | Routero",
+      "description": "For your accounting, yes. Routero is not an accounting program and does not connect to QuickBooks."
+    },
+    "es": {
+      "title": "¿Sigo necesitando QuickBooks? | Routero",
+      "description": "Para tu contabilidad, sí. Routero no es un programa de contabilidad y no se conecta con QuickBooks."
+    }
+  }
+}

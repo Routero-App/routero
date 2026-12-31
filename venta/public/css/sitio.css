@@ -210,7 +210,8 @@ a:hover { color: var(--tinta); }
 .captura--ancha { background: #d7edee; }
 .captura img { display: block; width: 100%; height: auto; background: var(--blanco); border: 1px solid var(--linea); border-radius: 12px; box-shadow: 0 10px 30px rgba(18, 38, 63, 0.12); }
 .captura figcaption { margin-top: 0.7rem; color: var(--suave); font-size: 0.98rem; max-width: 34rem; }
-.captura--movil { max-width: 19rem; margin-inline: auto; }
+/* width: with auto margins the grid would size the frame from the image, which is unknown until it loads, and the page would jump. */
+.captura--movil { width: 100%; max-width: 19rem; margin-inline: auto; }
 .captura--movil figcaption { color: var(--tinta); }
 .captura--movil img { border: 6px solid var(--tinta); border-radius: 30px; }
 @media (min-width: 40rem) { .galeria { grid-template-columns: 1fr 1fr; } .captura--pos, .captura--ancha { grid-column: 1 / -1; } }
@@ -258,6 +259,12 @@ a:hover { color: var(--tinta); }
 .marca-no { color: var(--suave); }
 
 /* ---------- preguntas ---------- */
+.preguntas__grupo { margin-top: 3rem; color: var(--suave); font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+.preguntan--clara { margin-top: 0.7rem; }
+.preguntan--clara > div { grid-template-columns: 1fr; padding: 1.3rem 0 1.5rem; border-top-color: var(--linea); }
+.preguntan--clara dd { color: var(--tinta); }
+.preguntan--clara strong { color: var(--enlace); }
+.preguntas__grupo + .preguntas { margin-top: 0.7rem; }
 .preguntas { margin-top: 2.2rem; border-bottom: 2px dashed var(--linea); }
 .pregunta { border-top: 1px solid var(--linea); }
 .pregunta[open] { background: var(--menta); padding-inline: 1rem; border-radius: 12px; }

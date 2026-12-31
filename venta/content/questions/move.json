@@ -1,0 +1,28 @@
+{
+  "slug": "move",
+  "status": "published",
+  "order": 108,
+  "group": "start",
+  "title": {
+    "en": "Everything is in a spreadsheet. Can I move it?",
+    "es": "Tengo todo en una hoja de cálculo. ¿Puedo pasarlo?"
+  },
+  "answer": {
+    "en": "Yes, your customers and your products, from a CSV file. Excel and Google Sheets can both save one.",
+    "es": "Sí, tus clientes y tus productos, desde un archivo CSV. Excel y Google Sheets pueden guardar uno."
+  },
+  "summary": {
+    "en": "Before anything is saved you see a preview with the problem in each row, and you can undo the last import. Past sales are not imported.",
+    "es": "Antes de guardar ves una vista previa con el problema de cada fila, y puedes deshacer la última importación. Las ventas anteriores no se importan."
+  },
+  "seo": {
+    "en": {
+      "title": "Everything is in a spreadsheet. Can I move it? | Routero",
+      "description": "Yes, your customers and your products, from a CSV file. Excel and Google Sheets can both save one."
+    },
+    "es": {
+      "title": "Tengo todo en una hoja de cálculo. ¿Puedo pasarlo? | Routero",
+      "description": "Sí, tus clientes y tus productos, desde un archivo CSV. Excel y Google Sheets pueden guardar uno."
+    }
+  }
+}

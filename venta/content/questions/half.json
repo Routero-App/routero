@@ -1,0 +1,28 @@
+{
+  "slug": "half",
+  "status": "published",
+  "order": 102,
+  "group": "money",
+  "title": {
+    "en": "A store paid only half. How do I write that down?",
+    "es": "Una tienda pagó solo la mitad. ¿Cómo lo anoto?"
+  },
+  "answer": {
+    "en": "Record what they gave you and leave the rest open on the same ticket.",
+    "es": "Registra lo que te dieron y deja el resto pendiente en el mismo ticket."
+  },
+  "summary": {
+    "en": "On a $382.74 ticket, $200.00 in cash leaves $182.74 open. The payment gets its own receipt, and it shows what is still owed on each ticket.",
+    "es": "En un ticket de $382.74, $200.00 en efectivo dejan $182.74 pendientes. El pago tiene su propio recibo, que muestra lo que falta en cada ticket."
+  },
+  "seo": {
+    "en": {
+      "title": "A store paid only half. How do I write that down? | Routero",
+      "description": "Record what they gave you and leave the rest open on the same ticket."
+    },
+    "es": {
+      "title": "Una tienda pagó solo la mitad. ¿Cómo lo anoto? | Routero",
+      "description": "Registra lo que te dieron y deja el resto pendiente en el mismo ticket."
+    }
+  }
+}

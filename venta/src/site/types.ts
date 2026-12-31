@@ -75,7 +75,9 @@ export interface Entry {
   title: Bilingual;
   summary: Bilingual;
   seo: Record<Lang, { title: string; description: string }>;
-  group?: "sales" | "delivery" | "management";
+  group?: "sales" | "delivery" | "management" | QuestionGroup;
+  /** Questions with a group: the short answer, shown before the detail (`summary`). */
+  answer?: Bilingual;
   image?: Bilingual;
   alt?: Bilingual;
   width?: number;
@@ -85,6 +87,9 @@ export interface Entry {
   publishAt?: string;
   expiresAt?: string;
 }
+
+/** The groups of the questions page that are always open; a question without a group goes to the folded list. */
+export type QuestionGroup = "money" | "route" | "start";
 
 export type Feature = Entry & { group: "sales" | "delivery" | "management" };
 export type Demo = Entry & { image: Bilingual; alt: Bilingual; width: number; height: number };

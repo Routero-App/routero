@@ -1,0 +1,28 @@
+{
+  "slug": "proof",
+  "status": "published",
+  "order": 104,
+  "group": "route",
+  "title": {
+    "en": "How do I prove that a store received its delivery?",
+    "es": "¿Cómo demuestro que una tienda recibió su entrega?"
+  },
+  "answer": {
+    "en": "Have someone sign on the driver's phone at the door.",
+    "es": "Pide que alguien firme en el teléfono del chofer, en la puerta."
+  },
+  "summary": {
+    "en": "The signature stays with the delivery. When a store says it never arrived, you open that delivery and look at who signed.",
+    "es": "La firma queda guardada con la entrega. Cuando una tienda dice que nunca llegó, abres esa entrega y miras quién firmó."
+  },
+  "seo": {
+    "en": {
+      "title": "How do I prove that a store received its delivery? | Routero",
+      "description": "Have someone sign on the driver's phone at the door."
+    },
+    "es": {
+      "title": "¿Cómo demuestro que una tienda recibió su entrega? | Routero",
+      "description": "Pide que alguien firme en el teléfono del chofer, en la puerta."
+    }
+  }
+}

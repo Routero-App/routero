@@ -273,7 +273,7 @@ select pg_temp.check_(pg_temp.canjes()=1,'Checkout without an offer records noth
 select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_of5','tipo','invoice.paid','cliente','cus_O1','suscripcion','sub_O1','plan_id','distribucion','ciclo','mensual',
  'periodo_fin',extract(epoch from now()+interval '2 months')::bigint,'monto_centavos',6900,'moneda','usd','factura','in_of1'))->>'accion')='stripe_payment','Offer invoice paid');
 reset role;
-select pg_temp.check_((select estado='activa' and proximo_cobro>now()+interval '59 days' and proximo_cobro<now()+interval '63 days' from routero_private.suscripciones where empresa_id='ec000000-0000-0000-0000-0000000000a1'),'Active until the trial end (2 months)');
+select pg_temp.check_((select estado='activa' and proximo_cobro between now()+interval '2 months'-interval '5 seconds' and now()+interval '2 months'+interval '5 seconds' from routero_private.suscripciones where empresa_id='ec000000-0000-0000-0000-0000000000a1'),'Active until the trial end (2 months)');
 select pg_temp.check_((select count(*) from routero_private.suscripcion_pagos where empresa_id='ec000000-0000-0000-0000-0000000000a1' and monto_centavos=6900)=1,'US$69 recorded once');
 
 -- After redemption: same user, new company, and even after deleting the first company or using an e-mail alias

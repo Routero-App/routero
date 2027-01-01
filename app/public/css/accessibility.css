@@ -84,9 +84,9 @@
   font-weight: 600;
   text-align: left;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva);
 }
 .btn-a11y:hover {
   background: rgba(255, 255, 255, 0.1);

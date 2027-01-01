@@ -1,7 +1,7 @@
 # Routero at a glance (to start a session without exploring)
 
 A short snapshot of the project. If something here changes, it's updated in the same commit. Detail is in the base documents
-listed in [`AGENTS.md`](../AGENTS.md); the live plan is in [`STATUS.md`](STATUS.md). Last review: Dec 27 2026.
+listed in [`AGENTS.md`](../AGENTS.md); the live plan is in [`STATUS.md`](STATUS.md). Last review: Jan 1 2027.
 
 ## What it is
 
@@ -44,7 +44,7 @@ strict CSP, online only, money in cents, two branches).
 
 ## Claude configuration (what each session loads)
 
-- In the repo: `CLAUDE.md` (1 line) → `AGENTS.md` (~8.5 KB, ~2,100 tokens) and `.claude/settings.json` (only `permissions.deny`: `.env`, `privado/`, push to `prod` or forced; not loaded in cloud sessions, see `STATUS.md`). No hooks.
+- In the repo: `CLAUDE.md` (1 line) → `AGENTS.md` (~8.5 KB, ~2,100 tokens) and `.claude/settings.json` (only `permissions.deny`: `.env`, `privado/`, push to `prod` or forced; not loaded in cloud sessions, see `STATUS_HISTORY.md`). No hooks.
 - Outside the repo (claude.ai account, not changed from here): the account's connectors and plugins (Notion, Supabase, Gmail ×2,
   Google Drive/Docs/Sheets/Calendar, Canva, Figma, Spotify, Apify, Netlify, Stripe…) and the `agent-skills` plugin (~40 skills).
   It's the largest context cost per session and only Matías can turn it off.
@@ -52,5 +52,5 @@ strict CSP, online only, money in cents, two branches).
 
 ## What only Matías does
 
-Publishing to `prod`, deleting branches, GitHub rules, Supabase Auth and Cloudflare settings, legal review with a lawyer, the DM
-to Agentdood, spending money. List with steps: [`STATUS.md`](STATUS.md), "Waiting on Matías".
+Publishing to `prod`, deleting branches, GitHub rules, Supabase Auth and Cloudflare settings, legal review with a lawyer,
+spending money. List with steps: [`STATUS.md`](STATUS.md), "Waiting on Matias".

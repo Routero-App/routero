@@ -522,10 +522,10 @@ fieldset {
   font-size: 0.9rem;
   line-height: 1.25;
   transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    box-shadow 0.14s ease,
-    color 0.14s ease;
+    background var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva),
+    box-shadow var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva);
 }
 .cfg-nav-item + .cfg-nav-item {
   margin-top: 2px;
@@ -677,9 +677,9 @@ fieldset {
   font-weight: 600;
   font-size: 0.9375rem;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva);
   user-select: none;
   -webkit-user-select: none;
 }

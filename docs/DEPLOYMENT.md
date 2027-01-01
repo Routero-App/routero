@@ -151,7 +151,7 @@ It replaces the one-off checklist `LAUNCH_2026-12-18.md`. Only with Matías's ex
 3. `git push origin test:prod` (fast-forward; never forced).
 4. Afterwards: both Cloudflare Pages deployments (`routero`, `routero-venta`) at "success", and sign in once at
    https://app.routerodispatch.com with a real account.
-5. Record the publish in `docs/STATUS.md` ("Done") and in Notion.
+5. Record the publish in `docs/STATUS_HISTORY.md` ("Done") and in Notion.
 
 ### Measurement without third-party scripts
 

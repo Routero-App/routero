@@ -202,7 +202,7 @@ body.listo .cargando {
   padding: 20px 12px calc(16px + env(safe-area-inset-bottom));
   /* visibility flips at once when the menu opens (so it can take focus right away) and after the slide when it closes */
   transition:
-    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform var(--dur-2) var(--curva),
     visibility 0s linear 0s;
 }
 .marca {
@@ -262,9 +262,9 @@ body.listo .cargando {
   color: var(--barra-texto);
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    background var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva);
 }
 .btn-barra-toggle:hover {
   background: rgba(255, 255, 255, 0.12);
@@ -291,9 +291,9 @@ body.listo .cargando {
   font-size: 0.9375rem;
   font-weight: 500;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva);
 }
 .nav-item:hover {
   background: rgba(255, 255, 255, 0.07);
@@ -334,8 +334,8 @@ body.listo .cargando {
   min-height: 48px;
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
+    background var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva);
 }
 .vendedor-actual:hover {
   background: rgba(255, 255, 255, 0.1);
@@ -438,8 +438,8 @@ html body:not(.listo) .principal {
   color: var(--texto);
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+    border-color var(--dur-1) var(--curva),
+    background var(--dur-1) var(--curva);
 }
 .btn-mostrar-barra:hover {
   border-color: var(--acento);
@@ -450,8 +450,8 @@ html body:not(.listo) .principal {
     transform: translateX(-100%);
     visibility: hidden;
     transition:
-      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      visibility 0s linear 0.2s;
+      transform var(--dur-2) var(--curva),
+      visibility 0s linear var(--dur-2);
   }
   body.barra-oculta .principal {
     margin-left: 0;
@@ -565,8 +565,8 @@ html body:not(.listo) .principal {
   padding: 24px 28px 44px;
   flex: 1;
   transition:
-    opacity 160ms var(--curva),
-    transform 160ms var(--curva);
+    opacity var(--dur-1) var(--curva),
+    transform var(--dur-1) var(--curva);
 }
 .contenido.entrando {
   opacity: 0;
@@ -663,9 +663,9 @@ html body:not(.listo) .principal {
   gap: 6px;
   min-height: 118px;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
+    border-color var(--dur-1) var(--curva),
+    box-shadow var(--dur-1) var(--curva),
+    transform var(--dur-1) var(--curva);
 }
 .indicador .etq {
   font-size: 0.78rem;
@@ -730,9 +730,9 @@ a.tarjeta:hover {
   border: 1px solid var(--borde);
   box-shadow: var(--sombra-card);
   transition:
-    border-color 0.16s ease,
-    box-shadow 0.16s ease,
-    transform 0.16s ease;
+    border-color var(--dur-1) var(--curva),
+    box-shadow var(--dur-1) var(--curva),
+    transform var(--dur-1) var(--curva);
 }
 a.dash-kpi {
   text-decoration: none;
@@ -919,8 +919,8 @@ a.dash-kpi:hover {
 }
 .dash-bar {
   transition:
-    opacity 0.14s ease,
-    filter 0.14s ease;
+    opacity var(--dur-1) var(--curva),
+    filter var(--dur-1) var(--curva);
 }
 .dash-bar.ventas {
   fill: var(--acento);
@@ -1082,8 +1082,8 @@ a.dash-kpi:hover {
   text-decoration: none;
   color: inherit;
   transition:
-    border-color 0.14s ease,
-    background 0.14s ease;
+    border-color var(--dur-1) var(--curva),
+    background var(--dur-1) var(--curva);
 }
 .dash-camion:hover {
   border-color: var(--acento);
@@ -1172,6 +1172,29 @@ a.dash-kpi:hover {
 .chip:active,
 .tarjeta-boton:active {
   transform: scale(0.985);
+}
+/* The same hover fade for the controls that are not a .btn. Table rows stay out on purpose: a fade leaves a trail of lit rows behind the
+   pointer. So does filter: the press below must show at once. */
+:where(
+  .btn-icono,
+  a.tarjeta,
+  .tarjeta-producto,
+  .lt-abrir,
+  .cliente-sel,
+  .pos-pago-resumen,
+  .dash-agenda-fila .nombre-fila,
+  .btn-ayuda,
+  .ayuda-pop-cerrar,
+  .lista-cuadricula .tarjeta-var,
+  .cfg-nav-item .ic,
+  .web-enlace
+),
+.btn-ayuda::before {
+  transition:
+    background var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva),
+    box-shadow var(--dur-1) var(--curva);
 }
 /* Everything else that is tapped answers in the same instant too, whatever the result takes. No transform here: these are rows, tabs
    and tiles whose neighbours touch them, so they darken (filter, so it works on any background, selected or not). */
@@ -1339,9 +1362,9 @@ a.dash-kpi:hover {
   cursor: pointer;
   color: var(--texto-2);
   transition:
-    background 0.14s ease,
-    color 0.14s ease,
-    box-shadow 0.14s ease;
+    background var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva),
+    box-shadow var(--dur-1) var(--curva);
 }
 .segmentado button:hover:not(.activo) {
   color: var(--texto);
@@ -1396,9 +1419,9 @@ a.dash-kpi:hover {
   font-weight: 600;
   white-space: nowrap;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease,
+    border-color var(--dur-1) var(--curva),
+    background var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva),
     transform var(--dur-1) var(--curva);
 }
 .chip:hover {
@@ -1494,8 +1517,8 @@ select.chip {
   width: 100%;
   outline: none;
   transition:
-    border-color 0.14s ease,
-    box-shadow 0.14s ease;
+    border-color var(--dur-1) var(--curva),
+    box-shadow var(--dur-1) var(--curva);
 }
 /* Date inputs on iOS/iPadOS Safari and the Capacitor WebView: a tap only opens the picker when it lands on the inner
    ::-webkit-date-and-time-value box, which is inline and collapses to a few pixels. Make the box fill the whole field so
@@ -1777,6 +1800,11 @@ button.fila-lista {
   opacity: 0;
   pointer-events: none;
 }
+/* leaving is quicker than arriving: the person already decided and wants the screen underneath */
+.modal-capa.cerrando,
+.modal-capa.cerrando .modal {
+  transition-duration: var(--dur-1);
+}
 .modal {
   background: var(--sup);
   border-radius: var(--r3);
@@ -1948,8 +1976,8 @@ button.fila-lista {
   transform: none;
   animation: toast-entra var(--dur-2) var(--curva);
   transition:
-    opacity 150ms ease-in,
-    transform 150ms ease-in;
+    opacity var(--dur-1) ease-in,
+    transform var(--dur-1) ease-in;
 }
 .toast.ok {
   --toast-color: var(--ok);
@@ -2903,8 +2931,8 @@ button.fila-lista {
   .barra {
     transform: translateX(-100%);
     transition:
-      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      visibility 0s linear 0.2s;
+      transform var(--dur-2) var(--curva),
+      visibility 0s linear var(--dur-2);
     z-index: 60;
     visibility: hidden;
     width: min(280px, 84vw);
@@ -2913,7 +2941,7 @@ button.fila-lista {
     transform: none;
     visibility: visible;
     transition:
-      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform var(--dur-2) var(--curva),
       visibility 0s linear 0s;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
   }
@@ -2992,9 +3020,9 @@ button.fila-lista {
     cursor: pointer;
     min-height: 48px;
     transition:
-      background 0.14s ease,
-      border-color 0.14s ease,
-      color 0.14s ease;
+      background var(--dur-1) var(--curva),
+      border-color var(--dur-1) var(--curva),
+      color var(--dur-1) var(--curva);
   }
   .inf-item .ic {
     width: 20px;
@@ -3726,7 +3754,7 @@ button.fila-lista {
   height: 22px;
   background: #db8638;
   clip-path: polygon(10px 100%, 0 3px, 24px 3px, 36px 100%);
-  transition: clip-path 0.18s var(--curva);
+  transition: clip-path var(--dur-2) var(--curva);
 }
 .lg-solapa + .lg-solapa {
   left: 30px;
@@ -3748,7 +3776,7 @@ button.fila-lista {
   height: 8px;
   border-radius: 50%;
   background: #12263f;
-  transition: transform 0.18s var(--curva);
+  transition: transform var(--dur-2) var(--curva);
 }
 .lg-ojo + .lg-ojo {
   left: 38px;
@@ -4089,9 +4117,9 @@ button.fila-lista {
   font-weight: 600;
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva),
+    color var(--dur-1) var(--curva);
 }
 .btn-salir:hover {
   background: rgba(220, 38, 38, 0.18);

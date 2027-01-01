@@ -61,6 +61,17 @@ async function main(): Promise<void> {
   });
   await pg.waitForSelector(".modal-capa .modal-cab");
   assert.equal(await pg.locator(".modal-compacto").count(), 0, "a plain dialog is not compact");
+  const exit = await pg.evaluate(() => {
+    const seconds = (e: Element) => parseFloat(getComputedStyle(e).transitionDuration);
+    const layer = document.querySelector(".modal-capa")!;
+    const dialog = layer.querySelector(".modal")!;
+    const arrives = [seconds(layer), seconds(dialog)];
+    layer.classList.add("cerrando");
+    const leaves = [seconds(layer), seconds(dialog)];
+    layer.classList.remove("cerrando");
+    return { arrives, leaves };
+  });
+  assert.deepEqual(exit, { arrives: [0.18, 0.18], leaves: [0.12, 0.12] }, "a dialog leaves quicker than it arrives");
   assert.ok(await pg.evaluate(() => document.body.classList.contains("con-modal")));
   await pg.keyboard.press("Escape");
   assert.ok(await pg.evaluate(() => !document.body.classList.contains("con-modal")), "con-modal drops at once");
@@ -118,6 +129,19 @@ async function main(): Promise<void> {
     (await pg.evaluate(() => getComputedStyle(document.getElementById("contenido")!).transitionDuration)) !== "0s"
   );
   step("#contenido has a transition (not reduced)");
+  const fades = await pg.evaluate(() =>
+    ["btn-icono", "btn-ayuda", "cliente-sel", "tarjeta-producto", "web-enlace"].map((name) => {
+      const e = document.createElement("button");
+      e.className = name;
+      document.body.append(e);
+      const c = getComputedStyle(e);
+      const r = `${c.transitionProperty.includes("border-color")} ${c.transitionDuration.split(",")[0]}`;
+      e.remove();
+      return r;
+    })
+  );
+  assert.deepEqual(new Set(fades), new Set(["true 0.12s"]), "every control fades its hover with the same token");
+  step("Hover fades with --dur-1 in icon buttons, help, customers, products and links");
 
   // 5) pill glide on a segmented control that re-renders the screen (Dashboard period)
   await pg.evaluate(() => {
@@ -125,7 +149,7 @@ async function main(): Promise<void> {
   });
   await pg.waitForSelector(".dash-periodo button.activo");
   await pg.waitForSelector("#contenido:not(.entrando)");
-  await pg.waitForTimeout(250); // the screen's own entry (160 ms) has settled
+  await pg.waitForTimeout(250); // the screen's own entry (--dur-1) has settled
   const period = await pg.locator(".dash-periodo button:not(.activo)").first().getAttribute("data-periodo");
   await pg.locator(`.dash-periodo button[data-periodo="${period}"]`).click();
   const trip = await pg.evaluate(

@@ -5,8 +5,8 @@ export const SPLASH_STYLE: string = `
       border-bottom: 8px solid #12263F; color: #12263F; text-align: center; pointer-events: none;
       display: flex; flex-direction: column; align-items: center;
       justify-content: center;
-      will-change: transform; transition: transform .4s cubic-bezier(.5,0,.2,1); }
-    #splash.sp-fuera { transform: translateY(-100%); }
+      will-change: transform; transition: transform .35s cubic-bezier(.3,0,.3,1); }
+    #splash.sp-fuera { transform: translateY(-100%); transition: transform .9s cubic-bezier(.5,0,.3,1); }
     .sp-placa { display: block; background: #ffffff; border-radius: 28px; padding: 20px; line-height: 0; }
     .sp-logo { width: 26vmin; height: 26vmin; min-width: 104px; min-height: 104px; max-width: 180px; max-height: 180px; }
     .sp-nombre { margin: 14px 0 0; padding: 4px 12px; background: #E3E9EF; font: 800 34px/1 "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -16,10 +16,10 @@ export const SPLASH_STYLE: string = `
     .sp-manija { position: absolute; left: 50%; bottom: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 72px; height: 12px; margin-left: -36px; border-radius: 6px; background: #12263F; }
     @media (prefers-reduced-motion: reduce) {
       #splash { transition: none; }
-      #splash.sp-fuera { transform: none; opacity: 0; }
+      #splash.sp-fuera { transition: none; transform: none; opacity: 0; }
     }
     html[data-a11y-movimiento] #splash { transition: none; }
-    html[data-a11y-movimiento] #splash.sp-fuera { transform: none; opacity: 0; }
+    html[data-a11y-movimiento] #splash.sp-fuera { transition: none; transform: none; opacity: 0; }
   `;
 
 export function SplashScreen() {

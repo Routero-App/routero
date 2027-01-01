@@ -1,5 +1,5 @@
-/* tests/test_splash.js — The truck door over the start-up decides by DOM events and one deadline: no interval timer, no minimum
-   wait (Node, fake DOM and clock). */
+/* tests/test_splash.js — The truck door over the start-up decides by DOM events and one deadline: no interval timer, and
+   a shut time counted from the first frame on screen (Node, fake DOM and clock). */
 "use strict";
 var fs = require("fs"),
   path = require("path"),
@@ -7,12 +7,14 @@ var fs = require("fs"),
   assert = require("assert");
 var CODIGO = fs.readFileSync(path.join(__dirname, "..", "public", "js", "00-splash.js"), "utf8");
 
-function mundo() {
+function mundo(startHidden) {
   var now = 1000,
     timers = [],
     observers = [];
   var onPage = [],
-    reduced = false;
+    reduced = false,
+    hidden = !!startHidden,
+    waiting = [];
   function door() {
     var line = { textContent: "" },
       classes = {};
@@ -70,6 +72,10 @@ function mundo() {
       throw new Error("setInterval is not allowed in the splash");
     },
     clearInterval: function () {},
+    requestAnimationFrame: function (f) {
+      if (hidden) waiting.push(f);
+      else ctx.setTimeout(f, 16);
+    },
     setTimeout: function (f, ms) {
       timers.push({ f: f, en: now + ms, vivo: true });
       return timers.length - 1;
@@ -121,6 +127,12 @@ function mundo() {
     onPage: function () {
       return onPage;
     },
+    comeToFront: function () {
+      hidden = false;
+      waiting.splice(0).forEach(function (f) {
+        ctx.setTimeout(f, 16);
+      });
+    },
     reduce: function () {
       reduced = true;
     },
@@ -168,15 +180,37 @@ function check(n, f) {
   console.log("✓ " + n);
 }
 
-check("it rolls up on the very event that says the app is ready, with no minimum wait", function () {
+check("ready at once, it is still seen shut for a moment, then rolls up", function () {
   var m = mundo();
-  assert.ok(!m.fuera(), "closed at start-up");
   m.body.className = "listo";
   m.mutar();
-  assert.ok(m.fuera(), "no wait");
+  m.avanzar(600);
+  assert.ok(!m.fuera(), "counted from the first frame, not from the script");
+  m.avanzar(40);
+  assert.ok(m.fuera());
   assert.ok(!m.observadores[0].activo, "observer disconnected");
-  m.avanzar(450);
+  m.avanzar(1000);
   assert.equal(m.onPage().length, 0, "removed once it is up");
+});
+
+check("ready later than that moment, it opens on the very event", function () {
+  var m = mundo();
+  m.avanzar(1500);
+  m.body.className = "listo";
+  m.mutar();
+  m.avanzar(0);
+  assert.ok(m.fuera());
+});
+
+check("in a hidden tab it waits to be seen", function () {
+  var m = mundo(true);
+  m.body.className = "listo";
+  m.mutar();
+  m.avanzar(5000);
+  assert.ok(!m.fuera());
+  m.comeToFront();
+  m.avanzar(640);
+  assert.ok(m.fuera());
 });
 
 check(
@@ -189,11 +223,14 @@ check(
     assert.ok(!m.fuera());
     m.ponerLogin(false);
     m.mutar();
+    m.avanzar(0);
     assert.ok(m.fuera());
     var e = mundo();
+    e.ponerLogin(false);
+    e.mutar();
     e.body.className = "error-arranque";
     e.mutar();
-    assert.ok(e.fuera());
+    assert.equal(e.onPage().length, 0);
   }
 );
 
@@ -206,6 +243,7 @@ check(
     assert.ok(!r.fuera());
     r.ponerLogin(false);
     r.mutar();
+    r.avanzar(0);
     assert.ok(r.fuera());
     var m = mundo();
     m.avanzar(5999);
@@ -215,29 +253,44 @@ check(
   }
 );
 
-check("after sign-in it comes down again, says what is being read and opens", function () {
+check("after sign-in it comes down all the way, says what is being read and opens", function () {
   var m = mundo();
+  m.avanzar(700);
   m.LP.door.open();
+  m.avanzar(0);
+  assert.ok(m.fuera());
   m.LP.door.close();
   assert.equal(m.onPage().length, 1, "the one on its way up is replaced, never two");
   var second = m.onPage()[0];
   assert.ok(second !== m.first && !second.up());
-  m.LP.door.close();
-  assert.equal(m.onPage()[0], second, "closing a closed door does nothing");
   m.LP.door.say("400 customers");
   assert.equal(second.line.textContent, "400 customers");
-  m.avanzar(460);
-  assert.equal(m.onPage()[0], second, "the first one's removal does not take the second away");
   m.LP.door.open();
+  m.avanzar(400);
+  assert.ok(!second.up(), "a quick answer doesn't bounce it halfway");
+  m.avanzar(100);
   assert.ok(second.up());
-  m.avanzar(450);
+  m.avanzar(1000);
   assert.equal(m.onPage().length, 0);
+});
+
+check("closing a door that was about to open keeps it shut", function () {
+  var m = mundo();
+  m.avanzar(100);
+  m.LP.door.open();
+  m.LP.door.close();
+  m.avanzar(3000);
+  assert.ok(!m.fuera());
+  m.LP.door.open();
+  m.avanzar(0);
+  assert.ok(m.fuera());
 });
 
 check("with reduced motion it does not come down again", function () {
   var m = mundo();
+  m.avanzar(700);
   m.LP.door.open();
-  m.avanzar(450);
+  m.avanzar(1000);
   m.reduce();
   m.LP.door.close();
   assert.equal(m.onPage().length, 0);

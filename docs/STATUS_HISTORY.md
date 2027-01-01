@@ -504,6 +504,10 @@ size, local copy of the publishing build, simulated Supabase:
 | Fast: form ready at about 0.2 s       | 2.0 s  | 0.6 s              |
 | Slow (4x slower CPU, 1.6 Mbps): 2.9 s | 3.3 s  | 3.3 s, form at 2.9 |
 
+**Jan 1 2027:** on his phone the door went by unseen (Matias). In the installed app the form is ready in under 0.2 s, so the 0.4 s ran while Android
+was still opening the app. Now it stays shut until 0.6 s after the first frame and rolls up in 0.9 s; taps go through it. The table above
+is from before this change: sign-in is fully uncovered about 1.5 s after the first frame.
+
 **Speed.** (a) Home page on a slow phone: the page moved while scrolling (layout shift 0.098) because the driver screenshot had no width
 until it loaded; now 0.000. (b) Compression (Brotli on the site), files kept a year, static pages, changes shown before the server answers
 and imports in batches of 500 were already there. (c) A company with 20,000 sales, slow computer: 9.6 s to the first screen, 20

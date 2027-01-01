@@ -189,9 +189,10 @@ delays an action or shows progress that doesn't exist, and with reduced motion n
 A button is disabled only while its action is running. When something is missing it stays active: pressing it says what is missing,
 marks the field and moves the focus there (`campo-error` with `role="alert"`, or `aria-invalid` + `aria-describedby`).
 
-**The truck door** (`app/public/js/00-splash.js`, `LP.door`): it is down from the first paint and rolls up in 0.4 s on the event that says there
-is something to use, with no minimum time. Taps and typing go through it while it moves. It comes down again only over a company's
-first read, says what is being read, and turns around if the data arrives early. With reduced motion it is gone at once and doesn't come down
+**The truck door** (`app/public/js/00-splash.js`, `LP.door`): it is down from the first paint, stays shut until 0.6 s after the first frame
+on screen and until there is something to use, then rolls up in 0.9 s. Matias asked for it on Jan 1 2027: at 0.4 s with no shut
+time it couldn't be seen in the phone app, where everything is ready in under 0.2 s. Taps and typing go through it, so nobody waits for it. It
+comes down again only over a company's first read, all the way, and says what is being read. An error removes it at once. With reduced motion it is taken away without rolling and doesn't come down
 again. The box on the sign-in card (`.lg-caja`) is CSS only and hidden from screen readers. Tests: `test_splash.js`, `e2e_splash.mts`.
 
 **Sales page (`venta/public/css/sitio.css`), CSS only, no script.** The hero receipt prints once; the road between the three steps

@@ -1,7 +1,7 @@
 /*
   tests/e2e_splash.mts — The truck door over the start-up and the first read (Playwright + Chrome).
   Usage: node tests/e2e_splash.mts [index|dist]
-  Checks that the door: is there at once, rolls up by itself without a minimum wait, does not stay on top of the app or the login,
+  Checks that the door: is there at once, is seen shut for a moment and rolls up by itself, does not stay on top of the app or the login,
   goes away at once if there is a start-up error, lets clicks through while it moves, comes down again during a company's first read,
   respects prefers-reduced-motion and can be switched off with window.LP_SIN_SPLASH. Also the box that looks away from the password.
 */
@@ -77,7 +77,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   const tReady = now() - t0;
   await pg.waitForSelector("#splash", { state: "detached", timeout: 8000 });
   const tEnd = now() - t0;
-  assert.ok(tEnd - tReady <= 1, `the door adds no wait of its own (${(tEnd - tReady).toFixed(2)} s)`);
+  assert.ok(tEnd >= 1.5 && tEnd - tReady <= 2.2, `shut 0.6 s and up in 0.9 s (${(tEnd - tReady).toFixed(2)} s)`);
   assert.ok(!(await pg.evaluate(SPLASH_IS_CENTER)));
   step(`Desaparece solo con la app lista (listo a ${tReady.toFixed(2)} s, splash fuera a ${tEnd.toFixed(2)} s)`);
   await expect(pg.locator("#nav-lateral .nav-item").first()).toBeVisible();
@@ -186,7 +186,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.screenshot({ path: path.join(CAP, `${name}-door-first-read.png`) });
   release!();
   await pg.waitForSelector("body.listo", { timeout: 10000 });
-  await pg.waitForSelector("#splash", { state: "detached", timeout: 1500 });
+  await pg.waitForSelector("#splash", { state: "detached", timeout: 2500 });
   step("During the company's first read the door is down; it opens onto the app");
   assert.ok((await pg.locator("#splash").count()) === 0 && !(await pg.evaluate(SPLASH_IS_CENTER)));
   step("With sign-in: splash → login (visible, no splash on top) → app");

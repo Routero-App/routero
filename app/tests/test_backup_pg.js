@@ -186,6 +186,13 @@ function windowsDaily(folder, copies, env) {
     test,
     `. ${q(script)} -FunctionsOnly -Folder ${q(folder)} -Copies ${q(copies)}
      Test-Tools
+     $real = $env:ProgramFiles
+     $env:ProgramFiles = ${q(path.join(WORK, "half"))}
+     New-Item -ItemType File -Force (Join-Path $env:ProgramFiles 'PostgreSQL\\18\\bin\\pg_dump.exe') | Out-Null
+     $refused = ''
+     try { Test-Tools } catch { $refused = $_.Exception.Message }
+     $env:ProgramFiles = $real
+     if ($refused -notmatch 'missing or incomplete') { throw 'a PostgreSQL left half installed is accepted' }
      foreach ($f in $Scripts) { Copy-Item (Join-Path ${q(path.dirname(script))} $f) $Folder -Force }
      $passphrase = New-Passphrase
      if ($passphrase -notmatch '^([a-z2-9]{6}-){3}[a-z2-9]{6}$') { throw "odd passphrase: $passphrase" }

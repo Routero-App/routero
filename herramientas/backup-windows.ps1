@@ -64,8 +64,9 @@ function Test-Tools {
   $node = [int]((& node -p 'process.versions.node') -split '\.')[0]
   if ($node -lt 20) { throw "Node.js $node is too old. Install the current one from https://nodejs.org and open this again." }
   $pg = Get-ChildItem (Join-Path $env:ProgramFiles 'PostgreSQL') -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -match '^\d+$' -and [int]$_.Name -ge 17 -and (Test-Path (Join-Path $_.FullName 'bin\pg_dump.exe')) -and (Test-Path (Join-Path $_.FullName 'bin\initdb.exe')) }
-  if (-not $pg) { throw 'PostgreSQL 17 or newer is missing. Install it from https://www.postgresql.org/download/windows/ and open this again.' }
+    Where-Object { $_.Name -match '^\d+$' -and [int]$_.Name -ge 17 } |
+    Where-Object { $bin = Join-Path $_.FullName 'bin'; -not ('pg_dump', 'pg_restore', 'initdb', 'pg_ctl', 'postgres' | Where-Object { -not (Test-Path (Join-Path $bin "$_.exe")) }) }
+  if (-not $pg) { throw 'PostgreSQL 17 or newer is missing or incomplete. Install it from https://www.postgresql.org/download/windows/ and open this again.' }
 }
 
 function Register-Daily {

@@ -44,15 +44,19 @@ function env(name) {
   return process.env[name] || fail(name + " is not set (see herramientas/README.md)");
 }
 
-/** Neither Debian nor the Windows installer puts all of PostgreSQL's programs in PATH; both keep one folder per version. */
+/** Neither Debian nor the Windows installer puts all of PostgreSQL's programs in PATH; both keep one folder per version. Only a
+   folder with every program counts: an installation can be left half there, as the 18 on Matias's PC was. */
+const PROGRAMS = ["pg_dump", "pg_restore", "initdb", "pg_ctl", "postgres"];
 function bin(name) {
   if (process.env.ROUTERO_PG_BIN) return path.join(process.env.ROUTERO_PG_BIN, name);
   const windows = process.platform === "win32",
     base = windows ? path.join(process.env.ProgramFiles, "PostgreSQL") : "/usr/lib/postgresql",
-    file = windows ? name + ".exe" : name;
+    exe = windows ? ".exe" : "";
   const versions = fs.existsSync(base) ? fs.readdirSync(base).sort((a, b) => Number(b) - Number(a)) : [];
-  const dir = versions.map((v) => path.join(base, v, "bin")).find((d) => fs.existsSync(path.join(d, file)));
-  return dir ? path.join(dir, file) : name;
+  const dir = versions
+    .map((v) => path.join(base, v, "bin"))
+    .find((d) => PROGRAMS.every((p) => fs.existsSync(path.join(d, p + exe))));
+  return dir ? path.join(dir, name + exe) : name;
 }
 
 function run(cmd, args, opts) {

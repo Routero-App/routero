@@ -5,7 +5,7 @@ waits for Matias, what was discarded. Finished work and its reasons are in [`STA
 or asking something again. Update this file in the same commit as the work. One session changing code at a time; everything to `test`, never
 to `prod` without his order.
 
-Last update: Jan 1 2027. On `test`, not on `prod`: test data loads in a company whose trial is over (before, its button did nothing).
+Last update: Jan 1 2027, publish of `2581f9f` (slower truck door, test data after the trial) and Android 1.0.7.
 
 ## What's next (in this order)
 

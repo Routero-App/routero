@@ -22,7 +22,6 @@ When Matias says "sigue", take the first one that isn't blocked. If all are, say
 
 Only what is open. Decisions already taken are in the history, under the same title; don't ask them again.
 
-- **Backup of the live database:** open `Set up Routero backup.cmd` once on his PC; copies go to disk D (Jan 1). Until then there is no copy (`OPERATOR_MANUAL.md`, "Backups").
 - **Two skill cards** to save: `routero-rules` (Dec 31) and `story-reel-video` (Dec 29). Until then new chats use the previous logo.
 - **Before the first paying customer:** Supabase Pro (his "not yet" of Dec 21), a lawyer's review, and P8 below. Stripe is on hold by his word.
 - **Last, by his choice:** reconnect the Supabase connector so that it sees `routero-pruebas`.

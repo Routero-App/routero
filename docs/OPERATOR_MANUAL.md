@@ -202,7 +202,7 @@ Reply to every email within 2 business days, and to refund requests within 10.
 
 Supabase does **not** back up our database: production is on its Free plan, which has no backups (this manual said otherwise until Dec 28, 2026). Our own backup is `herramientas/backup.js`.
 
-> **Not running yet (Dec 28, 2026).** It starts when Matias opens the setup on his PC, below. Until then there is no copy of the live data.
+> **Running since Jan 1, 2027.** The first copy of the live database (50 tables, 6 files) restored with 1,108 checks equal.
 
 _What it does._ Every day at 1 PM, or as soon as the PC is on, Matias's Windows PC saves one encrypted file with the whole database, the accounts with their passwords (hashed), and the photos, signatures and logos, in `D:\Routero Backup\Database` (Matias: his PC, not a private GitHub repository, Dec 28; on disk D, Jan 1). Then it restores the file on a throwaway database and compares every table, function and permission. If anything fails, a window says so. `C:\Users\<user>\Routero backup\last-run.txt` says how the last run went; the scripts and the encrypted secrets are in that folder too, so a run without disk D can still say that it failed. On days when the PC stays off or disk D is not connected there is no copy.
 
@@ -219,6 +219,8 @@ _Setting it up_ (once, or again if a password or key changes). The PC needs Node
 | A secret key      | Supabase → `routero-produccion` → Settings → API keys → a new secret key called `backup`. It opens everything on the server: if the PC is lost, delete it there and reset the database password |
 
 It then makes the first backup and shows a **passphrase**: save it in the password manager. Windows keeps a copy that only that user on that PC can read; without the passphrase, no backup opens anywhere else.
+
+_Changing the passphrase._ Delete `secrets.xml` in `C:\Users\<user>\Routero backup` and open the setup again: it makes a new passphrase and a new copy. Older copies still open with the old passphrase only; delete them if the reason was that someone saw it.
 
 _Backing up right now_ (before a risky migration): Windows Task Scheduler → `Routero backup` → Run, and look at `last-run.txt`.
 

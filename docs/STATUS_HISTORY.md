@@ -567,7 +567,9 @@ GitHub repository on Dec 28) and the manual's "Backups" section.
   (a plain restore would have left them open), nor that `routero_senal` is on Realtime (the app would have stopped updating live).
   The script handles both and compares permissions after each restore.
 - **Not done:** no backup of the live database exists yet. He has to open the setup once ("Waiting on Matías", 19).
-- Not tested: a run against the real Supabase (it can't be reached from Claude's machine) and a restore into a real new project.
+- Jan 1 2027: copies moved to disk D, and the first run on his PC against the live database worked: 50 tables, 6 files, 1,108 checks equal
+  after restoring. PostgreSQL 18 there was missing `initdb` and `pg_ctl`, so 17 was installed beside it; incomplete versions are skipped.
+- Not tested: a restore into a real new Supabase project, and the daily run by itself (first one: Jan 2, 1 PM).
   What could be checked there read-only was: the `postgres` role can read every table the dump takes, and Supabase lets it do the four
   special things a restore needs.
 

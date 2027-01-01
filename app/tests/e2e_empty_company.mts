@@ -197,6 +197,22 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   step(
     "The real things created before survive loading and deleting the test material (which sends nothing to the server)"
   );
+
+  // the trial is over (read-only company): test data never reaches the server, so its button still works
+  await pg.evaluate(() => {
+    LP.suscripciones.recibir({ solo_lectura: true, estado: "vencida", plan_id: "prueba" });
+    LP.ui.ir("#/config/demo");
+  });
+  await pg.waitForSelector("#sec-demo [data-a=cargar]");
+  assert.equal(await pg.evaluate(() => LP.suscripciones.soloLectura()), true);
+  await pg.click("#sec-demo [data-a=cargar]");
+  await pg.waitForFunction(() => LP.datos.hayDemo() && LP.datos.ventas().length === 6);
+  await pg.click("#sec-demo [data-a=borrar]");
+  await pg.locator(".modal .modal-pie button", { hasText: "Borrar material de prueba" }).click();
+  await pg.waitForFunction(() => !LP.datos.hayDemo());
+  assert.equal(sent(fake).length, before);
+  await pg.evaluate(() => LP.suscripciones.recibir({ solo_lectura: false, estado: "activa" }));
+  step("With the trial over (read-only), test data still loads and deletes, and nothing goes to the server");
   assert.deepEqual(await pg.evaluate(ON_DISK), { bases: [], local: 0 }, "nothing is written to the device");
 
   // ---- 4) another company on the same device ----

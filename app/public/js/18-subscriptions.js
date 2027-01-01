@@ -695,6 +695,7 @@ LP.suscripciones = (function () {
   };
   LP.pantallas.operador = { menu: "config", render: operator };
   // Protect local optimistic mutations too; reads, exports, auth and deletion do not use these methods.
+  // Test data (cargarDemo) stays allowed: it never leaves the device, and blocking it left its button doing nothing.
   [
     "registrarVenta",
     "anularVenta",
@@ -712,7 +713,6 @@ LP.suscripciones = (function () {
     "moverParada",
     "importarTodo",
     "cargarCatalogoEjemplo",
-    "cargarDemo",
   ].forEach(function (name) {
     var fn = LP.datos[name];
     if (!fn) return;

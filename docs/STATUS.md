@@ -5,18 +5,17 @@ waits for Matias, what was discarded. Finished work and its reasons are in [`STA
 or asking something again. Update this file in the same commit as the work. One session changing code at a time; everything to `test`, never
 to `prod` without his order.
 
-Last update: Jan 1 2027, ninth batch.
+Last update: Jan 1 2027, publish of `71e1b6e`.
 
 ## What's next (in this order)
 
 When Matias says "sigue", take the first one that isn't blocked. If all are, say so and name what unblocks the first.
 
-| #   | What                                                                       | Blocked by                                       |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------ |
-| 1   | Publish `test` → `prod`: brand, truck door, FAQ, receipt logo, ninth batch | His word. `before-publishing.js` lists the steps |
-| 2   | New Android APK with the new icon                                          | The publish                                      |
-| 3   | First monthly look at Search Console, then P19 (long questions)            | The date: end of January 2027                    |
-| 4   | Skill on getting the first customers, from one talk                        | His yes or no (eighth batch)                     |
+| #   | What                                                            | Blocked by                    |
+| --- | --------------------------------------------------------------- | ----------------------------- |
+| 1   | New Android APK with the new icon                               | Nothing                       |
+| 2   | First monthly look at Search Console, then P19 (long questions) | The date: end of January 2027 |
+| 3   | Skill on getting the first customers, from one talk             | His yes or no (eighth batch)  |
 
 ## Waiting on Matias
 
@@ -36,7 +35,7 @@ Only what is open. Decisions already taken are in the history, under the same ti
 
 ## Ninth batch (Jan 1 2027, six ideas)
 
-Source: "Routero noveno lote.md" (Matias). On `test`, not on `prod`. Nothing was installed and no account was connected.
+Source: "Routero noveno lote.md" (Matias). On `prod` since Jan 1 2027 (`71e1b6e`). Nothing was installed and no account was connected.
 
 | #   | Idea                       | Verdict                    | Reason in one line                                                                                    |
 | --- | -------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |

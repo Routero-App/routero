@@ -476,7 +476,7 @@ Remotion 9 s, canvas in a browser 3 s, Three.js 8 s, Python 11 s, Blender about 
 **Good to know:** the installed app and its icon change only with the next APK, and phones that saved Routero to the home screen may keep the
 old icon until it is added again. Checked: 41 pages at 1280 and 390 px, no text under the contrast minimum and nothing wider than the screen.
 
-**Waiting on Matias:** his word to publish to `prod`.
+**On `prod`** since Jan 1 2027 (`71e1b6e`).
 
 ## Eighth batch (Dec 31 2026, eleven ideas)
 
@@ -523,7 +523,7 @@ Search Console, first at the end of January 2027 (item 10 of "Waiting on Matías
 
 **Not checked:** a real phone, Safari, and compression of `app.routerodispatch.com` (this environment can't reach it).
 
-**Waiting on Matias:** his word to publish; yes or no to the first-customers skill.
+**On `prod`** since Jan 1 2027 (`71e1b6e`). **Waiting on Matias:** yes or no to the first-customers skill.
 
 ## Routero logo on the receipt (Dec 29 2026)
 
@@ -637,6 +637,7 @@ P13+P14+P15+P16+P17 were the same interface: three are already done or don't app
 | 2026-12-27 | —       | Open points of T1 and T2: vulnerable packages checked in CI (`check-packages.js`; `cross-spawn`, `minimatch` and `tar` updated in the mobile app's build tools), a notice with an email to support when the app's code fails (`e2e_screen_error.mts`), the outage alert chains its own runs (waits for one setting). Failed sign-ins: not possible for free, reasons in `SECURITY.md` §6 |
 | 2026-12-27 | —       | Published `c545395` to `prod` on Matías's choice "Publish it all" (6 PM, New Jersey): the work of Dec 27, migrations `20261227160000` and `20261227160100` applied on `routero-produccion` just before the push, legal version 2026-12-27 loaded when the deploy finished. Android 1.0.3 (build 4) built from the same commit: 1.0.2 can't sign in with the new legal version            | CI green on `c545395`; both Cloudflare Pages deploys "success"; the two functions identical to the repo's (hashes), the four legal fingerprints match; the live app serves that code. Not tested: a real sign-in, a real printer, an iPhone or iPad, the new APK on a phone |
 | 2026-12-29 | —       | Published `1f5e418` to `prod` on Matías's "subelo a prod" (9:18 PM, New Jersey): the printer work only (printer language for PassPRNT, direct Bluetooth printing for the Android app). No migrations, functions or legal texts. The later commits on `test` stayed out. Not tested: a real printer, a real sign-in after the publish                                                     |
+| 2027-01-01 | —       | Published `71e1b6e` to `prod` on Matias's "yes" (1:34 PM, New Jersey): new colors and logo, truck door, FAQ questions, small logo on receipts, ninth batch, backup scripts. No migrations, functions, legal texts or prices. Not tested: a real sign-in after the publish, a receipt on a real printer                                                                                   | `prod` = `71e1b6e`; CI green on that commit on `test`; both Cloudflare Pages deploys "success"; the live site and sign-in screen show the new design                                                                                                                        |
 
 ## Claude's configuration (S1 inventory, Dec 20 2026)
 

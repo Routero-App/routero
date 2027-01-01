@@ -2,7 +2,7 @@
 "use strict";
 /* One day's backup, unattended: makes it, proves it by restoring it, and deletes the old ones. backup-windows.ps1 runs it every day on
    Matias's PC with the variables of backup.js set.
-     node herramientas/backup-daily.js FOLDER      backups go to FOLDER/backups; FOLDER/last-run.txt says how the last run went
+     node herramientas/backup-daily.js FOLDER COPIES      backups go to COPIES; FOLDER/last-run.txt says how the last run went
    Exits 1 if the backup could not be made or did not restore; the file is kept in that case, to look at it. */
 const cp = require("node:child_process"),
   fs = require("node:fs"),
@@ -32,12 +32,16 @@ function deleteOld(dir) {
 }
 
 L.main(() => {
-  const folder = process.argv[2];
-  if (!folder || process.argv.length > 3) L.fail("usage: node herramientas/backup-daily.js FOLDER");
-  const dir = path.join(folder, "backups"),
-    note = (text) => fs.writeFileSync(path.join(folder, "last-run.txt"), new Date().toString() + "\n" + text + "\n");
-  fs.mkdirSync(dir, { recursive: true });
+  const [folder, dir] = process.argv.slice(2);
+  if (!dir || process.argv.length > 4) L.fail("usage: node herramientas/backup-daily.js FOLDER COPIES");
+  const note = (text) =>
+    fs.writeFileSync(path.join(folder, "last-run.txt"), new Date().toString() + "\n" + text + "\n");
   try {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+    } catch (e) {
+      L.fail(`${dir} can't be reached (${e.code}). Is the disk connected?`);
+    }
     const before = backups(dir);
     const made = step("backup.js", [dir]);
     const file = backups(dir).find((n) => !before.includes(n)) || L.fail("backup.js left no file");

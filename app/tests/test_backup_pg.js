@@ -142,14 +142,17 @@ function storage() {
 /** The daily run in a folder that already has an old backup and a recent one. */
 async function daily(env) {
   const folder = path.join(WORK, "Routero backup"),
-    kept = path.join(folder, "backups"),
+    kept = path.join(WORK, "Routero copies", "Database"),
     name = (days) =>
       "routero-" + new Date(Date.now() - days * 864e5).toISOString().slice(0, 19).replace(/:/g, "-") + "Z.backup";
+  fs.mkdirSync(folder);
   fs.mkdirSync(kept, { recursive: true });
   for (const n of [name(31), name(29), "my notes.txt"]) fs.writeFileSync(path.join(kept, n), "x");
-  if (asUser.uid) cp.spawnSync("chown", ["-R", asUser.uid + ":" + asUser.gid, folder]);
+  if (asUser.uid) cp.spawnSync("chown", ["-R", asUser.uid + ":" + asUser.gid, folder, path.dirname(kept)]);
   const run =
-    process.platform === "win32" ? (e) => windowsDaily(folder, e) : (e) => tool("backup-daily.js", [folder], e, asUser);
+    process.platform === "win32"
+      ? (e, to = kept) => windowsDaily(folder, to, e)
+      : (e, to = kept) => tool("backup-daily.js", [folder, to], e, asUser);
 
   const good = await run(env);
   ok(good.code === 0 && /restores: \d{3,} checks equal/.test(good.out), "the daily run makes a backup and proves it");
@@ -162,9 +165,16 @@ async function daily(env) {
   const bad = await run({ ...env, ROUTERO_BACKUP_STORAGE_KEY: "an old key" });
   const said = fs.readFileSync(path.join(folder, "last-run.txt"), "utf8");
   ok(bad.code === 1 && /FAILED\n.*Storage answered 401/s.test(said), "a daily run that fails says so, with the reason");
+  // A folder inside a file can't be made on any system, like one on a disk that is not connected.
+  const gone = await run(env, path.join(kept, "my notes.txt", "Database"));
+  ok(
+    gone.code === 1 &&
+      /FAILED\n.*Is the disk connected\?/.test(fs.readFileSync(path.join(folder, "last-run.txt"), "utf8")),
+    "without the disk it fails and says so in the other folder"
+  );
 }
 
-function windowsDaily(folder, env) {
+function windowsDaily(folder, copies, env) {
   const script = path.join(ROOT, "herramientas", "backup-windows.ps1"),
     test = path.join(WORK, "daily.ps1"),
     q = (s) => "'" + s.replace(/'/g, "''") + "'";
@@ -174,7 +184,7 @@ function windowsDaily(folder, env) {
   ];
   fs.writeFileSync(
     test,
-    `. ${q(script)} -FunctionsOnly -Folder ${q(folder)}
+    `. ${q(script)} -FunctionsOnly -Folder ${q(folder)} -Copies ${q(copies)}
      Test-Tools
      foreach ($f in $Scripts) { Copy-Item (Join-Path ${q(path.dirname(script))} $f) $Folder -Force }
      $passphrase = New-Passphrase

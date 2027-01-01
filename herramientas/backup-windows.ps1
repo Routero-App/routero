@@ -2,12 +2,14 @@
 #   (no arguments)  Setup: asks for the Supabase connection, database password and secret key, installs everything in Folder, makes the
 #                   first backup and schedules one a day. Safe to run again: it keeps the passphrase.
 #   -Run            The daily run, started by Task Scheduler. Silent if all goes well; a window says so if it doesn't.
+# The copies go to Copies, on disk D. Everything else stays in Folder, on disk C, so that the run can still say so when D is unplugged.
 # The three secrets are kept in Folder\secrets.xml, encrypted by Windows for this user on this PC. Only ASCII in this file: Windows
 # PowerShell 5.1 misreads anything else. How it all works: docs/OPERATOR_MANUAL.md, "Backups".
 param(
   [switch]$Run,
   [switch]$FunctionsOnly,
-  [string]$Folder = (Join-Path $env:USERPROFILE 'Routero backup')
+  [string]$Folder = (Join-Path $env:USERPROFILE 'Routero backup'),
+  [string]$Copies = 'D:\Routero Backup\Database'
 )
 $ErrorActionPreference = 'Stop'
 $Project = 'nmecjumlqrandgsraisx'
@@ -46,7 +48,7 @@ function Invoke-Daily([string]$SupabaseUrl) {
   $env:ROUTERO_BACKUP_STORAGE_KEY = Get-Text $saved.Key
   $env:ROUTERO_BACKUP_PASSPHRASE = Get-Text $saved.Passphrase
   try {
-    $p = Start-Process node -ArgumentList ('"{0}" "{1}"' -f (Join-Path $Folder 'backup-daily.js'), $Folder) -NoNewWindow -Wait -PassThru
+    $p = Start-Process node -ArgumentList ('"{0}" "{1}" "{2}"' -f (Join-Path $Folder 'backup-daily.js'), $Folder, $Copies) -NoNewWindow -Wait -PassThru
     return $p.ExitCode
   } finally {
     Remove-Item Env:ROUTERO_BACKUP_DB_URL, Env:ROUTERO_BACKUP_STORAGE_KEY, Env:ROUTERO_BACKUP_PASSPHRASE
@@ -68,7 +70,7 @@ function Test-Tools {
 
 function Register-Daily {
   $script = Join-Path $Folder 'backup-windows.ps1'
-  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -Run -Folder "{1}"' -f $script, $Folder)
+  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -Run -Folder "{1}" -Copies "{2}"' -f $script, $Folder, $Copies)
   $trigger = New-ScheduledTaskTrigger -Daily -At '1:00 PM'
   # StartWhenAvailable: a day the PC was off at 1 PM is made up for as soon as it is on again.
   $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
@@ -78,7 +80,8 @@ function Register-Daily {
 function Invoke-Setup {
   Write-Host "`nRoutero backup - setup (about 5 minutes)`n" -ForegroundColor Cyan
   Test-Tools
-  New-Item -ItemType Directory -Force $Folder | Out-Null
+  if (-not (Test-Path (Split-Path -Qualifier $Copies))) { throw "Disk $(Split-Path -Qualifier $Copies) is not connected. Connect it and open this again." }
+  New-Item -ItemType Directory -Force $Folder, $Copies | Out-Null
   foreach ($f in $Scripts) { Copy-Item (Join-Path $PSScriptRoot $f) $Folder -Force }
 
   Write-Host '1 of 3. Your browser opens Supabase. Choose "Session pooler", copy the connection string and paste it here as it is.'
@@ -100,14 +103,14 @@ function Invoke-Setup {
   Register-Daily
 
   Write-Host "`nDone. From now on it runs every day at 1 PM, or as soon as the PC is on." -ForegroundColor Green
-  Write-Host "Backups: $Folder\backups"
+  Write-Host "Backups: $Copies"
   Write-Host "`nLAST STEP. Save this passphrase in your password manager. Without it, a backup can't be opened on another computer:`n"
   Write-Host "    $passphrase`n" -ForegroundColor Yellow
 }
 
 if ($FunctionsOnly) { return }
 if ($Run) {
-  try { $failed = (Invoke-Daily "https://$Project.supabase.co") -ne 0; $why = '' } catch { $failed = $true; $why = $_.Exception.Message }
+  try { $failed = (Invoke-Daily "https://$Project.supabase.co") -ne 0; $why = (Get-Content (Join-Path $Folder 'last-run.txt') -TotalCount 6) -join "`n" } catch { $failed = $true; $why = $_.Exception.Message }
   if ($failed) {
     Show-Problem "Today's backup of Routero did not work. Tell Claude, and send this file:`n$Folder\last-run.txt`n`n$why"
     exit 1

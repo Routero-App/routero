@@ -204,7 +204,7 @@ Supabase does **not** back up our database: production is on its Free plan, whic
 
 > **Not running yet (Dec 28, 2026).** It starts when Matias opens the setup on his PC, below. Until then there is no copy of the live data.
 
-_What it does._ Every day at 1 PM, or as soon as the PC is on, Matias's Windows PC saves one encrypted file with the whole database, the accounts with their passwords (hashed), and the photos, signatures and logos, in `C:\Users\<user>\Routero backup\backups` (Matias, Dec 28: his PC, not a private GitHub repository). Then it restores the file on a throwaway database and compares every table, function and permission. If anything fails, a window says so. `last-run.txt`, in the same folder, says how the last run went. On days when the PC stays off there is no copy.
+_What it does._ Every day at 1 PM, or as soon as the PC is on, Matias's Windows PC saves one encrypted file with the whole database, the accounts with their passwords (hashed), and the photos, signatures and logos, in `D:\Routero Backup\Database` (Matias: his PC, not a private GitHub repository, Dec 28; on disk D, Jan 1). Then it restores the file on a throwaway database and compares every table, function and permission. If anything fails, a window says so. `C:\Users\<user>\Routero backup\last-run.txt` says how the last run went; the scripts and the encrypted secrets are in that folder too, so a run without disk D can still say that it failed. On days when the PC stays off or disk D is not connected there is no copy.
 
 _Thirty days, no more._ Each file is deleted after 30 days, because the Privacy Policy promises that deleted data leaves the backups within that time. Don't keep copies for longer, and don't move the folder into Dropbox or OneDrive: they keep deleted files for a while.
 
@@ -225,7 +225,7 @@ _Backing up right now_ (before a risky migration): Windows Task Scheduler → `R
 _Restoring._ Always into a **new, empty** Supabase project; the script refuses one that has data, so it can't overwrite anything.
 
 1. Create the project (same region, PostgreSQL 17) and turn on the `pg_cron` and `pg_net` extensions. If production still answers, stop people from using it first: what they save after the backup is not in it.
-2. Take the newest file in `backups` and the passphrase.
+2. Take the newest file in `D:\Routero Backup\Database` and the passphrase.
 3. On that PC, or any computer with Node 20 and PostgreSQL 17 or newer, set the four variables named at the top of `herramientas/restore-backup.js` and run `node herramientas/restore-backup.js FILE --into-project`. The database goes in whole or not at all.
 4. By hand, with what the script prints at the end: the daily deletion job, the two Vault secrets (`app/public/js/DELETE_ACCOUNT.md`), the Edge Functions and their secrets, and the Auth settings (addresses, SMTP, captcha, email templates).
 5. Delete again every company and account deleted after the date of the backup: they come back with it.

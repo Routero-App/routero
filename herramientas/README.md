@@ -114,7 +114,7 @@ fast-forward or CI is not green or cannot be read. It never pushes. Steps around
 PostgreSQL that it starts and deletes itself; `--into-project` puts it into a new, empty Supabase project and refuses any other. The
 variables are at the top of each file. How to set it up and restore: `docs/OPERATOR_MANUAL.md`, "Backups".
 
-`backup-daily.js FOLDER` does both and deletes files older than 30 days. On Matias's PC `backup-windows.ps1` runs it every day; the
+`backup-daily.js FOLDER COPIES` does both and deletes files older than 30 days. On Matias's PC `backup-windows.ps1` runs it every day; the
 setup is `Set up Routero backup.cmd`, `backup-windows.ps1`, `backup-daily.js`, `backup.js`, `backup-lib.js` and `restore-backup.js`
 in one folder, and it installs its own copy: after changing any of them, the setup must be opened again there.
 

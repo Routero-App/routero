@@ -5,7 +5,7 @@ waits for Matias, what was discarded. Finished work and its reasons are in [`STA
 or asking something again. Update this file in the same commit as the work. One session changing code at a time; everything to `test`, never
 to `prod` without his order.
 
-Last update: Jan 2 2027, tenth batch on `test`.
+Last update: Jan 2 2027, tenth batch published to `prod` (`73ab842`).
 
 ## What's next (in this order)
 
@@ -20,7 +20,6 @@ When Matias says "sigue", take the first one that isn't blocked. If all are, say
 
 Only what is open. Decisions already taken are in the history, under the same title; don't ask them again.
 
-- **Publish the tenth batch** to `prod`, when he says so. No database steps.
 - **Two skill cards** to save: `routero-rules` (Dec 31) and `story-reel-video` (Dec 29). Until then new chats use the previous logo.
 - **Before the first paying customer:** Supabase Pro (his "not yet" of Dec 21), a lawyer's review, and P8 below. Stripe is on hold by his word.
 - **Last, by his choice:** reconnect the Supabase connector so that it sees `routero-pruebas`.
@@ -35,7 +34,7 @@ Only what is open. Decisions already taken are in the history, under the same ti
 
 ## Tenth batch (Jan 2 2027, six ideas)
 
-Source: "Routero décimo lote.md" (Matias). On `test`, not on `prod`. Nothing was installed and no account was connected.
+Source: "Routero décimo lote.md" (Matias). On `prod` since Jan 2 2027 (`73ab842`). Nothing was installed and no account was connected.
 
 | #   | Idea                         | Verdict                   | Reason in one line                                                                            |
 | --- | ---------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |

@@ -10,6 +10,8 @@ notes; after that, run the script instead of redoing it.
 | `bash herramientas/verify-fast.sh`                                | Waiting for the steps of `verify.js` one after another                                  | same                                     |
 | `bash herramientas/prepare-clone.sh FOLDER`                       | Switching to `test`, setting the commit author and two `npm ci` by hand                 | `git`, Node 22                           |
 | `node app/herramientas/look.mts --go '#/pos'`                     | Opening a screen by hand per role, language and size to look at it                      | `npm ci` in `app/`, Chrome               |
+| `node app/herramientas/hunt.mts`                                  | Going through the app and the site on a phone looking for covered buttons and cut text  | same; the site also needs `venta/dist`   |
+| `node herramientas/ci-status.js`                                  | Reading GitHub's list of checks and the logs of the failed ones                         | `gh` signed in                           |
 | `node herramientas/trial-summary.js`                              | Hand-written SQL every week to count signups, trials and first sales                    | `psql` + a read-only URL, or a JSON file |
 | `node venta/herramientas/screenshots.mts`                         | Retaking the 8 app screenshots of the sales site by hand (EN/ES)                        | `npm ci` in `app/` and `venta/`, Chrome  |
 | `node app/native-app/scripts/store_screenshots.mts` (from `app/`) | The 30 App Store / Play screenshots (see `app/native-app/STORES.md`)                    | same                                     |
@@ -54,6 +56,26 @@ node app/herramientas/look.mts --go '#/pos,#/ventas' --size ipad,phone --role ve
 Eight screens take about 5 s. Signs in to the simulated Supabase of the tests with the demo data (few products, no trucks). It
 prints where each screen ended up (a role without permission is sent elsewhere) and warns if the page overflows sideways. All the
 options are at the top of the file.
+
+## `hunt.mts` — faults a person would trip over
+
+```bash
+node app/herramientas/hunt.mts                                              # app and site, 390 px, owner
+node app/herramientas/hunt.mts app --size small,ipad --role vendedor,chofer --lang es
+node venta/build.js && node app/herramientas/hunt.mts site --size phone,small
+```
+
+In: nothing but the options. Out: one line per fault and a last line with the count; `0 faults` and exit 0 is good. It finds the screens by following the
+app's links and asks Chrome what is on top of each control. It opens no dialogs and submits no forms. About 25 s. CI runs it for the four roles at 360 px.
+
+## `ci-status.js` — how CI went
+
+```bash
+node herramientas/ci-status.js            # the tip of origin/test
+node herramientas/ci-status.js 2581f9f    # one commit
+```
+
+One line when all is green (exit 0); the failed checks with the reason from their log (exit 1); what is still running (exit 2). It asks once and only reads.
 
 ## `trial-summary.js` — weekly trial summary (read only)
 

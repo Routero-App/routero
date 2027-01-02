@@ -520,11 +520,12 @@
   }
 
   function kpiCard(op) {
-    var tag = op.href ? "a" : "div";
+    var link = op.href && LP.ui.opens(op.href) ? op.href : null,
+      tag = link ? "a" : "div";
     var props = {
       clase: "tarjeta dash-kpi" + (op.tono ? " dash-kpi-" + op.tono : ""),
     };
-    if (op.href) props.href = op.href;
+    if (link) props.href = link;
     if (op.id) props.id = op.id;
 
     var footer = dom("div", { clase: "dash-kpi-pie" });
@@ -816,7 +817,9 @@
           panelTitle(LP.t("dash.carteraTit"), "dashCartera"),
           dom("p", { clase: "sub", texto: LP.t("dash.carteraSub") }),
         ]),
-        dom("a", { clase: "btn btn-chico btn-secundario", href: "#/pagos", texto: LP.t("dash.verCartera") }),
+        LP.ui.opens("#/pagos")
+          ? dom("a", { clase: "btn btn-chico btn-secundario", href: "#/pagos", texto: LP.t("dash.verCartera") })
+          : null,
       ]),
     ]);
 
@@ -1191,7 +1194,9 @@
             texto: data.vencidas30 ? LP.t("dash.vencidas", { n: data.vencidas30 }) : LP.t("dash.alCorriente"),
           }),
         ]),
-        dom("a", { clase: "btn btn-chico btn-secundario", href: "#/pagos", texto: LP.t("perm.l") }),
+        LP.ui.opens("#/pagos")
+          ? dom("a", { clase: "btn btn-chico btn-secundario", href: "#/pagos", texto: LP.t("perm.l") })
+          : null,
       ]),
     ]);
 

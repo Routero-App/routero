@@ -71,6 +71,18 @@ check("The owner does edit the catalog, imports products and sees costs", functi
     [true, true, true, true]
   );
 });
+check("Settings > Language and > Routero website open for whoever enters Settings, and only for them", function () {
+  var open = ["dueno", "despacho", "chofer"].map(function (role) {
+    return ["idioma", "web"].map(function (section) {
+      return permissions(role).puedeRuta({ nombre: "config", args: [section] });
+    });
+  });
+  igual(open, [
+    [true, true],
+    [true, true],
+    [false, false],
+  ]);
+});
 check("Seller: sells and views the catalog; does not edit it; driver does not sell", function () {
   var V = permissions("vendedor"),
     C = permissions("chofer");

@@ -738,7 +738,9 @@
             LP.t("pos.1h")
         ),
         " ",
-        dom("a", { href: "#/catalogo/" + (l.productoId || ""), class: "sub" }, LP.t("pos.1i"))
+        ui.opens("#/catalogo/" + l.productoId)
+          ? dom("a", { href: "#/catalogo/" + (l.productoId || ""), class: "sub" }, LP.t("pos.1i"))
+          : null
       );
     }
     var fixed = !canPrice() && !own; // price read-only for this role
@@ -820,7 +822,7 @@
         icono: "caja",
         titulo: LP.t("vacio.pos.t"),
         texto: LP.t("vacio.pos.x"),
-        accion: { texto: "+ " + voc.nuevo("producto"), href: "#/catalogo/nuevo" },
+        accion: ui.opens("#/catalogo/nuevo") ? { texto: "+ " + voc.nuevo("producto"), href: "#/catalogo/nuevo" } : null,
       },
       nodosProducto: function (ps) {
         return dom(
@@ -878,7 +880,7 @@
     put("#t-sub", U.dinero(t.subtotal));
     put("#t-iva", U.dinero(t.iva));
     put("#t-soda", U.dinero(t.sodaTax));
-    put("#t-total", U.dinero(t.total));
+    ui.rollTo(root.querySelector("#t-total"), U.dinero(t.total));
     put("#t-cajas", String(t.cajas));
     var min = root.querySelector("#t-minimo");
     dom.fill(
@@ -985,7 +987,7 @@
         : null
     );
     put("#pbm-cuenta", U.plural(b.lineas.length, LP.t("pl.producto"), LP.t("pl.productos")));
-    put("#pbm-total", U.dinero(t.total));
+    ui.rollTo(root.querySelector("#pbm-total"), U.dinero(t.total));
   }
 
   function receivedAmount(t) {
@@ -1458,12 +1460,13 @@
   function removeLine(i) {
     var l = b.lineas.splice(i, 1)[0];
     change();
-    paintLines();
+    ui.foldAway(root.querySelector('#pos-lineas .lt-fila[data-i="' + i + '"]'), paintLines);
     ui.toast(LP.t("pos.24") + " " + l.descripcion, {
       deshacer: function () {
-        b.lineas.splice(Math.min(i, b.lineas.length), 0, l);
+        var place = Math.min(i, b.lineas.length);
+        b.lineas.splice(place, 0, l);
         change();
-        if (root && root.isConnected) paintLines();
+        if (root && root.isConnected) paintLines(place); // marked like a new line: that is where it came back
       },
     });
   }
@@ -1603,7 +1606,8 @@
       ui.toast(
         res.venta.tipo === "cotizacion"
           ? LP.t("pos.2o") + " " + res.venta.cotizacion
-          : LP.t("pos.2p") + res.venta.ticket + (res.venta.ticketProvisional ? " (provisional)" : "")
+          : LP.t("pos.2p") + res.venta.ticket + (res.venta.ticketProvisional ? " (provisional)" : ""),
+        { done: true }
       );
       ui.ir("ventas/" + res.venta.id + "?recibo=1");
     });

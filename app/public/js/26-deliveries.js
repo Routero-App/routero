@@ -357,7 +357,8 @@
           icono: "camion",
           titulo: trucks.length ? LP.t("vacio.ruta.t") : LP.t("vacio.rutaNoTruck.t"),
           texto: trucks.length ? LP.t("vacio.ruta.x") : LP.t("vacio.rutaNoTruck.x"),
-          accion: trucks.length ? null : { texto: LP.t("vacio.rutaNoTruck.a"), href: "#/config" },
+          accion:
+            trucks.length || !ui.opens("#/config") ? null : { texto: LP.t("vacio.rutaNoTruck.a"), href: "#/config" },
         })
       );
   }
@@ -443,7 +444,7 @@
           dom(
             "div",
             { class: "fila-entre" },
-            modoChofer
+            modoChofer || !ui.opens("#/ventas/" + v.id)
               ? dom("strong", null, name)
               : dom("a", { class: "nombre-fila", href: "#/ventas/" + (v.id || "") }, name),
             ui.insigniaEntrega(e)
@@ -608,7 +609,14 @@
       else if (a === "carga-carta") LP.impresion.loadLetter(date, b.getAttribute("data-c"));
       else if (a === "subir" || a === "bajar") {
         D.moverParada(id, a === "subir" ? -1 : 1);
-        paint(el);
+        ui.settle(
+          el,
+          ".parada",
+          function () {
+            paint(el);
+          },
+          id
+        );
       } else if (a === "estado") {
         D.actualizarEntrega(id, { estado: b.getAttribute("data-e") });
         ui.toast(ui.DELIVERY_STATES[b.getAttribute("data-e")][0]);
@@ -657,7 +665,7 @@
         ui.toast(LP.t("ent.evidencia_error"), { tipo: "peligro" });
         return false;
       }
-      ui.toast(LP.t("ent.entregadoToast", { ticket: v.ticket }));
+      ui.toast(LP.t("ent.entregadoToast", { ticket: v.ticket }), { done: true });
       paint(el);
       if (collect)
         setTimeout(function () {

@@ -414,7 +414,7 @@
           { type: "button", class: "chip" + (filters.conSaldo ? " activo" : ""), id: "c-saldo" },
           LP.t("cli.1i")
         ),
-        LP.pers.modulo("importar")
+        LP.pers.modulo("importar") && ui.opens("#/config/importar-clientes")
           ? dom("a", { class: "chip", href: "#/config/importar-clientes" }, IC.subir, LP.t("pers.11"))
           : null
       ),
@@ -940,9 +940,7 @@
                 "div",
                 { class: "lista-filas" },
                 payments.slice(0, 15).map(function (p) {
-                  return dom(
-                    "a",
-                    { class: "fila-lista", href: "#/pagos/recibo/" + (p.id || "") },
+                  return ui.link("#/pagos/recibo/" + (p.id || ""), { class: "fila-lista" }, [
                     dom(
                       "div",
                       { class: "crece" },
@@ -951,8 +949,8 @@
                     ),
                     p.anulado
                       ? ui.insignia(LP.t("cli.2f"), "neutro")
-                      : dom("span", { class: "verde negrita num" }, U.dinero(p.monto))
-                  );
+                      : dom("span", { class: "verde negrita num" }, U.dinero(p.monto)),
+                  ]);
                 })
               )
             : dom("p", { class: "sub" }, LP.t("ven.1t"))

@@ -38,6 +38,9 @@ function mundo() {
       return t;
     },
     al: function () {},
+    opens: function () {
+      return true;
+    },
   };
   var ctx = {
     console: console,

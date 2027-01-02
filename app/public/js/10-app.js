@@ -664,6 +664,11 @@ LP.ui = (function () {
   var TOAST_DURATION = { ok: 2500, info: 3500, aviso: 4500, peligro: 6000 };
   var UNDO_TOAST_DURATION = 6000;
   /** Toast icons as SVG shapes, built with DOM calls (no markup strings): [tag, attributes]. */
+  // pathLength 1: the stroke is drawn from 0 to 1 whatever its real length
+  var DONE_SHAPES = [
+    ["circle", { cx: 12, cy: 12, r: 10, pathLength: 1 }],
+    ["path", { d: "M7.5 12.5l3 3 6-6.5", pathLength: 1 }],
+  ];
   var TOAST_SHAPES = {
     ok: [["path", { d: "M4 12l5 5L20 6" }]],
     info: [
@@ -708,6 +713,121 @@ LP.ui = (function () {
       (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)
     );
   }
+  /* ---------------- Things that move on screen ----------------
+     The state is always final before anything moves: these only draw how it got there, and with reduced motion they draw nothing. */
+  var MOVE_DURATION = 180, // --dur-2
+    LIFT_DURATION = 260, // --dur-3
+    MOVE_CURVE = "cubic-bezier(0.65, 0, 0.35, 1)"; // --curva-move
+  /**
+   * Runs `change` and slides the elements of `selector` that stayed to their new place. They are matched by data-v when the screen
+   * is drawn again, or by being the same element. `lifted` (a data-v) is the one the person moved: it rises first and passes over the rest.
+   */
+  function settle(root, selector, change, lifted) {
+    if (withoutMotion()) return change();
+    var identity = function (e) {
+      return e.getAttribute("data-v") || e;
+    };
+    var before = new Map();
+    root.querySelectorAll(selector).forEach(function (e) {
+      before.set(identity(e), e.getBoundingClientRect());
+    });
+    change();
+    root.querySelectorAll(selector).forEach(function (e) {
+      var was = before.get(identity(e));
+      if (!was) return;
+      var now = e.getBoundingClientRect(),
+        dy = was.top - now.top;
+      // another column or a list that scrolled away: a long trip says nothing
+      if (Math.abs(dy) < 1 || Math.abs(was.left - now.left) > 1 || Math.abs(dy) > window.innerHeight) return;
+      if (e.getAttribute("data-v") !== lifted || !lifted) {
+        e.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], {
+          duration: lifted ? LIFT_DURATION : MOVE_DURATION,
+          easing: MOVE_CURVE,
+        });
+        return;
+      }
+      e.classList.add("is-lifted");
+      e.animate(
+        [
+          { transform: "translateY(" + dy + "px)" },
+          { transform: "translateY(" + dy + "px) scale(1.02)", offset: 0.2 },
+          { transform: "translate(6px, " + dy / 2 + "px) scale(1.02)", offset: 0.6 },
+          { transform: "none" },
+        ],
+        { duration: LIFT_DURATION, easing: MOVE_CURVE }
+      ).onfinish = function () {
+        e.classList.remove("is-lifted");
+      };
+    });
+  }
+  /** Runs `change`, which takes `row` out of its list, and leaves a lifeless copy that folds in its place so the list closes the gap. */
+  function foldAway(row, change) {
+    if (!row || withoutMotion()) return change();
+    var list = row.parentNode,
+      place = Array.prototype.indexOf.call(list.children, row),
+      height = row.offsetHeight,
+      kind = row.classList[0],
+      copy = row.cloneNode(true);
+    change();
+    if (!list.isConnected || !list.querySelector("." + kind)) return; // it was the last one: the empty state is already there
+    copy.querySelectorAll("button, a").forEach(function (b) {
+      b.removeAttribute("data-a");
+    });
+    copy.removeAttribute("data-i");
+    copy.className = kind + "-leaving";
+    copy.setAttribute("aria-hidden", "true");
+    copy.inert = true;
+    list.insertBefore(copy, list.children[place] || null);
+    copy.animate(
+      [
+        { height: height + "px", opacity: 1 },
+        { opacity: 0, offset: 0.6 },
+        { height: 0, opacity: 0 },
+      ],
+      { duration: MOVE_DURATION, easing: MOVE_CURVE }
+    ).onfinish = function () {
+      copy.remove();
+    };
+  }
+  /** Puts an amount in `el`; each digit that changed rolls into its place, upward when the amount grows. The text is the new one at once. */
+  function rollTo(el, text) {
+    var old = el.textContent;
+    if (old === text) return;
+    el.textContent = text;
+    el.classList.remove("rolling");
+    el._rolling = null;
+    if (!old || withoutMotion() || !el.offsetParent) return;
+    var value = function (s) {
+      return +s.replace(/\D/g, "");
+    };
+    var from = value(text) > value(old) ? 1 : -1,
+      last = null;
+    var pieces = text.split("").map(function (c, i) {
+      var previous = old[old.length - text.length + i];
+      if (c === previous || !/\d/.test(c)) return c;
+      var digit = document.createElement("span");
+      digit.className = "roll-digit";
+      digit.setAttribute("data-previous", /\d/.test(previous || "") ? previous : "");
+      digit.style.setProperty("--previous-at", -from * 100 + "%");
+      digit.textContent = c;
+      return digit;
+    });
+    el.replaceChildren.apply(el, pieces);
+    el.querySelectorAll(".roll-digit").forEach(function (d) {
+      last = d.animate([{ transform: "translateY(" + from * 100 + "%)" }, { transform: "none" }], {
+        duration: MOVE_DURATION,
+        easing: MOVE_CURVE,
+      });
+    });
+    if (!last) return;
+    el.classList.add("rolling");
+    el._rolling = last;
+    last.onfinish = function () {
+      if (el._rolling !== last) return;
+      el.textContent = text;
+      el.classList.remove("rolling");
+    };
+  }
   function button(className, text) {
     var b = document.createElement("button");
     b.type = "button";
@@ -719,7 +839,7 @@ LP.ui = (function () {
   /**
    * The ONE toast. Types: ok (default), info, aviso, peligro. Options: grupo (a new toast replaces the previous one of
    * its group), deshacer (Undo callback, adds a draining progress bar), titulo (bold first line), accion {texto, fn}
-   * (a second button, e.g. "View"), ms (visible time), fijo (no timer: stays until its action or X is used). Tap on the card closes it; hover/touch/focus pauses the timer.
+   * (a second button, e.g. "View"), done (a sale, a payment or a delivery was finished: the check draws itself), ms (visible time), fijo (no timer: stays until its action or X is used). Tap on the card closes it; hover/touch/focus pauses the timer.
    */
   function toast(text, op) {
     op = op || {};
@@ -741,8 +861,8 @@ LP.ui = (function () {
     t.className = "toast " + type;
     t.setAttribute("role", type === "peligro" || type === "aviso" ? "alert" : "status");
     var ic = document.createElement("span");
-    ic.className = "toast-ic";
-    ic.appendChild(iconSvg(TOAST_SHAPES[type], 20));
+    ic.className = "toast-ic" + (op.done ? " toast-done" : "");
+    ic.appendChild(op.done ? iconSvg(DONE_SHAPES, 32) : iconSvg(TOAST_SHAPES[type], 20));
     var body = document.createElement("span");
     body.className = "toast-cuerpo";
     if (op.titulo) {
@@ -758,6 +878,15 @@ LP.ui = (function () {
     t.appendChild(ic);
     t.appendChild(body);
 
+    // the others close the gap it leaves
+    var leave = function (x) {
+      setTimeout(function () {
+        if (!x.parentNode) return;
+        settle(cont, ".toast", function () {
+          cont.removeChild(x);
+        });
+      }, 150);
+    };
     var tempo = { id: 0, desde: 0, resta: lasts };
     var remove = function () {
       if (!t.parentNode || !live(t)) return;
@@ -767,9 +896,7 @@ LP.ui = (function () {
         return;
       }
       t.classList.add("saliendo");
-      setTimeout(function () {
-        if (t.parentNode) t.parentNode.removeChild(t);
-      }, 150);
+      leave(t);
     };
     var arrancar = function () {
       tempo.desde = Date.now();
@@ -829,19 +956,16 @@ LP.ui = (function () {
 
     // While a modal is open its buttons sit at the bottom (or are a bottom sheet): the stack goes to the top instead.
     cont.classList.toggle("sobre-modal", document.body.classList.contains("con-modal"));
-    cont.appendChild(t);
+    settle(cont, ".toast", function () {
+      cont.appendChild(t);
+    });
     var vivas = Array.prototype.filter.call(cont.children, live);
     while (vivas.length > 3) {
       // at most 3 at a time: the oldest leaves
       var old = vivas.shift();
       old.classList.add("saliendo");
       if (still) cont.removeChild(old);
-      else
-        (function (v) {
-          setTimeout(function () {
-            if (v.parentNode) v.parentNode.removeChild(v);
-          }, 150);
-        })(old);
+      else leave(old);
     }
     if (!op.fijo) arrancar();
   }
@@ -1043,6 +1167,15 @@ LP.ui = (function () {
       );
     return dom("div", { class: "esqueleto-cuerpo", "aria-hidden": "true" }, rows);
   }
+  /** Whether this person's role opens the screen of an address ("#/ventas/123"): a link that would answer "no permission" isn't drawn. */
+  function opens(href) {
+    var parts = href.replace(/^#\//, "").split("?")[0].split("/");
+    return LP.permisos.puedeRuta({ nombre: parts[0], args: parts.slice(1), query: {} });
+  }
+  /** A link to `href`, or the same content without the link when this person's role can't open it. */
+  function link(href, props, children) {
+    return opens(href) ? dom("a", Object.assign({ href: href }, props), children) : dom("div", props, children);
+  }
   function readForm(el) {
     var o = Object.create(null);
     el.querySelectorAll("[name]").forEach(function (i) {
@@ -1112,10 +1245,10 @@ LP.ui = (function () {
       g._pildora = null;
     }
   }
-  /** Ease-out (cubic): fast start, soft landing; the same feel as --curva. */
+  /** Ease-in-out (sine): it starts and lands softly, like everything that moves from one place on screen to another. */
   function soft(x) {
     x = Math.min(1, Math.max(0, x));
-    return 1 - Math.pow(1 - x, 3);
+    return 0.5 - Math.cos(Math.PI * x) / 2;
   }
   function slidePill(g, since, newOne) {
     var until = newOne.getBoundingClientRect();
@@ -1289,6 +1422,9 @@ LP.ui = (function () {
     confirmar: confirm,
     avisar: notify,
     toast: toast,
+    settle: settle,
+    foldAway: foldAway,
+    rollTo: rollTo,
     avisoServidor: serverNotice,
     ir: go,
     mostrar: show,
@@ -1314,6 +1450,8 @@ LP.ui = (function () {
     opciones: options,
     truckName: truckName,
     readForm: readForm,
+    opens: opens,
+    link: link,
     esqueletoFilas: skeletonRows,
     chooseSeller: chooseSeller,
     iniciar: start,

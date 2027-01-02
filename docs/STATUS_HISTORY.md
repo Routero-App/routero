@@ -529,6 +529,65 @@ Search Console, first at the end of January 2027 (item 10 of "Waiting on Matías
 
 **On `prod`** since Jan 1 2027 (`71e1b6e`). **Waiting on Matias:** yes or no to the first-customers skill.
 
+## Ninth batch (Jan 1 2027, six ideas)
+
+Source: "Routero noveno lote.md" (Matias). On `prod` since Jan 1 2027 (`71e1b6e`). Nothing was installed and no account was connected.
+
+| #   | Idea                       | Verdict                    | Reason in one line                                                                                    |
+| --- | -------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | BLA                        | Discarded, third time      | The repository is public: the same code can be read on GitHub without touching the build              |
+| 2   | Obscura                    | Discarded after a trial    | Less memory, but it draws the app wrong: text from behind shows through a dialog                      |
+| 3   | transitions.dev            | Scanner used, nothing kept | It found real inconsistencies, fixed below; its score is partly wrong about us                        |
+| 4   | Big jobs for the promotion | Closed                     | Rules reviewed, no agent team is loaded, and this file is the one screen                              |
+| 5   | Spec Kit                   | Discarded, one habit stays | It repeats the triage and `AGENTS.md`; the habit (questions before code) was kept in the eighth batch |
+| 6   | Instagram skills           | Discarded                  | The 14 posts and the guide exist, and the pack named in the video doesn't publish                     |
+
+**BLA.** Version 3.16.0 was downloaded and not run; the numbers of 3.14.0 stand (first screen 2.7 s → 6.3 s, fifth batch). Today's build was
+searched instead: no secret keys, tokens, source maps, Stripe price ids or test project addresses. The plan prices in it are the public ones.
+
+**Obscura.** 0.3.0, official release, run once in a temporary machine with Matias's yes (Jan 1 2027) and deleted. Same script, same local pages:
+
+| What                                   | Chrome         | Obscura                                                            |
+| -------------------------------------- | -------------- | ------------------------------------------------------------------ |
+| Ready to work                          | 0.15 to 0.5 s  | 0.02 to 0.08 s                                                     |
+| Home page: load, text and full picture | 0.44 to 0.70 s | 1.03 to 1.32 s                                                     |
+| Pricing, the same                      | 0.21 to 0.24 s | 0.72 to 0.76 s                                                     |
+| FAQ and Product, the same              | 0.16 to 0.21 s | 0.09 to 0.12 s                                                     |
+| Memory                                 | about 390 MB   | about 65 MB                                                        |
+| Text an agent would read (tokens)      | the same       | the same on 3 of 5 pages; FAQ 68 % longer, with the closed answers |
+| Sales site                             | right          | a squashed screenshot and a missing strike-through                 |
+| App, first screen                      | right          | Home's text drawn on top of the setup dialog, and another typeface |
+
+It is good for reading text with little memory. Our work is looking at screens, and there it would report faults that don't exist.
+
+**transitions.dev.** 66 transitions, 51 free; free for commercial use, except reselling the library. The scanner is MIT, works without network
+or account and was run from a copy. It measures real things (durations, missing hover fades, exits), by reading the CSS as text.
+
+| What it said (43 of 100 before, 52 after)            | True?  | What was done                                                                                   |
+| ---------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------- |
+| 26 durations written by hand                         | Yes    | Now `--dur-1` and `--dur-2`; 6 remain, for reasons below                                        |
+| Hovers that jump: icon buttons, customers, products… | Partly | One shared rule in `app.css`. Wrong for `.btn` and the site's buttons, which already had a fade |
+| A dialog leaves as slowly as it arrives              | Yes    | 180 ms in, 120 ms out                                                                           |
+| The notice (toast) has no exit                       | No     | It has one; the scanner doesn't read the class the code adds                                    |
+| The help bubble grows from its centre                | No     | The code places the origin on its "?"                                                           |
+| The help bubble has no exit                          | Yes    | Left: it opens on hover, so it must be gone at once                                             |
+
+Table rows don't fade on purpose (they would leave a trail). The 6 that remain are keyframes of their own length (sign-in, busy button) and the site's buttons, which have
+no tokens. Don't chase 100: the rest of the points ask for its own recipes.
+
+**Rules.** Read together: `AGENTS.md`, the project's instructions, its memory and our skills. Fixed: this file said to start with sessions that
+were finished, and was 104 KB (about 26,000 tokens); memory named an old commit author and an old file name. Rule 10 stays: Matias confirmed on Jan 1 2027 that only his own
+accounts use Routero. Ask again before the first real company comes in.
+Nobody has looked at the rules stored on his own PC.
+
+**Spec Kit** 1.5.1, tried on a throwaway copy: `specify init` adds 30 files (253 KB) in `.specify/` and `.claude/skills/`, and its five main steps are
+about 18,000 tokens of instructions before the feature's own documents. Its full cycle was **not** run on a feature.
+
+**Instagram.** `Jakeschincariol/instagram-agent-skill` (MIT, 13 skills, one author, last change Sep 13 2026) has the 26 hooks; it writes and "you
+post". `sergebulaev/instagram-skills` does publish, but through Publora, a third party that would hold the account. Dariana publishes by hand.
+
+**Not checked:** a real phone or a trackpad on an iPad. Hover effects don't show on a phone.
+
 ## Routero logo on the receipt (Dec 29 2026)
 
 Matias asked for something subtle that says Routero on the receipt and chose, from four samples, the small one-color logo (5 mm) under the

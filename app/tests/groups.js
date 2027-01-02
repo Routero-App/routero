@@ -106,6 +106,13 @@ module.exports = [
       "Notices when an action does nothing: empty ticket in the point of sale, incomplete customer and product forms",
   },
   {
+    nombre: "hunt",
+    tipo: "navegador",
+    cmd: "node app/herramientas/hunt.mts app --size small --role dueno,despacho,vendedor,chofer",
+    cubre:
+      "Every screen of each role on a small phone: nothing covered, cut off or too wide, and no link the role can't open",
+  },
+  {
     nombre: "movimiento",
     tipo: "navegador",
     humo: true,

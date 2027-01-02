@@ -40,14 +40,15 @@ High contrast and the other accessibility settings override the brand (`app/publ
 
 ### Radii, shadows, motion, sizes
 
-| Token                                                             | Value                                             |
-| ----------------------------------------------------------------- | ------------------------------------------------- |
-| `--r1` `--r2` `--r3` `--r4`                                       | 6 px, 10 px, 13 px, 999 px (pill)                 |
-| `--sombra`, `--sombra-card`, `--sombra-campo`, `--sombra-elevada` | From the flattest to the one for modals and menus |
-| `--dur-1` `--dur-2` `--dur-3`, `--curva`                          | 120, 180, 260 ms; `cubic-bezier(.2,.8,.2,1)`      |
-| `--toque`                                                         | 46 px: minimum height of a touch control          |
-| `--enc-ctrl-h`                                                    | 44 px: header controls                            |
-| `--ancho-barra`                                                   | `min(15.25rem, 32vw)`                             |
+| Token                                                             | Value                                                                    |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `--r1` `--r2` `--r3` `--r4`                                       | 6 px, 10 px, 13 px, 999 px (pill)                                        |
+| `--sombra`, `--sombra-card`, `--sombra-campo`, `--sombra-elevada` | From the flattest to the one for modals and menus                        |
+| `--dur-1` `--dur-2` `--dur-3`, `--curva`                          | 120, 180, 260 ms; `cubic-bezier(.2,.8,.2,1)`                             |
+| `--curva-move`                                                    | `cubic-bezier(.65,0,.35,1)`: what is already on screen and changes place |
+| `--toque`                                                         | 46 px: minimum height of a touch control                                 |
+| `--enc-ctrl-h`                                                    | 44 px: header controls                                                   |
+| `--ancho-barra`                                                   | `min(15.25rem, 32vw)`                                                    |
 
 **Spacing:** there are no tokens. It is written in `px`/`rem` directly in each rule.
 
@@ -179,7 +180,25 @@ short tip). What was discarded on purpose ("squash" switch, hold to confirm, mag
 memory; it is not proposed again without new data. **No animation library** (GSAP, Motion and Anime.js compared on Dec 23 2026,
 `STATUS_HISTORY.md` "Fourth batch"): CSS and the browser's own animations cover what exists. Tests: `app/tests/e2e_motion.mts`, `e2e_password.mts`.
 
-Every movement of a control uses the tokens `--dur-1`, `--dur-2`, `--dur-3` and `--curva`; a new one does not bring its own numbers. What leaves
+**Ten timing rules** (Matias, Jan 2 2027) and where each one is:
+
+| Rule                                            | In Routero                                                                                                        |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| List rows staggered 50 ms                       | Not used: lists are redrawn on every change, and 20 rows would take a second to be there                          |
+| Dropdowns 150 to 250 ms                         | Help bubble and guide card, 180 ms                                                                                |
+| Exits 30 % quicker than entrances               | Dialogs, notices and the phone menu: 120 ms out, 180 in. The help bubble leaves at once                           |
+| Pop-ups grow from 0.95, never from 0            | Dialogs and help bubble, from 0.96                                                                                |
+| Switches stretch                                | There are no switches; the pill of `.segmentado` stretches                                                        |
+| Big movements with a small anticipation         | A stop that is moved rises before it travels                                                                      |
+| The container first, then its content           | Dialogs: the card, then body and buttons; both end at 180 ms                                                      |
+| What travels goes in an arc                     | A moved stop swings 6 px to the side                                                                              |
+| Ease-in-out for what moves on screen, no linear | `--curva-move`: side menu, pill, moved stop, folding line, rolling total, notices. Linear only for the Undo clock |
+| No bounce in everyday interface                 | No curve goes past its end                                                                                        |
+
+**What moves on screen** (`10-app.js`): `LP.ui.settle` slides what stayed to its new place, `LP.ui.foldAway` folds a removed line, `LP.ui.rollTo` rolls the digits
+of an amount that changed, and `toast(text, { done: true })` draws the check of a finished sale, payment or delivery. The final state is always there from the first instant.
+
+Every movement of a control uses the tokens `--dur-1`, `--dur-2`, `--dur-3`, `--curva` and `--curva-move`; a new one does not bring its own numbers. What leaves
 is quicker than what arrives (a dialog: `--dur-2` in, `--dur-1` out), and a hover fades with `--dur-1`, except table rows, which would leave a trail. Dec 27 2026
 (`STATUS_HISTORY.md`, "Fifth batch"): a field's error slides in under it, every button answers the press at once, lists show their skeleton.
 

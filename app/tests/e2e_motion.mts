@@ -12,7 +12,9 @@
      choice mid-glide takes over
    - the help popover grows from its "?": transform-origin sits on the trigger's centre, on the edge that faces it
    - a dialog action that returns a promise marks its button aria-busy (indeterminate bar) until it settles
-   - reduced motion: no pill and a static busy bar
+   - what moves on screen (LP.ui.foldAway, rollTo, settle): a removed ticket line folds, the total's changed digits roll, a moved stop
+     lifts over the one it swaps with, a notice's gap closes, and a finished sale draws its check. The state is final at once in all of them
+   - reduced motion: no pill, a static busy bar, and none of the moves above
 */
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
@@ -49,6 +51,77 @@ async function open(nav: Browser, reduced: boolean): Promise<Page> {
 /** Number of dialog layers in the DOM. */
 function layers(pg: Page): Promise<number> {
   return pg.evaluate(() => document.querySelectorAll(".modal-capa").length);
+}
+
+type Moves = {
+  moving: string[];
+  text: string;
+  lines: number;
+  copyActions: number;
+  stops: (string | null)[];
+  lifted: string | null;
+};
+/** Clicks in the page and reads what moves in the same instant, so a slow machine can't miss a movement of 0.18 s. */
+function clickAndLook(pg: Page, selector: string, nth = 0): Promise<Moves> {
+  return pg.evaluate(
+    ([q, i]) => {
+      (document.querySelectorAll(q)[i] as HTMLElement).click();
+      const all = (x: string) => [...document.querySelectorAll(x)];
+      return {
+        moving: document
+          .getAnimations()
+          .filter((a) => a.constructor === Animation && a.playState === "running")
+          .map((a) => ((a.effect as KeyframeEffect).target as Element).className),
+        text: document.getElementById("t-total")?.textContent ?? "",
+        lines: all("#pos-lineas .lt-fila").length,
+        copyActions: all(".lt-fila-leaving [data-a], .lt-fila-leaving:not([aria-hidden])").length,
+        stops: all(".parada").map((e) => e.getAttribute("data-v")),
+        lifted: document.querySelector(".parada.is-lifted")?.getAttribute("data-v") ?? null,
+      };
+    },
+    [selector, nth] as [string, number]
+  );
+}
+async function settled(pg: Page): Promise<void> {
+  await pg.waitForFunction(() => !document.getAnimations().some((a) => a.constructor === Animation));
+}
+/** A new sale with three products, as the Point of Sale keeps it when the person leaves halfway. */
+async function ticketOfThree(pg: Page): Promise<void> {
+  await pg.evaluate(() => {
+    const D = LP.datos,
+      draft = LP.pos.emptyDraft();
+    const packs = D.productos().flatMap((p: any) => p.variantes.map((v: any) => [p, v]));
+    draft.clienteId = D.clientes()[0].id;
+    draft.lineas = packs.slice(0, 3).map(([p, v]: any[], i: number) => ({
+      varianteId: v.id,
+      productoId: p.id,
+      descripcion: D.descripcion(p, v),
+      cajas: i + 2,
+      precio: 1250,
+    }));
+    D.guardarMeta("borradorPOS", draft);
+    location.hash = "#/pos/nueva";
+  });
+  await pg.getByText("Continue the previous one").click();
+  await pg.waitForSelector(".modal-capa", { state: "detached" });
+  await pg.waitForSelector("#contenido:not(.entrando) #pos-lineas .lt-fila");
+}
+/** The Deliveries board with one truck that carries two stops, and nothing else that day. */
+async function twoStops(pg: Page): Promise<void> {
+  await pg.evaluate(() => {
+    const D = LP.datos,
+      c = D.config(),
+      day = "2031-03-04";
+    c.camiones = [{ id: "c1", nombre: "Truck 1", capacidad: 300 }];
+    D.guardarConfig(c);
+    D.ventas()
+      .filter((v: any) => v.tipo === "venta")
+      .slice(0, 2)
+      .forEach((v: any) => D.actualizarEntrega(v.id, { fecha: day, camionId: "c1", estado: "pendiente" }));
+    location.hash = "#/entregas?fecha=" + day;
+  });
+  await pg.waitForFunction(() => document.querySelectorAll(".parada").length === 2);
+  await pg.waitForSelector("#contenido:not(.entrando)");
 }
 
 async function main(): Promise<void> {
@@ -304,8 +377,75 @@ async function main(): Promise<void> {
     "An action answering false clears aria-busy, enables the button again with the focus on it and keeps the dialog open"
   );
 
-  // 8) reduced motion: transitions off, removal at once
+  // 8) what moves on screen
+  await ticketOfThree(pg);
+  const before = await pg.locator("#t-total").innerText();
+  const removed = await clickAndLook(pg, '#pos-lineas [data-a="quitar"]', 1);
+  assert.ok(removed.moving.includes("lt-fila-leaving"), "the removed line folds");
+  assert.ok(removed.moving.includes("roll-digit"), "the digits that changed roll");
+  assert.equal(removed.lines, 2, "the line is already gone");
+  assert.equal(removed.copyActions, 0, "the copy does nothing and is not read aloud");
+  const total = await pg.evaluate(() =>
+    LP.util.dinero(LP.datos.meta("borradorPOS").lineas.reduce((t: number, l: any) => t + l.cajas * l.precio, 0))
+  );
+  assert.notEqual(total, before);
+  assert.equal(removed.text, total, "the total reads right while it rolls");
+  await settled(pg);
+  assert.equal(await pg.locator(".lt-fila-leaving, .roll-digit, .rolling").count(), 0, "nothing is left behind");
+  await pg.locator(".toast-deshacer").last().click();
+  assert.equal(await pg.locator("#t-total").textContent(), before, "undo brings the total back");
+  assert.equal(
+    await pg
+      .locator("#pos-lineas .lt-fila")
+      .nth(1)
+      .evaluate((e) => e.classList.contains("lt-nueva")),
+    true
+  );
+  step("A removed ticket line folds, the total's digits roll, and undo brings the line back marked in its place");
+
+  await settled(pg);
+  await twoStops(pg);
+  const order = await pg.locator(".parada").evaluateAll((e) => e.map((x) => x.getAttribute("data-v")));
+  const swapped = await clickAndLook(pg, '.parada [data-a="bajar"]');
+  assert.deepEqual(swapped.stops, [order[1], order[0]], "the order is final at once");
+  assert.equal(swapped.lifted, order[0], "the moved stop is the one that lifts");
+  assert.equal(swapped.moving.filter((c) => c.startsWith("parada")).length, 2, "both stops travel");
+  await settled(pg);
+  assert.equal(await pg.locator(".is-lifted").count(), 0);
+  step("A stop moved with its arrow lifts over the other, and both end in the new order");
+
+  await pg.evaluate(() => {
+    document.getElementById("toasts")!.replaceChildren();
+    LP.ui.toast("First");
+    LP.ui.toast("Sale saved", { done: true });
+  });
+  assert.equal(
+    await pg.evaluate(() => getComputedStyle(document.querySelector(".toast-done path")!).animationName),
+    "draw-stroke"
+  );
+  await settled(pg);
+  const closing = await pg.evaluate(
+    () =>
+      new Promise<boolean>((ok) => {
+        const stack = document.getElementById("toasts")!;
+        new MutationObserver(() =>
+          ok(stack.children[0].getAnimations().some((a) => a.constructor === Animation))
+        ).observe(stack, { childList: true });
+        (stack.children[1] as HTMLElement).click();
+      })
+  );
+  assert.ok(closing, "the notice above comes down to close the gap");
+  step("A finished sale draws its check, and when a notice leaves the others close the gap");
+
+  // 9) reduced motion: transitions off, removal at once
   const pr = await open(nav, true);
+  await ticketOfThree(pr);
+  await pr.locator('#pos-lineas [data-a="quitar"]').nth(1).click();
+  assert.equal(await pr.locator(".lt-fila-leaving, .roll-digit").count(), 0);
+  await twoStops(pr);
+  await pr.locator('.parada [data-a="bajar"]').first().click();
+  assert.equal(await pr.locator(".is-lifted").count(), 0);
+  step("Under reduced motion the line, the total and the stop change with no movement");
   await pr.evaluate(() => {
     void LP.ui.confirmar("Sure?", {});
   });

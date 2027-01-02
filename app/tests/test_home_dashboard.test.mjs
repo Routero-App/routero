@@ -290,6 +290,7 @@ function loadDashboard(options = {}) {
     ui: {
       encabezado() {},
       refrescar() {},
+      opens: (href) => LP.permisos.puede(`ver:${href.split(/[/?]/)[1]}`),
     },
     pagosUI: {
       registrar(opts) {

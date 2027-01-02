@@ -46,6 +46,9 @@ function node() {
     querySelector: function () {
       return null;
     },
+    querySelectorAll: function () {
+      return []; // nothing is laid out here, so nothing moves
+    },
     classList: {
       add: function (c) {
         if (n.classes.indexOf(c) < 0) n.classes.push(c);

@@ -720,7 +720,13 @@
             "div",
             { class: "tarjeta-cab" },
             dom("h3", null, LP.t("pos.p")),
-            dom("a", { class: "btn btn-chico", href: "#/entregas?fecha=" + (v.entrega.fecha || "") }, LP.t("ven.1m"))
+            ui.opens("#/entregas")
+              ? dom(
+                  "a",
+                  { class: "btn btn-chico", href: "#/entregas?fecha=" + (v.entrega.fecha || "") },
+                  LP.t("ven.1m")
+                )
+              : null
           ),
           dom(
             "div",
@@ -873,9 +879,7 @@
                   { class: "lista-filas" },
                   payments.map(function (x) {
                     var p = x.pago;
-                    return dom(
-                      "a",
-                      { class: "fila-lista", href: "#/pagos/recibo/" + (p.id || "") },
+                    return ui.link("#/pagos/recibo/" + (p.id || ""), { class: "fila-lista" }, [
                       dom(
                         "div",
                         { class: "crece" },
@@ -890,8 +894,8 @@
                         "span",
                         { class: "negrita num " + (v.estado === "anulada" ? "terc" : "verde") },
                         U.dinero(x.monto)
-                      )
-                    );
+                      ),
+                    ]);
                   })
                 )
               : dom("p", { class: "sub" }, LP.t("ven.1t"))

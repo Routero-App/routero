@@ -251,6 +251,8 @@ LP.permisos = (function () {
   function canRoute(r) {
     if (r.nombre === "plan" || r.nombre === "operador") return can("ver:" + r.nombre);
     if (r.nombre === "config" && r.args && r.args[0] === "cuenta") return !!session;
+    // the language belongs to the device and the website is public: whoever enters Settings opens both, as its menu shows
+    if (r.nombre === "config" && r.args && /^(idioma|web)$/.test(r.args[0])) return can("ver:config");
     if (!session) {
       // without sign-in everything is allowed, except what the company turned off
       if (!can("ver:" + r.nombre)) return false;

@@ -48,7 +48,7 @@
   --sombra-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 3px 10px rgba(15, 23, 42, 0.035);
   --sombra-campo: inset 0 1px 2px rgba(15, 23, 42, 0.045);
   --sombra-elevada: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
-  --dur-1: 120ms; --dur-2: 180ms; --dur-3: 260ms; --curva: cubic-bezier(.2, .8, .2, 1);
+  --dur-1: 120ms; --dur-2: 180ms; --dur-3: 260ms; --curva: cubic-bezier(.2, .8, .2, 1); --curva-move: cubic-bezier(.65, 0, .35, 1);
   --r1: 6px; --r2: 10px; --r3: 13px; --r4: 999px;
   --ancho-barra: min(15.25rem, 32vw);
   --fuente: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -395,7 +395,7 @@ body.listo .cargando {
    (window resize, rotation) must not animate it: the old 244px margin would push the page sideways while it eases out. */
 @media (min-width: 1024px) {
   .principal {
-    transition: margin-left var(--dur-2) var(--curva);
+    transition: margin-left var(--dur-2) var(--curva-move); /* together with .barra */
   }
 }
 /* No slide while the app is starting: the saved hidden/visible sidebar state is applied at load and must not animate (the leading html raises the specificity above the
@@ -450,7 +450,7 @@ html body:not(.listo) .principal {
     transform: translateX(-100%);
     visibility: hidden;
     transition:
-      transform var(--dur-2) var(--curva),
+      transform var(--dur-2) var(--curva-move),
       visibility 0s linear var(--dur-2);
   }
   body.barra-oculta .principal {
@@ -1704,6 +1704,15 @@ button.fila-lista {
 .fila-lista:hover {
   background: var(--sup-2);
 }
+/* a person of the team: email, role and two buttons don't fit in one row on a narrow phone */
+@media (max-width: 420px) {
+  #eq-miembros .fila-lista {
+    flex-wrap: wrap;
+  }
+  #eq-miembros .crece {
+    flex-basis: 100%;
+  }
+}
 .fila-lista .crece {
   flex: 1;
   min-width: 0;
@@ -1795,6 +1804,15 @@ button.fila-lista {
     opacity: 0;
     transform: scale(0.96);
   }
+  .modal-cuerpo,
+  .modal-pie {
+    opacity: 0;
+  }
+}
+/* the card arrives first and what it carries settles in it; both end at --dur-2, so nobody waits longer */
+.modal-cuerpo,
+.modal-pie {
+  transition: opacity var(--dur-1) var(--curva) calc(var(--dur-2) - var(--dur-1));
 }
 .modal-capa.cerrando {
   opacity: 0;
@@ -1999,6 +2017,24 @@ button.fila-lista {
   opacity: 0;
   transform: translateY(var(--toast-dy));
   pointer-events: none;
+}
+/* something was finished: the circle closes, then the check is drawn; the text is there from the start */
+.toast-ic.toast-done {
+  background: none;
+}
+.toast-done circle,
+.toast-done path {
+  stroke-dasharray: 1;
+  animation: draw-stroke var(--dur-3) var(--curva-move) var(--dur-1) backwards;
+}
+.toast-done path {
+  animation-duration: var(--dur-2);
+  animation-delay: calc(var(--dur-1) + var(--dur-3));
+}
+@keyframes draw-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 @keyframes toast-entra {
   from {
@@ -2420,6 +2456,28 @@ button.fila-lista {
 .lt-fila:last-child {
   border-bottom: 0;
 }
+/* the copy of a removed line while it folds (LP.ui.foldAway) */
+.lt-fila-leaving {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 2px 8px;
+  align-items: center;
+  overflow: hidden;
+}
+/* an amount whose changed digits roll into place (LP.ui.rollTo); the previous digit leaves ahead of the new one */
+.rolling {
+  clip-path: inset(0);
+}
+.roll-digit {
+  display: inline-block;
+  position: relative;
+}
+.roll-digit::before {
+  content: attr(data-previous);
+  position: absolute;
+  left: 0;
+  top: var(--previous-at);
+}
 .lt-abrir {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2707,6 +2765,12 @@ button.fila-lista {
 .parada + .parada {
   margin-top: 10px;
 }
+/* the stop that is being moved passes over the others (LP.ui.settle) */
+.parada.is-lifted {
+  position: relative;
+  z-index: 2;
+  box-shadow: var(--sombra-elevada);
+}
 .parada-num {
   width: 32px;
   height: 32px;
@@ -2931,8 +2995,8 @@ button.fila-lista {
   .barra {
     transform: translateX(-100%);
     transition:
-      transform var(--dur-2) var(--curva),
-      visibility 0s linear var(--dur-2);
+      transform var(--dur-1) var(--curva),
+      visibility 0s linear var(--dur-1);
     z-index: 60;
     visibility: hidden;
     width: min(280px, 84vw);
@@ -4516,7 +4580,7 @@ body:has(.barra-prueba) .chip-estado.info {
 @keyframes ayuda-crece {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;

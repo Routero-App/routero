@@ -5,7 +5,7 @@ waits for Matias, what was discarded. Finished work and its reasons are in [`STA
 or asking something again. Update this file in the same commit as the work. One session changing code at a time; everything to `test`, never
 to `prod` without his order.
 
-Last update: Jan 1 2027, publish of `2581f9f` (slower truck door, test data after the trial) and Android 1.0.7.
+Last update: Jan 2 2027, tenth batch on `test`.
 
 ## What's next (in this order)
 
@@ -20,6 +20,7 @@ When Matias says "sigue", take the first one that isn't blocked. If all are, say
 
 Only what is open. Decisions already taken are in the history, under the same title; don't ask them again.
 
+- **Publish the tenth batch** to `prod`, when he says so. No database steps.
 - **Two skill cards** to save: `routero-rules` (Dec 31) and `story-reel-video` (Dec 29). Until then new chats use the previous logo.
 - **Before the first paying customer:** Supabase Pro (his "not yet" of Dec 21), a lawyer's review, and P8 below. Stripe is on hold by his word.
 - **Last, by his choice:** reconnect the Supabase connector so that it sees `routero-pruebas`.
@@ -32,64 +33,57 @@ Only what is open. Decisions already taken are in the history, under the same ti
 | P20 Documents for billing | The first founding customer says yes. Only 3 pieces: welcome, manual invoice and reminders                        |
 | P8 Re-audit of the 14     | Before switching payments on: repeat it against `routero-produccion` (the Dec 9 one was against the test project) |
 
-## Ninth batch (Jan 1 2027, six ideas)
+## Tenth batch (Jan 2 2027, six ideas)
 
-Source: "Routero noveno lote.md" (Matias). On `prod` since Jan 1 2027 (`71e1b6e`). Nothing was installed and no account was connected.
+Source: "Routero décimo lote.md" (Matias). On `test`, not on `prod`. Nothing was installed and no account was connected.
 
-| #   | Idea                       | Verdict                    | Reason in one line                                                                                    |
-| --- | -------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1   | BLA                        | Discarded, third time      | The repository is public: the same code can be read on GitHub without touching the build              |
-| 2   | Obscura                    | Discarded after a trial    | Less memory, but it draws the app wrong: text from behind shows through a dialog                      |
-| 3   | transitions.dev            | Scanner used, nothing kept | It found real inconsistencies, fixed below; its score is partly wrong about us                        |
-| 4   | Big jobs for the promotion | Closed                     | Rules reviewed, no agent team is loaded, and this file is the one screen                              |
-| 5   | Spec Kit                   | Discarded, one habit stays | It repeats the triage and `AGENTS.md`; the habit (questions before code) was kept in the eighth batch |
-| 6   | Instagram skills           | Discarded                  | The 14 posts and the guide exist, and the pack named in the video doesn't publish                     |
+| #   | Idea                         | Verdict                   | Reason in one line                                                                            |
+| --- | ---------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
+| 1   | Systems instead of redoing   | Two new, the rest existed | Most were scripts already; missing were looking for faults on a phone and reading CI          |
+| 2   | Open UI                      | Used as reference         | Three patterns adapted. Its repository has no license: nothing is copied from it              |
+| 3   | Ten timing rules             | Done                      | One source: `DESIGN_SYSTEM.md` §6, with where each one applies                                |
+| 4   | Nine named transitions       | Four done, five dropped   | The five have no place in Routero (below)                                                     |
+| 5   | Playwright MCP               | Not added                 | It is already inside the Playwright we use; our own script says the same for far fewer tokens |
+| 6   | Agent team and single screen | The difference only       | A reviewer with fresh eyes, used for real here; this file gained "Where the rest is"          |
 
-**BLA.** Version 3.16.0 was downloaded and not run; the numbers of 3.14.0 stand (first screen 2.7 s → 6.3 s, fifth batch). Today's build was
-searched instead: no secret keys, tokens, source maps, Stripe price ids or test project addresses. The plan prices in it are the public ones.
+**Systems.** How to use them is in `herramientas/README.md`. To remove one, delete its file, its line there and, for `hunt`, its entry in `app/tests/groups.js`.
 
-**Obscura.** 0.3.0, official release, run once in a temporary machine with Matias's yes (Jan 1 2027) and deleted. Same script, same local pages:
+| Job                                                      | Before                                                         | Now                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| Look for covered buttons and cut text, 46 screens, phone | About 140,000 tokens with Playwright MCP (estimate, see below) | `hunt.mts`: 1 line if all is well, 25 s |
+| Know how CI went                                         | 29 KB of JSON, about 7,400 tokens                              | `ci-status.js`: 1 line                  |
 
-| What                                   | Chrome         | Obscura                                                            |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------ |
-| Ready to work                          | 0.15 to 0.5 s  | 0.02 to 0.08 s                                                     |
-| Home page: load, text and full picture | 0.44 to 0.70 s | 1.03 to 1.32 s                                                     |
-| Pricing, the same                      | 0.21 to 0.24 s | 0.72 to 0.76 s                                                     |
-| FAQ and Product, the same              | 0.16 to 0.21 s | 0.09 to 0.12 s                                                     |
-| Memory                                 | about 390 MB   | about 65 MB                                                        |
-| Text an agent would read (tokens)      | the same       | the same on 3 of 5 pages; FAQ 68 % longer, with the closed answers |
-| Sales site                             | right          | a squashed screenshot and a missing strike-through                 |
-| App, first screen                      | right          | Home's text drawn on top of the setup dialog, and another typeface |
+**What the hunt found, fixed:** Settings > Team was 27 px wider than a 360 px phone; sellers and drivers saw links that answered "You do not have permission"
+(payments, shortages, customer import, sale, customer, catalog), now drawn without the link; and Settings > Language and > Routero website refused
+everyone, the owner too, when the page was reloaded there (fixed with Matias's yes on a card, `06-permissions.js`). It now runs in CI.
 
-It is good for reading text with little memory. Our work is looking at screens, and there it would report faults that don't exist.
+**Playwright MCP against our script.** `playwright mcp` comes with the Playwright 1.63 already in `app/`, so it was tried without installing. It starts
+its own Chrome, can read and write in the work folder, run code in the page, and its own README says it is not a security boundary. Measured on the local site at 390 px:
+24 tools, 18,904 characters (about 4,700 tokens) loaded in every session, and 9,600 to 14,600 characters per page read. The 140,000 is 46 pages at about 3,000 tokens;
+only three pages were measured. Use `npx playwright cli` (also included) for a one-off exploration; `hunt.mts` for the sweep; `look.mts` to see a screen.
 
-**transitions.dev.** 66 transitions, 51 free; free for commercial use, except reselling the library. The scanner is MIT, works without network
-or account and was run from a copy. It measures real things (durations, missing hover fades, exits), by reading the CSS as text.
+**Contact form**, tried on the local site at phone size: sending it empty stops at the email field; filled in, it opens the email draft to support with the
+subject and every answer. Nothing was sent.
 
-| What it said (43 of 100 before, 52 after)            | True?  | What was done                                                                                   |
-| ---------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------- |
-| 26 durations written by hand                         | Yes    | Now `--dur-1` and `--dur-2`; 6 remain, for reasons below                                        |
-| Hovers that jump: icon buttons, customers, products… | Partly | One shared rule in `app.css`. Wrong for `.btn` and the site's buttons, which already had a fade |
-| A dialog leaves as slowly as it arrives              | Yes    | 180 ms in, 120 ms out                                                                           |
-| The notice (toast) has no exit                       | No     | It has one; the scanner doesn't read the class the code adds                                    |
-| The help bubble grows from its centre                | No     | The code places the origin on its "?"                                                           |
-| The help bubble has no exit                          | Yes    | Left: it opens on hover, so it must be gone at once                                             |
+**Transitions dropped:** text decode (delays reading), avatar fan-out (no stacked faces), toast stack (three notices at most; they now close their gap), swipe actions (rejected
+Dec 21: no gesture in any list) and carousel depth (no carousel). Open UI entries looked at, descriptions only: 1502040981 Strong, 1384440144 GO Club, 1404336794 Threads, 1875271590 Swiggy.
+The rolling total is not the counting number rejected on Dec 21: it lasts 0.18 s and the right amount is there from the first instant.
 
-Table rows don't fade on purpose (they would leave a trail). The 6 that remain are keyframes of their own length (sign-in, busy button) and the site's buttons, which have
-no tokens. Don't chase 100: the rest of the points ask for its own recipes.
+**Agents.** One reviewer with no context read this batch's diff: 2 minutes, about 137,000 tokens of its own and a one-page answer here. Seven faults, all real and fixed, none seen
+by the tests. Worth it for a batch that touches several screens; not for a small change.
 
-**Rules.** Read together: `AGENTS.md`, the project's instructions, its memory and our skills. Fixed: this file said to start with sessions that
-were finished, and was 104 KB (about 26,000 tokens); memory named an old commit author and an old file name. Rule 10 stays: Matias confirmed on Jan 1 2027 that only his own
-accounts use Routero. Ask again before the first real company comes in.
-Nobody has looked at the rules stored on his own PC.
+**Not checked:** a real phone or iPad, and Safari.
 
-**Spec Kit** 1.5.1, tried on a throwaway copy: `specify init` adds 30 files (253 KB) in `.specify/` and `.claude/skills/`, and its five main steps are
-about 18,000 tokens of instructions before the feature's own documents. Its full cycle was **not** run on a feature.
+## Where the rest is
 
-**Instagram.** `Jakeschincariol/instagram-agent-skill` (MIT, 13 skills, one author, last change Sep 13 2026) has the 26 hooks; it writes and "you
-post". `sergebulaev/instagram-skills` does publish, but through Publora, a third party that would hold the account. Dariana publishes by hand.
+This file is the one place for ideas, state and next steps. What lives elsewhere, so nobody copies it here:
 
-**Not checked:** a real phone or a trackpad on an iPad. Hover effects don't show on a phone.
+| What                                          | Where                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| Posts, captions and scripts, ready to publish | The publishing guide and the `instagram` folder, in the project's files |
+| Small tasks of the team                       | Notion, "Routero — Tasks"                                               |
+| What was finished and why                     | [`STATUS_HISTORY.md`](STATUS_HISTORY.md)                                |
+| What can be run instead of done by hand       | [`herramientas/README.md`](../herramientas/README.md)                   |
 
 ## Discarded and why
 
@@ -106,4 +100,5 @@ post". `sergebulaev/instagram-skills` does publish, but through Publora, a third
 - Batch 8: the ten web effects, Fast Anything, gstack, pstack, mattpocock/skills, the LLM Wiki pattern, Frontend Design, HyperFrames, Agent
   Browser, Find Skills, Sellbird, LinkedIn Skills, GEO SEO and youtube-to-agent (it downloads videos, rule 7 of "How to work here").
   Reasons in "Eighth batch" of the history.
-- Batch 9: BLA again, Obscura, Spec Kit, the transitions.dev library and skills, and the Instagram skills. Reasons in "Ninth batch".
+- Batch 9: BLA again, Obscura, Spec Kit, the transitions.dev library and skills, and the Instagram skills. Reasons in "Ninth batch" of the history.
+- Batch 10: Playwright MCP as a connected tool, and five of the nine named transitions. Reasons in "Tenth batch".

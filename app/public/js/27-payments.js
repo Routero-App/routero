@@ -352,7 +352,7 @@
         return false;
       }
       LP.nativo.vibrar("listo");
-      ui.toast(LP.t("pag.o") + " " + p.recibo + " · " + U.dinero(p.monto));
+      ui.toast(LP.t("pag.o") + " " + p.recibo + " · " + U.dinero(p.monto), { done: true });
       setTimeout(function () {
         if (op.alTerminar) op.alTerminar(p);
         else ui.refrescar();
@@ -516,7 +516,7 @@
               dom(
                 "div",
                 { class: "crece" },
-                dom("a", { class: "nombre-fila", href: "#/clientes/" + (x.c.id || "") }, LP.t.val(x.c.nombre)),
+                ui.link("#/clientes/" + (x.c.id || ""), { class: "nombre-fila" }, LP.t.val(x.c.nombre)),
                 dom(
                   "div",
                   { class: "sub" },
@@ -739,7 +739,7 @@
             "dl",
             { class: "ficha-datos mt" },
             dom("dt", null, LP.t("pers.1")),
-            dom("dd", null, dom("a", { href: "#/clientes/" + (p.clienteId || "") }, LP.t.val(p.cliente.nombre))),
+            dom("dd", null, ui.link("#/clientes/" + (p.clienteId || ""), {}, LP.t.val(p.cliente.nombre))),
             dom("dt", null, LP.t("pag.9")),
             dom("dd", null, LP.t.val(p.metodo)),
             p.referencia ? [dom("dt", null, LP.t("pos.t")), dom("dd", null, p.referencia)] : null,
@@ -760,8 +760,11 @@
             { class: "lista-filas mt-s" },
             p.aplicaciones.map(function (a) {
               return dom(
-                "a",
-                { class: "fila-lista", href: "#/ventas/" + (a.ventaId || "") },
+                ui.opens("#/ventas/" + a.ventaId) ? "a" : "div",
+                {
+                  class: "fila-lista",
+                  href: ui.opens("#/ventas/" + a.ventaId) ? "#/ventas/" + (a.ventaId || "") : null,
+                },
                 dom(
                   "span",
                   { class: "crece negrita" },

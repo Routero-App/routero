@@ -5,7 +5,7 @@ waits for Matias, what was discarded. Finished work and its reasons are in [`STA
 or asking something again. Update this file in the same commit as the work. One session changing code at a time; everything to `test`, never
 to `prod` without his order.
 
-Last update: Jan 2 2027, tenth batch published to `prod` (`73ab842`).
+Last update: Jan 2 2027, tenth batch published to `prod` (`73ab842`) and Android 1.0.8 built from it.
 
 ## What's next (in this order)
 
